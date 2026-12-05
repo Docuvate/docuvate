@@ -49,6 +49,9 @@ interface ToastContextValue {
   pushError: (message: string, retryOrMeta?: (() => void) | ToastErrorMeta) => void;
   dismissSuccessToasts: () => void;
   dismissAllToasts: () => void;
+  /** Run undo on the newest success toast that still has one (Home strip / Cmd+Z). */
+  undoLatest: () => boolean;
+  canUndo: boolean;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -108,9 +111,38 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts([]);
   }, []);
 
+  const undoLatest = useCallback(() => {
+    let action: (() => void) | undefined;
+    let removeId: string | undefined;
+    setToasts((prev) => {
+      for (let i = prev.length - 1; i >= 0; i -= 1) {
+        const item = prev[i];
+        if (item?.kind === 'success' && item.undo) {
+          action = item.undo;
+          removeId = item.id;
+          break;
+        }
+      }
+      if (!removeId) return prev;
+      return prev.filter((toast) => toast.id !== removeId);
+    });
+    if (!action) return false;
+    action();
+    return true;
+  }, []);
+
+  const canUndo = toasts.some((toast) => toast.kind === 'success' && Boolean(toast.undo));
+
   const value = useMemo(
-    () => ({ pushSuccess, pushError, dismissSuccessToasts, dismissAllToasts }),
-    [pushSuccess, pushError, dismissSuccessToasts, dismissAllToasts]
+    () => ({
+      pushSuccess,
+      pushError,
+      dismissSuccessToasts,
+      dismissAllToasts,
+      undoLatest,
+      canUndo,
+    }),
+    [pushSuccess, pushError, dismissSuccessToasts, dismissAllToasts, undoLatest, canUndo]
   );
 
   const toastRegionStyle: ToastRegionStyle = {

@@ -65,11 +65,12 @@ function renderPanel(activePage: number, onActivePageChange = vi.fn()) {
 }
 
 describe('ExtractedTextPanel text view', () => {
-  it('renders the active page text from the layout IR when extraction blocks are empty', () => {
+  it('renders readable flowing text from IR when not editing', () => {
     const { container } = renderPanel(3);
     const sections = container.querySelectorAll('.extracted-text-body section[data-page]');
     expect(sections).toHaveLength(1);
     expect(sections.item(0).getAttribute('data-page')).toBe('3');
+    expect(container.querySelector('.extracted-text-reading-paragraph')).toBeTruthy();
     expect(screen.getByText('Synthetic page three')).toBeTruthy();
     expect(screen.queryByText('Synthetic page one')).toBeNull();
   });
@@ -92,7 +93,15 @@ describe('ExtractedTextPanel text view', () => {
   it('edits worker extraction blocks when layout IR has merged them into one paragraph', () => {
     const blocks: ExtractionBlock[] = [
       { page: 1, x: 0.121, y: 0.123, width: 0.2, height: 0.021, text: 'NORTH 1842', blockIndex: 0 },
-      { page: 1, x: 0.121, y: 0.171, width: 0.28, height: 0.021, text: 'INVOICE TOTAL', blockIndex: 1 },
+      {
+        page: 1,
+        x: 0.121,
+        y: 0.171,
+        width: 0.28,
+        height: 0.021,
+        text: 'INVOICE TOTAL',
+        blockIndex: 1,
+      },
     ];
     const ir: LayoutIrDocument = {
       version: 1,
@@ -103,8 +112,24 @@ describe('ExtractedTextPanel text view', () => {
           heightPt: 842,
           blocks: [],
           lines: [
-            { page: 1, x: 0.121, y: 0.123, width: 0.2, height: 0.021, text: 'NORTH 1842', blockIndex: 0 },
-            { page: 1, x: 0.121, y: 0.171, width: 0.28, height: 0.021, text: 'INVOICE TOTAL', blockIndex: 1 },
+            {
+              page: 1,
+              x: 0.121,
+              y: 0.123,
+              width: 0.2,
+              height: 0.021,
+              text: 'NORTH 1842',
+              blockIndex: 0,
+            },
+            {
+              page: 1,
+              x: 0.121,
+              y: 0.171,
+              width: 0.28,
+              height: 0.021,
+              text: 'INVOICE TOTAL',
+              blockIndex: 1,
+            },
           ],
         },
       ],
@@ -128,11 +153,11 @@ describe('ExtractedTextPanel text view', () => {
         onActiveBlockIndexChange={vi.fn()}
       />
     );
-    // Layout-preserving canvas places OCR boxes; reading paragraphs are unused when geometry exists.
-    expect(container.querySelector('[data-testid="extracted-text-page-canvas"]')).toBeTruthy();
-    expect(container.querySelector('.extracted-text-reading-paragraph')).toBeNull();
-    expect(screen.getByText('NORTH 1842')).toBeTruthy();
-    expect(screen.getByText('INVOICE TOTAL')).toBeTruthy();
+    // Reading mode first so OCR is scannable; canvas only while editing.
+    expect(container.querySelector('.extracted-text-reading-paragraph')).toBeTruthy();
+    expect(container.querySelector('[data-testid="extracted-text-page-canvas"]')).toBeNull();
+    expect(screen.getByText(/NORTH 1842/)).toBeTruthy();
+    expect(screen.getByText(/INVOICE TOTAL/)).toBeTruthy();
 
     rerender(
       <ExtractedTextPanel
@@ -152,6 +177,7 @@ describe('ExtractedTextPanel text view', () => {
         onActiveBlockIndexChange={vi.fn()}
       />
     );
+    expect(container.querySelector('[data-testid="extracted-text-page-canvas"]')).toBeTruthy();
     expect(container.querySelector('.extracted-text-reading-paragraph')).toBeNull();
     const segment = screen.getByText('NORTH 1842');
     fireEvent.doubleClick(segment);

@@ -26,6 +26,8 @@ The default Docker image **pre-downloads** Paddle det/rec weights at build time 
 | ---------------------- | ---------- | ----------------------------------------------------------------------------- |
 | `EXTRACTOR_ENGINE`     | `pipeline` | `pipeline` (native PDF + Paddle), `paddle`, `docling` (extra), or `tesseract` |
 | `PDF_NATIVE_MIN_CHARS` | `80`       | Min extracted chars to treat PDF as born-digital                              |
+| `PDF_NATIVE_MAX_CID_RATIO` | `0.08` | Max fraction of non-whitespace chars covered by `(cid:N)` before OCR |
+| `PDF_NATIVE_MAX_CID_HITS` | `5` | Absolute `(cid:N)` match count that forces OCR (catches glued runs) |
 | `PADDLE_OCR_LANG`      | `german`   | PaddleOCR lang (`german`, `de`, or `latin`; default Belege-first)             |
 
 ## Embeddings

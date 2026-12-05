@@ -6,7 +6,7 @@ import { expect, type Page } from '@playwright/test';
 export const LAYOUT_PANE_TABS_MAX_WIDTH = 767;
 
 /**
- * The area and text tools live on the Layout ribbon row.
+ * Arm page tools via the Home layout jump + left tool rail (box tool).
  * Pages that still show those tools without the row skip this.
  */
 export async function showLayoutSelectionTools(page: Page): Promise<void> {
@@ -16,6 +16,16 @@ export async function showLayoutSelectionTools(page: Page): Promise<void> {
   }
   await layout.click();
   await expect(layout).toHaveAttribute('aria-selected', 'true');
+  const rail = page.getByTestId('document-tool-rail');
+  if ((await rail.count()) > 0) {
+    await expect(rail).toBeVisible();
+  }
+}
+
+/** Prefer the left tool rail; fall back to legacy selection radios when present. */
+export function pageToolLocator(page: Page, tool: 'select' | 'box' | 'text' | 'table' | 'pan') {
+  const rail = page.getByTestId(`document-tool-rail-${tool}`);
+  return rail;
 }
 
 /** On small screens, switch the document workspace to the viewer or the fields panel; no-op on wide screens. */

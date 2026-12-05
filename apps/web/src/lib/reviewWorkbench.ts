@@ -5,6 +5,7 @@ import {
   type ExtractionBlock,
   type FieldSuggestionRow,
   parseSuggestionStorageKey,
+  semanticFieldKey,
   suggestionRejectMatches,
 } from '@docuvate/contracts';
 
@@ -65,6 +66,27 @@ export interface WorkbenchRow {
   state: WorkbenchRowState;
 }
 
+/** Show search once the workbench lists more fields than fit in the gallery band. */
+export const WORKBENCH_FILTER_MIN_FIELDS = 8;
+
+export type WorkbenchScope = 'open' | 'all';
+
+/** Filter workbench rows by open/all scope and optional label/value query. */
+export function filterWorkbenchRows(
+  rows: readonly WorkbenchRow[],
+  scope: WorkbenchScope,
+  query: string,
+  fieldLabelForKey: (key: string) => string
+): WorkbenchRow[] {
+  const needle = query.trim().toLocaleLowerCase();
+  return rows.filter((row) => {
+    if (scope === 'open' && row.state === 'confirmed') return false;
+    if (!needle) return true;
+    const label = fieldLabelForKey(row.key).toLocaleLowerCase();
+    return label.includes(needle) || row.value.toLocaleLowerCase().includes(needle);
+  });
+}
+
 const STATE_ORDER: Record<WorkbenchRowState, number> = {
   review: 0,
   suggested: 1,
@@ -103,6 +125,14 @@ export function workbenchRows(
     }));
   for (const suggestion of suggestions) {
     if (rows.some((row) => row.key === suggestion.key)) continue;
+    const suggestionSemantic = semanticFieldKey({ key: suggestion.key, value: suggestion.value });
+    if (
+      rows.some(
+        (row) => semanticFieldKey({ key: row.key, value: row.value }) === suggestionSemantic
+      )
+    ) {
+      continue;
+    }
     if (isRejectedSuggestion(suggestion.key, suggestion.value, rejects)) continue;
     rows.push({
       key: suggestion.key,
@@ -140,9 +170,13 @@ export function confirmFieldKeys(
   fields: readonly ExtractedField[],
   keys: ReadonlySet<string>
 ): ExtractedField[] {
-  return fields.map((field) =>
-    keys.has(field.key) ? { ...field, confidence: 1, userConfirmed: true } : field
-  );
+  let next = [...fields];
+  for (const key of keys) {
+    const field = next.find((row) => row.key === key);
+    if (!field) continue;
+    next = withSavedFieldValue(next, key, field.value);
+  }
+  return next;
 }
 
 /**
@@ -170,7 +204,7 @@ export function acceptSuggestedField(
     const suggestionSemantic = parseSuggestionStorageKey(field.key);
     return suggestionSemantic !== key && field.key !== key;
   });
-  return [...kept, { key, value, confidence: 0.9, userConfirmed: true }];
+  return withSavedFieldValue(kept, key, value);
 }
 
 function normalize(text: string): string {

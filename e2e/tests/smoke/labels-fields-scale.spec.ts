@@ -235,7 +235,8 @@ test.describe('labels and recognized fields at scale', () => {
     expect(doc, 'fixture user needs at least one document').toBeDefined();
     await page.setViewportSize(NARROW_VIEWPORTS[1]);
     await openGerman(page, `/documents/${doc?.id ?? ''}`);
-    await page.getByRole('tab', { name: /^Labels/ }).click();
+    await page.getByRole('button', { name: /Weitere Aktionen/i }).click();
+    await page.getByRole('menuitem', { name: /^Labels$/ }).click();
     const hint = page.locator('#label-add-hint');
     await expect(hint).toBeVisible({ timeout: 30_000 });
     await expect(hint).toContainText('aus der Liste wählen');

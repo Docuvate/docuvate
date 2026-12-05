@@ -35,7 +35,7 @@ interface TablePdfOverlayProps {
    * rotated `.pdf-page-wrap`, so MediaBox percentages stay valid. */
   pageRotationDeg: number;
   selectedCell: { row: number; col: number } | null;
-  onSelectCell: (row: number, col: number) => void;
+  onSelectCell: (row: number, col: number, opts?: { extend?: boolean }) => void;
   onBoundsCommit: (rect: NormalizedRect) => void;
   /** Persist dragged/split row/col dividers. */
   onRulesCommit?: (commit: TableOverlayStructureCommit) => void;
@@ -313,6 +313,9 @@ export function TablePdfOverlay({
         testId="table-bounds"
         interactive
         onChange={setDraftBounds}
+        onCommit={(rect) => {
+          onBoundsCommit(rect);
+        }}
       >
         <div className="table-pdf-guide-layer">
           {rowRules.slice(1, -1).map((rule) => {
@@ -363,11 +366,15 @@ export function TablePdfOverlay({
               const x1 = colRules[col + 1]?.pos ?? draftBounds.x1;
               const selected =
                 selectedCell !== null && selectedCell.row === row && selectedCell.col === col;
+              const text =
+                draftCells.find((cell) => cell.row === row && cell.col === col)?.text?.trim() ?? '';
               return (
                 <button
                   key={`${String(row)}-${String(col)}`}
                   type="button"
-                  className={`table-pdf-cell${selected ? ' table-pdf-cell-selected' : ''}`}
+                  className={`table-pdf-cell${selected ? ' table-pdf-cell-selected' : ''}${
+                    text ? ' table-pdf-cell--filled' : ''
+                  }`}
                   style={{
                     left: `${String(((x0 - draftBounds.x0) / width) * 100)}%`,
                     top: `${String(((y0 - draftBounds.y0) / height) * 100)}%`,
@@ -375,9 +382,14 @@ export function TablePdfOverlay({
                     height: `${String(((y1 - y0) / height) * 100)}%`,
                   }}
                   aria-label={t('tableLayouts.cellAria', { row: row + 1, col: col + 1 })}
-                  title={guidesEditable ? t('tableLayouts.splitCellHint') : undefined}
-                  onClick={() => {
-                    onSelectCell(row, col);
+                  title={
+                    text ||
+                    (guidesEditable
+                      ? t('tableLayouts.splitCellHint')
+                      : t('documents.layoutTableOnPdfGuide'))
+                  }
+                  onClick={(event) => {
+                    onSelectCell(row, col, { extend: event.shiftKey });
                   }}
                   onDoubleClick={(event) => {
                     event.preventDefault();
@@ -385,7 +397,9 @@ export function TablePdfOverlay({
                     onSelectCell(row, col);
                     splitAtClientPoint(event.clientX, event.clientY, { x0, y0, x1, y1 });
                   }}
-                />
+                >
+                  {text ? <span className="table-pdf-cell-text">{text}</span> : null}
+                </button>
               );
             })
           )}

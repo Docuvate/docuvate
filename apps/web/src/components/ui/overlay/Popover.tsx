@@ -86,6 +86,11 @@ export function Popover({
       if (reference?.contains(target) || floating?.contains(target)) {
         return;
       }
+      // Nested menus (e.g. Vorlage inside Mehr) portal as siblings — don't dismiss the parent.
+      const portalRoot = getOverlayPortalRoot(portalLayer);
+      if (portalRoot.contains(target) && target !== portalRoot) {
+        return;
+      }
       onOpenChange(false);
     }
     function onKeyDown(event: KeyboardEvent) {
@@ -104,7 +109,7 @@ export function Popover({
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [open, onEscape, onOpenChange, referenceRef, refs.floating, returnFocusRef]);
+  }, [open, onEscape, onOpenChange, portalLayer, referenceRef, refs.floating, returnFocusRef]);
 
   if (!open) {
     return null;

@@ -43,6 +43,7 @@ const FIXTURE_COPY = [
   'docker-compose.ci.yml',
   '.github/workflows/ci.yml',
   '.github/workflows/nightly.yml',
+  '.cursor/rules/desloppify.md',
   'scripts/ci/mermaid-chrome-setup.sh',
   'scripts/ci/run-local-ci-jobs.sh',
   'scripts/ci/lib-ephemeral-postgres.sh',
@@ -81,6 +82,22 @@ function copyRepoFixture(root, mutate = (files) => files) {
 test('passes on repository root', () => {
   const errors = collectToolVersionErrors(TOOL_VERSIONS_ROOT);
   assert.equal(errors.length, 0, errors.join('\n'));
+});
+
+test('parses docuvate:ai-helper pins from .tool-versions', () => {
+  assert.equal(versions.aiHelpers.desloppify, '1.0');
+  assert.equal(versions.aiHelpers['desloppify:skill'], '7');
+  assert.ok(versions.aiHelpers['cursor-agent']);
+});
+
+test('fails when desloppify Cursor rule is missing', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tv-ai-'));
+  copyRepoFixture(root, (files) => {
+    delete files['.cursor/rules/desloppify.md'];
+    return files;
+  });
+  const errors = collectToolVersionErrors(root);
+  assert.ok(errors.some((e) => e.includes('.cursor/rules/desloppify.md')));
 });
 
 test('fails when a second Dockerfile stage uses wrong node tag', () => {

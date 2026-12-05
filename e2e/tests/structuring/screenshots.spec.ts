@@ -62,25 +62,27 @@ for (const theme of ['light', 'dark'] as const) {
     const log = await installStructuringMocks(page, { theme });
     await page.goto(`/documents/${LAYOUT_DOCUMENT_ID}`);
     await page.getByTestId('layout-panel-tab-tables').click();
-    const card = page.getByTestId('corrected-table-card').first();
+    await expect(page.getByTestId('table-pdf-overlay')).toBeVisible();
     const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
     await expect(tools).toBeVisible();
-    await chooseTableFamily(tools, /Finanzlayout/);
-    await card.getByLabel('Zelle Zeile 2 Spalte 1', { exact: true }).click();
-    await card
-      .getByLabel('Zelle Zeile 2 Spalte 2', { exact: true })
+    await tools.getByTestId('table-tools-more').click();
+    const more = page.getByTestId('table-tools-more-panel');
+    await chooseTableFamily(more, /Finanzlayout/);
+    const overlay = page.getByTestId('table-pdf-overlay');
+    await overlay.locator('.table-pdf-cell').nth(0).click();
+    await overlay
+      .locator('.table-pdf-cell')
+      .nth(1)
       .click({ modifiers: ['Shift'] });
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
     await page.waitForTimeout(1_000);
-    await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(shotDir, `table-layout-desktop-${theme}.png`) });
     await tools.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(tools.getByRole('button', { name: 'Übernehmen' })).toHaveCount(0);
     await page.waitForTimeout(500);
-    await card.locator('table').scrollIntoViewIfNeeded();
-    await card.screenshot({ path: path.join(shotDir, `table-structure-desktop-${theme}.png`) });
+    await page.screenshot({ path: path.join(shotDir, `table-structure-desktop-${theme}.png`) });
     expect(log.unmatched).toEqual([]);
   });
 }

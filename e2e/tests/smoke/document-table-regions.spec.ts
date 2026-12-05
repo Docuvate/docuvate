@@ -10,8 +10,6 @@ import {
 import { showLayoutPane, showLayoutSelectionTools } from '../../helpers/layout-pane';
 import {
   assertNoHorizontalOverflow,
-  assertTableCorrectionSheet,
-  assertToastMissesSheetActions,
   captureViewportScreenshot,
 } from '../../helpers/overflow-check';
 import { smokeFixtureStoragePath } from '../../helpers/smoke-fixture-auth';
@@ -135,13 +133,15 @@ test.describe('document table regions', () => {
     ).toBeVisible({
       timeout: 30_000,
     });
-    const card = page.getByTestId('corrected-table-card');
-    await expect(card).toBeVisible({ timeout: 30_000 });
-    // Wide layout portals structure tools into the ribbon (not the card).
+    await expect(page.getByTestId('table-pdf-overlay')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('table-context-ribbon')).toBeVisible({ timeout: 30_000 });
     const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
     await expect(tools).toBeVisible({ timeout: 30_000 });
+    await tools.getByTestId('table-tools-more').click();
+    const more = page.getByTestId('table-tools-more-panel');
+    await expect(more).toBeVisible();
     // The detected header count may already be right, so step it away from whatever was inferred.
-    const headerGroup = tools.getByRole('group', { name: /Kopfzeilen|Header rows/i });
+    const headerGroup = more.getByRole('group', { name: /Kopfzeilen|Header rows/i });
     const headerRows = headerGroup.getByRole('spinbutton');
     const detectedHeaderRows = await headerRows.inputValue();
     const moreHeaderRows = headerGroup.getByRole('button', { name: /(Mehr|More)$/ });
@@ -152,20 +152,21 @@ test.describe('document table regions', () => {
     ).click();
     await expect(headerRows).not.toHaveValue(detectedHeaderRows);
     await expect(tools.getByRole('button', { name: /^(Übernehmen|Apply)$/ })).toBeVisible();
-    const firstCell = card.locator('.layout-table-cell-input').first();
-    await firstCell.fill('Position');
-    // A pending save re-selects its table when it resolves, which would reopen the narrow sheet
-    // after the viewport loop closed it; wait for the request instead of the (already shown) toast.
-    await Promise.all([waitForTableCorrectionSave(page), firstCell.blur()]);
+    await page.getByTestId('table-pdf-overlay').locator('.table-pdf-cell').first().click();
+    const cellInput = page.getByTestId('table-cell-ribbon-editor').locator('input');
+    await cellInput.fill('Position');
+    await Promise.all([waitForTableCorrectionSave(page), cellInput.blur()]);
     // The mark-as-table toast may still be on screen; the newest toast belongs to the cell save.
     await expect(
       page.getByText(/Tabellenkorrektur gespeichert|Table correction saved/i).last()
     ).toBeVisible({ timeout: 30_000 });
     await assertNoHorizontalOverflow(page);
 
-    // Table family: header band, result footer, lines and merged cells saved as one correction.
-    // The template control is the family menu, not a native select.
-    await tools.getByTestId('table-family-menu').click();
+    // Re-open Mehr if cell focus closed the popover; family menu lives there.
+    if (!(await more.isVisible())) {
+      await tools.getByTestId('table-tools-more').click();
+    }
+    await more.getByTestId('table-family-menu').click();
     await page.getByRole('option', { name: /Finanzlayout|Financial/i }).click();
     await Promise.all([
       waitForTableCorrectionSave(page),
@@ -175,52 +176,12 @@ test.describe('document table regions', () => {
 
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await expect(page.locator('.layout-workspace')).toHaveAttribute(
-        'data-correction-sheet-viewport',
-        viewport.width < 1024 ? '1' : '0',
-        { timeout: 10_000 }
-      );
-      const openTableSheet = page.getByTestId('table-correction-sheet');
-      if (viewport.width < 1024) {
-        // The selected table reopens its correction sheet on narrow viewports; the sheet chunk
-        // loads lazily, so wait for it instead of sampling the count once.
-        await expect(openTableSheet).toBeVisible({ timeout: 15_000 });
-        await page.keyboard.press('Escape');
-        await expect(openTableSheet).toHaveCount(0);
-      }
       await showLayoutPane(page, 'panel');
       await page.getByTestId('layout-panel-tab-tables').click({ force: true });
-      if (viewport.width < 1024) {
-        const sheet = page.getByTestId('table-correction-sheet');
-        // Tab change auto-selects the first table when none is selected. If selection
-        // did not stick after Escape, open the sheet via the corrected-table card.
-        await expect
-          .poll(
-            async () => {
-              if (await sheet.isVisible()) {
-                return 'open';
-              }
-              const cardHead = page.locator(
-                '[data-testid="corrected-table-card"] .layout-table-card-head'
-              );
-              if ((await cardHead.count()) > 0 && (await cardHead.first().isVisible())) {
-                await cardHead.first().click();
-              }
-              return (await sheet.isVisible()) ? 'open' : 'closed';
-            },
-            { timeout: 15_000 }
-          )
-          .toBe('open');
-      } else {
-        await expect(page.getByTestId('corrected-table-card')).toBeVisible({ timeout: 15_000 });
-      }
+      await expect(page.getByTestId('table-pdf-overlay')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId('table-context-ribbon')).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator('[data-testid="table-correction-sheet"]')).toHaveCount(0);
       await captureViewportScreenshot(page, testInfo, `table-regions-${viewport.name}-light.png`);
-      if (viewport.width < 1024) {
-        await assertTableCorrectionSheet(page);
-        await assertToastMissesSheetActions(page, '[data-testid="table-structure-tools"]');
-      } else {
-        await expect(page.locator('[data-testid="table-correction-sheet"]')).toHaveCount(0);
-      }
       await assertNoHorizontalOverflow(page);
     }
   });

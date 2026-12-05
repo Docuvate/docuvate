@@ -15,3 +15,11 @@ golang 1.26.9
 # docuvate:tool:typst:checksum:aarch64-unknown-linux-musl=4f5b7ee6e57fb639019ee0f6bffcf940edad228ede6ff5269a9f05a1544ceed4
 # docuvate:tool:typst:checksum:x86_64-apple-darwin=4dabfe647f7f01ed9cc13ad8196a6c7f5e16f0732821b522d50740d3a9f5207b
 # docuvate:tool:typst:checksum:aarch64-apple-darwin=541e4f9eaca3f34ee865f81fc663e4839cb84d6253f71a372cd855b0a7283213
+# AI coding helpers (optional; not asdf-required — see AI_HELPERS.md)
+# docuvate:ai-helper:desloppify=1.0
+# docuvate:ai-helper:desloppify:skill=7
+# docuvate:ai-helper:cursor-agent=2026.11.05-86047df
+# Optional asdf plugins (add only if you use these CLIs locally):
+#   asdf plugin add cursor-agent https://github.com/icholy/asdf-cursor-agent
+# Then pin with a real asdf line instead of the comment above, e.g.:
+#   cursor-agent 2026.11.05-86047df

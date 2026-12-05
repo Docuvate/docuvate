@@ -7,8 +7,8 @@ import type { TableStructureChoice } from '../../lib/tableLayouts';
 import { regionTableOverlayId } from '../../lib/workspacePdfOverlays';
 import type { ComboboxOption } from '../ui/Combobox';
 import type { LayoutSideTab } from './DocumentLayoutSidePanel';
+import type { TableGalleryPick } from './DocumentTableGallery';
 import type { DocumentSelectionDraft } from './DocumentSelectionLayer';
-import type { DocumentSelectionTool } from './DocumentSelectionTools';
 import { LayoutSidePanelRibbon } from './LayoutSidePanelRibbon';
 import { SelectionContextRibbon } from './SelectionContextRibbon';
 import { StructuringContextRibbon } from './StructuringContextRibbon';
@@ -21,8 +21,6 @@ interface DocumentLayoutWorkspaceRibbonsProps {
   editMode: boolean;
   onEditModeChange: (next: boolean) => void;
   onSaveBlocks: () => void;
-  selectionTool: DocumentSelectionTool;
-  onSelectionToolChange: (tool: DocumentSelectionTool) => void;
   hasOverlays: boolean;
   overlayEnabled: boolean;
   onOverlayChange: (enabled: boolean) => void;
@@ -38,12 +36,16 @@ interface DocumentLayoutWorkspaceRibbonsProps {
   onCancelSelection: () => void;
   selectedTableRegion: DocumentRegionDto | null;
   selectedTableIndex: number;
+  tablePicks: readonly TableGalleryPick[];
+  onSelectTablePick: (pick: TableGalleryPick) => void;
+  selectedTableCell: { row: number; col: number } | null;
+  onSaveTableCell: (row: number, col: number, text: string) => void;
   onTableLayoutApply: (choice: TableStructureChoice) => void;
-  onEditTableInDocument: () => void;
   onRedetectTable: () => void;
-  tableOverlayOpen: boolean;
-  onSaveTableBounds: () => void;
-  onExitTableDocumentEdit: () => void;
+  onDeleteTable: () => void;
+  onCloseTableEditor: () => void;
+  onRequeueExtraction?: () => void;
+  requeueBusy?: boolean;
   tableRegions: readonly DocumentRegionDto[];
   setSelectedTableId: (id: string | null) => void;
   setSelectedFieldKey: (key: string | null) => void;
@@ -51,9 +53,10 @@ interface DocumentLayoutWorkspaceRibbonsProps {
   setTableOverlayOpen: (open: boolean) => void;
   onLayoutSideTabChange: (tab: LayoutSideTab) => void;
   setLayoutPanelOpen: (open: boolean) => void;
+  onStructuringPrimaryChange?: (primary: StructuringPrimary) => void;
 }
 
-/** Context-row portals for layout: Area tools, structure panel, selection, table verbs. */
+/** Context-row portals: overlay/text verbs, structure panel, selection, table object tools. */
 export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRibbonsProps) {
   const {
     structuringPrimary,
@@ -62,8 +65,6 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
     editMode,
     onEditModeChange,
     onSaveBlocks,
-    selectionTool,
-    onSelectionToolChange,
     hasOverlays,
     overlayEnabled,
     onOverlayChange,
@@ -79,12 +80,16 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
     onCancelSelection,
     selectedTableRegion,
     selectedTableIndex,
+    tablePicks,
+    onSelectTablePick,
+    selectedTableCell,
+    onSaveTableCell,
     onTableLayoutApply,
-    onEditTableInDocument,
     onRedetectTable,
-    tableOverlayOpen,
-    onSaveTableBounds,
-    onExitTableDocumentEdit,
+    onDeleteTable,
+    onCloseTableEditor,
+    onRequeueExtraction,
+    requeueBusy = false,
     tableRegions,
     setSelectedTableId,
     setSelectedFieldKey,
@@ -92,6 +97,7 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
     setTableOverlayOpen,
     onLayoutSideTabChange,
     setLayoutPanelOpen,
+    onStructuringPrimaryChange,
   } = props;
 
   const layoutSelectionDraft = selectionContextActive ? selectionDraft : null;
@@ -105,38 +111,41 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
         editMode={editMode}
         onEditModeChange={onEditModeChange}
         onSaveText={onSaveBlocks}
-        selectionTool={selectionTool}
-        onSelectionToolChange={onSelectionToolChange}
+        paused={selectionContextActive || tableContextActive}
+      />
+      <LayoutSidePanelRibbon
+        activeTab={layoutSideTab}
+        open={layoutPanelOpen}
+        paused={selectionContextActive || tableContextActive}
         hasOverlays={hasOverlays}
         overlayEnabled={overlayEnabled}
         onOverlayChange={onOverlayChange}
-        paused={selectionContextActive || tableContextActive}
-      />
-      {structuringPrimary === 'layout' ? (
-        <LayoutSidePanelRibbon
-          activeTab={layoutSideTab}
-          open={layoutPanelOpen}
-          paused={tableContextActive || selectionContextActive}
-          onOpenTab={(tab) => {
-            setLayoutPanelOpen(true);
-            onLayoutSideTabChange(tab);
-            if (tab === 'tables' && tableRegions.length > 0) {
+        onOpenTab={(tab) => {
+          onLayoutSideTabChange(tab);
+          if (tab === 'tables') {
+            setTableOverlayOpen(true);
+            if (tableRegions.length > 0) {
               const first = tableRegions[0];
-              setSelectedTableId(first.id);
-              setSelectedFieldKey(null);
-              setActiveOverlayId(regionTableOverlayId(first.id));
+              if (!selectedTableRegion) {
+                setSelectedTableId(first.id);
+                setSelectedFieldKey(null);
+                setActiveOverlayId(regionTableOverlayId(first.id));
+              }
+              setLayoutPanelOpen(false);
+              onStructuringPrimaryChange?.('table');
               return;
             }
-            setSelectedTableId(null);
-            setTableOverlayOpen(false);
-          }}
-          onClose={() => {
-            setLayoutPanelOpen(false);
-            setSelectedTableId(null);
-            setTableOverlayOpen(false);
-          }}
-        />
-      ) : null}
+            setLayoutPanelOpen(true);
+            return;
+          }
+          setLayoutPanelOpen(true);
+          setSelectedTableId(null);
+          setTableOverlayOpen(false);
+        }}
+        onClose={() => {
+          setLayoutPanelOpen(false);
+        }}
+      />
       {layoutSelectionDraft ? (
         <SelectionContextRibbon
           draft={layoutSelectionDraft}
@@ -151,15 +160,16 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
         <TableContextRibbon
           region={selectedTableRegion}
           index={selectedTableIndex}
-          hasOverlays={hasOverlays}
-          overlayEnabled={overlayEnabled}
-          onOverlayChange={onOverlayChange}
+          picks={tablePicks}
+          onSelectPick={onSelectTablePick}
+          selectedCell={selectedTableCell}
+          onSaveCell={onSaveTableCell}
           onLayoutApply={onTableLayoutApply}
-          onEditInDocument={onEditTableInDocument}
           onRedetect={onRedetectTable}
-          documentEditOpen={tableOverlayOpen}
-          onSaveDocumentBounds={onSaveTableBounds}
-          onExitDocumentEdit={onExitTableDocumentEdit}
+          onDelete={onDeleteTable}
+          onClose={onCloseTableEditor}
+          onRequeueExtraction={onRequeueExtraction}
+          requeueBusy={requeueBusy}
         />
       ) : null}
     </>

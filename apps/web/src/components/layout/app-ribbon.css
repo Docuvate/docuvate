@@ -1,0 +1,1218 @@
+/* SPDX-FileCopyrightText: 2026 Thomas Faust */
+/* SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0 */
+
+/* ==========================================================================
+   Ribbon system (second header row). One set of rules for every screen:
+   - Order: navigate → act → view → output. The group marked --end and all
+     after it sit at the right edge (view controls, output).
+   - Groups carry a visible caption where the row has room (≥ 1280px);
+     below that the caption is the group's accessible name only.
+   - Controls share one height, padding and radius (--dv-ribbon-* tokens).
+   - Navigation: text links, the current one a raised tonal pill.
+   - Actions: icon + label. Primary = the one main action, secondary =
+     bordered, tertiary = quiet until hover. Only menus show a chevron.
+   - Mutually exclusive views: segmented track with a raised selection.
+   ========================================================================== */
+
+.app-ribbon {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: var(--dv-space-2xs) var(--dv-space-md);
+  border-top: 0;
+  background: var(--dv-ribbon-band, var(--dv-color-bg-raised));
+  box-shadow: none;
+}
+
+.app-ribbon:has(.app-ribbon-context .structuring-context),
+.app-ribbon:has(.app-ribbon-context .table-tools--ribbon),
+.app-ribbon:has(.app-ribbon-context .document-field-context-bar--ribbon) {
+  padding-bottom: 0;
+}
+
+.app-ribbon-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  width: 100%;
+  min-width: 0;
+}
+
+.app-ribbon-context:empty {
+  display: none;
+}
+
+.app-ribbon-gallery:empty {
+  display: none;
+}
+
+.app-ribbon-gallery:not(:empty) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-block-size: min(40vh, 22rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--dv-space-sm) var(--dv-space-lg);
+  border-top: var(--dv-border-width-hairline) solid
+    color-mix(in srgb, var(--dv-color-border) 55%, transparent);
+  background: var(--dv-ribbon-panel, var(--dv-color-bg-raised));
+}
+
+
+.document-ribbon-gallery {
+  display: grid;
+  gap: var(--dv-space-2xs);
+  min-width: 0;
+}
+
+.document-ribbon-gallery--table {
+  max-block-size: none;
+}
+
+.document-ribbon-gallery-table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dv-space-2xs) var(--dv-space-sm);
+}
+
+.document-ribbon-gallery-table-picks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-2xs);
+  min-width: 0;
+}
+
+.document-ribbon-gallery-table-pick {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--dv-space-xs);
+  border: 1px solid color-mix(in srgb, var(--dv-color-border) 80%, transparent);
+  border-radius: var(--dv-radius-control);
+  background: transparent;
+  color: var(--dv-color-text-muted);
+  font: inherit;
+  font-size: var(--dv-font-size-xs);
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.document-ribbon-gallery-table-pick--active {
+  border-color: color-mix(in srgb, var(--dv-color-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--dv-color-accent) 12%, transparent);
+  color: var(--dv-color-text);
+}
+
+.document-ribbon-gallery-table-cid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-2xs) var(--dv-space-sm);
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border: 1px solid var(--dv-color-warning, #c47b16);
+  border-radius: var(--dv-radius-sm);
+  background: var(--dv-color-warning-soft, color-mix(in srgb, #c47b16 12%, transparent));
+  font-size: var(--dv-font-size-xs);
+}
+
+.document-ribbon-gallery-table-cid p {
+  margin: 0;
+  flex: 1 1 12rem;
+}
+
+.document-ribbon-gallery-table-cid-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-2xs);
+}
+
+.document-ribbon-gallery--table .layout-table-card-bar,
+.document-ribbon-gallery--table .layout-table-card-title,
+.document-ribbon-gallery--table .layout-table-card-state {
+  display: none;
+}
+
+.document-ribbon-gallery--table .layout-table-scroll {
+  max-height: min(22vh, 11rem);
+}
+
+.document-ribbon-gallery--table .layout-table-cell-input {
+  min-height: 1.5rem;
+  padding: 0.1rem 0.25rem;
+  font-size: var(--dv-font-size-xs);
+}
+
+.document-ribbon-gallery .review-workbench {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.document-ribbon-gallery-labels {
+  display: grid;
+  gap: var(--dv-space-sm);
+  min-width: 0;
+}
+
+/* Fluent document tabs (Word-like) */
+.document-ribbon-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  border-block-end: var(--dv-border-width-hairline) solid
+    color-mix(in srgb, var(--dv-color-border) 65%, transparent);
+}
+
+.document-ribbon-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-space-3xs);
+  min-height: calc(var(--dv-ribbon-control-height) + 0.25rem);
+  padding: var(--dv-space-3xs) var(--dv-space-sm);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  margin-block-end: -1px;
+  border-radius: var(--dv-radius-control) var(--dv-radius-control) 0 0;
+  background: transparent;
+  color: var(--dv-color-text-muted);
+  font: inherit;
+  font-size: var(--dv-font-size-sm);
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.document-ribbon-tab:hover {
+  color: var(--dv-color-text);
+  background: color-mix(in srgb, var(--dv-color-bg-muted) 55%, transparent);
+}
+
+.document-ribbon-tab--active {
+  color: var(--dv-color-text);
+  border-block-end-color: var(--dv-color-accent);
+  background: var(--dv-ribbon-panel, var(--dv-color-bg-raised));
+}
+
+.document-ribbon-tab--settled .document-ribbon-tab-name {
+  color: var(--dv-color-success, var(--dv-color-text));
+}
+
+.document-ribbon-tab-badge {
+  font-size: var(--dv-font-size-xs);
+  font-weight: 600;
+  color: var(--dv-color-text-muted);
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 var(--dv-space-2xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--dv-radius-full, var(--dv-radius-md));
+  background: var(--dv-color-bg-subtle, var(--dv-color-border));
+  line-height: 1;
+}
+
+.document-ribbon-tab-badge--open {
+  color: var(--dv-color-on-accent, #fff);
+  background: var(--dv-color-warning, var(--dv-color-accent));
+}
+
+.document-ribbon-tab--active .document-ribbon-tab-badge {
+  color: var(--dv-color-on-accent, #fff);
+}
+
+.document-ribbon-tab--active .document-ribbon-tab-badge--open {
+  background: var(--dv-color-warning, var(--dv-color-accent));
+}
+
+.document-ribbon-labels-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-space-2xs);
+  margin-left: var(--dv-space-xs);
+}
+
+.layout-ansicht-ribbon {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-xs);
+}
+
+.app-ribbon-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--dv-space-xs) var(--dv-space-sm);
+  width: 100%;
+  min-width: 0;
+  margin-top: 0;
+  padding-top: var(--dv-space-2xs);
+  padding-bottom: var(--dv-space-2xs);
+  border-top: var(--dv-border-width-hairline) solid
+    color-mix(in srgb, var(--dv-color-border) 45%, transparent);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Table object ribbon stays one compact context row (Mehr opens a popover). */
+.app-ribbon:has(.app-ribbon-context .table-context-ribbon) .app-ribbon-context {
+  min-height: 0;
+  align-items: center;
+}
+
+.app-ribbon-context > .ribbon-group {
+  width: auto;
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  border-inline-start: 0;
+  padding-inline: 0;
+}
+
+.app-ribbon:has(.app-ribbon-context .table-context-ribbon) .app-ribbon-context > .ribbon-group {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-ribbon-context .ribbon-group-items {
+  gap: var(--dv-space-xs);
+}
+
+/* Context band is already under Home — skip second overline captions. */
+.app-ribbon-context .ribbon-group-label {
+  display: none;
+}
+
+.app-ribbon:not(:has(.ribbon-group)) {
+  display: none;
+}
+
+/* Nav and page-owned groups form one row of sibling groups. */
+.app-ribbon-nav,
+.app-ribbon-actions {
+  display: contents;
+}
+
+.ribbon-group {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: end;
+  row-gap: var(--dv-ribbon-label-gap);
+  min-width: 0;
+  padding-inline: var(--dv-ribbon-group-gap);
+  border-inline-start: var(--dv-border-width-hairline) solid
+    color-mix(in srgb, var(--dv-color-border) 70%, transparent);
+}
+
+/* The first group of the row starts flush; the right-aligned part needs no rule, space separates it. */
+.app-ribbon-nav > .ribbon-group:first-child,
+.app-ribbon-primary > .app-ribbon-actions:first-child > .ribbon-group:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.ribbon-group--end {
+  margin-inline-start: auto;
+  border-inline-start: 0;
+}
+
+.app-ribbon-actions > .ribbon-group:last-child {
+  padding-inline-end: 0;
+}
+
+.ribbon-group-label {
+  padding-inline-start: var(--dv-space-3xs);
+  color: var(--dv-color-text-subtle);
+  font-size: var(--dv-type-overline-size);
+  font-weight: var(--dv-type-overline-weight);
+  letter-spacing: var(--dv-type-overline-tracking);
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ribbon-group-items,
+.ribbon-saved-views,
+.app-ribbon .library-toolbar,
+.app-ribbon .review-workbench-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--dv-ribbon-item-gap);
+  min-width: 0;
+}
+
+.app-ribbon .library-toolbar {
+  justify-content: flex-start;
+}
+
+/* --- Shared control geometry --- */
+
+.ribbon-link,
+.app-ribbon .ribbon-action,
+.app-ribbon .custom-select-trigger,
+.app-ribbon .aspect-strip-btn,
+.app-ribbon .segmented-control__option,
+.app-ribbon .detail-tab {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-ribbon-control-gap);
+  min-height: var(--dv-ribbon-control-height);
+  padding: 0 var(--dv-ribbon-control-padding-x);
+  border-radius: var(--dv-radius-control);
+  font: inherit;
+  font-size: var(--dv-font-size-sm);
+  font-weight: var(--dv-font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--dv-motion-duration-fast) var(--dv-motion-easing-standard),
+    border-color var(--dv-motion-duration-fast) var(--dv-motion-easing-standard),
+    box-shadow var(--dv-motion-duration-fast) var(--dv-motion-easing-standard),
+    color var(--dv-motion-duration-fast) var(--dv-motion-easing-standard);
+}
+
+.ribbon-link:focus-visible,
+.app-ribbon .ribbon-action:focus-visible,
+.app-ribbon .custom-select-trigger:focus-visible,
+.app-ribbon .aspect-strip-btn:focus-visible,
+.app-ribbon .detail-tab:focus-visible {
+  outline: var(--dv-focus-ring-width) solid var(--dv-color-focus);
+  outline-offset: var(--dv-focus-ring-offset);
+}
+
+/* --- Navigation --- */
+
+.ribbon-link {
+  border: var(--dv-border-width-hairline) solid transparent;
+  color: var(--dv-color-text-muted);
+}
+
+.ribbon-link:hover {
+  background: color-mix(in srgb, var(--dv-color-bg-muted) 55%, transparent);
+  color: var(--dv-color-text);
+  text-decoration: none;
+}
+
+.ribbon-link.active {
+  background: color-mix(in srgb, var(--dv-color-bg-muted) 70%, var(--dv-color-bg-raised));
+  color: var(--dv-color-text);
+  font-weight: var(--dv-font-weight-semibold);
+  box-shadow: none;
+}
+
+/* --- Actions --- */
+
+.app-ribbon .ribbon-action {
+  justify-content: center;
+}
+
+.app-ribbon .ribbon-action--secondary {
+  border-color: color-mix(in srgb, var(--dv-color-border) 85%, transparent);
+  background: var(--dv-color-bg-raised);
+  color: var(--dv-color-text);
+}
+
+.app-ribbon .ribbon-action--tertiary,
+.app-ribbon .custom-select-trigger {
+  border: var(--dv-border-width-hairline) solid transparent;
+  background: transparent;
+  color: var(--dv-color-text);
+  box-shadow: none;
+}
+
+.app-ribbon .ribbon-action--tertiary:hover:not(:disabled),
+.app-ribbon .ribbon-action--tertiary[aria-expanded='true'],
+.app-ribbon .custom-select-trigger:hover:not(:disabled),
+.app-ribbon .custom-select-trigger[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--dv-color-border) 70%, transparent);
+  background: var(--dv-color-bg-raised);
+  box-shadow: var(--dv-surface-highlight), var(--dv-elevation-1);
+}
+
+.app-ribbon .ribbon-action > svg,
+.app-ribbon .custom-select-icon {
+  flex: none;
+  color: var(--dv-color-text-muted);
+}
+
+.app-ribbon .ribbon-action--primary > svg {
+  color: currentcolor;
+}
+
+/* Only menus carry a chevron, always the last icon and always muted. */
+.app-ribbon .ribbon-action--menu > svg:last-child,
+.app-ribbon .custom-select-caret {
+  opacity: 0.7;
+}
+
+.app-ribbon .custom-select {
+  min-width: 0;
+}
+
+.app-ribbon .custom-select-trigger {
+  justify-content: flex-start;
+  width: auto;
+  min-width: 0;
+}
+
+/* --- Mutually exclusive views: segmented track, raised selection (no accent fill) --- */
+
+.app-ribbon .segmented-control.segmented-control--shell,
+.app-ribbon .detail-tabs-bar {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--dv-space-3xs);
+  padding: var(--dv-space-3xs);
+  border: 0;
+  border-radius: var(--dv-radius-lg);
+  background: color-mix(in srgb, var(--dv-color-bg-muted) 55%, transparent);
+}
+
+.app-ribbon .segmented-control--shell .segmented-control__option,
+.app-ribbon .detail-tab {
+  flex: none;
+  min-width: 0;
+  min-height: calc(var(--dv-ribbon-control-height) - 2 * var(--dv-space-3xs));
+  border: 0;
+  background: transparent;
+  color: var(--dv-color-text-muted);
+  cursor: pointer;
+}
+
+.app-ribbon .segmented-control--shell .segmented-control__option + .segmented-control__option {
+  border-left: 0;
+}
+
+.app-ribbon
+  .segmented-control--shell
+  .segmented-control__option:hover:not(.segmented-control__option--selected),
+.app-ribbon .detail-tab:hover:not(.active) {
+  background: transparent;
+  color: var(--dv-color-text);
+}
+
+.app-ribbon .segmented-control--shell .segmented-control__option--selected,
+.app-ribbon .detail-tab.active {
+  background: var(--dv-color-bg-raised);
+  color: var(--dv-color-text);
+  font-weight: var(--dv-font-weight-semibold);
+  box-shadow: var(--dv-surface-highlight), var(--dv-elevation-1);
+}
+
+.segmented-option-content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-ribbon-control-gap);
+}
+
+.app-ribbon .document-detail-tab-count {
+  min-inline-size: var(--dv-space-md);
+  padding: 0 var(--dv-space-2xs);
+  border-radius: var(--dv-radius-sm);
+  background: var(--dv-color-bg-muted);
+  color: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* --- Structuring aspects: jump buttons with a state badge --- */
+
+.app-ribbon .aspect-strip {
+  flex-wrap: nowrap;
+  gap: var(--dv-space-xs);
+  margin: 0;
+}
+
+.app-ribbon .aspect-strip-btn {
+  border: var(--dv-border-width-hairline) solid transparent;
+  background: transparent;
+  color: var(--dv-color-text);
+}
+
+.app-ribbon button.aspect-strip-btn:hover {
+  border-color: color-mix(in srgb, var(--dv-color-border) 70%, transparent);
+  background: var(--dv-color-bg-raised);
+  box-shadow: var(--dv-surface-highlight), var(--dv-elevation-1);
+}
+
+.app-ribbon .aspect-strip-btn[aria-pressed='true'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--dv-color-bg-muted) 40%, transparent);
+  color: var(--dv-color-text);
+  font-weight: var(--dv-font-weight-semibold);
+  box-shadow: none;
+}
+
+/* The selected category is the tool panel. Unselected categories stay on the band.
+   No outline and no rule through the join. Key off real tool content, not :empty
+   (portals / leftover nodes make :empty unreliable). */
+.app-ribbon:has(.app-ribbon-context .structuring-context) .aspect-strip-btn[aria-pressed='true'],
+.app-ribbon:has(.app-ribbon-context .structuring-context) .aspect-strip-btn[aria-pressed='true']:hover,
+.app-ribbon:has(.app-ribbon-context .document-field-context-bar--ribbon) .aspect-strip-btn[aria-pressed='true'],
+.app-ribbon:has(.app-ribbon-context .document-field-context-bar--ribbon) .aspect-strip-btn[aria-pressed='true']:hover,
+.app-ribbon:has(.app-ribbon-context .table-tools--ribbon) .aspect-strip-btn[aria-pressed='true'],
+.app-ribbon:has(.app-ribbon-context .table-tools--ribbon) .aspect-strip-btn[aria-pressed='true']:hover,
+.app-ribbon:has(.app-ribbon-context .structuring-context) .document-ribbon-tab--active,
+.app-ribbon:has(.app-ribbon-context .structuring-context) .document-ribbon-tab--active:hover,
+.app-ribbon:has(.app-ribbon-context .document-field-context-bar--ribbon) .document-ribbon-tab--active,
+.app-ribbon:has(.app-ribbon-context .document-field-context-bar--ribbon) .document-ribbon-tab--active:hover,
+.app-ribbon:has(.app-ribbon-context .table-tools--ribbon) .document-ribbon-tab--active,
+.app-ribbon:has(.app-ribbon-context .table-tools--ribbon) .document-ribbon-tab--active:hover {
+  position: relative;
+  z-index: calc(var(--dv-z-base) + 1);
+  border-width: 0;
+  border-radius: 0;
+  background: var(--dv-ribbon-panel, var(--dv-color-bg-raised));
+  background-clip: border-box;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-primary-nav-link,
+  .ribbon-link,
+  .app-ribbon .aspect-strip-btn,
+  .app-ribbon .ribbon-action {
+    transition: none;
+  }
+}
+
+.app-ribbon .aspect-strip-btn > svg {
+  color: var(--aspect-tone);
+}
+
+.app-ribbon .aspect-strip-name {
+  font-weight: var(--dv-font-weight-medium);
+}
+
+.app-ribbon .aspect-strip-state {
+  padding: var(--dv-space-3xs) var(--dv-space-2xs);
+  border-radius: var(--dv-radius-sm);
+  background: var(--aspect-fill);
+  color: var(--aspect-tone);
+  font-size: var(--dv-font-size-xs);
+  font-weight: var(--dv-font-weight-semibold);
+  line-height: 1;
+}
+
+/* --- Responsive rules --- */
+
+/* Below 1280px the captions go (names stay accessible) and the row may wrap: area first. */
+@media (max-width: 1279px) {
+  .ribbon-group-label {
+    display: none;
+  }
+
+  .app-ribbon {
+    align-items: center;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1279px) {
+  /* Two deliberate rows instead of a random wrap: where you are, then what you can do. */
+  .app-ribbon-nav::after {
+    content: '';
+    flex-basis: 100%;
+  }
+
+  .app-ribbon-nav + .app-ribbon-actions > .ribbon-group:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+}
+
+/* Under 1600px view-mode segments show icons; their label stays the name and the tooltip. */
+@media (min-width: 769px) and (max-width: 1599px) {
+  .app-ribbon .segmented-option-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* Below 1440px view controls (sort, saved views) collapse to icon + chevron with a tooltip;
+   actions and navigation always keep their labels. */
+@media (min-width: 769px) and (max-width: 1439px) {
+  .app-ribbon .custom-select-value,
+  .app-ribbon .library-saved-views-trigger-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* Main areas keep their names: icons drop first, labels only on small tablets. */
+@media (max-width: 1279px) {
+  .app-primary-nav-link {
+    padding-inline: var(--dv-space-xs);
+  }
+
+  .app-primary-nav-link > svg {
+    display: none;
+  }
+
+  .global-search-trigger {
+    width: min(14rem, 100%);
+  }
+
+  .global-search-trigger kbd {
+    display: none;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1023px) {
+  .app-primary-nav-link > svg {
+    display: inline-block;
+  }
+
+  .app-primary-nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* Phones: two swipeable rows, the area and the screen's controls; captions and chevrons stay off. */
+@media (max-width: 768px) {
+  .app-ribbon {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    padding: var(--dv-space-xs) 0 0;
+  }
+
+  .app-ribbon-nav,
+  .app-ribbon-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0;
+    padding: var(--dv-space-xs) var(--dv-space-sm);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-ribbon-actions:empty {
+    display: none;
+  }
+
+  .app-ribbon-context {
+    padding-inline: var(--dv-space-sm);
+  }
+
+  .app-ribbon-nav + .app-ribbon-actions:not(:empty) {
+    border-top: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  }
+
+  .ribbon-group {
+    flex: none;
+    padding-inline: var(--dv-space-sm);
+  }
+
+  .app-ribbon > * > .ribbon-group:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .ribbon-group--end {
+    margin-inline-start: 0;
+    border-inline-start: var(--dv-border-width-hairline) solid
+      color-mix(in srgb, var(--dv-color-border) 70%, transparent);
+  }
+
+  .ribbon-group-items > *,
+  .app-ribbon .library-toolbar > * {
+    flex: none;
+  }
+
+  .ribbon-link,
+  .app-ribbon .ribbon-action,
+  .app-ribbon .custom-select-trigger,
+  .app-ribbon .aspect-strip-btn {
+    min-height: var(--dv-touch-target-min);
+  }
+
+  .app-ribbon .library-saved-views-trigger-label {
+    display: none;
+  }
+
+  .app-ribbon .library-saved-views-trigger {
+    min-width: var(--dv-touch-target-min);
+  }
+}
+
+/* ---------- Viewer toolbar: the marking task first, the page view in one menu ---------- */
+
+.layout-viewer-toolbar {
+  flex-wrap: wrap;
+  gap: var(--dv-space-xs) var(--dv-space-md);
+  overflow-x: visible;
+}
+
+.layout-viewer-toolbar .document-selection-tools.segmented-control--shell {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: var(--dv-space-3xs);
+  padding: var(--dv-space-3xs);
+  border: 0;
+  border-radius: var(--dv-radius-lg);
+  background: color-mix(in srgb, var(--dv-color-bg-muted) 55%, transparent);
+}
+
+.layout-viewer-toolbar .document-selection-tools .segmented-control__option {
+  flex: 0 0 auto;
+  min-width: 0;
+  white-space: nowrap;
+  min-height: calc(var(--dv-ribbon-control-height) - 2 * var(--dv-space-3xs));
+  padding: 0 var(--dv-ribbon-control-padding-x);
+  border: 0;
+  border-radius: var(--dv-radius-control);
+  background: transparent;
+  color: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-sm);
+  font-weight: var(--dv-font-weight-medium);
+}
+
+.layout-viewer-toolbar .document-selection-tools .segmented-control__option:hover {
+  color: var(--dv-color-text);
+}
+
+.layout-viewer-toolbar .document-selection-tools .segmented-control__option--selected {
+  background: var(--dv-color-bg-raised);
+  color: var(--dv-color-text);
+  font-weight: var(--dv-font-weight-semibold);
+  box-shadow: var(--dv-surface-highlight), var(--dv-elevation-1);
+}
+
+.document-selection-tool-key {
+  padding: 0 var(--dv-space-3xs);
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  border-radius: var(--dv-radius-xs);
+  color: var(--dv-color-text-subtle);
+  font-family: inherit;
+  font-size: var(--dv-font-size-xs);
+  line-height: 1.3;
+}
+
+.layout-viewer-toolbar-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout-viewer-toolbar-actions {
+  display: inline-flex;
+  margin-inline-start: auto;
+  align-items: center;
+  gap: var(--dv-space-2xs);
+}
+
+.layout-view-menu-trigger {
+  gap: var(--dv-ribbon-control-gap);
+  min-height: var(--dv-ribbon-control-height);
+  border-color: transparent;
+  background: transparent;
+}
+
+.layout-view-menu-trigger:hover,
+.layout-view-menu-trigger[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--dv-color-border) 70%, transparent);
+  background: var(--dv-color-bg-raised);
+  box-shadow: var(--dv-surface-highlight), var(--dv-elevation-1);
+}
+
+.layout-view-menu-trigger > svg {
+  color: var(--dv-color-text-muted);
+}
+
+.structuring-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-ribbon-item-gap);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.structuring-context-hint {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .layout-viewer-toolbar-hint,
+  .structuring-context-hint,
+  .document-selection-tool-key {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .layout-viewer-toolbar .document-selection-tools .segmented-control__option,
+  .layout-viewer-toolbar .layout-view-menu-trigger,
+  .app-ribbon-context .document-selection-tools .segmented-control__option,
+  .app-ribbon-context .ribbon-action {
+    height: auto;
+    min-height: var(--dv-touch-target-min);
+  }
+}
+
+@media (max-width: 480px) {
+  .layout-viewer-toolbar .document-selection-tools .segmented-option-content > svg {
+    display: none;
+  }
+}
+
+/* --- Review next-work queue --- */
+.review-next-hero {
+  display: grid;
+  gap: var(--dv-space-sm);
+  margin-block: var(--dv-space-md);
+}
+.review-next-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dv-space-sm);
+  padding: var(--dv-space-md);
+}
+.review-next-card-main {
+  display: flex;
+  gap: var(--dv-space-sm);
+  align-items: center;
+  min-width: 0;
+}
+.review-next-filename {
+  font-weight: 600;
+  margin: 0;
+}
+.review-open-structuring {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  text-decoration: none;
+}
+.review-next-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--dv-space-xs);
+}
+.review-next-item-link {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--dv-space-sm);
+  align-items: center;
+  padding: var(--dv-space-sm);
+  border-radius: var(--dv-radius-md);
+  background: var(--dv-color-bg-raised);
+  text-decoration: none;
+  color: inherit;
+}
+.review-next-item-index {
+  font-variant-numeric: tabular-nums;
+  color: var(--dv-color-text-muted);
+}
+
+/* --- Table family thumbnails --- */
+.table-family-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  max-width: 18rem;
+}
+.table-family-menu-scroll {
+  max-height: 20rem;
+  overflow: auto;
+  padding: var(--dv-space-xs);
+  display: grid;
+  gap: var(--dv-space-2xs);
+}
+.table-family-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--dv-space-xs);
+  align-items: center;
+  text-align: start;
+}
+.table-family-copy {
+  display: grid;
+  gap: var(--dv-space-3xs);
+}
+.table-family-title {
+  font-weight: 600;
+}
+.table-family-hint {
+  font-size: var(--dv-font-size-xs);
+  line-height: 1.3;
+}
+.table-family-thumb {
+  flex: none;
+  background: var(--dv-color-bg);
+  border-radius: var(--dv-radius-xs);
+}
+.table-family-cell--header { fill: color-mix(in srgb, var(--dv-color-accent) 55%, transparent); }
+.table-family-cell--footer { fill: color-mix(in srgb, var(--dv-color-accent) 35%, transparent); }
+.table-family-cell--index { fill: color-mix(in srgb, var(--dv-color-text) 28%, transparent); }
+.table-family-cell--section { fill: color-mix(in srgb, var(--dv-color-text) 18%, transparent); }
+.table-family-cell--body { fill: color-mix(in srgb, var(--dv-color-text) 10%, transparent); }
+
+/* --- Field bbox editor --- */
+.field-bbox-editor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: calc(var(--dv-z-base) + 4);
+}
+.field-bbox-box {
+  position: absolute;
+  border: 2px solid var(--dv-color-accent);
+  background: color-mix(in srgb, var(--dv-color-accent) 12%, transparent);
+  pointer-events: auto;
+  cursor: move;
+  box-sizing: border-box;
+}
+.field-bbox-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--dv-radius-xs);
+  background: var(--dv-color-accent);
+  border: 0;
+  padding: 0;
+  pointer-events: auto;
+}
+.field-bbox-handle--n { left: 50%; top: -5px; transform: translateX(-50%); cursor: ns-resize; }
+.field-bbox-handle--s { left: 50%; bottom: -5px; transform: translateX(-50%); cursor: ns-resize; }
+.field-bbox-handle--e { right: -5px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.field-bbox-handle--w { left: -5px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.field-bbox-handle--ne { right: -5px; top: -5px; cursor: nesw-resize; }
+.field-bbox-handle--nw { left: -5px; top: -5px; cursor: nwse-resize; }
+.field-bbox-handle--se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.field-bbox-handle--sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+.field-bbox-actions {
+  position: absolute;
+  right: var(--dv-space-sm);
+  bottom: var(--dv-space-sm);
+  display: flex;
+  gap: var(--dv-space-xs);
+  pointer-events: auto;
+  z-index: calc(var(--dv-z-base) + 5);
+}
+
+/* Keep interactive overlays above static layout marks and unclipped by page chrome. */
+.pdf-page-wrap .field-bbox-editor,
+.pdf-page-wrap .table-pdf-overlay {
+  z-index: calc(var(--dv-z-base) + 6);
+}
+.layout-viewer-stage[data-table-overlay='1'] .pdf-viewer-scroll,
+.layout-viewer-stage[data-field-bbox='1'] .pdf-viewer-scroll {
+  overflow: auto;
+}
+.layout-viewer-stage[data-table-overlay='1'] .pdf-page-wrap,
+.layout-viewer-stage[data-field-bbox='1'] .pdf-page-wrap {
+  overflow: visible;
+}
+.layout-viewer-stage[data-table-overlay='1'] .pdf-layout-overlay-field,
+.layout-viewer-stage[data-table-overlay='1'] .pdf-layout-overlay-table {
+  z-index: calc(var(--dv-z-base) + 7);
+  pointer-events: none;
+}
+.table-family-menu {
+  z-index: calc(var(--dv-z-popover) + 1);
+  max-width: min(28rem, 92vw);
+}
+.table-family-item .table-family-option {
+  align-items: flex-start;
+}
+.table-family-menu-trigger .table-family-hint {
+  display: none;
+}
+.table-family-menu-trigger .table-family-option {
+  gap: var(--dv-space-xs);
+}
+
+/* --- Table PDF overlay --- */
+.table-pdf-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: calc(var(--dv-z-base) + 3);
+}
+.table-pdf-overlay-box {
+  position: absolute;
+  border: 2px solid var(--dv-color-accent);
+  background: color-mix(in srgb, var(--dv-color-accent) 8%, transparent);
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+.table-pdf-guide-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.table-pdf-guide {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--dv-color-accent) 55%, transparent);
+  pointer-events: none;
+}
+.table-pdf-guide-row {
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: translateY(-0.5px);
+}
+.table-pdf-guide-col {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-0.5px);
+}
+.table-pdf-guide--drag {
+  pointer-events: auto;
+  z-index: calc(var(--dv-z-base) + 4);
+}
+.table-pdf-guide-row.table-pdf-guide--drag {
+  height: 12px;
+  margin-top: -6px;
+  background: color-mix(in srgb, var(--dv-color-accent) 35%, transparent);
+  cursor: row-resize;
+}
+.table-pdf-guide-col.table-pdf-guide--drag {
+  width: 12px;
+  margin-left: -6px;
+  background: color-mix(in srgb, var(--dv-color-accent) 35%, transparent);
+  cursor: col-resize;
+}
+.table-pdf-guide-hint {
+  position: absolute;
+  left: var(--dv-space-sm);
+  top: var(--dv-space-sm);
+  margin: 0;
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border-radius: var(--dv-radius-control);
+  background: color-mix(in srgb, var(--dv-color-bg-raised) 92%, transparent);
+  color: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-xs);
+  pointer-events: none;
+  z-index: calc(var(--dv-z-base) + 5);
+}
+.table-pdf-cell {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 2px 3px;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.table-pdf-cell--filled {
+  background: color-mix(in srgb, var(--dv-color-bg-raised) 55%, transparent);
+}
+.table-pdf-cell-selected {
+  outline: 2px solid var(--dv-color-accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--dv-color-accent) 18%, transparent);
+}
+.table-pdf-cell-text {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dv-color-text);
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.table-pdf-bounds-editor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Box frame must not intercept cell hits; cells/guides/handles keep pointer-events:auto. */
+.table-pdf-bounds-editor .table-pdf-overlay-box {
+  pointer-events: none;
+}
+
+.table-pdf-bounds-editor .table-bounds-handle {
+  pointer-events: auto;
+  z-index: calc(var(--dv-z-base) + 2);
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid var(--dv-color-bg-raised);
+  border-radius: var(--dv-radius-control);
+  background: var(--dv-color-accent);
+}
+.table-bounds-handle--n { left: 50%; top: -5px; transform: translateX(-50%); cursor: ns-resize; }
+.table-bounds-handle--s { left: 50%; bottom: -5px; transform: translateX(-50%); cursor: ns-resize; }
+.table-bounds-handle--e { right: -5px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.table-bounds-handle--w { left: -5px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.table-bounds-handle--ne { right: -5px; top: -5px; cursor: nesw-resize; }
+.table-bounds-handle--nw { left: -5px; top: -5px; cursor: nwse-resize; }
+.table-bounds-handle--se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.table-bounds-handle--sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+.table-pdf-overlay-actions,
+.table-pdf-minibar {
+  position: absolute;
+  left: var(--dv-space-sm);
+  bottom: var(--dv-space-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-xs);
+  pointer-events: auto;
+  z-index: calc(var(--dv-z-base) + 5);
+  max-width: calc(100% - 2 * var(--dv-space-sm));
+  padding: var(--dv-space-2xs);
+  border-radius: var(--dv-radius-control);
+  background: color-mix(in srgb, var(--dv-color-bg-raised) 92%, transparent);
+  box-shadow: var(--dv-elevation-2);
+}

@@ -109,10 +109,7 @@ test.describe('structuring journey', () => {
     const aspects = page
       .getByTestId('app-ribbon')
       .getByRole('tablist', { name: 'Stand der Strukturierung' });
-    await expect(aspects.locator('[data-aspect="labels"]')).toHaveAttribute(
-      'data-aspect-state',
-      'open'
-    );
+    await expect(aspects.locator('[data-aspect="text"]')).toBeVisible();
     await expect(aspects.locator('[data-aspect="fields"]')).toHaveAttribute(
       'data-aspect-state',
       'open'

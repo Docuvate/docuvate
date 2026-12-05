@@ -18,10 +18,14 @@ interface LayoutSidePanelRibbonProps {
   onClose: () => void;
   /** Hide while selection/table tools own the context row. */
   paused?: boolean;
+  hasOverlays?: boolean;
+  overlayEnabled?: boolean;
+  onOverlayChange?: (enabled: boolean) => void;
 }
 
 /**
- * Übersicht / Tabellen / Gliederung live in the ribbon — the bottom panel opens only on demand.
+ * One context band: structure lists + overlay toggle.
+ * Drawing a table is the left rail tool; correcting one opens table tools here.
  */
 export function LayoutSidePanelRibbon({
   activeTab,
@@ -29,6 +33,9 @@ export function LayoutSidePanelRibbon({
   onOpenTab,
   onClose,
   paused = false,
+  hasOverlays = false,
+  overlayEnabled = false,
+  onOverlayChange,
 }: LayoutSidePanelRibbonProps) {
   const slot = useAppRibbonContextSlot();
   const { t } = useTranslation();
@@ -50,8 +57,12 @@ export function LayoutSidePanelRibbon({
   };
 
   return createPortal(
-    <RibbonGroup label={t('ribbon.layoutPanel')} kind="navigate" showCaption>
-      <div className="layout-side-panel-ribbon" data-testid="layout-side-panel-ribbon" role="toolbar">
+    <RibbonGroup label={t('ribbon.layoutPanel')} kind="navigate" showCaption={false}>
+      <div
+        className="layout-side-panel-ribbon"
+        data-testid="layout-side-panel-ribbon"
+        role="toolbar"
+      >
         {TABS.map((tab) => {
           const selected = open && activeTab === tab;
           return (
@@ -75,6 +86,27 @@ export function LayoutSidePanelRibbon({
             </Button>
           );
         })}
+        {onOverlayChange ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={overlayEnabled ? 'secondary' : 'ghost'}
+            className={ribbonActionClass(overlayEnabled ? 'secondary' : 'tertiary')}
+            aria-pressed={hasOverlays ? overlayEnabled : undefined}
+            disabled={!hasOverlays}
+            title={
+              hasOverlays
+                ? t('documents.layoutOverlayToggle')
+                : t('documents.ribbonOverlayUnavailable')
+            }
+            data-testid="structuring-overlay"
+            onClick={() => {
+              onOverlayChange(!overlayEnabled);
+            }}
+          >
+            {t('documents.layoutOverlayToggle')}
+          </Button>
+        ) : null}
       </div>
     </RibbonGroup>,
     slot

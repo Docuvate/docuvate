@@ -26,6 +26,7 @@ const SEMANTIC_ALIASES: Record<string, string> = {
   amount: 'amount',
   betrag: 'amount',
   total: 'amount',
+  totalamount: 'amount',
   summe: 'amount',
   iban: 'iban',
   reference: 'reference',

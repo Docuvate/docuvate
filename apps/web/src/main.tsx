@@ -18,6 +18,8 @@ import './components/ui/components.css';
 import './components/ui/ds.css';
 import './components/errors/error-scenes.css';
 import './styles/app.css';
+import './components/layout/app-ribbon.css';
+import './components/documents/document-layout.css';
 import './components/pipeline/pipeline.css';
 
 declare global {

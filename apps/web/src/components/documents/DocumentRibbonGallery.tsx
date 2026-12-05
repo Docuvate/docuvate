@@ -22,7 +22,7 @@ export function DocumentRibbonGallery({ kind, children }: DocumentRibbonGalleryP
   if (!slot || kind === null) return null;
 
   const label =
-    kind === 'fields' ? t('pipeline.workbench.title') : t('pipeline.aspects.name.labels');
+    kind === 'fields' ? t('pipeline.workbench.title') : t('pipeline.viewer.review.labelsAction');
 
   return createPortal(
     <div

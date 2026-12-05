@@ -8,14 +8,15 @@ import { suggestionRejectMatches } from '@docuvate/contracts';
  * Each aspect reports what is left to do, from evidence only:
  *
  * - `pending` / `processing` / `failed`: technical processing (worker status).
- * - `open`: concrete open items exist (count when known): suggestions, unconfirmed values,
- *   missing text or label.
+ * - `open`: concrete open items exist (count when known).
  * - `no_open_items`: processing ran and nothing is flagged, but no person confirmed it.
  * - `confirmed`: a person confirmed every item (only where the data records that).
  * - `unavailable`: this aspect does not exist for the document (e.g. no layout for a photo).
  * - `unknown`: the current payload does not carry the evidence (e.g. fields in list rows).
+ *
+ * Labels are not a Struktur aspect — they gate Extrahierte Felder via the catalog outside this strip.
  */
-export const STRUCTURING_ASPECTS = ['ocr', 'labels', 'layout', 'fields'] as const;
+export const STRUCTURING_ASPECTS = ['text', 'image', 'table', 'layout', 'fields'] as const;
 export type StructuringAspect = (typeof STRUCTURING_ASPECTS)[number];
 
 export type AspectState =
@@ -61,33 +62,37 @@ function technicalState(status: DocumentDto['status']): AspectState | null {
   }
 }
 
-/** Layout and fields come out of the same run: after a failed read they were never produced. */
+/** Layout-derived aspects come out of the same run: after a failed read they were never produced. */
 function dependentState(status: DocumentDto['status']): AspectState | null {
   const technical = technicalState(status);
   return technical === 'failed' ? 'pending' : technical;
 }
 
-function ocrStatus(doc: AspectDocument): AspectStatus {
+function textStatus(doc: AspectDocument): AspectStatus {
   const technical = technicalState(doc.status);
-  if (technical) return { aspect: 'ocr', state: technical, open: null };
-  if (!doc.extraction) return { aspect: 'ocr', state: 'unknown', open: null };
+  if (technical) return { aspect: 'text', state: technical, open: null };
+  if (!doc.extraction) return { aspect: 'text', state: 'unknown', open: null };
   // No OCR confirmation is recorded anywhere, so text is never reported as confirmed.
   return doc.extraction.text.trim() === ''
-    ? { aspect: 'ocr', state: 'open', open: null }
-    : { aspect: 'ocr', state: 'no_open_items', open: null };
+    ? { aspect: 'text', state: 'open', open: null }
+    : { aspect: 'text', state: 'no_open_items', open: null };
 }
 
-/** Labels do not depend on OCR: a person can label a failed or waiting document. */
-function labelStatus(doc: AspectDocument): AspectStatus {
-  const assigned = new Set(doc.tags.map((tag) => tag.id));
-  const suggestions = (doc.tagSuggestions ?? []).filter((item) => !assigned.has(item.tag.id));
-  if (suggestions.length > 0) {
-    return { aspect: 'labels', state: 'open', open: suggestions.length };
-  }
-  const hasLabel = doc.tags.some((tag) => !tag.isInbox);
-  const inInbox = doc.tags.some((tag) => tag.isInbox);
-  if (!hasLabel || inInbox) return { aspect: 'labels', state: 'open', open: null };
-  return { aspect: 'labels', state: 'no_open_items', open: null };
+function imageStatus(doc: AspectDocument): AspectStatus {
+  const technical = dependentState(doc.status);
+  if (technical) return { aspect: 'image', state: technical, open: null };
+  // Hide Bild until image regions ship — an empty tab is worse than a missing one.
+  void doc;
+  return { aspect: 'image', state: 'unavailable', open: null };
+}
+
+function tableStatus(doc: AspectDocument): AspectStatus {
+  const technical = dependentState(doc.status);
+  if (technical) return { aspect: 'table', state: technical, open: null };
+  const available = doc.extraction?.layoutIrAvailable ?? doc.layoutIrAvailable;
+  if (available === true) return { aspect: 'table', state: 'no_open_items', open: null };
+  if (available === false) return { aspect: 'table', state: 'unavailable', open: null };
+  return { aspect: 'table', state: 'unknown', open: null };
 }
 
 function layoutStatus(doc: AspectDocument): AspectStatus {
@@ -122,13 +127,18 @@ function fieldStatus(doc: AspectDocument, evidence: FieldEvidence | null): Aspec
   return { aspect: 'fields', state: 'confirmed', open: null };
 }
 
-/** Per-aspect state. Pass field evidence only where recognized fields are loaded (viewer). */
+/** Per-aspect state for the Struktur ribbon. Pass field evidence on the viewer. */
 export function structuringAspects(
   doc: AspectDocument,
   evidence: FieldEvidence | null = null
 ): AspectStatus[] {
-  // Fields before Layout so Erkannte Felder is not buried behind region tools.
-  return [ocrStatus(doc), labelStatus(doc), fieldStatus(doc, evidence), layoutStatus(doc)];
+  return [
+    textStatus(doc),
+    imageStatus(doc),
+    tableStatus(doc),
+    layoutStatus(doc),
+    fieldStatus(doc, evidence),
+  ];
 }
 
 export function aspectNeedsWork(status: AspectStatus): boolean {

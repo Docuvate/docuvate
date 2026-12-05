@@ -12,8 +12,9 @@ import {
 
 describe('structuring ribbon contract', () => {
   it('maps every aspect onto one primary and back', () => {
-    expect(primaryForAspect('ocr')).toBe('text');
-    expect(primaryForAspect('labels')).toBe('labels');
+    expect(primaryForAspect('text')).toBe('text');
+    expect(primaryForAspect('image')).toBe('image');
+    expect(primaryForAspect('table')).toBe('table');
     expect(primaryForAspect('layout')).toBe('layout');
     expect(primaryForAspect('fields')).toBe('fields');
     for (const primary of STRUCTURING_PRIMARIES) {
@@ -41,17 +42,25 @@ describe('structuring ribbon contract', () => {
     });
   });
 
-  it('keeps labels and fields on the page and hides the third row', () => {
-    expect(commandForPrimary('labels').context).toBeNull();
-    expect(commandForPrimary('labels').inspector).toBe('labels');
-    expect(commandForPrimary('fields').context).toBeNull();
-    expect(commandForPrimary('fields').inspector).toBe('fields');
-    expect(contextToolsFor('labels', { textDirty: true, hasOverlays: true })).toEqual([]);
-    expect(contextToolsFor('fields', { textDirty: true, hasOverlays: true })).toEqual([]);
-    expect(contextToolsFor(null, { textDirty: true, hasOverlays: true })).toEqual([]);
+  it('opens table as the page with table context and tables side tab', () => {
+    expect(commandForPrimary('table')).toEqual({
+      primary: 'table',
+      stage: 'page',
+      context: 'table',
+      layoutTab: 'tables',
+      inspector: null,
+    });
   });
 
-  it('disables save when the text is clean and overlay when the page has no regions', () => {
+  it('keeps fields on the page and hides the third row; image has no stub tools', () => {
+    expect(commandForPrimary('fields').context).toBeNull();
+    expect(commandForPrimary('fields').inspector).toBe('fields');
+    expect(contextToolsFor('fields', { textDirty: true, hasOverlays: true })).toEqual([]);
+    expect(contextToolsFor(null, { textDirty: true, hasOverlays: true })).toEqual([]);
+    expect(contextToolsFor('image', { textDirty: false, hasOverlays: true })).toEqual([]);
+  });
+
+  it('disables save when the text is clean and omits overlay when the page has no regions', () => {
     const text = contextToolsFor('text', { textDirty: false, hasOverlays: false });
     expect(text.find((tool) => tool.id === 'edit-text')).toEqual({
       id: 'edit-text',
@@ -67,13 +76,9 @@ describe('structuring ribbon contract', () => {
     expect(dirty.find((tool) => tool.id === 'save-text')?.enabled).toBe(true);
 
     const layout = contextToolsFor('layout', { textDirty: false, hasOverlays: false });
-    expect(layout.map((tool) => tool.id)).toEqual(['pointer', 'text-select', 'region', 'overlay']);
-    expect(layout.find((tool) => tool.id === 'overlay')).toEqual({
-      id: 'overlay',
-      enabled: false,
-      reason: 'no-regions',
-    });
+    expect(layout.map((tool) => tool.id)).toEqual(['pointer', 'text-select', 'region']);
     const withRegions = contextToolsFor('layout', { textDirty: false, hasOverlays: true });
     expect(withRegions.find((tool) => tool.id === 'overlay')?.enabled).toBe(true);
+    expect(contextToolsFor('table', { textDirty: false, hasOverlays: false })).toEqual([]);
   });
 });

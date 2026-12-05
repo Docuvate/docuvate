@@ -840,7 +840,7 @@
       "invoice_total": "Rechnungsbetrag"
     },
     "layoutTabFields": "Felder",
-    "layoutTabTables": "Tabellen",
+    "layoutTabTables": "Gefundene Tabellen",
     "layoutTabOutline": "Gliederung",
     "layoutTabExport": "Export",
     "layoutFieldsDetected": "Erkannte Felder",
@@ -854,6 +854,20 @@
     "layoutSuggestionAccept": "Als Feld übernehmen",
     "layoutSuggestionDismiss": "Vorschlag verwerfen",
     "layoutTablesEmpty": "Keine Tabellen erkannt.",
+    "layoutTableCorrect": "Tabelle korrigieren",
+    "layoutTableCorrectHint": "Öffnet die Tabelle zum Bearbeiten von Zellen und Raster.",
+    "layoutTableEditGuide": "Zellen im Ribbon tippen",
+    "layoutTableFrameGuide": "Rahmen auf dem PDF ziehen, dann speichern",
+    "layoutTableRibbonGuide": "Tabelle wählen · Zelle auf dem PDF antippen",
+    "layoutTableOnPdfGuide": "Zelle auf dem PDF antippen — Text hier korrigieren.",
+    "layoutTableCidBanner": "{{count}} Zellen mit kaputtem PDF-Text (CID). Raster neu erkennen oder OCR neu laufen lassen.",
+    "layoutTableCidPlaceholder": "Kaputter PDF-Text — neu tippen oder Raster neu erkennen",
+    "layoutTableCidCellHint": "CID-Müll",
+    "layoutTableDetectedPick": "Erkannt {{n}}",
+    "layoutTableDelete": "Tabelle löschen",
+    "layoutTableDeleteConfirm": "Diese Tabelle entfernen?",
+    "layoutTableDeleted": "Tabelle entfernt",
+    "layoutTableDone": "Fertig",
     "layoutTableLabel": "Tabelle {{n}}",
     "layoutCorrectedTableLabel": "Korrigierte Tabelle {{n}}",
     "layoutTableMeta": "{{rows}} Zeilen · {{cols}} Spalten",
@@ -884,6 +898,26 @@
     "selectionToolNone": "Zeiger",
     "selectionToolRect": "Bereich",
     "selectionToolText": "Text markieren",
+    "toolRail": {
+      "aria": "Seitenwerkzeuge",
+      "caption": "Werkzeug",
+      "select": "Auswählen",
+      "selectHint": "Klicken: Region wählen. Ziehen: mehrere markieren.",
+      "box": "Bereich",
+      "boxHint": "Rechteck ziehen → Feld zuweisen oder Tabelle anlegen.",
+      "text": "Text",
+      "textHint": "Wörter auf der Seite überstreichen und zuweisen.",
+      "table": "Tabelle",
+      "tableHint": "Erkannte Tabelle anklicken — oder Rahmen ziehen für eine neue.",
+      "pan": "Verschieben",
+      "panHint": "Seite verschieben (auch Leertaste halten)."
+    },
+    "homeStrip": {
+      "fields": "Extrahierte Felder",
+      "page": "Seite",
+      "text": "Erkannter Text",
+      "aria": "Dokument-Start"
+    },
     "selectionEmptyValue": "Noch keine Wörter in dieser Auswahl",
     "selectionTokenCount": "{{count}} Wörter",
     "selectionFieldKeyAria": "Feld für diese Auswahl",
@@ -937,6 +971,10 @@
     "extractionPleaseWait": "Bitte kurz warten…",
     "extractionSettingsLink": "Texterkennung in Einstellungen",
     "reprocess": "Erneut verarbeiten",
+    "reprocessStarted": "Neuverarbeitung gestartet — OCR ersetzt die kaputte Textschicht.",
+    "cidGarbageBanner": "Die Textschicht dieses PDFs ist kaputt (CID-Platzhalter). Mit OCR neu verarbeiten, dann kannst du restliche Zellen in der Tabelle korrigieren.",
+    "cidGarbageRequeue": "Mit OCR neu verarbeiten",
+    "cidGarbageRequeueBusy": "OCR läuft…",
     "reprocessPending": "Wird eingereiht…",
     "arenaCompare": "Extraktoren vergleichen",
     "arenaRunning": "Läuft…",
@@ -1030,7 +1068,28 @@
     "fieldBboxHandle": "Griff {{handle}}",
     "pageRotationSaved": "Seitendrehung gespeichert",
     "layoutSuggestionDismissTitle": "Vorschlag verwerfen",
-    "rejectedSuggestionsTitle": "Verworfene Vorschläge"
+    "rejectedSuggestionsTitle": "Verworfene Vorschläge",
+    "imageModeShellHint": "Bilderkennung folgt später. Nutzen Sie Layout, um Bereiche zu markieren.",
+    "imageMarkAction": "Position markieren",
+    "imageMetaAction": "Metadaten",
+    "tableModeHint": "Wählen Sie eine Tabelle auf der Seite, um ihre Struktur zu bearbeiten.",
+    "strukturGuide": {
+      "aria": "Strukturierungsschritte",
+      "step": {
+        "labels": "Labels",
+        "marks": "Struktur markieren",
+        "fields": "Extrahierte Felder",
+        "text": "Text prüfen"
+      },
+      "detections": "{{tables}} Tabellen · {{headings}} Überschriften · {{fields}} Felder erkannt",
+      "sparse": "Wenig Struktur erkannt: Fließtext liegt nur als OCR vor, bis Sie Tabellen, Überschriften oder Felder markieren."
+    },
+    "tableModeEmptyHint": "Keine Tabelle erkannt. Wechseln Sie zu Layout und markieren Sie einen Bereich als Tabelle.",
+    "textTriage": {
+      "thinSummary_one": "{{count}} Seite mit wenig oder keinem OCR-Text",
+      "thinSummary_other": "{{count}} Seiten mit wenig oder keinem OCR-Text",
+      "nextThin": "Nächste problematische Seite ({{page}})"
+    }
   },
   "settings": {
     "title": "Einstellungen",
@@ -2505,7 +2564,7 @@
       }
     },
     "workbench": {
-      "title": "Strukturieren",
+      "title": "Erkannte Felder",
       "open_one": "{{count}} offen",
       "open_other": "{{count}} offen",
       "done": "Fertig - nichts offen",
@@ -2515,7 +2574,14 @@
       "next": "Nächstes Dokument",
       "labels": "Labelvorschläge",
       "empty": "Für dieses Dokument wurden keine Felder erkannt. Sie können Felder unter „Details“ ergänzen.",
+      "emptyFiltered": "Keine Felder passen zum Filter.",
       "listAria": "Erkannte Werte",
+      "scopeAria": "Felder filtern",
+      "scopeOpen": "Offen",
+      "scopeAll": "Alle",
+      "searchPlaceholder": "Feld oder Wert suchen",
+      "searchAria": "Erkannte Felder durchsuchen",
+      "showing": "{{shown}} von {{total}}",
       "state": {
         "confirmed": "Bestätigt",
         "suggested": "Vorschlag",
@@ -2547,10 +2613,11 @@
     "aspects": {
       "aria": "Stand der Strukturierung",
       "name": {
-        "ocr": "Text prüfen",
-        "labels": "Labels zuweisen",
+        "text": "Text",
+        "image": "Bild",
+        "table": "Tabelle",
         "layout": "Layout",
-        "fields": "Erkannte Felder"
+        "fields": "Extrahierte Felder"
       },
       "state": {
         "pending": "nicht verarbeitet",
@@ -2605,8 +2672,10 @@
     "more": "Mehr",
     "mergeCells": "Zellen verbinden",
     "splitCells": "Verbindung lösen",
-    "directHint": "Zeilenart links an der Zeile wählen. Zellen verbinden: Zelle anklicken, zweite mit Umschalt+Klick (oder Umschalt+Alt+Pfeil) wählen.",
-    "toolsInRibbonHint": "Strukturwerkzeuge oben im Ribbon. Raster und Werte hier.",
+    "directHint": "Zellen hier tippen. Raster falsch? „Raster neu erkennen“. Rahmen nur bei Bedarf anpassen.",
+    "cellEditHint": "Zelle anklicken und Text korrigieren.",
+    "moreTools": "Mehr",
+    "toolsInRibbonHint": "Werkzeuge oben im Ribbon · Zellen hier tippen.",
     "insertRow": "Zeile +",
     "insertCol": "Spalte +",
     "deleteRow": "Zeile −",
@@ -2649,6 +2718,7 @@
     "views": "Angeheftet",
     "area": "Bereich",
     "structure": "Struktur",
+    "edit": "Bearbeiten",
     "structureActions": "Aktionen",
     "capture": "Erfassen",
     "display": "Darstellung",
@@ -2656,8 +2726,8 @@
     "work": "Arbeiten",
     "review": "Prüfen",
     "inspector": "Inspektor",
-    "toolsText": "Text",
-    "toolsLayout": "Layout",
+    "toolsText": "Textwerkzeuge",
+    "toolsLayout": "Layoutwerkzeuge",
     "tableTools": "Tabelle",
     "layoutPanel": "Dokumentstruktur",
     "panel": "Panel",
@@ -2667,6 +2737,9 @@
     "identityBackAria": "Zurück zu Dokumente",
     "selection": "Auswahl",
     "autoImport": "Automatisch importieren",
-    "autoImportHint": "Verbindungen einrichten, die Dokumente automatisch importieren: Postfach, Scanner/SFTP oder Paperless-ngx"
+    "autoImportHint": "Verbindungen einrichten, die Dokumente automatisch importieren: Postfach, Scanner/SFTP oder Paperless-ngx",
+    "toolsImage": "Bildwerkzeuge",
+    "toolsTable": "Tabellenwerkzeuge",
+    "view": "Ansicht"
   }
 }

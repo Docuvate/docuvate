@@ -3,10 +3,7 @@
 import type { DocumentRegionDto } from '@docuvate/contracts';
 import { createContext, type ReactNode, useContext } from 'react';
 
-import {
-  type TableStructureEditorState,
-  useTableStructureEditor,
-} from './useTableStructureEditor';
+import { type TableStructureEditorState, useTableStructureEditor } from './useTableStructureEditor';
 
 const TableStructureEditorContext = createContext<TableStructureEditorState | null>(null);
 
@@ -44,7 +41,9 @@ export function TableStructureEditorProvider({
   const table = region?.table ?? null;
   if (!active || !region || !table) {
     return (
-      <TableStructureEditorContext.Provider value={null}>{children}</TableStructureEditorContext.Provider>
+      <TableStructureEditorContext.Provider value={null}>
+        {children}
+      </TableStructureEditorContext.Provider>
     );
   }
   // Key by region id only — remounting on every structure JSON change drops the ribbon

@@ -83,10 +83,7 @@ test.describe('rotated page bounding-box selection', () => {
       );
 
       await showLayoutSelectionTools(page);
-      await page
-        .getByTestId('document-selection-tools')
-        .getByRole('radio', { name: /^(Bereich|Area)/ })
-        .click();
+      await page.getByTestId('document-tool-rail-box').click();
       await dragRectangleFraction(page, 0.05, 0.05, 0.95, 0.95);
 
       const bar = page.getByTestId('field-context-bar');
@@ -110,10 +107,7 @@ test.describe('rotated page bounding-box selection', () => {
     );
 
     await showLayoutSelectionTools(page);
-    await page
-      .getByTestId('document-selection-tools')
-      .getByRole('radio', { name: /^(Text markieren|Mark text)/ })
-      .click();
+    await page.getByTestId('document-tool-rail-text').click();
     // Prefer a clean name span — the SYNTHETIC_FIXTURE line OCRs into fragments on /Rotate.
     const word = page
       .locator('.pdf-page-wrap .textLayer span')

@@ -26,35 +26,39 @@ function states(d: AspectDoc, evidence?: Parameters<typeof structuringAspects>[1
 }
 
 describe('structuringAspects', () => {
-  it('reports technical processing per aspect; labels stay workable', () => {
+  it('reports technical processing for every Struktur aspect', () => {
     expect(states(doc({ status: 'queued' }))).toEqual({
-      ocr: 'pending',
-      labels: 'no_open_items',
+      text: 'pending',
+      image: 'pending',
+      table: 'pending',
       layout: 'pending',
       fields: 'pending',
     });
     expect(states(doc({ status: 'failed', tags: [inbox] }))).toMatchObject({
-      ocr: 'failed',
-      labels: 'open',
+      text: 'failed',
+      image: 'pending',
+      table: 'pending',
+      layout: 'pending',
+      fields: 'pending',
     });
+    // Bild stays unavailable (hidden) once ready until image regions ship.
   });
 
-  it('counts open label suggestions and treats inbox or missing labels as open', () => {
-    const suggested = structuringAspects(
-      doc({ tagSuggestions: [{ tag: { ...invoice, id: 'x' }, confidence: 0.9 }] })
-    );
-    expect(suggested[1]).toEqual({ aspect: 'labels', state: 'open', open: 1 });
-    expect(states(doc({ tags: [inbox] })).labels).toBe('open');
-    expect(states(doc({ tags: [] })).labels).toBe('open');
-  });
-
-  it('never claims OCR is confirmed and flags empty text', () => {
-    expect(states(doc()).ocr).toBe('no_open_items');
+  it('never claims text is confirmed and flags empty text', () => {
+    expect(states(doc()).text).toBe('no_open_items');
     expect(
       states(doc({ extraction: { text: ' ', fields: [], blocks: [], layoutIrAvailable: true } }))
-        .ocr
+        .text
     ).toBe('open');
-    expect(states(doc({ extraction: undefined })).ocr).toBe('unknown');
+    expect(states(doc({ extraction: undefined })).text).toBe('unknown');
+  });
+
+  it('hides Bild and shows Tabelle once layout IR exists', () => {
+    expect(states(doc()).image).toBe('unavailable');
+    expect(states(doc()).table).toBe('no_open_items');
+    expect(states(doc({ layoutIrAvailable: false, extraction: undefined })).table).toBe(
+      'unavailable'
+    );
   });
 
   it('distinguishes missing layout from unknown', () => {
@@ -101,7 +105,10 @@ describe('structuringAspects', () => {
   });
 
   it('marks failed and open aspects as needing work', () => {
-    const statuses = structuringAspects(doc({ status: 'failed', tags: [inbox] }));
-    expect(statuses.filter(aspectNeedsWork).map((s) => s.aspect)).toEqual(['ocr', 'labels']);
+    const statuses = structuringAspects(doc({ status: 'failed' }), {
+      fields: [{ key: 'a', value: '', userConfirmed: false }],
+      suggestions: [],
+    });
+    expect(statuses.filter(aspectNeedsWork).map((s) => s.aspect)).toEqual(['text']);
   });
 });

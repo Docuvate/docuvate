@@ -2,46 +2,65 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { useEffect } from 'react';
 
-import type { StructuringPrimary } from '../../lib/structuringRibbon';
+import type { DocumentEditorTool } from './DocumentToolRail';
 import type { DocumentSelectionDraft } from './DocumentSelectionLayer';
-import type { DocumentSelectionTool } from './DocumentSelectionTools';
 
 interface LayoutWorkspaceKeyboardArgs {
-  structuringPrimary: StructuringPrimary | null | undefined;
+  editorTool: DocumentEditorTool;
   pdfOverlayCount: number;
   selectionDraft: DocumentSelectionDraft | null;
   reanchorFieldKey: string | null;
   selectionMarkTableEnabled: boolean;
-  onStructuringPrimaryChange?: (primary: StructuringPrimary) => void;
   setActiveOverlayId: (id: string | null) => void;
   setSelectionDraft: (draft: DocumentSelectionDraft | null) => void;
-  setSelectionTool: (tool: DocumentSelectionTool) => void;
+  setEditorTool: (tool: DocumentEditorTool) => void;
   setReanchorFieldKey: (key: string | null) => void;
   setOverlayEnabled: (update: boolean | ((enabled: boolean) => boolean)) => void;
   markTableFromSelection: () => void;
   onReanchorEnter: () => void;
+  clearTableSelection?: () => void;
 }
 
-/** Layout shortcuts: Escape clears, T/R tools, O overlay, M mark table, Enter reanchor. */
+function escapeShouldDeferToPopover(): boolean {
+  return Boolean(
+    document.querySelector(
+      '.combobox--open, [data-radix-popper-content-wrapper], .popover-surface[data-state="open"]'
+    )
+  );
+}
+
+/** Page shortcuts: Escape clears, V/B/T/G/H tools, O overlay, M mark table, Enter reanchor. */
 export function useDocumentLayoutWorkspaceKeyboard(args: LayoutWorkspaceKeyboardArgs): void {
   const {
-    structuringPrimary,
+    editorTool,
     pdfOverlayCount,
     selectionDraft,
     reanchorFieldKey,
     selectionMarkTableEnabled,
-    onStructuringPrimaryChange,
     setActiveOverlayId,
     setSelectionDraft,
-    setSelectionTool,
+    setEditorTool,
     setReanchorFieldKey,
     setOverlayEnabled,
     markTableFromSelection,
     onReanchorEnter,
+    clearTableSelection,
   } = args;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (escapeShouldDeferToPopover()) {
+          return;
+        }
+        setActiveOverlayId(null);
+        setSelectionDraft(null);
+        setReanchorFieldKey(null);
+        clearTableSelection?.();
+        setEditorTool('select');
+        return;
+      }
+
       const target = event.target;
       if (target instanceof HTMLElement) {
         const tag = target.tagName;
@@ -49,39 +68,38 @@ export function useDocumentLayoutWorkspaceKeyboard(args: LayoutWorkspaceKeyboard
           return;
         }
       }
-      if (event.key === 'Escape') {
-        // Popovers (family menu, combobox) close on Escape first — do not drop the
-        // selected table/field or the ribbon tools vanish under the closed menu.
-        setActiveOverlayId(null);
-        setSelectionDraft(null);
-        setSelectionTool(structuringPrimary === 'layout' ? 'rect' : 'none');
+      if (event.key === 'v' || event.key === 'V') {
         setReanchorFieldKey(null);
+        setEditorTool('select');
+        return;
+      }
+      if (event.key === 'b' || event.key === 'B') {
+        setReanchorFieldKey(null);
+        setEditorTool('box');
         return;
       }
       if (event.key === 't' || event.key === 'T') {
-        onStructuringPrimaryChange?.('layout');
         setReanchorFieldKey(null);
-        setSelectionTool('text');
+        setEditorTool('text');
         return;
       }
-      if (event.key === 'r' || event.key === 'R') {
-        onStructuringPrimaryChange?.('layout');
+      if (event.key === 'g' || event.key === 'G') {
         setReanchorFieldKey(null);
-        setSelectionTool('rect');
+        setEditorTool('table');
         return;
       }
-      if (
-        (event.key === 'o' || event.key === 'O') &&
-        structuringPrimary === 'layout' &&
-        pdfOverlayCount > 0
-      ) {
+      if (event.key === 'h' || event.key === 'H') {
+        setReanchorFieldKey(null);
+        setEditorTool('pan');
+        return;
+      }
+      if ((event.key === 'o' || event.key === 'O') && pdfOverlayCount > 0) {
         event.preventDefault();
         setOverlayEnabled((enabled) => !enabled);
         return;
       }
       if (
         (event.key === 'm' || event.key === 'M') &&
-        structuringPrimary === 'layout' &&
         selectionDraft &&
         !reanchorFieldKey &&
         selectionMarkTableEnabled
@@ -100,18 +118,18 @@ export function useDocumentLayoutWorkspaceKeyboard(args: LayoutWorkspaceKeyboard
       window.removeEventListener('keydown', onKey, true);
     };
   }, [
+    clearTableSelection,
+    editorTool,
     markTableFromSelection,
     onReanchorEnter,
-    onStructuringPrimaryChange,
     pdfOverlayCount,
     reanchorFieldKey,
     selectionDraft,
     selectionMarkTableEnabled,
     setActiveOverlayId,
+    setEditorTool,
     setOverlayEnabled,
     setReanchorFieldKey,
     setSelectionDraft,
-    setSelectionTool,
-    structuringPrimary,
   ]);
 }

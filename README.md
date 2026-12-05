@@ -52,7 +52,7 @@ Paperless tools often stop at full-text search. Docuvate targets **structured ex
 
 ### Toolchain (local development)
 
-Runtime versions are pinned in [`.tool-versions`](.tool-versions). With [asdf](https://asdf-vm.com/):
+Runtime versions are pinned in [`.tool-versions`](.tool-versions). Optional AI coding helpers (desloppify, Cursor Agent CLI) are listed in [AI_HELPERS.md](AI_HELPERS.md) and pinned there as `# docuvate:ai-helper:…` comments. With [asdf](https://asdf-vm.com/):
 
 ```bash
 asdf plugin add nodejs https://github.com/asdf-vm/asdf-nodejs.git

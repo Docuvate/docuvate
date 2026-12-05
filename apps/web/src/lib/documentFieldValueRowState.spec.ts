@@ -49,4 +49,20 @@ describe('withSavedFieldValue', () => {
     const next = withSavedFieldValue([], 'iban', 'DE00');
     expect(next).toEqual([{ key: 'iban', value: 'DE00', confidence: 1, userConfirmed: true }]);
   });
+
+  it('drops shared semantic aliases when correcting Betrag', () => {
+    const next = withSavedFieldValue(
+      [
+        { key: 'amount', value: '83.29', confidence: 0.9, userConfirmed: true },
+        { key: 'global:betrag', value: '83,29 €', confidence: 0.8, userConfirmed: true },
+        { key: 'global:datum', value: '11.09.2026', confidence: 0.9, userConfirmed: true },
+      ],
+      'global:betrag',
+      '83,29 €'
+    );
+    expect(next).toEqual([
+      { key: 'global:betrag', value: '83,29 €', confidence: 1, userConfirmed: true },
+      { key: 'global:datum', value: '11.09.2026', confidence: 0.9, userConfirmed: true },
+    ]);
+  });
 });

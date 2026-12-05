@@ -5,12 +5,12 @@ import type { StructuringAspect } from './structuringAspects';
 /**
  * Header is global navigation. The second ribbon row is a primary mode.
  * The third row lists only the tools that mode needs, and is absent otherwise.
- * Choosing Text or Layout changes the document stage. A scroll is not an effect.
+ * Choosing Text changes the document stage. Labels are not a Struktur primary.
  */
-export const STRUCTURING_PRIMARIES = ['text', 'labels', 'layout', 'fields'] as const;
+export const STRUCTURING_PRIMARIES = ['text', 'image', 'table', 'layout', 'fields'] as const;
 export type StructuringPrimary = (typeof STRUCTURING_PRIMARIES)[number];
 
-export type StructuringContext = 'text' | 'layout';
+export type StructuringContext = 'text' | 'image' | 'table' | 'layout';
 
 export interface StructuringCommand {
   primary: StructuringPrimary;
@@ -20,13 +20,21 @@ export interface StructuringCommand {
   context: StructuringContext | null;
   /** Layout side tab to open with the mode. */
   layoutTab: 'tables' | 'fields' | null;
-  /** Inspector tab to open with the mode. Null leaves the inspector as it is. */
-  inspector: 'labels' | 'fields' | null;
+  /** Inspector/gallery surface. Null leaves the gallery closed. */
+  inspector: 'fields' | null;
 }
 
-type ContextToolId = 'edit-text' | 'save-text' | 'pointer' | 'text-select' | 'region' | 'overlay';
+type ContextToolId =
+  | 'edit-text'
+  | 'save-text'
+  | 'pointer'
+  | 'text-select'
+  | 'region'
+  | 'overlay'
+  | 'image-mark'
+  | 'image-meta';
 
-type ContextToolReason = 'clean' | 'no-regions';
+type ContextToolReason = 'clean' | 'no-regions' | 'shell';
 
 interface ContextTool {
   id: ContextToolId;
@@ -34,12 +42,15 @@ interface ContextTool {
   reason: ContextToolReason | null;
 }
 
+/** Aspect ids match URL/query and ribbon tabs; legacy aliases resolve in documentDetailUrl. */
 export function primaryForAspect(aspect: StructuringAspect): StructuringPrimary {
   switch (aspect) {
-    case 'ocr':
+    case 'text':
       return 'text';
-    case 'labels':
-      return 'labels';
+    case 'image':
+      return 'image';
+    case 'table':
+      return 'table';
     case 'layout':
       return 'layout';
     case 'fields':
@@ -54,9 +65,11 @@ export function primaryForAspect(aspect: StructuringAspect): StructuringPrimary 
 export function aspectForPrimary(primary: StructuringPrimary): StructuringAspect {
   switch (primary) {
     case 'text':
-      return 'ocr';
-    case 'labels':
-      return 'labels';
+      return 'text';
+    case 'image':
+      return 'image';
+    case 'table':
+      return 'table';
     case 'layout':
       return 'layout';
     case 'fields':
@@ -72,11 +85,12 @@ export function commandForPrimary(primary: StructuringPrimary): StructuringComma
   switch (primary) {
     case 'text':
       return { primary, stage: 'text', context: 'text', layoutTab: null, inspector: null };
+    case 'image':
+      return { primary, stage: 'page', context: 'image', layoutTab: null, inspector: null };
+    case 'table':
+      return { primary, stage: 'page', context: 'table', layoutTab: 'tables', inspector: null };
     case 'layout':
-      // Area tools on the page; Übersicht/Tabellen/Gliederung open on demand from the ribbon.
       return { primary, stage: 'page', context: 'layout', layoutTab: null, inspector: null };
-    case 'labels':
-      return { primary, stage: 'page', context: null, layoutTab: null, inspector: 'labels' };
     case 'fields':
       return { primary, stage: 'page', context: null, layoutTab: 'fields', inspector: 'fields' };
     default: {
@@ -104,17 +118,24 @@ export function contextToolsFor(
           reason: evidence.textDirty ? null : 'clean',
         },
       ];
-    case 'layout':
-      return [
+    case 'image':
+      // Bild mark/meta stay hidden until image regions ship — no disabled stubs.
+      return [];
+    case 'table':
+      return evidence.hasOverlays
+        ? [{ id: 'overlay', enabled: true, reason: null }]
+        : [];
+    case 'layout': {
+      const tools: ContextTool[] = [
         { id: 'pointer', enabled: true, reason: null },
         { id: 'text-select', enabled: true, reason: null },
         { id: 'region', enabled: true, reason: null },
-        {
-          id: 'overlay',
-          enabled: evidence.hasOverlays,
-          reason: evidence.hasOverlays ? null : 'no-regions',
-        },
       ];
+      if (evidence.hasOverlays) {
+        tools.push({ id: 'overlay', enabled: true, reason: null });
+      }
+      return tools;
+    }
     default: {
       const never: never = command.context;
       return never;

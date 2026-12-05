@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
+  dedupeExtractedFields,
   type ExtractedField,
   type FieldSuggestionRow,
   partitionRecognizedAndHeuristicSuggestions,
@@ -14,5 +15,9 @@ export function splitRecognizedFieldsAndSuggestions(
     fields,
     catalogKeys
   );
-  return { recognizedFields: recognized, heuristicSuggestions: suggestions };
+  // Shared-scope amount/date/… aliases (e.g. `amount` + `global:betrag`) collapse to one row.
+  return {
+    recognizedFields: dedupeExtractedFields(recognized),
+    heuristicSuggestions: suggestions,
+  };
 }

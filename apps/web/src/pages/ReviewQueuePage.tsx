@@ -17,12 +17,13 @@ import {
   getDocumentReviewQueueSummary,
 } from '../lib/api';
 import { formatUserFacingError } from '../lib/apiErrors';
+import { documentAspectHref } from '../lib/documentDetailUrl';
 import { flattenCursorPages } from '../lib/pagination/useCursorInfiniteQuery';
 import { useDocumentReviewQueueInfiniteQuery } from '../lib/review/useDocumentReviewQueueInfiniteQuery';
 import { routes } from '../lib/routes';
 
 function reviewHref(documentId: string): string {
-  return `${routes.documents}/${documentId}?review=1`;
+  return documentAspectHref(documentId, 'fields', { review: true });
 }
 
 /**
@@ -104,10 +105,22 @@ export function ReviewQueuePage() {
           <h2>{t('reviewWizard.allDoneTitle')}</h2>
           <p className="muted">{t('reviewWizard.allDoneLead')}</p>
           <div className="review-queue-done-actions">
-            <Button type="button" variant="primary" onClick={() => { navigate(routes.home); }}>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                navigate(routes.home);
+              }}
+            >
               {t('reviewWizard.backHome')}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => { navigate(routes.documents); }}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                navigate(routes.documents);
+              }}
+            >
               {t('reviewWizard.uploadDocuments')}
             </Button>
           </div>
@@ -126,33 +139,35 @@ export function ReviewQueuePage() {
               {t('reviewQueue.nextDocument')}
             </h2>
             <Card className="review-next-card">
-                <div className="review-next-card-main">
-                  <FileText size={22} aria-hidden />
-                  <div>
-                    <p className="review-next-filename">{nextItem.filename}</p>
-                    <p className="muted">
-                      {t('reviewQueue.openFieldsHint', {
-                        fields: nextItem.fieldSuggestions.length,
-                        labels: nextItem.labelSuggestions.length,
-                      })}
-                    </p>
-                  </div>
+              <div className="review-next-card-main">
+                <FileText size={22} aria-hidden />
+                <div>
+                  <p className="review-next-filename">{nextItem.filename}</p>
+                  <p className="muted">
+                    {t('reviewQueue.openFieldsHint', {
+                      fields: nextItem.fieldSuggestions.length,
+                      labels: nextItem.labelSuggestions.length,
+                    })}
+                  </p>
                 </div>
-                <Link
-                  className="btn btn-primary review-open-structuring"
-                  data-testid="review-open-structuring"
-                  to={reviewHref(nextItem.documentId)}
-                >
-                  {t('reviewQueue.openStructuring')}
-                  <ArrowRight size={16} aria-hidden />
-                </Link>
-              </Card>
+              </div>
+              <Link
+                className="btn btn-primary review-open-structuring"
+                data-testid="review-open-structuring"
+                to={reviewHref(nextItem.documentId)}
+              >
+                {t('reviewQueue.openStructuring')}
+                <ArrowRight size={16} aria-hidden />
+              </Link>
+            </Card>
             <div className="review-queue-bulk-actions">
               <Button
                 type="button"
                 variant="secondary"
                 disabled={batchBusy}
-                onClick={() => { setBatchConfirmOpen(true); }}
+                onClick={() => {
+                  setBatchConfirmOpen(true);
+                }}
               >
                 {t('reviewQueue.batchHighConfidence')}
               </Button>
@@ -160,7 +175,9 @@ export function ReviewQueuePage() {
                 type="button"
                 variant="ghost"
                 disabled={batchBusy}
-                onClick={() => { setArchiveConfirmOpen(true); }}
+                onClick={() => {
+                  setArchiveConfirmOpen(true);
+                }}
               >
                 {t('reviewQueue.archiveHashIdenticalDuplicates')}
               </Button>
@@ -184,7 +201,9 @@ export function ReviewQueuePage() {
                 type="button"
                 variant="secondary"
                 disabled={isFetchingNextPage}
-                onClick={() => { void fetchNextPage(); }}
+                onClick={() => {
+                  void fetchNextPage();
+                }}
               >
                 {t('common.loadMore')}
               </Button>
@@ -198,7 +217,9 @@ export function ReviewQueuePage() {
         title={t('reviewQueue.batchConfirmTitle')}
         description={t('reviewQueue.batchConfirmBody')}
         confirmLabel={t('reviewQueue.batchHighConfidence')}
-        onCancel={() => { setBatchConfirmOpen(false); }}
+        onCancel={() => {
+          setBatchConfirmOpen(false);
+        }}
         onConfirm={() => {
           setBatchConfirmOpen(false);
           void onBatchHighConfidence();
@@ -210,7 +231,9 @@ export function ReviewQueuePage() {
         title={t('reviewQueue.archiveHashIdenticalConfirmTitle')}
         description={t('reviewQueue.archiveHashIdenticalConfirmBody')}
         confirmLabel={t('reviewQueue.archiveHashIdenticalDuplicates')}
-        onCancel={() => { setArchiveConfirmOpen(false); }}
+        onCancel={() => {
+          setArchiveConfirmOpen(false);
+        }}
         onConfirm={() => {
           setArchiveConfirmOpen(false);
           setBatchBusy(true);

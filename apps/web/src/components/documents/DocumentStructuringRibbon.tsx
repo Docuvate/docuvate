@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentDto, ExtractedField, FieldSuggestionRow } from '@docuvate/contracts';
-import { ArrowLeft, ArrowRight, CheckCheck } from 'lucide-react';
-import { useMemo } from 'react';
+import { ArrowRight, CheckCheck, Tag, Undo2 } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -14,16 +14,17 @@ import {
   workbenchRows,
 } from '../../lib/reviewWorkbench';
 import { ribbonActionClass } from '../../lib/ribbonAction';
+import { documentAspectHref } from '../../lib/documentDetailUrl';
 import { routes } from '../../lib/routes';
 import { type StructuringAspect, structuringAspects } from '../../lib/structuringAspects';
 import { AppRibbon, RibbonGroup } from '../layout/AppRibbon';
 import { StagePill } from '../pipeline';
+import { useToastNotify } from '../save';
 import { Button } from '../ui/Button';
-import { DocumentDetailOverflowMenu } from './DocumentDetailOverflowMenu';
-import { DocumentRibbonTabs } from './DocumentRibbonTabs';
+import { DocumentHomeStrip } from './DocumentHomeStrip';
 
 function reviewDocumentHref(documentId: string): string {
-  return `${routes.documents}/${documentId}?review=1`;
+  return documentAspectHref(documentId, 'fields', { review: true });
 }
 
 interface DocumentStructuringRibbonProps {
@@ -39,18 +40,13 @@ interface DocumentStructuringRibbonProps {
   onConfirmMany: (keys: string[]) => void;
   /** Show structuring tabs (layout workspace and/or reviewable). */
   showAspects: boolean;
-  /** Document identity (back link, stage, title, overflow) in the primary ribbon row. */
-  ribbonIdentity?: boolean;
-  onDelete?: () => void;
-  onRequeueExtraction?: () => void;
-  requeueBusy?: boolean;
-  showTechnicalDetails?: boolean;
-  onShowTechnicalDetailsChange?: (open: boolean) => void;
+  /** Opens the labels gallery (not a Struktur primary). */
+  onOpenLabels?: () => void;
+  labelsOpen?: boolean;
 }
 
 /**
- * Document-owned primary ribbon: identity, Fluent tabs, review actions.
- * Context tools and Felder/Labels galleries portal into shell slots separately.
+ * Home strip: document ops (fields, labels, review). Page tools live on the left rail.
  */
 export function DocumentStructuringRibbon({
   doc,
@@ -64,19 +60,35 @@ export function DocumentStructuringRibbon({
   onOpenAspect,
   onConfirmMany,
   showAspects,
-  ribbonIdentity = false,
-  onDelete,
-  onRequeueExtraction,
-  requeueBusy = false,
-  showTechnicalDetails = false,
-  onShowTechnicalDetailsChange,
+  onOpenLabels,
+  labelsOpen = false,
 }: DocumentStructuringRibbonProps) {
   const { t } = useTranslation();
+  const { undoLatest, canUndo } = useToastNotify();
   const title = doc.title.trim() || doc.filename;
   const aspects = useMemo(
     () => structuringAspects(doc, { fields, suggestions, rejects }),
     [doc, fields, suggestions, rejects]
   );
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod || event.key.toLowerCase() !== 'z' || event.shiftKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable) return;
+      }
+      if (!canUndo) return;
+      event.preventDefault();
+      undoLatest();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [canUndo, undoLatest]);
   const rows = useMemo(
     () => workbenchRows(fields, suggestions, rejects),
     [fields, suggestions, rejects]
@@ -87,50 +99,15 @@ export function DocumentStructuringRibbon({
   );
   const safeKeys = safeConfirmKeys(rows);
 
-  if (!showAspects && !reviewable && !ribbonIdentity) {
+  if (!showAspects && !reviewable) {
     return null;
   }
 
   return (
     <AppRibbon>
-      {ribbonIdentity ? (
-        <RibbonGroup label={t('ribbon.identity')} kind="navigate" order={0} showCaption={false}>
-          <div className="structuring-ribbon-identity">
-            <Link
-              to={routes.documents}
-              className={ribbonActionClass('tertiary', {
-                className: 'structuring-ribbon-back document-detail-back-link',
-              })}
-              aria-label={t('ribbon.identityBackAria')}
-            >
-              <ArrowLeft size={16} strokeWidth={2} aria-hidden />
-              <span className="structuring-ribbon-back-label">{t('documents.breadcrumbDocuments')}</span>
-            </Link>
-            <StagePill state={documentStageState(doc)} status={doc.status} />
-            <h1
-              className="structuring-ribbon-title"
-              data-ux="page-title"
-              title={`${title}${doc.filename !== title ? ` · ${doc.filename}` : ''}`}
-            >
-              {title}
-            </h1>
-            {onDelete ? (
-              <DocumentDetailOverflowMenu
-                variant="ribbon"
-                doc={doc}
-                onDelete={onDelete}
-                onRequeueExtraction={onRequeueExtraction}
-                requeueBusy={requeueBusy}
-                showTechnicalDetails={showTechnicalDetails}
-                onShowTechnicalDetailsChange={onShowTechnicalDetailsChange}
-              />
-            ) : null}
-          </div>
-        </RibbonGroup>
-      ) : null}
       {showAspects ? (
-        <RibbonGroup label={t('ribbon.structure')} kind="navigate" order={1} showCaption={false}>
-          <DocumentRibbonTabs
+        <RibbonGroup label={t('ribbon.structure')} kind="act" order={1} showCaption={false}>
+          <DocumentHomeStrip
             statuses={aspects}
             active={activeAspect}
             onOpen={(aspect) => {
@@ -143,10 +120,49 @@ export function DocumentStructuringRibbon({
               });
             }}
           />
+          {onOpenLabels ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={labelsOpen ? 'secondary' : 'ghost'}
+              className={`document-ribbon-labels-cta ${ribbonActionClass(
+                labelsOpen ? 'secondary' : 'tertiary'
+              )}`}
+              aria-pressed={labelsOpen}
+              data-testid="structuring-labels-cta"
+              onClick={onOpenLabels}
+            >
+              <Tag size={16} strokeWidth={2} aria-hidden />
+              {t('documents.tabLabels')}
+              {openWork.openLabels > 0 ? (
+                <span className="document-ribbon-tab-badge document-ribbon-tab-badge--open">
+                  {openWork.openLabels}
+                </span>
+              ) : null}
+            </Button>
+          ) : null}
         </RibbonGroup>
       ) : null}
+      <RibbonGroup label={t('ribbon.edit')} kind="act" order={2} showCaption={false}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className={ribbonActionClass('tertiary')}
+          disabled={!canUndo}
+          data-testid="structuring-home-undo"
+          title={t('common.undo')}
+          aria-keyshortcuts="Meta+Z Control+Z"
+          onClick={() => {
+            undoLatest();
+          }}
+        >
+          <Undo2 size={16} strokeWidth={2} aria-hidden />
+          {t('common.undo')}
+        </Button>
+      </RibbonGroup>
       {reviewable ? (
-        <RibbonGroup label={t('ribbon.review')} kind="act" order={2}>
+        <RibbonGroup label={t('ribbon.review')} kind="act" order={3}>
           <div className="review-workbench-actions">
             <Button
               type="button"
@@ -180,6 +196,23 @@ export function DocumentStructuringRibbon({
           </div>
         </RibbonGroup>
       ) : null}
+      <RibbonGroup
+        label={t('ribbon.identity')}
+        kind="view"
+        align="end"
+        order={9}
+        showCaption={false}
+      >
+        <div className="structuring-ribbon-meta" data-testid="structuring-ribbon-meta">
+          <StagePill state={documentStageState(doc)} status={doc.status} />
+          <p
+            className="structuring-ribbon-meta-title"
+            title={`${title}${doc.filename !== title ? ` · ${doc.filename}` : ''}`}
+          >
+            {title}
+          </p>
+        </div>
+      </RibbonGroup>
     </AppRibbon>
   );
 }

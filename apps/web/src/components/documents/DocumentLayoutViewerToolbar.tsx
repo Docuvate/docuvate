@@ -16,32 +16,34 @@ import { LAYOUT_IR_ZOOM_STEPS, type LayoutIrZoomStep } from './ExtractedLayoutHt
 export type LeftDocumentMode = 'original' | 'text';
 
 interface DocumentLayoutViewerToolbarProps {
+  showTechnicalDetails: boolean;
+  qualityTone: ReturnType<typeof reconstructionQualityTone>;
+  qualityPage: number;
+  pageLabel?: string;
   leftMode: LeftDocumentMode;
   onLeftModeChange: (mode: LeftDocumentMode) => void;
   zoom: LayoutIrZoomStep;
   onZoomChange: (zoom: LayoutIrZoomStep) => void;
-  showTechnicalDetails: boolean;
-  qualityTone: ReturnType<typeof reconstructionQualityTone>;
-  qualityPage: number;
-  /** Turn the page view; undefined where the view cannot rotate. */
   onRotate?: () => void;
 }
 
 /**
- * Page chrome that stays with the document: zoom, rotation, and the original/text menu.
- * Pointer, text selection, and region tools live on the layout row of the ribbon.
+ * Compact in-viewer chrome: zoom / rotate / Original↔OCR + page label.
+ * Keeps Ansicht out of the app ribbon so the PDF gets vertical space.
  */
 export function DocumentLayoutViewerToolbar({
+  showTechnicalDetails,
+  qualityTone,
+  qualityPage,
+  pageLabel,
   leftMode,
   onLeftModeChange,
   zoom,
   onZoomChange,
-  showTechnicalDetails,
-  qualityTone,
-  qualityPage,
   onRotate,
 }: DocumentLayoutViewerToolbarProps) {
   const { t } = useTranslation();
+  const showQuality = showTechnicalDetails && qualityTone !== 'unknown';
   const zoomOptions = useMemo(
     () => LAYOUT_IR_ZOOM_STEPS.map((step) => ({ value: String(step), label: `${String(step)}%` })),
     []
@@ -50,30 +52,23 @@ export function DocumentLayoutViewerToolbar({
     leftMode === 'text' ? t('documents.layoutViewText') : t('documents.layoutViewOriginal');
 
   return (
-    <div className="layout-viewer-toolbar" data-testid="layout-viewer-toolbar">
-      <SegmentedControl
-        ariaLabel={t('documents.layoutZoomAria')}
-        className={segmentedToolbarClass('layout-zoom-switch', 'segmented-control--zoom')}
-        value={String(zoom)}
-        options={zoomOptions}
-        onChange={(value) => {
-          const next = LAYOUT_IR_ZOOM_STEPS.find((step) => String(step) === value);
-          if (next !== undefined) {
-            onZoomChange(next);
-          }
-        }}
-      />
-      {showTechnicalDetails && qualityTone !== 'unknown' ? (
-        <span
-          className={`layout-quality-badge layout-quality-badge-technical layout-quality-badge-${qualityTone}`}
-          title={t('documents.layoutQualityTooltip')}
-        >
-          {qualityTone === 'good'
-            ? t('documents.layoutQualityGood')
-            : t('documents.layoutQualityReviewPlain', { page: qualityPage })}
-        </span>
-      ) : null}
-      <div className="layout-viewer-toolbar-actions">
+    <div
+      className="layout-viewer-toolbar layout-viewer-toolbar--compact"
+      data-testid="layout-viewer-toolbar"
+    >
+      <div className="layout-ansicht-ribbon" data-testid="layout-ansicht-ribbon">
+        <SegmentedControl
+          ariaLabel={t('documents.layoutZoomAria')}
+          className={segmentedToolbarClass('layout-zoom-switch', 'segmented-control--zoom')}
+          value={String(zoom)}
+          options={zoomOptions}
+          onChange={(value) => {
+            const next = LAYOUT_IR_ZOOM_STEPS.find((step) => String(step) === value);
+            if (next !== undefined) {
+              onZoomChange(next);
+            }
+          }}
+        />
         {onRotate ? (
           <IconButton
             icon={RotateCw}
@@ -117,19 +112,20 @@ export function DocumentLayoutViewerToolbar({
                 onLeftModeChange('text');
               }}
             />
-            {onRotate ? <hr className="document-detail-overflow-divider" /> : null}
-            {onRotate ? (
-              <MenuItem
-                role="menuitem"
-                icon={RotateCw}
-                label={t('documents.pdfRotateClockwise')}
-                data-testid="layout-view-rotate-clockwise"
-                onClick={onRotate}
-              />
-            ) : null}
           </MenuContent>
         </Menu>
       </div>
+      {pageLabel ? <span className="layout-viewer-page-label muted">{pageLabel}</span> : null}
+      {showQuality ? (
+        <span
+          className={`layout-quality-badge layout-quality-badge-technical layout-quality-badge-${qualityTone}`}
+          title={t('documents.layoutQualityTooltip')}
+        >
+          {qualityTone === 'good'
+            ? t('documents.layoutQualityGood')
+            : t('documents.layoutQualityReviewPlain', { page: qualityPage })}
+        </span>
+      ) : null}
     </div>
   );
 }

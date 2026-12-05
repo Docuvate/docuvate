@@ -68,7 +68,9 @@ export async function openLayoutDocumentPage(page: Page, docId: string): Promise
   await page.goto(`/documents/${docId}`, { waitUntil: 'domcontentloaded' });
   await page.locator('.layout-workspace').waitFor({ state: 'visible', timeout: 300_000 });
   await page.locator('.pdf-page-canvas').first().waitFor({ state: 'visible', timeout: 180_000 });
-  await page.getByTestId('layout-side-panel-ribbon').waitFor({ state: 'visible', timeout: 120_000 });
+  await page
+    .getByTestId('layout-side-panel-ribbon')
+    .waitFor({ state: 'visible', timeout: 120_000 });
 }
 
 /** Open Erweitert → Vergleich and wait until the compare stage is visible (Original mode). */
@@ -78,10 +80,12 @@ export async function openLayoutAdvancedCompare(page: Page): Promise<void> {
     .waitFor({ state: 'hidden', timeout: 180_000 })
     .catch(() => undefined);
 
-  const toolbar = page.getByTestId('layout-viewer-toolbar');
-  const originalMode = toolbar.getByRole('radio', { name: /Original/i });
-  if ((await originalMode.getAttribute('aria-checked')) !== 'true') {
-    await originalMode.click();
+  const ansicht = page.getByTestId('layout-ansicht-ribbon');
+  const viewTrigger = ansicht.getByRole('button', { name: /^(Ansicht|View):/ });
+  const label = (await viewTrigger.getAttribute('aria-label')) ?? '';
+  if (!/Original/i.test(label)) {
+    await viewTrigger.click();
+    await page.getByRole('menuitemradio', { name: /^Original$/i }).click();
   }
 
   const panel = page.locator('.layout-advanced-panel');

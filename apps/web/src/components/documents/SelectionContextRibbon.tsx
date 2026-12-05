@@ -36,7 +36,7 @@ export function SelectionContextRibbon({
   }
 
   return createPortal(
-    <RibbonGroup label={t('ribbon.selection')} kind="act" showCaption>
+    <RibbonGroup label={t('ribbon.selection')} kind="act" showCaption={false}>
       <DocumentFieldContextBar
         className="document-field-context-bar--ribbon"
         draft={draft}

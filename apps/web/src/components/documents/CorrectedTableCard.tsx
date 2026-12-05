@@ -10,6 +10,7 @@ import type {
 import { isTableIndexCol, tableRowBand } from '@docuvate/contracts';
 import { useTranslation } from 'react-i18next';
 
+import { cellLooksLikeCidGarbage } from '../../lib/cidGarbageText';
 import {
   mergeAt,
   TABLE_ROW_KINDS,
@@ -53,8 +54,6 @@ interface CorrectedTableCardProps {
   index: number;
   active: boolean;
   onSelect: () => void;
-  /** Open the spatial table overlay on the PDF (resize frame + cell pick). */
-  onEditInDocument?: () => void;
   /** Re-infer row/col rules from the current frame on the document. */
   onRedetect?: () => void;
   onCellChange?: (row: number, col: number, text: string) => void;
@@ -76,7 +75,6 @@ export function CorrectedTableCard({
   index,
   active,
   onSelect,
-  onEditInDocument,
   onRedetect,
   onCellChange,
   onLayoutApply,
@@ -94,7 +92,6 @@ export function CorrectedTableCard({
       index={index}
       active={active}
       onSelect={onSelect}
-      onEditInDocument={onEditInDocument}
       onRedetect={onRedetect}
       onCellChange={onCellChange}
       onLayoutApply={onLayoutApply}
@@ -109,7 +106,6 @@ function TableEditor({
   index,
   active,
   onSelect,
-  onEditInDocument,
   onRedetect,
   onCellChange,
   onLayoutApply,
@@ -121,7 +117,7 @@ function TableEditor({
   const shared = sharedCtx?.region.id === region.id ? sharedCtx : null;
   const local = useTableStructureEditor(region, table);
   const editor = shared ?? local;
-  const structureToolsInRibbon = preferRibbonTools || shared !== null;
+  // Cell editing + structure tools stay on the card — ribbon only for spatial frame mode.
   const editable = onLayoutApply !== undefined;
 
   const {
@@ -140,13 +136,13 @@ function TableEditor({
     onCellKeyDown,
   } = editor;
 
-  const showInlineTools = editable && !structureToolsInRibbon;
+  const showInlineTools = editable && !preferRibbonTools;
 
   const kindLabel = (kind: TableRowKind) => t(`tableLayouts.rowKinds.${kind}`);
 
   return (
     <section
-      className={`layout-table-card${active ? ' layout-table-card-active' : ''}${dirty ? ' layout-table-card--draft' : ''}${structureToolsInRibbon ? ' layout-table-card--ribbon-tools' : ''}`}
+      className={`layout-table-card${active ? ' layout-table-card-active' : ''}${dirty ? ' layout-table-card--draft' : ''}`}
       data-testid="corrected-table-card"
       data-layout-overlay-target={`region-table-${region.id}`}
     >
@@ -162,11 +158,9 @@ function TableEditor({
         {dirty ? <span className="layout-table-draft-badge">{t('tableLayouts.draft')}</span> : null}
       </div>
 
-      {structureToolsInRibbon ? (
-        <p className="layout-table-card-state muted" data-testid="table-card-state-hint">
-          {t('tableLayouts.toolsInRibbonHint')}
-        </p>
-      ) : null}
+      <p className="layout-table-card-state" data-testid="table-card-state-hint">
+        {preferRibbonTools ? t('tableLayouts.toolsInRibbonHint') : t('tableLayouts.cellEditHint')}
+      </p>
 
       {showInlineTools ? (
         <TableStructureTools
@@ -174,7 +168,6 @@ function TableEditor({
           index={index}
           placement="card"
           onLayoutApply={onLayoutApply}
-          onEditInDocument={onEditInDocument}
           onRedetect={onRedetect}
         />
       ) : null}
@@ -248,12 +241,21 @@ function TableEditor({
                           >
                             <input
                               key={`${region.id}-${String(row)}-${String(col)}-${cell?.text ?? ''}`}
-                              className="layout-table-cell-input"
+                              className={`layout-table-cell-input${
+                                cellLooksLikeCidGarbage(cell?.text)
+                                  ? ' layout-table-cell-input--cid-garbage'
+                                  : ''
+                              }`}
                               defaultValue={cell?.text ?? ''}
                               aria-label={t('documents.tableCellAria', {
                                 row: row + 1,
                                 col: col + 1,
                               })}
+                              title={
+                                cellLooksLikeCidGarbage(cell?.text)
+                                  ? t('documents.cidGarbageBanner')
+                                  : undefined
+                              }
                               onMouseDown={(event) => {
                                 if (event.shiftKey && anchor) {
                                   event.preventDefault();

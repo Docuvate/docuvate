@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type { ExtractionBlock } from '@docuvate/contracts';
+import type { ExtractionBlock, LayoutIrDocument } from '@docuvate/contracts';
 
 import { isRecord } from './apiErrors';
 
@@ -39,6 +39,33 @@ export function normalizeExtractionBlocks(raw: unknown): ExtractionBlock[] {
   for (const item of raw) {
     const block = normalizeExtractionBlock(item);
     if (block) out.push(block);
+  }
+  return out;
+}
+
+/** Positioned extraction blocks from layout IR when persisted OCR blocks are empty. */
+export function extractionBlocksFromLayoutIr(doc: LayoutIrDocument): ExtractionBlock[] {
+  const out: ExtractionBlock[] = [];
+  let nextBlockIndex = 0;
+  for (const pageIr of doc.pages) {
+    const sources = pageIr.blocks.length > 0 ? pageIr.blocks : (pageIr.lines ?? []);
+    for (const source of sources) {
+      const block = normalizeExtractionBlock({
+        page: source.page ?? pageIr.page,
+        x: source.x,
+        y: source.y,
+        width: source.width,
+        height: source.height,
+        text: source.text,
+        blockIndex: source.blockIndex,
+      });
+      if (!block) continue;
+      if (block.blockIndex === undefined) {
+        block.blockIndex = nextBlockIndex;
+      }
+      nextBlockIndex += 1;
+      out.push(block);
+    }
   }
   return out;
 }

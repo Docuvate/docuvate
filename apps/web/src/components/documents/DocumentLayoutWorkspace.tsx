@@ -21,6 +21,7 @@ import {
 import { formatUserFacingError } from '../../lib/apiErrors';
 import { isExtractionPending } from '../../lib/documentExtractionState';
 import { withSavedFieldValue } from '../../lib/documentFieldValueRowState';
+import { textHasCidGarbage } from '../../lib/cidGarbageText';
 import { findBlockIndexAtPoint } from '../../lib/extractionLayout';
 import { findFieldRegion } from '../../lib/findFieldRegion';
 import { layoutIrDocumentFromPageSummaries } from '../../lib/layoutIrPages';
@@ -32,7 +33,9 @@ import {
 import { useFeatureFlags } from '../../lib/remoteConfig';
 import { sourceChipPageLabel } from '../../lib/sourceChipLabel';
 import type { StructuringPrimary } from '../../lib/structuringRibbon';
+import { summarizeLayoutDetections } from '../../lib/summarizeLayoutDetections';
 import type { TableStructureChoice } from '../../lib/tableLayouts';
+import { thinOcrPages } from '../../lib/thinOcrPages';
 import { useDocumentLayoutIr } from '../../lib/useDocumentLayoutIr';
 import { useDocumentPageTransforms } from '../../lib/useDocumentPageTransforms';
 import { useDocumentRegionLayers } from '../../lib/useDocumentRegionLayers';
@@ -67,12 +70,19 @@ import { DocumentLayoutTextStage } from './DocumentLayoutTextStage';
 import { DocumentLayoutViewerToolbar, type LeftDocumentMode } from './DocumentLayoutViewerToolbar';
 import { DocumentLayoutWorkspaceRibbons } from './DocumentLayoutWorkspaceRibbons';
 import { type DocumentSelectionDraft } from './DocumentSelectionLayer';
-import type { DocumentSelectionTool } from './DocumentSelectionTools';
+import {
+  DocumentToolRail,
+  type DocumentEditorTool,
+  selectionToolFromEditorTool,
+} from './DocumentToolRail';
+import type { TableGalleryPick } from './DocumentTableGallery';
 import { ExtractedLayoutHtmlFrame, type LayoutIrZoomStep } from './ExtractedLayoutHtmlFrame';
 import { type PdfLayoutOverlay } from './PdfViewer';
+import { TableOverlayCellBridge } from './table/TableOverlayCellBridge';
 import { TableStructureEditorProvider } from './table/TableStructureEditorContext';
 import { useDocumentLayoutPositionEdit } from './useDocumentLayoutPositionEdit';
 import { useDocumentLayoutWorkspaceKeyboard } from './useDocumentLayoutWorkspaceKeyboard';
+import { useLayoutFieldCatalog } from './useLayoutFieldCatalog';
 
 const CORRECTION_SHEET_MAX_WIDTH_PX = 1023;
 
@@ -113,6 +123,8 @@ interface DocumentLayoutWorkspaceProps {
   layoutSideTab: LayoutSideTab;
   onLayoutSideTabChange: (tab: LayoutSideTab) => void;
   onCorrectionSheetOpenChange?: (open: boolean) => void;
+  /** Selected table owns the in-ribbon gallery (hides Felder/Labels gallery). */
+  onTableEditorOpenChange?: (open: boolean) => void;
   /** Primary structuring mode. Text shows the text stage; layout shows region tools. */
   structuringPrimary?: StructuringPrimary | null;
   onStructuringPrimaryChange?: (primary: StructuringPrimary) => void;
@@ -159,6 +171,7 @@ export function DocumentLayoutWorkspace({
   layoutSideTab,
   onLayoutSideTabChange,
   onCorrectionSheetOpenChange,
+  onTableEditorOpenChange,
   structuringPrimary = null,
   onStructuringPrimaryChange,
   positionEditFieldKey = null,
@@ -201,7 +214,7 @@ export function DocumentLayoutWorkspace({
   const [tableOverlayCell, setTableOverlayCell] = useState<{ row: number; col: number } | null>(
     null
   );
-  const tableOverlaySaveRef = useRef<(() => void) | null>(null);
+  const [tableOverlayCellExtend, setTableOverlayCellExtend] = useState(false);
 
   const [activeOverlayId, setActiveOverlayId] = useState<string | null>(null);
   const [hoverOverlay, setHoverOverlay] = useState<PdfLayoutOverlay | null>(null);
@@ -210,7 +223,32 @@ export function DocumentLayoutWorkspace({
     () => new Set(rejectedSuggestionIdentities ?? []),
     [rejectedSuggestionIdentities]
   );
-  const [selectionTool, setSelectionTool] = useState<DocumentSelectionTool>('none');
+  const [editorTool, setEditorTool] = useState<DocumentEditorTool>('select');
+  const selectionTool = selectionToolFromEditorTool(editorTool);
+  const setSelectionTool = useCallback(
+    (
+      tool:
+        'none' | 'text' | 'rect' | ((prev: 'none' | 'text' | 'rect') => 'none' | 'text' | 'rect')
+    ) => {
+      setEditorTool((current) => {
+        const currentSel = selectionToolFromEditorTool(current);
+        const next = typeof tool === 'function' ? tool(currentSel) : tool;
+        switch (next) {
+          case 'text':
+            return 'text';
+          case 'rect':
+            return current === 'table' ? 'table' : 'box';
+          case 'none':
+            return 'select';
+          default: {
+            const never: never = next;
+            return never;
+          }
+        }
+      });
+    },
+    []
+  );
   const [selectionDraft, setSelectionDraft] = useState<DocumentSelectionDraft | null>(null);
   const [reanchorFieldKey, setReanchorFieldKey] = useState<string | null>(null);
   const [selectedFieldKey, setSelectedFieldKey] = useState<string | null>(null);
@@ -235,32 +273,11 @@ export function DocumentLayoutWorkspace({
     setBboxEditRect
   );
 
-  const fieldOptions = useMemo(() => {
-    const keys = new Set<string>(knownFieldKeys);
-    for (const field of fields) {
-      if (field.key.startsWith('suggestion:')) {
-        continue;
-      }
-      keys.add(field.key);
-    }
-    return [...keys]
-      .map((key) => ({
-        value: key,
-        label: fieldLabelForKey(key),
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'de-DE'));
-  }, [fieldLabelForKey, fields, knownFieldKeys]);
-
-  const existingFieldValues = useMemo(() => {
-    const values = new Map<string, string>();
-    for (const field of fields) {
-      if (field.key.startsWith('suggestion:')) {
-        continue;
-      }
-      values.set(field.key, field.value);
-    }
-    return values;
-  }, [fields]);
+  const { fieldOptions, existingFieldValues } = useLayoutFieldCatalog(
+    fields,
+    knownFieldKeys,
+    fieldLabelForKey
+  );
 
   const highlightRegion = useCallback(
     (key: string) => {
@@ -287,7 +304,11 @@ export function DocumentLayoutWorkspace({
     (key: string, value: string) => {
       void confirmDocumentField(doc.id, key, value)
         .then(() => {
-          onFieldsChange?.(withSavedFieldValue(fields, key, value));
+          if (onSaveFieldValue) {
+            onSaveFieldValue(key, value);
+          } else {
+            onFieldsChange?.(withSavedFieldValue(fields, key, value));
+          }
           toast.success(t('documents.fieldConfirmedToast'));
           highlightRegion(key);
         })
@@ -295,13 +316,12 @@ export function DocumentLayoutWorkspace({
           toast.error(formatUserFacingError(err, 'errors.generic'));
         });
     },
-    [doc.id, fields, highlightRegion, onFieldsChange, t, toast]
+    [doc.id, fields, highlightRegion, onFieldsChange, onSaveFieldValue, t, toast]
   );
 
-  const tableSheetOpen = Boolean(correctionSheetViewport && selectedTableId);
-  const correctionSheetOpen = Boolean(
-    correctionSheetViewport && (selectedFieldKey ?? selectedTableId)
-  );
+  // Tables edit in the ribbon gallery — never a bottom sheet competing with the PDF.
+  const tableSheetOpen = false;
+  const correctionSheetOpen = Boolean(correctionSheetViewport && selectedFieldKey);
   const mobilePane = useLayoutMobilePane(correctionSheetOpen);
   const fieldMarking = useDocumentFieldMarking({
     setReanchorFieldKey,
@@ -332,6 +352,13 @@ export function DocumentLayoutWorkspace({
     };
   }, [correctionSheetOpen, onCorrectionSheetOpenChange]);
 
+  useEffect(() => {
+    onTableEditorOpenChange?.(selectedTableId != null);
+    return () => {
+      onTableEditorOpenChange?.(false);
+    };
+  }, [onTableEditorOpenChange, selectedTableId]);
+
   const runFieldCorrection = useCallback(
     async (body: ApplyFieldCorrectionRequest, successMessage: string) => {
       const result = await applyDocumentFieldCorrection(doc.id, body);
@@ -345,22 +372,12 @@ export function DocumentLayoutWorkspace({
         const fieldKey = result.region.field.fieldKey;
         setSelectedFieldKey(fieldKey);
         setActiveOverlayId(regionFieldOverlayId(result.region.id));
-        if (onFieldsChange) {
-          const exists = fields.some((field) => field.key === fieldKey);
-          onFieldsChange(
-            exists
-              ? fields.map((field) =>
-                  field.key === fieldKey
-                    ? {
-                        ...field,
-                        value: nextValue || field.value,
-                        confidence: 1,
-                        userConfirmed: true,
-                      }
-                    : field
-                )
-              : [...fields, { key: fieldKey, value: nextValue, confidence: 1, userConfirmed: true }]
-          );
+        const existing = fields.find((field) => field.key === fieldKey);
+        const savedValue = nextValue || existing?.value || '';
+        if (onSaveFieldValue) {
+          onSaveFieldValue(fieldKey, savedValue);
+        } else if (onFieldsChange) {
+          onFieldsChange(withSavedFieldValue(fields, fieldKey, savedValue));
         }
       }
       if (result?.correction) {
@@ -379,7 +396,7 @@ export function DocumentLayoutWorkspace({
       setSelectionTool('none');
       setReanchorFieldKey(null);
     },
-    [doc.id, fields, onFieldsChange, refreshRegions, selectionDraft?.text, toast]
+    [doc.id, fields, onFieldsChange, onSaveFieldValue, refreshRegions, selectionDraft?.text, toast]
   );
 
   const runTableCorrection = useCallback(
@@ -390,8 +407,9 @@ export function DocumentLayoutWorkspace({
         setSelectedTableId(result.region.id);
         setSelectedFieldKey(null);
         setActiveOverlayId(regionTableOverlayId(result.region.id));
-        // Cell grid lives in the side panel (wide) / sheet (narrow); open it with the table.
-        setLayoutPanelOpen(true);
+        setTableOverlayOpen(true);
+        setTableOverlayCell(null);
+        setLayoutPanelOpen(false);
         onLayoutSideTabChange('tables');
       }
       if (result?.correction) {
@@ -463,6 +481,15 @@ export function DocumentLayoutWorkspace({
     });
   }, [reanchorFieldKey, selectionDraft, submitTableCorrection]);
 
+  const tableDrawCommitted = useRef<string | null>(null);
+  useEffect(() => {
+    if (editorTool !== 'table' || reanchorFieldKey || !selectionDraft) return;
+    const draftKey = `${selectionDraft.page}:${selectionDraft.rect.x0}:${selectionDraft.rect.y0}:${selectionDraft.rect.x1}:${selectionDraft.rect.y1}`;
+    if (tableDrawCommitted.current === draftKey) return;
+    tableDrawCommitted.current = draftKey;
+    markTableFromSelection();
+  }, [editorTool, markTableFromSelection, reanchorFieldKey, selectionDraft]);
+
   const confirmFieldFromSelection = useCallback(
     (fieldKey: string) => {
       if (!selectionDraft) {
@@ -487,14 +514,7 @@ export function DocumentLayoutWorkspace({
         toast.error(formatUserFacingError(err, 'errors.generic'));
       });
     },
-    [
-      fieldLabelForKey,
-      reanchorFieldKey,
-      runFieldCorrection,
-      selectionDraft,
-      t,
-      toast,
-    ]
+    [fieldLabelForKey, reanchorFieldKey, runFieldCorrection, selectionDraft, t, toast]
   );
 
   const selectionFieldOptions = useMemo(
@@ -507,34 +527,54 @@ export function DocumentLayoutWorkspace({
 
   const selectionMarkTableEnabled = !reanchorFieldKey && selectionDraft != null;
 
+  const tableModeBooted = useRef(false);
   useEffect(() => {
+    // Home jumps arm tools / panels; they do not become exclusive apps that disarm the rail.
     if (structuringPrimary === 'layout') {
-      setSelectionTool('rect');
+      tableModeBooted.current = false;
+      setEditorTool('box');
       setOverlayEnabled(true);
-      // Area tools own the page; structure panel stays closed until ribbon opens it.
-      setSelectedTableId(null);
-      setTableOverlayOpen(false);
-      setActiveOverlayId(null);
-      setLayoutPanelOpen(false);
       return;
     }
-    // Leaving Layout drops an unfinished spatial draft so ribbon/bottom assign UI cannot diverge.
-    setSelectionDraft(null);
-    setReanchorFieldKey(null);
-    if (structuringPrimary === 'fields') {
-      setSelectedTableId(null);
-      setTableOverlayOpen(false);
-      setActiveOverlayId(null);
-      onLayoutSideTabChange('fields');
-      setLayoutPanelOpen(true);
+    if (structuringPrimary === 'table') {
+      setEditorTool('table');
+      setOverlayEnabled(true);
+      if (!tableModeBooted.current && tableRegions.length > 0) {
+        tableModeBooted.current = true;
+        const first = tableRegions[0];
+        setSelectedTableId(first.id);
+        setTableOverlayOpen(true);
+        setActiveOverlayId(regionTableOverlayId(first.id));
+        setLayoutPanelOpen(false);
+        onLayoutSideTabChange('tables');
+        onViewerPageChange(first.page);
+      }
       return;
     }
-    if (structuringPrimary === 'labels' || structuringPrimary === 'text') {
-      setSelectedTableId(null);
-      setTableOverlayOpen(false);
-      setLayoutPanelOpen(false);
+    tableModeBooted.current = false;
+    if (structuringPrimary === 'text') {
+      setEditorTool('select');
+      return;
     }
-  }, [structuringPrimary, onLayoutSideTabChange]);
+    if (structuringPrimary === 'fields' || structuringPrimary === 'image') {
+      setEditorTool('select');
+    }
+  }, [onLayoutSideTabChange, onViewerPageChange, structuringPrimary, tableRegions]);
+
+  // Rail "Tabelle": select first editable table (ribbon gallery) or leave draw-ready.
+  useEffect(() => {
+    if (editorTool !== 'table') return;
+    if (selectedTableId != null) return;
+    setOverlayEnabled(true);
+    onLayoutSideTabChange('tables');
+    if (tableRegions.length === 0) return;
+    const first = tableRegions[0];
+    setSelectedTableId(first.id);
+    setSelectedFieldKey(null);
+    setActiveOverlayId(regionTableOverlayId(first.id));
+    setTableOverlayOpen(true);
+    setLayoutPanelOpen(false);
+  }, [editorTool, onLayoutSideTabChange, selectedTableId, tableRegions]);
 
   const setLeftDocumentMode = useCallback(
     (mode: LeftDocumentMode) => {
@@ -586,17 +626,15 @@ export function DocumentLayoutWorkspace({
       const tableId = regionIdFromTableOverlay(overlayId);
       if (tableId) {
         setSelectedFieldKey(null);
-        if (structuringPrimary === 'fields') {
-          // Werte prüfen: fields panel stays primary; table geometry waits for Layout.
-          setSelectedTableId(null);
-          setTableOverlayOpen(false);
-          onLayoutSideTabChange('fields');
-        } else {
-          setSelectedTableId(tableId);
-          setTableOverlayOpen(true);
-          setOverlayEnabled(true);
-          setLayoutPanelOpen(true);
-          onLayoutSideTabChange('tables');
+        setSelectedTableId(tableId);
+        setTableOverlayOpen(true);
+        setTableOverlayCell(null);
+        setOverlayEnabled(true);
+        setLayoutPanelOpen(false);
+        onLayoutSideTabChange('tables');
+        setEditorTool('table');
+        if (structuringPrimary !== 'table') {
+          onStructuringPrimaryChange?.('table');
         }
         const tableRegion = tableRegions.find((item) => item.id === tableId);
         if (tableRegion) {
@@ -607,8 +645,50 @@ export function DocumentLayoutWorkspace({
       const region = overlayRegionById(overlays, overlayId);
       const targetPage = page ?? region?.page;
       if (targetPage) onViewerPageChange(targetPage);
-      if (region?.kind === 'table') onLayoutSideTabChange('tables');
-      else if (region?.kind === 'heading') onLayoutSideTabChange('outline');
+      if (region?.kind === 'table') {
+        // Detected (IR) tables are read-only until promoted to a corrected region.
+        const cx = region.x + region.width / 2;
+        const cy = region.y + region.height / 2;
+        const covering = tableRegions.find(
+          (item) =>
+            item.page === region.page &&
+            cx >= item.x0 &&
+            cx <= item.x1 &&
+            cy >= item.y0 &&
+            cy <= item.y1
+        );
+        if (covering) {
+          setSelectedFieldKey(null);
+          setSelectedTableId(covering.id);
+          setTableOverlayOpen(true);
+          setTableOverlayCell(null);
+          setOverlayEnabled(true);
+          setLayoutPanelOpen(false);
+          onLayoutSideTabChange('tables');
+          setEditorTool('table');
+          setActiveOverlayId(regionTableOverlayId(covering.id));
+          return;
+        }
+        setOverlayEnabled(true);
+        setLayoutPanelOpen(false);
+        onLayoutSideTabChange('tables');
+        setEditorTool('table');
+        submitTableCorrection(
+          {
+            id: crypto.randomUUID(),
+            op: 'create',
+            page: region.page,
+            shape: 'rect',
+            x0: region.x,
+            y0: region.y,
+            x1: region.x + region.width,
+            y1: region.y + region.height,
+          },
+          t('documents.tableCorrectionSaved')
+        );
+        return;
+      }
+      if (region?.kind === 'heading') onLayoutSideTabChange('outline');
       else if (region?.kind === 'field') onLayoutSideTabChange('fields');
       if (region?.blockIndex != null) {
         const block = blocks.find((b) => b.blockIndex === region.blockIndex);
@@ -624,27 +704,33 @@ export function DocumentLayoutWorkspace({
       fieldRegions,
       tableRegions,
       structuringPrimary,
+      submitTableCorrection,
+      t,
       onActiveBlockIndexChange,
       onHighlightBlocks,
       onLayoutSideTabChange,
+      onStructuringPrimaryChange,
       onViewerPageChange,
       overlays,
     ]
   );
 
   useDocumentLayoutWorkspaceKeyboard({
-    structuringPrimary,
+    editorTool,
     pdfOverlayCount: pdfOverlays.length,
     selectionDraft,
     reanchorFieldKey,
     selectionMarkTableEnabled,
-    onStructuringPrimaryChange,
     setActiveOverlayId,
     setSelectionDraft,
-    setSelectionTool,
+    setEditorTool,
     setReanchorFieldKey,
     setOverlayEnabled,
     markTableFromSelection,
+    clearTableSelection: () => {
+      setSelectedTableId(null);
+      setTableOverlayOpen(false);
+    },
     onReanchorEnter: () => {
       if (!selectionDraft || !reanchorFieldKey) return;
       void runFieldCorrection(
@@ -717,479 +803,604 @@ export function DocumentLayoutWorkspace({
     0,
     tableRegions.findIndex((item) => item.id === selectedTableId)
   );
-  const tableStructureRibbonActive = structuringPrimary === 'layout' && selectedTableRegion != null;
-  const selectionContextActive = structuringPrimary === 'layout' && selectionDraft != null;
+  const tableStructureRibbonActive = selectedTableRegion != null;
+  const selectionContextActive = selectionDraft != null && !tableOverlayOpen;
   const tableContextActive = tableStructureRibbonActive && !selectionContextActive;
+  /** Table cell hit-testing must not compete with area-selection tools. */
+  const selectionToolsArmed = !tableOverlayOpen ? selectionTool : 'none';
+
+  const closeTableEditor = useCallback(() => {
+    setSelectedTableId(null);
+    setTableOverlayOpen(false);
+    setTableOverlayCell(null);
+    setActiveOverlayId(null);
+  }, []);
+
+  const selectTablePick = useCallback(
+    (pick: TableGalleryPick) => {
+      if (pick.kind === 'region') {
+        setSelectedTableId(pick.id);
+        setSelectedFieldKey(null);
+        setTableOverlayOpen(true);
+        setTableOverlayCell(null);
+        setActiveOverlayId(regionTableOverlayId(pick.id));
+        const next = tableRegions.find((item) => item.id === pick.id);
+        if (next) onViewerPageChange(next.page);
+        return;
+      }
+      onOverlaySelect(pick.id);
+    },
+    [onOverlaySelect, onViewerPageChange, tableRegions]
+  );
+
+  const tableGalleryPicks = useMemo((): TableGalleryPick[] => {
+    const regionPicks: TableGalleryPick[] = tableRegions.map((item, ordinal) => ({
+      id: item.id,
+      kind: 'region',
+      label: t('documents.layoutCorrectedTableLabel', { n: ordinal + 1 }),
+    }));
+    const detectedPicks: TableGalleryPick[] = overlays
+      .filter((overlay) => overlay.kind === 'table' && !overlay.id.startsWith('region-table-'))
+      .filter((overlay) => {
+        const cx = overlay.x + overlay.width / 2;
+        const cy = overlay.y + overlay.height / 2;
+        return !tableRegions.some(
+          (region) =>
+            region.page === overlay.page &&
+            cx >= region.x0 &&
+            cx <= region.x1 &&
+            cy >= region.y0 &&
+            cy <= region.y1
+        );
+      })
+      .map((overlay, ordinal) => ({
+        id: overlay.id,
+        kind: 'detected',
+        label: t('documents.layoutTableDetectedPick', {
+          n: (overlay.tableIndex ?? ordinal) + 1,
+        }),
+      }));
+    return [...regionPicks, ...detectedPicks];
+  }, [overlays, t, tableRegions]);
+
+  const detections = useMemo(() => summarizeLayoutDetections(overlays), [overlays]);
+  const pageCount = Math.max(
+    layoutIrPages?.length ?? 0,
+    ...blocks.map((block) => block.page),
+    viewerPage,
+    0
+  );
+  const thinPages = useMemo(() => thinOcrPages(blocks, pageCount), [blocks, pageCount]);
+  const cidGarbage = useMemo(() => textHasCidGarbage(doc.extraction?.text), [doc.extraction?.text]);
 
   return (
     <TableStructureEditorProvider region={selectedTableRegion} active={tableStructureRibbonActive}>
-    <div
-      className={
-        correctionSheetOpen
-          ? 'layout-workspace layout-workspace--correction-sheet'
-          : 'layout-workspace'
-      }
-      data-correction-sheet-viewport={correctionSheetViewport ? '1' : '0'}
-      data-structuring-primary={structuringPrimary ?? ''}
-      data-selected-field={selectedFieldKey ?? ''}
-      data-selected-table={selectedTableId ?? ''}
-      data-layout-panel={layoutPanelOpen ? '1' : '0'}
-      data-mobile-pane={mobilePane.narrow ? mobilePane.pane : undefined}
-    >
-      {mobilePane.narrow ? (
-        <DocumentLayoutPaneTabs pane={mobilePane.pane} onPaneChange={mobilePane.setPane} />
-      ) : null}
-      <div className="layout-workspace-main">
-        <Card className="preview-card preview-card-pdf layout-viewer-card">
-          {showRecovery ? (
-            <DocumentExtractionRecovery
-              doc={doc}
-              requeueBusy={requeueBusy}
-              onRequeue={onRequeueExtraction}
-              compact
-            />
-          ) : null}
+      <TableOverlayCellBridge cell={tableOverlayCell} extend={tableOverlayCellExtend} />
+      <div
+        className={
+          correctionSheetOpen
+            ? 'layout-workspace layout-workspace--correction-sheet'
+            : 'layout-workspace'
+        }
+        data-correction-sheet-viewport={correctionSheetViewport ? '1' : '0'}
+        data-structuring-primary={structuringPrimary ?? ''}
+        data-selected-field={selectedFieldKey ?? ''}
+        data-selected-table={selectedTableId ?? ''}
+        data-layout-panel={layoutPanelOpen ? '1' : '0'}
+        data-mobile-pane={mobilePane.narrow ? mobilePane.pane : undefined}
+      >
+        {cidGarbage ? (
+          <div className="cid-garbage-banner" data-testid="cid-garbage-banner" role="status">
+            <p>{t('documents.cidGarbageBanner')}</p>
+            {onRequeueExtraction ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={requeueBusy || doc.status === 'queued' || doc.status === 'extracting'}
+                data-testid="cid-garbage-requeue"
+                onClick={onRequeueExtraction}
+              >
+                {requeueBusy || doc.status === 'queued' || doc.status === 'extracting'
+                  ? t('documents.cidGarbageRequeueBusy')
+                  : t('documents.cidGarbageRequeue')}
+              </button>
+            ) : null}
+          </div>
+        ) : detections.total === 0 ? (
+          <p className="struktur-detection-summary muted" data-testid="struktur-detection-summary">
+            {t('documents.strukturGuide.sparse')}
+            {onRequeueExtraction ? (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={requeueBusy}
+                  onClick={onRequeueExtraction}
+                >
+                  {t('documents.reprocess')}
+                </button>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+        {mobilePane.narrow ? (
+          <DocumentLayoutPaneTabs pane={mobilePane.pane} onPaneChange={mobilePane.setPane} />
+        ) : null}
+        <div className="layout-workspace-main">
+          <Card className="preview-card preview-card-pdf layout-viewer-card">
+            {showRecovery ? (
+              <DocumentExtractionRecovery
+                doc={doc}
+                requeueBusy={requeueBusy}
+                onRequeue={onRequeueExtraction}
+                compact
+              />
+            ) : null}
 
-          <DocumentLayoutWorkspaceRibbons
-            structuringPrimary={structuringPrimary}
-            blocksDirty={blocksDirty}
-            saving={saving}
-            editMode={editMode}
-            onEditModeChange={onEditModeChange}
-            onSaveBlocks={onSaveBlocks}
-            selectionTool={selectionTool}
-            onSelectionToolChange={setSelectionTool}
-            hasOverlays={pdfOverlays.length > 0}
-            overlayEnabled={overlayEnabled}
-            onOverlayChange={setOverlayEnabled}
-            selectionContextActive={selectionContextActive}
-            tableContextActive={tableContextActive}
-            layoutSideTab={layoutSideTab}
-            layoutPanelOpen={layoutPanelOpen}
-            selectionDraft={selectionDraft}
-            selectionFieldOptions={selectionFieldOptions}
-            existingFieldValues={existingFieldValues}
-            onConfirmSelection={confirmFieldFromSelection}
-            onMarkTableFromSelection={
-              selectionMarkTableEnabled ? markTableFromSelection : undefined
-            }
-            onCancelSelection={() => {
-              setSelectionDraft(null);
-              setReanchorFieldKey(null);
+            <DocumentLayoutWorkspaceRibbons
+              structuringPrimary={structuringPrimary}
+              blocksDirty={blocksDirty}
+              saving={saving}
+              editMode={editMode}
+              onEditModeChange={onEditModeChange}
+              onSaveBlocks={onSaveBlocks}
+              hasOverlays={pdfOverlays.length > 0}
+              overlayEnabled={overlayEnabled}
+              onOverlayChange={setOverlayEnabled}
+              selectionContextActive={selectionContextActive}
+              tableContextActive={tableContextActive}
+              layoutSideTab={layoutSideTab}
+              layoutPanelOpen={layoutPanelOpen}
+              selectionDraft={selectionDraft}
+              selectionFieldOptions={selectionFieldOptions}
+              existingFieldValues={existingFieldValues}
+              onConfirmSelection={confirmFieldFromSelection}
+              onMarkTableFromSelection={
+                selectionMarkTableEnabled ? markTableFromSelection : undefined
+              }
+              onCancelSelection={() => {
+                setSelectionDraft(null);
+                setReanchorFieldKey(null);
+              }}
+              selectedTableRegion={selectedTableRegion}
+              selectedTableIndex={selectedTableIndex}
+              tablePicks={tableGalleryPicks}
+              onSelectTablePick={selectTablePick}
+              selectedTableCell={tableOverlayCell}
+              onSaveTableCell={(row, col, text) => {
+                if (!selectedTableRegion) return;
+                submitTableCorrection({
+                  id: crypto.randomUUID(),
+                  op: 'edit_cell',
+                  beforeRegionId: selectedTableRegion.id,
+                  cell: { row, col, text },
+                });
+              }}
+              onTableLayoutApply={(choice) => {
+                if (!selectedTableRegion) return;
+                applyTableLayoutChoice(selectedTableRegion.id, choice);
+              }}
+              onRedetectTable={() => {
+                if (!selectedTableRegion) return;
+                submitTableCorrection(
+                  {
+                    id: crypto.randomUUID(),
+                    op: 'create',
+                    beforeRegionId: selectedTableRegion.id,
+                    page: selectedTableRegion.page,
+                    shape: 'rect',
+                    x0: selectedTableRegion.x0,
+                    y0: selectedTableRegion.y0,
+                    x1: selectedTableRegion.x1,
+                    y1: selectedTableRegion.y1,
+                    blockIndexes: selectedTableRegion.blockIndexes,
+                  },
+                  t('tableLayouts.redetectGrid')
+                );
+              }}
+              onDeleteTable={() => {
+                if (!selectedTableRegion) return;
+                if (!window.confirm(t('documents.layoutTableDeleteConfirm'))) return;
+                const regionId = selectedTableRegion.id;
+                closeTableEditor();
+                submitTableCorrection(
+                  {
+                    id: crypto.randomUUID(),
+                    op: 'remove',
+                    beforeRegionId: regionId,
+                  },
+                  t('documents.layoutTableDeleted')
+                );
+              }}
+              onCloseTableEditor={closeTableEditor}
+              onRequeueExtraction={onRequeueExtraction}
+              requeueBusy={requeueBusy}
+              tableRegions={tableRegions}
+              setSelectedTableId={setSelectedTableId}
+              setSelectedFieldKey={setSelectedFieldKey}
+              setActiveOverlayId={setActiveOverlayId}
+              setTableOverlayOpen={setTableOverlayOpen}
+              onLayoutSideTabChange={onLayoutSideTabChange}
+              setLayoutPanelOpen={setLayoutPanelOpen}
+              onStructuringPrimaryChange={onStructuringPrimaryChange}
+            />
+            <DocumentLayoutViewerToolbar
+              showTechnicalDetails={showTechnicalDetails}
+              qualityTone={qualityTone}
+              qualityPage={qualityReviewPage ?? viewerPage}
+              pageLabel={
+                pageCount > 0
+                  ? t('documents.pdfPageOf', { current: viewerPage, total: pageCount })
+                  : undefined
+              }
+              leftMode={leftMode}
+              onLeftModeChange={setLeftDocumentMode}
+              zoom={layoutZoom}
+              onZoomChange={setLayoutZoom}
+              onRotate={leftMode === 'original' && !showAdvancedStage ? rotateClockwise : undefined}
+            />
+
+            <DocumentFieldMarkHint
+              fieldKey={reanchorFieldKey}
+              fieldLabelForKey={fieldLabelForKey}
+              selectionTool={selectionTool}
+              hasDraft={selectionDraft !== null}
+              onCancel={fieldMarking.cancelMarkingField}
+            />
+            <div className="layout-viewer-with-rail">
+              {leftMode === 'original' ? (
+                <DocumentToolRail value={editorTool} onChange={setEditorTool} />
+              ) : null}
+              <div
+                className="layout-viewer-stage"
+                data-testid="layout-viewer-stage"
+                data-selection-tool={selectionToolsArmed}
+                data-table-overlay={tableOverlayOpen ? '1' : '0'}
+                data-field-bbox={bboxEditRect ? '1' : '0'}
+                data-editor-tool={editorTool}
+                ref={fieldMarking.viewerStageRef}
+              >
+                {leftMode === 'text' ? (
+                  <DocumentLayoutTextStage
+                    documentId={doc.id}
+                    fullText={doc.extraction?.text ?? ''}
+                    layoutIrAvailable={layoutIrAvailable}
+                    layoutIrDocument={layoutIr}
+                    layoutIrPages={layoutIrPages}
+                    blocks={blocks}
+                    viewerPage={viewerPage}
+                    activeBlockIndex={activeBlockIndex}
+                    editMode={editMode}
+                    onViewerPageChange={onViewerPageChange}
+                    onHighlightBlocks={onHighlightBlocks}
+                    onBlocksChange={onBlocksChange}
+                    onActiveBlockIndexChange={onActiveBlockIndexChange}
+                    documentTitle={doc.title || doc.filename}
+                    blocksDirty={blocksDirty}
+                    saving={saving}
+                    onSaveBlocks={onSaveBlocks}
+                    thinPages={thinPages}
+                    requeueBusy={requeueBusy}
+                    onRequeueExtraction={onRequeueExtraction}
+                  />
+                ) : showAdvancedStage && advancedView === 'compare' && doc.id ? (
+                  <DocumentLayoutCompareView
+                    documentId={doc.id}
+                    pageCount={layoutPageCount}
+                    activePage={viewerPage}
+                    onPageChange={onViewerPageChange}
+                    showTechnicalDetails={showTechnicalDetails}
+                  />
+                ) : showAdvancedStage &&
+                  advancedView === 'reconstruction' &&
+                  frameLayoutIr &&
+                  doc.id ? (
+                  <ExtractedLayoutHtmlFrame
+                    documentId={doc.id}
+                    layoutIr={frameLayoutIr}
+                    activePage={viewerPage}
+                    pageSynced
+                    pageCount={layoutPageCount}
+                    zoom={layoutZoom}
+                    requeueBusy={requeueBusy}
+                    onRequeueExtraction={onRequeueExtraction}
+                    suspendHtmlFetch={pending}
+                  />
+                ) : (
+                  <DocumentLayoutOriginalStage
+                    previewUnavailable={previewUnavailable}
+                    previewLoading={previewLoading}
+                    previewData={previewData}
+                    highlights={highlights}
+                    pdfOverlays={pdfOverlays}
+                    overlayEnabled={overlayEnabled}
+                    activeOverlayId={activeOverlayId}
+                    onOverlaySelect={(id) => {
+                      onOverlaySelect(id);
+                    }}
+                    onOverlayHover={setHoverOverlay}
+                    onOverlayClear={() => {
+                      setActiveOverlayId(null);
+                    }}
+                    zoomPercent={layoutZoom}
+                    viewerPage={viewerPage}
+                    onViewerPageChange={onViewerPageChange}
+                    onPageClick={selectionToolsArmed === 'none' ? onPdfPageClick : undefined}
+                    displayRotationDeg={displayRotationDeg}
+                    pageRotations={byPage}
+                    showSelectionLayer={!showAdvancedStage}
+                    selectionTool={selectionToolsArmed}
+                    layoutTokens={layoutTokens}
+                    onSelectionDraft={setSelectionDraft}
+                    bboxEdit={bboxEditRect}
+                    onBboxCancel={() => {
+                      setBboxEditRect(null);
+                    }}
+                    onBboxCommit={(rect) => {
+                      const fieldKey = selectedFieldKey ?? reanchorFieldKey;
+                      if (!fieldKey || !bboxEditRect) {
+                        setBboxEditRect(null);
+                        return;
+                      }
+                      void runFieldCorrection(
+                        {
+                          id: crypto.randomUUID(),
+                          op: 'reanchor',
+                          fieldKey,
+                          page: bboxEditRect.page,
+                          shape: 'rect',
+                          x0: rect.x0,
+                          y0: rect.y0,
+                          x1: rect.x1,
+                          y1: rect.y1,
+                        },
+                        t('documents.fieldCorrectionSaved', { name: fieldLabelForKey(fieldKey) })
+                      )
+                        .then(() => {
+                          setBboxEditRect(null);
+                        })
+                        .catch((err: unknown) => {
+                          toast.error(formatUserFacingError(err, 'errors.generic'));
+                        });
+                    }}
+                    tableOverlayOpen={tableOverlayOpen}
+                    tableRegions={tableRegions}
+                    selectedTableId={selectedTableId}
+                    tableSelectedCell={tableOverlayCell}
+                    onTableSelectCell={(cell, opts) => {
+                      setTableOverlayCell(cell);
+                      setTableOverlayCellExtend(Boolean(opts?.extend));
+                    }}
+                    onTableClose={() => {
+                      setTableOverlayOpen(false);
+                    }}
+                    onTableBoundsCommit={(region, rect) => {
+                      // Re-create from the drawn frame so row/col rules are inferred again.
+                      submitTableCorrection(
+                        {
+                          id: crypto.randomUUID(),
+                          op: 'create',
+                          beforeRegionId: region.id,
+                          page: region.page,
+                          shape: 'rect',
+                          x0: rect.x0,
+                          y0: rect.y0,
+                          x1: rect.x1,
+                          y1: rect.y1,
+                          blockIndexes: region.blockIndexes,
+                        },
+                        t('tableLayouts.saveBounds')
+                      );
+                    }}
+                    onTableRulesCommit={(region, commit) => {
+                      submitTableCorrection(
+                        {
+                          id: crypto.randomUUID(),
+                          op: 'set_headers',
+                          beforeRegionId: region.id,
+                          rules: commit.rules,
+                          ...(commit.cells ? { cells: commit.cells } : {}),
+                          ...(commit.merges ? { merges: commit.merges } : {}),
+                          ...(commit.rowRoles ? { rowRoles: commit.rowRoles } : {}),
+                        },
+                        t('tableLayouts.guidesSaved')
+                      );
+                    }}
+                    onTableRedetect={
+                      selectedTableId
+                        ? () => {
+                            const region = tableRegions.find((item) => item.id === selectedTableId);
+                            if (!region) return;
+                            submitTableCorrection(
+                              {
+                                id: crypto.randomUUID(),
+                                op: 'create',
+                                beforeRegionId: region.id,
+                                page: region.page,
+                                shape: 'rect',
+                                x0: region.x0,
+                                y0: region.y0,
+                                x1: region.x1,
+                                y1: region.y1,
+                                blockIndexes: region.blockIndexes,
+                              },
+                              t('tableLayouts.redetectGrid')
+                            );
+                          }
+                        : undefined
+                    }
+                    tableChromeInRibbon={tableOverlayOpen}
+                    selectionDraft={selectionDraft}
+                    fieldOptions={selectionFieldOptions}
+                    existingFieldValues={existingFieldValues}
+                    onMarkTable={selectionMarkTableEnabled ? markTableFromSelection : undefined}
+                    onConfirmField={confirmFieldFromSelection}
+                    onCancelDraft={() => {
+                      setSelectionDraft(null);
+                      setReanchorFieldKey(null);
+                    }}
+                    hoverOverlay={hoverOverlay}
+                    showHover={Boolean(hoverOverlay && overlayEnabled)}
+                  />
+                )}
+              </div>
+            </div>
+
+            {layoutAdvancedEnabled ? (
+              <DocumentLayoutAdvancedPanel
+                advancedOpen={advancedOpen}
+                onAdvancedOpenChange={setAdvancedOpen}
+                advancedView={advancedView}
+                onAdvancedViewChange={setAdvancedView}
+                onRevealOriginalMode={() => {
+                  setLeftDocumentMode('original');
+                }}
+                documentId={doc.id}
+                documentTitle={doc.title || doc.filename}
+                hasLayoutIr={Boolean(layoutIr?.pages.length)}
+                blocks={blocks}
+              />
+            ) : null}
+          </Card>
+        </div>
+
+        {layoutPanelOpen && frameLayoutIr ? (
+          <DocumentLayoutSidePanel
+            layoutIr={frameLayoutIr}
+            fields={fields}
+            knownFieldKeys={knownFieldKeys}
+            fieldLabelForKey={fieldLabelForKey}
+            activeTab={layoutSideTab}
+            hideTablist
+            preferRibbonTools={false}
+            onTabChange={(tab) => {
+              onLayoutSideTabChange(tab);
+              setLayoutPanelOpen(true);
+              if (tab === 'tables' && tableRegions.length > 0 && !selectedTableId) {
+                const first = tableRegions[0];
+                setSelectedTableId(first.id);
+                setSelectedFieldKey(null);
+                setActiveOverlayId(regionTableOverlayId(first.id));
+              }
+              if (tab !== 'tables') {
+                setSelectedTableId(null);
+                setTableOverlayOpen(false);
+              }
             }}
-            selectedTableRegion={selectedTableRegion}
-            selectedTableIndex={selectedTableIndex}
-            onTableLayoutApply={(choice) => {
-              if (!selectedTableRegion) return;
-              applyTableLayoutChoice(selectedTableRegion.id, choice);
+            activeOverlayId={activeOverlayId}
+            selectedTableId={selectedTableId}
+            onOverlaySelect={onOverlaySelect}
+            onAcceptSuggestion={(key, value) => {
+              onAcceptFieldSuggestion(key, value);
             }}
-            onEditTableInDocument={() => {
-              if (!selectedTableRegion) return;
-              setTableOverlayOpen(true);
-              onViewerPageChange(selectedTableRegion.page);
+            onDismissSuggestion={(key, value) => {
+              onRejectFieldSuggestion?.(key, value);
             }}
-            onRedetectTable={() => {
-              if (!selectedTableRegion) return;
+            dismissedSuggestions={dismissedSuggestions}
+            heuristicSuggestions={heuristicSuggestions}
+            recognizedCatalog={recognizedCatalog}
+            fieldRegions={fieldRegions}
+            tableRegions={tableRegions}
+            onTableRedetect={(regionId) => {
+              const region = tableRegions.find((item) => item.id === regionId);
+              if (!region) return;
+              setSelectedTableId(regionId);
+              setTableOverlayOpen(false);
+              onViewerPageChange(region.page);
               submitTableCorrection(
                 {
                   id: crypto.randomUUID(),
                   op: 'create',
-                  beforeRegionId: selectedTableRegion.id,
-                  page: selectedTableRegion.page,
+                  beforeRegionId: region.id,
+                  page: region.page,
                   shape: 'rect',
-                  x0: selectedTableRegion.x0,
-                  y0: selectedTableRegion.y0,
-                  x1: selectedTableRegion.x1,
-                  y1: selectedTableRegion.y1,
-                  blockIndexes: selectedTableRegion.blockIndexes,
+                  x0: region.x0,
+                  y0: region.y0,
+                  x1: region.x1,
+                  y1: region.y1,
+                  blockIndexes: region.blockIndexes,
                 },
                 t('tableLayouts.redetectGrid')
               );
             }}
-            tableOverlayOpen={tableOverlayOpen}
-            onSaveTableBounds={() => {
-              tableOverlaySaveRef.current?.();
-            }}
-            onExitTableDocumentEdit={() => {
-              setTableOverlayOpen(false);
-            }}
-            tableRegions={tableRegions}
-            setSelectedTableId={setSelectedTableId}
-            setSelectedFieldKey={setSelectedFieldKey}
-            setActiveOverlayId={setActiveOverlayId}
-            setTableOverlayOpen={setTableOverlayOpen}
-            onLayoutSideTabChange={onLayoutSideTabChange}
-            setLayoutPanelOpen={setLayoutPanelOpen}
-          />
-          <DocumentLayoutViewerToolbar
-            leftMode={leftMode}
-            onLeftModeChange={setLeftDocumentMode}
-            zoom={layoutZoom}
-            onZoomChange={setLayoutZoom}
-            showTechnicalDetails={showTechnicalDetails}
-            qualityTone={qualityTone}
-            qualityPage={qualityReviewPage ?? viewerPage}
-            onRotate={leftMode === 'original' && !showAdvancedStage ? rotateClockwise : undefined}
-          />
-
-          <DocumentFieldMarkHint
-            fieldKey={reanchorFieldKey}
-            fieldLabelForKey={fieldLabelForKey}
-            selectionTool={selectionTool}
-            hasDraft={selectionDraft !== null}
-            onCancel={fieldMarking.cancelMarkingField}
-          />
-          <div
-            className="layout-viewer-stage"
-            data-testid="layout-viewer-stage"
-            data-selection-tool={structuringPrimary === 'layout' ? selectionTool : 'none'}
-            data-table-overlay={tableOverlayOpen ? '1' : '0'}
-            data-field-bbox={bboxEditRect ? '1' : '0'}
-            ref={fieldMarking.viewerStageRef}
-          >
-            {leftMode === 'text' ? (
-              <DocumentLayoutTextStage
-                documentId={doc.id}
-                fullText={doc.extraction?.text ?? ''}
-                layoutIrAvailable={layoutIrAvailable}
-                layoutIrDocument={layoutIr}
-                layoutIrPages={layoutIrPages}
-                blocks={blocks}
-                viewerPage={viewerPage}
-                activeBlockIndex={activeBlockIndex}
-                editMode={editMode}
-                onViewerPageChange={onViewerPageChange}
-                onHighlightBlocks={onHighlightBlocks}
-                onBlocksChange={onBlocksChange}
-                onActiveBlockIndexChange={onActiveBlockIndexChange}
-                documentTitle={doc.title || doc.filename}
-                blocksDirty={blocksDirty}
-                saving={saving}
-                onSaveBlocks={onSaveBlocks}
-              />
-            ) : showAdvancedStage && advancedView === 'compare' && doc.id ? (
-              <DocumentLayoutCompareView
-                documentId={doc.id}
-                pageCount={layoutPageCount}
-                activePage={viewerPage}
-                onPageChange={onViewerPageChange}
-                showTechnicalDetails={showTechnicalDetails}
-              />
-            ) : showAdvancedStage &&
-              advancedView === 'reconstruction' &&
-              frameLayoutIr &&
-              doc.id ? (
-              <ExtractedLayoutHtmlFrame
-                documentId={doc.id}
-                layoutIr={frameLayoutIr}
-                activePage={viewerPage}
-                pageSynced
-                pageCount={layoutPageCount}
-                zoom={layoutZoom}
-                requeueBusy={requeueBusy}
-                onRequeueExtraction={onRequeueExtraction}
-                suspendHtmlFetch={pending}
-              />
-            ) : (
-              <DocumentLayoutOriginalStage
-                previewUnavailable={previewUnavailable}
-                previewLoading={previewLoading}
-                previewData={previewData}
-                highlights={highlights}
-                pdfOverlays={pdfOverlays}
-                overlayEnabled={overlayEnabled}
-                activeOverlayId={activeOverlayId}
-                onOverlaySelect={(id) => {
-                  onOverlaySelect(id);
-                }}
-                onOverlayHover={setHoverOverlay}
-                onOverlayClear={() => {
-                  setActiveOverlayId(null);
-                }}
-                zoomPercent={layoutZoom}
-                viewerPage={viewerPage}
-                onViewerPageChange={onViewerPageChange}
-                onPageClick={selectionTool === 'none' ? onPdfPageClick : undefined}
-                displayRotationDeg={displayRotationDeg}
-                pageRotations={byPage}
-                showSelectionLayer={!showAdvancedStage}
-                selectionTool={structuringPrimary === 'layout' ? selectionTool : 'none'}
-                layoutTokens={layoutTokens}
-                onSelectionDraft={setSelectionDraft}
-                bboxEdit={bboxEditRect}
-                onBboxCancel={() => {
-                  setBboxEditRect(null);
-                }}
-                onBboxCommit={(rect) => {
-                  const fieldKey = selectedFieldKey ?? reanchorFieldKey;
-                  if (!fieldKey || !bboxEditRect) {
-                    setBboxEditRect(null);
-                    return;
-                  }
-                  void runFieldCorrection(
-                    {
-                      id: crypto.randomUUID(),
-                      op: 'reanchor',
-                      fieldKey,
-                      page: bboxEditRect.page,
-                      shape: 'rect',
-                      x0: rect.x0,
-                      y0: rect.y0,
-                      x1: rect.x1,
-                      y1: rect.y1,
-                    },
-                    t('documents.fieldCorrectionSaved', { name: fieldLabelForKey(fieldKey) })
-                  )
-                    .then(() => {
-                      setBboxEditRect(null);
-                    })
-                    .catch((err: unknown) => {
-                      toast.error(formatUserFacingError(err, 'errors.generic'));
-                    });
-                }}
-                tableOverlayOpen={tableOverlayOpen}
-                tableRegions={tableRegions}
-                selectedTableId={selectedTableId}
-                tableSelectedCell={tableOverlayCell}
-                onTableSelectCell={setTableOverlayCell}
-                onTableClose={() => {
-                  setTableOverlayOpen(false);
-                }}
-                onTableBoundsCommit={(region, rect) => {
-                  // Re-create from the drawn frame so row/col rules are inferred again.
-                  submitTableCorrection(
-                    {
-                      id: crypto.randomUUID(),
-                      op: 'create',
-                      beforeRegionId: region.id,
-                      page: region.page,
-                      shape: 'rect',
-                      x0: rect.x0,
-                      y0: rect.y0,
-                      x1: rect.x1,
-                      y1: rect.y1,
-                      blockIndexes: region.blockIndexes,
-                    },
-                    t('tableLayouts.saveBounds')
-                  );
-                }}
-                onTableRulesCommit={(region, commit) => {
-                  submitTableCorrection(
-                    {
-                      id: crypto.randomUUID(),
-                      op: 'set_headers',
-                      beforeRegionId: region.id,
-                      rules: commit.rules,
-                      ...(commit.cells ? { cells: commit.cells } : {}),
-                      ...(commit.merges ? { merges: commit.merges } : {}),
-                      ...(commit.rowRoles ? { rowRoles: commit.rowRoles } : {}),
-                    },
-                    t('tableLayouts.guidesSaved')
-                  );
-                }}
-                onTableRedetect={
-                  selectedTableId
-                    ? () => {
-                        const region = tableRegions.find((item) => item.id === selectedTableId);
-                        if (!region) return;
-                        submitTableCorrection(
-                          {
-                            id: crypto.randomUUID(),
-                            op: 'create',
-                            beforeRegionId: region.id,
-                            page: region.page,
-                            shape: 'rect',
-                            x0: region.x0,
-                            y0: region.y0,
-                            x1: region.x1,
-                            y1: region.y1,
-                            blockIndexes: region.blockIndexes,
-                          },
-                          t('tableLayouts.redetectGrid')
-                        );
-                      }
-                    : undefined
-                }
-                tableChromeInRibbon={tableOverlayOpen}
-                onTableChromeReady={(chrome) => {
-                  tableOverlaySaveRef.current = chrome?.saveBounds ?? null;
-                }}
-                selectionDraft={selectionDraft}
-                fieldOptions={selectionFieldOptions}
-                existingFieldValues={existingFieldValues}
-                onMarkTable={selectionMarkTableEnabled ? markTableFromSelection : undefined}
-                onConfirmField={confirmFieldFromSelection}
-                onCancelDraft={() => {
-                  setSelectionDraft(null);
-                  setReanchorFieldKey(null);
-                }}
-                hoverOverlay={hoverOverlay}
-                showHover={Boolean(hoverOverlay && overlayEnabled)}
-              />
-            )}
-          </div>
-
-          {layoutAdvancedEnabled ? (
-            <DocumentLayoutAdvancedPanel
-              advancedOpen={advancedOpen}
-              onAdvancedOpenChange={setAdvancedOpen}
-              advancedView={advancedView}
-              onAdvancedViewChange={setAdvancedView}
-              onRevealOriginalMode={() => {
-                setLeftDocumentMode('original');
-              }}
-              documentId={doc.id}
-              documentTitle={doc.title || doc.filename}
-              hasLayoutIr={Boolean(layoutIr?.pages.length)}
-              blocks={blocks}
-            />
-          ) : null}
-        </Card>
-      </div>
-
-      {layoutPanelOpen && frameLayoutIr ? (
-        <DocumentLayoutSidePanel
-          layoutIr={frameLayoutIr}
-          fields={fields}
-          knownFieldKeys={knownFieldKeys}
-          fieldLabelForKey={fieldLabelForKey}
-          activeTab={layoutSideTab}
-          hideTablist
-          preferRibbonTools
-          onTabChange={(tab) => {
-            onLayoutSideTabChange(tab);
-            setLayoutPanelOpen(true);
-            if (tab === 'tables' && tableRegions.length > 0 && !selectedTableId) {
-              const first = tableRegions[0];
-              setSelectedTableId(first.id);
-              setSelectedFieldKey(null);
-              setActiveOverlayId(regionTableOverlayId(first.id));
-            }
-            if (tab !== 'tables') {
-              setSelectedTableId(null);
-              setTableOverlayOpen(false);
-            }
-          }}
-          activeOverlayId={activeOverlayId}
-          selectedTableId={selectedTableId}
-          onOverlaySelect={onOverlaySelect}
-          onAcceptSuggestion={(key, value) => {
-            onAcceptFieldSuggestion(key, value);
-          }}
-          onDismissSuggestion={(key, value) => {
-            onRejectFieldSuggestion?.(key, value);
-          }}
-          dismissedSuggestions={dismissedSuggestions}
-          heuristicSuggestions={heuristicSuggestions}
-          recognizedCatalog={recognizedCatalog}
-          fieldRegions={fieldRegions}
-          tableRegions={tableRegions}
-          onTableEditInDocument={(regionId) => {
-            setSelectedTableId(regionId);
-            setTableOverlayOpen(true);
-            setOverlayEnabled(true);
-            const region = tableRegions.find((item) => item.id === regionId);
-            if (region) onViewerPageChange(region.page);
-          }}
-          onTableRedetect={(regionId) => {
-            const region = tableRegions.find((item) => item.id === regionId);
-            if (!region) return;
-            setSelectedTableId(regionId);
-            setTableOverlayOpen(true);
-            onViewerPageChange(region.page);
-            submitTableCorrection(
-              {
+            onTableLayoutApply={applyTableLayoutChoice}
+            onTableCellChange={(regionId, row, col, text) => {
+              submitTableCorrection({
                 id: crypto.randomUUID(),
-                op: 'create',
-                beforeRegionId: region.id,
-                page: region.page,
-                shape: 'rect',
-                x0: region.x0,
-                y0: region.y0,
-                x1: region.x1,
-                y1: region.y1,
-                blockIndexes: region.blockIndexes,
-              },
-              t('tableLayouts.redetectGrid')
-            );
+                op: 'edit_cell',
+                beforeRegionId: regionId,
+                cell: { row, col, text },
+              });
+            }}
+            onConfirmField={confirmField}
+            onCorrectField={onRequestFieldValueEdit ?? fieldMarking.startMarkingField}
+            onSaveFieldValue={onSaveFieldValue}
+            onHighlightField={highlightRegion}
+            onSelectField={selectField}
+            hideInlineFieldList={Boolean(correctionSheetViewport && selectedFieldKey)}
+            hideInlineTableList={tableSheetOpen}
+          />
+        ) : layoutPanelOpen ? (
+          <aside className="layout-side-panel layout-side-panel-loading">
+            <p className="muted">{t('documents.layoutIrLoading')}</p>
+          </aside>
+        ) : null}
+        <DocumentLayoutCorrectionSheets
+          enabled={correctionSheetViewport}
+          selectedFieldKey={selectedFieldKey}
+          selectedField={selectedField}
+          fieldName={selectedFieldKey ? fieldLabelForKey(selectedFieldKey) : ''}
+          sourceLabel={
+            selectedRegion ? sourceChipPageLabel(selectedRegion.page, i18n.language) : undefined
+          }
+          onCloseField={() => {
+            setSelectedFieldKey(null);
           }}
-          onTableLayoutApply={applyTableLayoutChoice}
-          onTableCellChange={(regionId, row, col, text) => {
-            submitTableCorrection({
-              id: crypto.randomUUID(),
-              op: 'edit_cell',
-              beforeRegionId: regionId,
-              cell: { row, col, text },
-            });
+          onConfirmField={
+            selectedField
+              ? () => {
+                  confirmField(selectedField.key, selectedField.value);
+                  setSelectedFieldKey(null);
+                }
+              : undefined
+          }
+          onCorrectField={fieldMarking.sheetMarkInDocument}
+          onSaveFieldValue={fieldMarking.sheetSaveValue}
+          onSourceClick={
+            selectedFieldKey
+              ? () => {
+                  highlightRegion(selectedFieldKey);
+                }
+              : undefined
+          }
+          selectedTableId={selectedTableId}
+          tableRegions={tableRegions}
+          onCloseTable={() => {
+            setSelectedTableId(null);
           }}
-          onConfirmField={confirmField}
-          onCorrectField={onRequestFieldValueEdit ?? fieldMarking.startMarkingField}
-          onSaveFieldValue={onSaveFieldValue}
-          onHighlightField={highlightRegion}
-          onSelectField={selectField}
-          hideInlineFieldList={Boolean(correctionSheetViewport && selectedFieldKey)}
-          hideInlineTableList={tableSheetOpen}
+          onSelectTableOverlay={setActiveOverlayId}
+          onTableLayoutApply={
+            selectedTableId
+              ? (choice) => {
+                  applyTableLayoutChoice(selectedTableId, choice);
+                }
+              : undefined
+          }
+          onTableCellChange={
+            selectedTableId
+              ? (row, col, text) => {
+                  submitTableCorrection({
+                    id: crypto.randomUUID(),
+                    op: 'edit_cell',
+                    beforeRegionId: selectedTableId,
+                    cell: { row, col, text },
+                  });
+                }
+              : undefined
+          }
         />
-      ) : layoutPanelOpen ? (
-        <aside className="layout-side-panel layout-side-panel-loading">
-          <p className="muted">{t('documents.layoutIrLoading')}</p>
-        </aside>
-      ) : null}
-      <DocumentLayoutCorrectionSheets
-        enabled={correctionSheetViewport}
-        selectedFieldKey={selectedFieldKey}
-        selectedField={selectedField}
-        fieldName={selectedFieldKey ? fieldLabelForKey(selectedFieldKey) : ''}
-        sourceLabel={
-          selectedRegion ? sourceChipPageLabel(selectedRegion.page, i18n.language) : undefined
-        }
-        onCloseField={() => {
-          setSelectedFieldKey(null);
-        }}
-        onConfirmField={
-          selectedField
-            ? () => {
-                confirmField(selectedField.key, selectedField.value);
-                setSelectedFieldKey(null);
-              }
-            : undefined
-        }
-        onCorrectField={fieldMarking.sheetMarkInDocument}
-        onSaveFieldValue={fieldMarking.sheetSaveValue}
-        onSourceClick={
-          selectedFieldKey
-            ? () => {
-                highlightRegion(selectedFieldKey);
-              }
-            : undefined
-        }
-        selectedTableId={selectedTableId}
-        tableRegions={tableRegions}
-        onCloseTable={() => {
-          setSelectedTableId(null);
-        }}
-        onSelectTableOverlay={setActiveOverlayId}
-        onTableLayoutApply={
-          selectedTableId
-            ? (choice) => {
-                applyTableLayoutChoice(selectedTableId, choice);
-              }
-            : undefined
-        }
-        onTableCellChange={
-          selectedTableId
-            ? (row, col, text) => {
-                submitTableCorrection({
-                  id: crypto.randomUUID(),
-                  op: 'edit_cell',
-                  beforeRegionId: selectedTableId,
-                  cell: { row, col, text },
-                });
-              }
-            : undefined
-        }
-      />
-    </div>
+      </div>
     </TableStructureEditorProvider>
   );
 }

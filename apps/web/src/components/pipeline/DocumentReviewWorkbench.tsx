@@ -9,11 +9,14 @@ import { useNavigate } from 'react-router-dom';
 import { confidenceLevelFromRatio } from '../../lib/confidenceLevel';
 import { summarizeDocumentOpenWork } from '../../lib/documentOpenWork';
 import {
+  filterWorkbenchRows,
   type SuggestionRejectRef,
   type WorkbenchRow,
+  type WorkbenchScope,
+  WORKBENCH_FILTER_MIN_FIELDS,
   workbenchRows,
 } from '../../lib/reviewWorkbench';
-import { routes } from '../../lib/routes';
+import { documentAspectHref } from '../../lib/documentDetailUrl';
 import { type StructuringAspect } from '../../lib/structuringAspects';
 import { DocumentLabelSuggestionChips } from '../documents';
 import { Button } from '../ui/Button';
@@ -67,7 +70,7 @@ type RowMode =
 
 /** Link to a document that opens straight into keyboard review. */
 function reviewDocumentHref(documentId: string): string {
-  return `${routes.documents}/${documentId}?review=1`;
+  return documentAspectHref(documentId, 'fields', { review: true });
 }
 
 /**
@@ -114,11 +117,23 @@ export function DocumentReviewWorkbench({
   const [activeIndex, setActiveIndex] = useState(0);
   const [mode, setMode] = useState<RowMode>(null);
   const [draft, setDraft] = useState('');
+  const [scope, setScope] = useState<WorkbenchScope>(() => (open > 0 ? 'open' : 'all'));
+  const [query, setQuery] = useState('');
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const editRef = useRef<HTMLInputElement>(null);
   const refocus = useRef(false);
   const reviewedPercent =
     rows.length === 0 ? 100 : Math.round(((rows.length - open) / rows.length) * 100);
+  const visibleRows = useMemo(
+    () => filterWorkbenchRows(rows, scope, query, fieldLabelForKey),
+    [rows, scope, query, fieldLabelForKey]
+  );
+  const showFieldFilter = rows.length >= WORKBENCH_FILTER_MIN_FIELDS;
+
+  useEffect(() => {
+    setScope(open > 0 ? 'open' : 'all');
+    setQuery('');
+  }, [doc.id, open]);
 
   useEffect(() => {
     if (!refocus.current) return;
@@ -129,16 +144,18 @@ export function DocumentReviewWorkbench({
       next?.focus();
       return;
     }
-    const firstFilledOpen = rows.findIndex(
+    const firstFilledOpen = visibleRows.findIndex(
       (row) => row.state === 'review' || row.state === 'suggested'
     );
     const firstOpen =
-      firstFilledOpen >= 0 ? firstFilledOpen : rows.findIndex((row) => row.state !== 'confirmed');
-    const index = Math.min(activeIndex, rows.length - 1);
-    const target = rows[index]?.state === 'confirmed' && firstOpen >= 0 ? firstOpen : index;
+      firstFilledOpen >= 0
+        ? firstFilledOpen
+        : visibleRows.findIndex((row) => row.state !== 'confirmed');
+    const index = Math.min(activeIndex, Math.max(visibleRows.length - 1, 0));
+    const target = visibleRows[index]?.state === 'confirmed' && firstOpen >= 0 ? firstOpen : index;
     setActiveIndex(target);
     rowRefs.current[target]?.focus();
-  }, [rows, activeIndex, mode, open, openTotal]);
+  }, [visibleRows, activeIndex, mode, open, openTotal]);
 
   useEffect(() => {
     if (!autoFocusFirst) return;
@@ -153,8 +170,18 @@ export function DocumentReviewWorkbench({
     if (mode?.kind === 'edit') editRef.current?.focus();
   }, [mode]);
 
+  useEffect(() => {
+    if (visibleRows.length === 0) {
+      setActiveIndex(0);
+      return;
+    }
+    if (activeIndex > visibleRows.length - 1) {
+      setActiveIndex(visibleRows.length - 1);
+    }
+  }, [activeIndex, visibleRows.length]);
+
   function focusRow(index: number) {
-    const next = Math.max(0, Math.min(rows.length - 1, index));
+    const next = Math.max(0, Math.min(visibleRows.length - 1, index));
     setActiveIndex(next);
     rowRefs.current[next]?.focus();
   }
@@ -196,13 +223,21 @@ export function DocumentReviewWorkbench({
       onRequestEditFieldHandled?.();
       return;
     }
-    const index = rows.indexOf(row);
-    startEdit(row, index);
+    setScope('all');
+    setQuery('');
     window.requestAnimationFrame(() => {
+      const index = filterWorkbenchRows(rows, 'all', '', fieldLabelForKey).findIndex(
+        (candidate) => candidate.key === requestEditFieldKey
+      );
+      if (index < 0) {
+        onRequestEditFieldHandled?.();
+        return;
+      }
+      startEdit(row, index);
       rowRefs.current[index]?.scrollIntoView({ block: 'nearest' });
+      onRequestEditFieldHandled?.();
     });
-    onRequestEditFieldHandled?.();
-  }, [onRequestEditFieldHandled, requestEditFieldKey, rows]);
+  }, [fieldLabelForKey, onRequestEditFieldHandled, requestEditFieldKey, rows]);
 
   function closeMode() {
     refocus.current = true;
@@ -235,7 +270,7 @@ export function DocumentReviewWorkbench({
         focusRow(0);
         break;
       case 'End':
-        focusRow(rows.length - 1);
+        focusRow(visibleRows.length - 1);
         break;
       case 'Enter':
       case 'a':
@@ -302,6 +337,58 @@ export function DocumentReviewWorkbench({
         >
           <span style={{ inlineSize: `${String(reviewedPercent)}%` }} />
         </div>
+        <div className="review-workbench-toolbar">
+          <div
+            className="review-workbench-scope"
+            role="group"
+            aria-label={t('pipeline.workbench.scopeAria')}
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant={scope === 'open' ? 'secondary' : 'ghost'}
+              aria-pressed={scope === 'open'}
+              onClick={() => {
+                setScope('open');
+                setActiveIndex(0);
+              }}
+            >
+              {t('pipeline.workbench.scopeOpen')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={scope === 'all' ? 'secondary' : 'ghost'}
+              aria-pressed={scope === 'all'}
+              onClick={() => {
+                setScope('all');
+                setActiveIndex(0);
+              }}
+            >
+              {t('pipeline.workbench.scopeAll')}
+            </Button>
+          </div>
+          {showFieldFilter ? (
+            <Input
+              className="review-workbench-search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveIndex(0);
+              }}
+              placeholder={t('pipeline.workbench.searchPlaceholder')}
+              aria-label={t('pipeline.workbench.searchAria')}
+            />
+          ) : null}
+          {showFieldFilter || scope !== 'all' ? (
+            <span className="muted review-workbench-showing">
+              {t('pipeline.workbench.showing', {
+                shown: visibleRows.length,
+                total: rows.length,
+              })}
+            </span>
+          ) : null}
+        </div>
       </header>
 
       {openLabels > 0 ? (
@@ -319,9 +406,14 @@ export function DocumentReviewWorkbench({
 
       {rows.length === 0 ? (
         <p className="review-workbench-empty">{t('pipeline.workbench.empty')}</p>
+      ) : visibleRows.length === 0 ? (
+        <p className="review-workbench-empty">{t('pipeline.workbench.emptyFiltered')}</p>
       ) : (
-        <ol className="review-workbench-list" aria-label={t('pipeline.workbench.listAria')}>
-          {rows.map((row, index) => {
+        <ol
+          className="review-workbench-list review-workbench-list--scroll"
+          aria-label={t('pipeline.workbench.listAria')}
+        >
+          {visibleRows.map((row, index) => {
             const label = fieldLabelForKey(row.key);
             const rowMode = mode?.key === row.key && mode.kind !== 'overwrite' ? mode.kind : null;
             const level = row.confidence == null ? null : confidenceLevelFromRatio(row.confidence);

@@ -24,8 +24,10 @@ export function useApiHealthReconnect({
   onRecovered,
 }: UseApiHealthReconnectOptions): ApiHealthReconnectState {
   const [attempt, setAttempt] = useState(1);
-  const [secondsUntilRetry, setSecondsUntilRetry] = useState(apiHealthBackoffSeconds(1));
-  const [countdownTotalSeconds, setCountdownTotalSeconds] = useState(apiHealthBackoffSeconds(1));
+  const [secondsUntilRetry, setSecondsUntilRetry] = useState(() => apiHealthBackoffSeconds(1));
+  const [countdownTotalSeconds, setCountdownTotalSeconds] = useState(() =>
+    apiHealthBackoffSeconds(1)
+  );
   const [isProbing, setIsProbing] = useState(false);
   const attemptRef = useRef(1);
   const onRecoveredRef = useRef(onRecovered);

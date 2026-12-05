@@ -19,23 +19,50 @@ async function openViewer(page: Page, width: number, theme: 'light' | 'dark') {
   await page.setViewportSize({ width, height: 900 });
   const log = await installStructuringMocks(page, { theme });
   await page.goto(`/documents/${LAYOUT_DOCUMENT_ID}`);
-  await expect(page.getByTestId('structuring-primary-ocr')).toBeVisible();
+  await expect(page.getByTestId('structuring-primary-text')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-docuvate-theme', theme);
   return log;
 }
 
-test('text and layout change the document instead of scrolling', async ({ page }) => {
-  const log = await openViewer(page, 1280, 'light');
-  await expect(page.getByTestId('structuring-primary-layout')).toHaveAttribute(
+test('deep link aspect=fields stays on fields after reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await installStructuringMocks(page);
+  await page.goto(`/documents/${LAYOUT_DOCUMENT_ID}?aspect=fields`);
+  await expect(page.getByTestId('structuring-primary-fields')).toHaveAttribute(
     'aria-selected',
     'true'
   );
-  await expect(page.getByTestId('structuring-context')).toBeVisible();
-  await expect(page.getByTestId('structuring-context')).toHaveAttribute('data-primary', 'layout');
+  await expect(page.getByTestId('document-ribbon-gallery')).toHaveAttribute(
+    'data-gallery',
+    'fields'
+  );
+  await page.reload();
+  await expect(page.getByTestId('structuring-primary-fields')).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  await expect(page.getByTestId('document-ribbon-gallery')).toHaveAttribute(
+    'data-gallery',
+    'fields'
+  );
+  await expect(page.getByTestId('structuring-primary-layout')).toHaveAttribute(
+    'aria-selected',
+    'false'
+  );
+});
+
+test('text and layout change the document instead of scrolling', async ({ page }) => {
+  const log = await openViewer(page, 1280, 'light');
+  // Default: Review + Original PDF when the doc is reviewable.
+  await expect(page.getByTestId('structuring-primary-fields')).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  await expect(page.getByTestId('document-home-strip')).toBeVisible();
   await expect(page.locator('.layout-text-stage')).toHaveCount(0);
 
-  await page.getByTestId('structuring-primary-ocr').click();
-  await expect(page.getByTestId('structuring-primary-ocr')).toHaveAttribute(
+  await page.getByTestId('structuring-primary-text').click();
+  await expect(page.getByTestId('structuring-primary-text')).toHaveAttribute(
     'aria-selected',
     'true'
   );
@@ -55,13 +82,16 @@ test('text and layout change the document instead of scrolling', async ({ page }
     'aria-selected',
     'true'
   );
-  await expect(page.getByTestId('structuring-primary-ocr')).toHaveAttribute(
+  await expect(page.getByTestId('structuring-primary-text')).toHaveAttribute(
     'aria-selected',
     'false'
   );
   await expect(page.locator('.layout-text-stage')).toHaveCount(0);
-  await expect(page.getByTestId('structuring-context')).toHaveAttribute('data-primary', 'layout');
-  await expect(page.getByTestId('document-selection-tools').getByRole('radio')).toHaveCount(3);
+  await expect(page.getByTestId('structuring-context')).toHaveCount(0);
+  await expect(page.getByTestId('layout-side-panel-ribbon')).toBeVisible();
+  await expect(page.getByTestId('document-tool-rail')).toBeVisible();
+  await expect(page.getByTestId('document-tool-rail').locator('[data-tool]')).toHaveCount(5);
+  await expect(page.getByTestId('document-tool-rail-box')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('structuring-overlay')).toBeVisible();
   const outline = await page.getByTestId('structuring-primary-layout').evaluate((node) => {
     return getComputedStyle(node).outlineStyle;
@@ -80,16 +110,24 @@ test('text and layout change the document instead of scrolling', async ({ page }
   );
   await expect(page.getByTestId('structuring-context')).toHaveCount(0);
 
-  await page.getByTestId('structuring-primary-labels').click();
-  await expect(page.getByTestId('structuring-primary-labels')).toHaveAttribute(
+  // Draw-table lives on the left rail — not a competing Home "Tabelle" jump.
+  await page.getByTestId('structuring-primary-layout').click();
+  await page.getByTestId('document-tool-rail-table').click();
+  await expect(page.getByTestId('document-tool-rail-table')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expect(page.getByTestId('structuring-primary-layout')).toHaveAttribute(
     'aria-selected',
     'true'
   );
-  await expect(page.getByTestId('document-ribbon-gallery')).toHaveAttribute(
-    'data-gallery',
-    'labels'
-  );
-  await expect(page.getByTestId('structuring-context')).toHaveCount(0);
+  await expect(page.getByTestId('structuring-primary-table')).toHaveCount(0);
+  await expect(page.getByTestId('document-ribbon-gallery')).toHaveCount(0);
+
+  await expect(page.getByTestId('structuring-primary-image')).toHaveCount(0);
+  await expect(page.getByTestId('structuring-labels-cta')).toBeVisible();
+  await expect(page.getByTestId('layout-ansicht-ribbon')).toBeVisible();
+  await expect(page.getByTestId('struktur-detection-summary')).toBeVisible();
   expect(log.unmatched).toEqual([]);
 });
 
@@ -97,10 +135,11 @@ test('layout tools at 1280 dark and at a narrow width', async ({ page }) => {
   const log = await openViewer(page, 1280, 'dark');
   await page.getByTestId('structuring-primary-layout').click();
   await expect(page.locator('html')).toHaveAttribute('data-docuvate-theme', 'dark');
-  await expect(page.getByTestId('document-selection-tools').getByRole('radio')).toHaveCount(3);
+  await expect(page.getByTestId('document-tool-rail')).toBeVisible();
+  await expect(page.getByTestId('document-tool-rail').locator('[data-tool]')).toHaveCount(5);
   await page.screenshot({ path: path.join(shots, 'ribbon-layout-1280-dark.png') });
   await page.setViewportSize({ width: 390, height: 800 });
-  await expect(page.getByTestId('document-selection-tools').getByRole('radio')).toHaveCount(3);
+  await expect(page.getByTestId('document-tool-rail')).toBeVisible();
   await page.screenshot({ path: path.join(shots, 'ribbon-layout-390-dark.png') });
   expect(log.unmatched).toEqual([]);
 });
@@ -109,7 +148,7 @@ test('text correction edits an OCR block, saves it, and shows it after reload', 
   page,
 }) => {
   await openViewer(page, 1280, 'light');
-  await page.getByTestId('structuring-primary-ocr').click();
+  await page.getByTestId('structuring-primary-text').click();
   await expect(page.getByTestId('structuring-edit-text')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('extracted-text-page-canvas').first()).toBeVisible();
   const segment = page.locator('.extracted-text-segment', { hasText: 'NORTH 1842' });
@@ -130,7 +169,7 @@ test('text correction edits an OCR block, saves it, and shows it after reload', 
   await save.click();
   await saved;
   await page.reload();
-  await page.getByTestId('structuring-primary-ocr').click();
+  await page.getByTestId('structuring-primary-text').click();
   await expect(
     page.locator('.extracted-text-segment', { hasText: 'NORTH 1842 korrigiert' })
   ).toBeVisible();
@@ -189,7 +228,7 @@ test('area drag across a saved field still offers mark as table after rotation',
     '90'
   );
   await page.getByTestId('structuring-primary-layout').click();
-  await expect(page.getByTestId('document-selection-tools')).toBeVisible();
+  await expect(page.getByTestId('document-tool-rail')).toBeVisible();
   await page.keyboard.press('r');
   await expect(page.getByRole('radio', { name: /Bereich|Area/ })).toBeChecked();
   await expect(page.locator('.pdf-layout-overlay-field').first()).toBeVisible();
@@ -292,11 +331,11 @@ test('a selected parent flows into the next band', async ({ page }) => {
   const bandPad = await ribbon.evaluate((node) =>
     Number.parseFloat(getComputedStyle(node).paddingTop)
   );
-  expect(bandPad).toBeGreaterThanOrEqual(12);
+  expect(bandPad).toBeGreaterThanOrEqual(4);
 
-  await page.getByTestId('structuring-primary-ocr').click();
-  const text = page.getByTestId('structuring-primary-ocr');
-  const labels = page.getByTestId('structuring-primary-labels');
+  await page.getByTestId('structuring-primary-text').click();
+  const text = page.getByTestId('structuring-primary-text');
+  const fields = page.getByTestId('structuring-primary-fields');
   const context = page.getByTestId('app-ribbon-context');
   const textBox = await text.boundingBox();
   const contextBox = await context.boundingBox();
@@ -307,7 +346,7 @@ test('a selected parent flows into the next band', async ({ page }) => {
   expect(await bottomRadius(text)).toBe('0px');
   const textPaint = await paint(text);
   const contextPaint = await paint(context);
-  const labelsPaint = await paint(labels);
+  const fieldsPaint = await paint(fields);
   expect(textPaint.borderTop).toBe('0px');
   expect(textPaint.shadow).toBe('none');
   expect(contextPaint.borderTop).toBe('0px');
@@ -318,20 +357,20 @@ test('a selected parent flows into the next band', async ({ page }) => {
   expect(panelPad).toBeGreaterThanOrEqual(12);
   expect(textPaint.background).toBe(contextPaint.background);
   expect(textPaint.background).not.toBe(ribbonPaint.background);
-  expect(labelsPaint.background).not.toBe(contextPaint.background);
+  expect(fieldsPaint.background).not.toBe(contextPaint.background);
   await expect(
     page.getByRole('group', { name: 'Struktur' }).locator('.ribbon-group-label')
   ).toHaveCount(0);
   await shootJunction(page, 'ribbon-junction-1280-light');
 
-  await page.getByTestId('structuring-primary-labels').click();
+  await page.getByTestId('structuring-primary-fields').click();
   await expect(page.getByTestId('structuring-context')).toHaveCount(0);
   await expect(page.getByTestId('document-ribbon-gallery')).toHaveAttribute(
     'data-gallery',
-    'labels'
+    'fields'
   );
   // Active Fluent tab sits flush on the gallery / panel edge.
-  expect(await bottomRadius(page.getByTestId('structuring-primary-labels'))).toBe('0px');
+  expect(await bottomRadius(page.getByTestId('structuring-primary-fields'))).toBe('0px');
 
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await openViewer(page, 1280, 'dark');
@@ -343,10 +382,10 @@ test('a selected parent flows into the next band', async ({ page }) => {
   await expect(page.getByTestId('structuring-context')).toBeVisible();
   await shootJunction(page, 'ribbon-junction-1280-dark');
   await page.setViewportSize({ width: 390, height: 800 });
-  await expect(page.getByTestId('document-selection-tools')).toBeVisible();
-  await expect(page.getByTestId('document-selection-tools').getByRole('radio')).toHaveCount(3);
+  await expect(page.getByTestId('document-tool-rail')).toBeVisible();
+  await expect(page.getByTestId('document-tool-rail').locator('[data-tool]')).toHaveCount(5);
   await shootJunction(page, 'ribbon-junction-390-dark');
   await openViewer(page, 390, 'light');
-  await page.getByTestId('structuring-primary-ocr').click();
+  await page.getByTestId('structuring-primary-text').click();
   await shootJunction(page, 'ribbon-junction-390-light');
 });

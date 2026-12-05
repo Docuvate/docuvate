@@ -255,6 +255,19 @@ export function collectToolVersionErrors(root = TOOL_VERSIONS_ROOT, read = defau
     }
   }
 
+  const desloppifyRule = '.cursor/rules/desloppify.md';
+  if (!existsSync(resolve(root, desloppifyRule))) {
+    fail(`${desloppifyRule} missing (run: desloppify update-skill cursor)`);
+  } else {
+    const skillPin = versions.aiHelpers['desloppify:skill'];
+    const ruleText = read(desloppifyRule);
+    if (skillPin && !ruleText.includes(`desloppify-skill-version: ${skillPin}`)) {
+      fail(
+        `${desloppifyRule} skill version must match docuvate:ai-helper:desloppify:skill=${skillPin}`
+      );
+    }
+  }
+
   return errors;
 }
 

@@ -77,6 +77,7 @@ describe('CorrectedTableCard', () => {
       />
     );
     expect(screen.queryByRole('button', { name: 'Übernehmen' })).toBeNull();
+    fireEvent.click(screen.getByTestId('table-tools-more'));
     fireEvent.click(screen.getByTestId('table-family-menu'));
     fireEvent.click(screen.getByRole('option', { name: /Finanzlayout|Financial/i }));
     // The draft is previewed on the real table before it is applied.
@@ -114,9 +115,9 @@ describe('CorrectedTableCard', () => {
         onLayoutApply={onLayoutApply}
       />
     );
+    fireEvent.click(screen.getByTestId('table-tools-more'));
     fireEvent.click(screen.getByTestId('table-family-menu'));
     fireEvent.click(screen.getByRole('option', { name: /Matrix/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Darstellung' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Indexspalte' }), {
       target: { value: 'right' },
     });
@@ -168,6 +169,7 @@ describe('CorrectedTableCard', () => {
         onLayoutApply={onLayoutApply}
       />
     );
+    fireEvent.click(screen.getByTestId('table-tools-more'));
     fireEvent.focus(screen.getByLabelText('Zelle Zeile 1 Spalte 1'));
     fireEvent.mouseDown(screen.getByLabelText('Zelle Zeile 1 Spalte 3'), { shiftKey: true });
     fireEvent.click(screen.getByRole('button', { name: 'Zellen verbinden' }));
@@ -191,6 +193,7 @@ describe('CorrectedTableCard', () => {
         onLayoutApply={onLayoutApply}
       />
     );
+    fireEvent.click(screen.getByTestId('table-tools-more'));
     fireEvent.change(screen.getByRole('combobox', { name: 'Zeilenart von Zeile 1' }), {
       target: { value: 'header' },
     });

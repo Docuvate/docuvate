@@ -19,11 +19,15 @@ __pycache__/
 apps/worker/.venv/
 experiments/.venv/
 experiments/out/
+.ruff_cache/
 apps/worker/.ruff_cache/
 apps/worker/tests/.cache/
 venv/
 *.egg-info/
 .eggs/
+
+# AI helper local state (see AI_HELPERS.md)
+.desloppify/
 
 # IDE
 .idea/
@@ -65,8 +69,6 @@ docker-compose.override.yml
 .turbo/
 tmp/
 artifacts/screenshots/
-
-dist/
 **/dist/
 rd-main-wt/
 packages/sdk-flutter/.dart_tool/

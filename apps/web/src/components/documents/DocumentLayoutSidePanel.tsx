@@ -76,7 +76,6 @@ interface DocumentLayoutSidePanelProps {
   tableRegions?: DocumentRegionDto[];
   onTableLayoutApply?: (regionId: string, choice: TableStructureChoice) => void;
   onTableCellChange?: (regionId: string, row: number, col: number, text: string) => void;
-  onTableEditInDocument?: (regionId: string) => void;
   onTableRedetect?: (regionId: string) => void;
   onConfirmField?: (key: string, value: string) => void;
   onCorrectField?: (key: string) => void;
@@ -112,7 +111,6 @@ export function DocumentLayoutSidePanel({
   tableRegions = [],
   onTableLayoutApply,
   onTableCellChange,
-  onTableEditInDocument,
   onTableRedetect,
   onConfirmField,
   onCorrectField,
@@ -130,7 +128,24 @@ export function DocumentLayoutSidePanel({
   const panelBodyRef = useRef<HTMLDivElement>(null);
 
   const overlays = useMemo(() => buildLayoutOverlays(layoutIr), [layoutIr]);
-  const tables = useMemo(() => buildLayoutTables(layoutIr, overlays), [layoutIr, overlays]);
+  const tables = useMemo(() => {
+    const views = buildLayoutTables(layoutIr, overlays);
+    // Hide IR previews once a corrected region covers the same spot.
+    return views.filter((table) => {
+      const overlay = overlays.find((item) => item.id === table.overlayId);
+      if (!overlay) return true;
+      const cx = overlay.x + overlay.width / 2;
+      const cy = overlay.y + overlay.height / 2;
+      return !(tableRegions ?? []).some(
+        (region) =>
+          region.page === overlay.page &&
+          cx >= region.x0 &&
+          cx <= region.x1 &&
+          cy >= region.y0 &&
+          cy <= region.y1
+      );
+    });
+  }, [layoutIr, overlays, tableRegions]);
   const outline = useMemo(() => buildLayoutOutline(layoutIr, overlays), [layoutIr, overlays]);
   const outlineTree = useMemo(() => buildLayoutOutlineTree(outline), [outline]);
   const definitionIndex = useMemo(
@@ -531,24 +546,13 @@ export function DocumentLayoutSidePanel({
                     onSelect={() => {
                       onOverlaySelect(`region-table-${region.id}`, region.page);
                     }}
-                    onCellChange={
-                      preferRibbonTools && selectedTableId !== region.id
-                        ? undefined
-                        : (row, col, text) => {
-                            onTableCellChange?.(region.id, row, col, text);
-                          }
-                    }
+                    onCellChange={(row, col, text) => {
+                      onTableCellChange?.(region.id, row, col, text);
+                    }}
                     onLayoutApply={
                       onTableLayoutApply
                         ? (choice) => {
                             onTableLayoutApply(region.id, choice);
-                          }
-                        : undefined
-                    }
-                    onEditInDocument={
-                      onTableEditInDocument
-                        ? () => {
-                            onTableEditInDocument(region.id);
                           }
                         : undefined
                     }
@@ -572,21 +576,35 @@ export function DocumentLayoutSidePanel({
                   }`}
                   data-layout-overlay-target={table.overlayId}
                 >
-                  <button
-                    type="button"
-                    className="layout-table-card-head"
-                    onClick={() => {
-                      onOverlaySelect(table.overlayId, table.page);
-                    }}
-                  >
-                    <span>{t('documents.layoutTableLabel', { n: table.tableIndex + 1 })}</span>
-                    <span className="muted">
-                      {t('documents.layoutTableMeta', {
-                        rows: (table.headerRow ? 1 : 0) + table.bodyRows.length,
-                        cols: table.columnCount,
-                      })}
-                    </span>
-                  </button>
+                  <div className="layout-table-card-head-row">
+                    <button
+                      type="button"
+                      className="layout-table-card-head"
+                      onClick={() => {
+                        onOverlaySelect(table.overlayId, table.page);
+                      }}
+                    >
+                      <span>{t('documents.layoutTableLabel', { n: table.tableIndex + 1 })}</span>
+                      <span className="muted">
+                        {t('documents.layoutTableMeta', {
+                          rows: (table.headerRow ? 1 : 0) + table.bodyRows.length,
+                          cols: table.columnCount,
+                        })}
+                      </span>
+                    </button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      title={t('documents.layoutTableCorrectHint')}
+                      data-testid={`layout-table-correct-${String(table.tableIndex)}`}
+                      onClick={() => {
+                        onOverlaySelect(table.overlayId, table.page);
+                      }}
+                    >
+                      {t('documents.layoutTableCorrect')}
+                    </Button>
+                  </div>
                   <div className="layout-table-scroll">
                     <table className="layout-data-table">
                       {table.headerRow ? (

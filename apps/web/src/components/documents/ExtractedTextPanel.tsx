@@ -9,6 +9,7 @@ import { extractedTextDisplayPages, extractedTextPageNumbers } from '../../lib/e
 import {
   blockHasLayoutGeometry,
   blocksHaveLayoutGeometry,
+  extractionBlocksFromLayoutIr,
   findBlockIndex,
   groupBlocksIntoLines,
   textFromExtractionBlocks,
@@ -99,27 +100,33 @@ export function ExtractedTextPanel({
     !textOnly && !editMode && (blocks.length > 0 || fullText.trim().length > 0);
   const showLayoutPane = showModeToggle && contentMode === 'layout';
 
+  const workingBlocks = useMemo(() => {
+    if (blocksHaveLayoutGeometry(blocks)) return blocks;
+    if (layoutIrDocument) return extractionBlocksFromLayoutIr(layoutIrDocument);
+    return blocks;
+  }, [blocks, layoutIrDocument]);
+
   const readingBlocks = useMemo(
     () => (layoutIrDocument ? buildLayoutReadingBlocks(layoutIrDocument) : []),
     [layoutIrDocument]
   );
-  const layoutCanvas =
-    textOnly && blocks.length > 0 && blocksHaveLayoutGeometry(blocks);
-  // Flowing IR paragraphs only when we lack positioned extraction boxes (empty OCR blocks).
-  const readingMode = textOnly && !editMode && !layoutCanvas && readingBlocks.length > 0;
+  // Prefer readable flowing text in Text mode; absolute canvas only while editing.
+  const readingMode = textOnly && !editMode && readingBlocks.length > 0;
+  const layoutCanvas = textOnly && !readingMode && blocksHaveLayoutGeometry(workingBlocks);
 
-  // Reading mode renders layout IR text, so its pages must come from the layout IR — not from
-  // extraction blocks, which can be empty while the IR carries the full OCR text.
+  // Prefer layout IR page list when canvas is IR-backed so empty pages stay navigable.
   const pageNumbers = readingMode
     ? extractedTextPageNumbers(layoutIrDocument?.pages ?? [], readingBlocks)
-    : extractedTextPageNumbers(blocks);
+    : layoutIrDocument && !blocksHaveLayoutGeometry(blocks)
+      ? extractedTextPageNumbers(layoutIrDocument.pages, workingBlocks)
+      : extractedTextPageNumbers(workingBlocks);
   const displayPages = extractedTextDisplayPages(pageNumbers, activePage, pageSynced);
 
   useEffect(() => {
     if (activeBlockIndex == null || editingBlockIndex != null) return;
     const host = bodyRef.current;
     if (!host) return;
-    const activeBlock = blocks.at(activeBlockIndex);
+    const activeBlock = workingBlocks.at(activeBlockIndex);
     if (activeBlock === undefined) {
       return;
     }
@@ -139,7 +146,7 @@ export function ExtractedTextPanel({
         null;
     }
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [activeBlockIndex, blocks, editingBlockIndex, contentMode]);
+  }, [activeBlockIndex, workingBlocks, editingBlockIndex, contentMode]);
 
   useEffect(() => {
     if (!pageSynced) return;
@@ -181,10 +188,10 @@ export function ExtractedTextPanel({
       void copyText(sel, t('documents.extractedTextSelectionCopied'));
       return;
     }
-    const plain = fullText.trim() || textFromExtractionBlocks(blocks);
+    const plain = fullText.trim() || textFromExtractionBlocks(workingBlocks);
     void copyText(plain, t('documents.extractedTextCopied'));
     setExportMenuOpen(false);
-  }, [blocks, copyText, fullText, t]);
+  }, [workingBlocks, copyText, fullText, t]);
 
   const downloadTypst = useCallback(
     async (mode: 'exakt' | 'semantisch') => {
@@ -238,7 +245,7 @@ export function ExtractedTextPanel({
         },
       });
     }
-    const copyableText = fullText.trim() || textFromExtractionBlocks(blocks).trim();
+    const copyableText = fullText.trim() || textFromExtractionBlocks(workingBlocks).trim();
     const canCopy = allowCopy && copyableText.length > 0;
     if (canCopy) {
       items.push({
@@ -249,10 +256,10 @@ export function ExtractedTextPanel({
       });
     }
     return items;
-  }, [allowCopy, blocks, downloadTypst, fullText, hasLayoutIr, onCopyPlain, t]);
+  }, [allowCopy, workingBlocks, downloadTypst, fullText, hasLayoutIr, onCopyPlain, t]);
 
   function selectBlock(block: ExtractionBlock) {
-    const index = findBlockIndex(blocks, block);
+    const index = findBlockIndex(workingBlocks, block);
     if (index < 0) return;
     setEditingBlockIndex(null);
     onActiveBlockIndexChange(index);
@@ -260,7 +267,7 @@ export function ExtractedTextPanel({
     onHighlightBlocks([block]);
   }
 
-  const copyableText = fullText.trim() || textFromExtractionBlocks(blocks).trim();
+  const copyableText = fullText.trim() || textFromExtractionBlocks(workingBlocks).trim();
   const canCopy = copyableText.length > 0;
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const lineMatchesSearch = (line: string): boolean =>
@@ -277,7 +284,8 @@ export function ExtractedTextPanel({
   const pageHint = editMode
     ? `${crosslinkHint}${t('documents.extractedTextEditHint')}`
     : crosslinkHint;
-  const hasDisplayContent = blocks.length > 0 || fullText.trim().length > 0;
+  const hasDisplayContent =
+    workingBlocks.length > 0 || fullText.trim().length > 0 || readingBlocks.length > 0;
   const showToolbar = allowCopy || hasDisplayContent;
 
   const showCopy = allowCopy && canCopy;
@@ -296,7 +304,7 @@ export function ExtractedTextPanel({
           aria-label={t('documents.extractedTextEditBlockAria')}
           onChange={(e) => {
             if (index < 0) return;
-            const next = blocks.map((row, i) =>
+            const next = workingBlocks.map((row, i) =>
               i === index ? { ...row, text: e.target.value } : row
             );
             onBlocksChange(next);
@@ -390,7 +398,7 @@ export function ExtractedTextPanel({
     })
   ) : layoutCanvas ? (
     displayPages.map((page) => {
-      const pageBlocks = blocks.filter(
+      const pageBlocks = workingBlocks.filter(
         (block) => block.page === page && blockHasLayoutGeometry(block)
       );
       return (
@@ -411,7 +419,7 @@ export function ExtractedTextPanel({
               style={{ aspectRatio: String(pageAspect(page)) }}
             >
               {pageBlocks.map((block) => {
-                const index = findBlockIndex(blocks, block);
+                const index = findBlockIndex(workingBlocks, block);
                 const box = layoutOverlayPercentStyles(block);
                 return (
                   <div
@@ -430,7 +438,7 @@ export function ExtractedTextPanel({
         </section>
       );
     })
-  ) : blocks.length > 0 ? (
+  ) : workingBlocks.length > 0 ? (
     displayPages.map((page) => (
       <section
         key={page}
@@ -443,7 +451,7 @@ export function ExtractedTextPanel({
             {t('documents.extractedTextPageTitle', { page })}
           </h3>
         ) : null}
-        {groupBlocksIntoLines(blocks, page).map((line) => {
+        {groupBlocksIntoLines(workingBlocks, page).map((line) => {
           const lineKey = line.map((b) => `${String(b.x)}-${String(b.y)}-${b.text}`).join('|');
           const lineText = line.map((b) => b.text).join(' ');
           return (
@@ -452,7 +460,7 @@ export function ExtractedTextPanel({
               className={`extracted-text-line${lineMatchesSearch(lineText) ? ' extracted-text-line-search-hit' : ''}`}
             >
               {line.map((block, wordIdx) => {
-                const index = findBlockIndex(blocks, block);
+                const index = findBlockIndex(workingBlocks, block);
                 return (
                   <span
                     key={`${String(block.page)}-${String(block.blockIndex ?? index)}-${String(block.x)}-${block.text}`}

@@ -42,10 +42,10 @@ async function uploadMultipagePdf(request: APIRequestContext): Promise<string> {
   return readDocumentId(await upload.json());
 }
 
-/** Original and recognised text are page views in the viewer's "Ansicht" menu. */
+/** Original and recognised text are page views in the ribbon Ansicht group. */
 async function chooseView(page: Page, view: RegExp): Promise<void> {
   await page
-    .getByTestId('layout-viewer-toolbar')
+    .getByTestId('layout-ansicht-ribbon')
     .getByRole('button', { name: /^(Ansicht|View):/ })
     .click();
   await page.getByRole('menuitemradio', { name: view }).click();

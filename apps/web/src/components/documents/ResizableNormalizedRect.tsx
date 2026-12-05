@@ -35,6 +35,8 @@ interface ResizableNormalizedRectProps {
   interactive?: boolean;
   children?: ReactNode;
   onChange: (rect: NormalizedRect) => void;
+  /** Fired once when a drag/resize gesture ends (pointer up). */
+  onCommit?: (rect: NormalizedRect) => void;
 }
 
 /** Absolute MediaBox box with optional 8-way resize + move handles. */
@@ -48,6 +50,7 @@ export function ResizableNormalizedRect({
   interactive = true,
   children,
   onChange,
+  onCommit,
 }: ResizableNormalizedRectProps) {
   const { t } = useTranslation();
   const drag = useRef<{
@@ -56,6 +59,8 @@ export function ResizableNormalizedRect({
     startY: number;
     origin: NormalizedRect;
   } | null>(null);
+  const rectRef = useRef(rect);
+  rectRef.current = rect;
 
   const onPointerDown = useCallback(
     (handle: RectHandle, event: React.PointerEvent<HTMLButtonElement | HTMLDivElement>) => {
@@ -116,8 +121,10 @@ export function ResizableNormalizedRect({
   );
 
   const onPointerUp = useCallback(() => {
+    if (!drag.current) return;
     drag.current = null;
-  }, []);
+    onCommit?.(rectRef.current);
+  }, [onCommit]);
 
   const style = {
     left: `${String(rect.x0 * 100)}%`,

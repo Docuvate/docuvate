@@ -154,7 +154,9 @@ test.describe('Workstream C overlay regressions', () => {
     });
     expect(menuOnTop).toBe(true);
     // Aktionen detail-panel menu was removed; ribbon tabs + overflow own structure chrome.
-    await expect(page.getByTestId('structuring-primary-layout').or(page.getByTestId('app-ribbon'))).toBeVisible();
+    await expect(
+      page.getByTestId('structuring-primary-layout').or(page.getByTestId('app-ribbon'))
+    ).toBeVisible();
     const shot = path.join(artifactRoot, 'overflow-menu-1440.png');
     await page.screenshot({ path: shot });
     expect(md5File(shot).length).toBe(32);

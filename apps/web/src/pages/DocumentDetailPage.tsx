@@ -18,7 +18,7 @@ import {
 import { ArrowLeft } from 'lucide-react';
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { DocumentDetailLoadingShell } from '../components/documents/DocumentDetailLoadingShell';
 import {
@@ -109,11 +109,21 @@ import {
   releasedSuggestionRejects,
   type SuggestionRejectRef,
 } from '../lib/reviewWorkbench';
+import {
+  aspectSearchFromPrimary,
+  parseDocumentAspectParam,
+  parseDocumentDetailsTab,
+  withDocumentAspectSearch,
+} from '../lib/documentDetailUrl';
 import { routes } from '../lib/routes';
 import { notifySaved, notifySaveError } from '../lib/saveNotify';
 import { pushRecentDocument } from '../lib/search/searchRecent';
 import type { StructuringAspect } from '../lib/structuringAspects';
-import { primaryForAspect, type StructuringCommand, type StructuringPrimary } from '../lib/structuringRibbon';
+import {
+  primaryForAspect,
+  type StructuringCommand,
+  type StructuringPrimary,
+} from '../lib/structuringRibbon';
 import { useStructuringPrimary } from '../lib/useStructuringPrimary';
 import { useDocumentDetailPlainTextFallback } from './useDocumentDetailPlainTextFallback';
 import { useDocumentDetailPreviewBuffer } from './useDocumentDetailPreviewBuffer';
@@ -170,6 +180,7 @@ export function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const [, setSearchParams] = useSearchParams();
   const [doc, setDoc] = useState<DocumentDto | null>(null);
   const [folders, setFolders] = useState<FolderDto[]>([]);
   const [tags, setTags] = useState<TagDto[]>([]);
@@ -177,12 +188,15 @@ export function DocumentDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  /** Details-only surface (metadata); Felder/Labels live in the ribbon gallery. */
+  /** Details-only surface (metadata); Felder live in the Struktur gallery. */
   const [detailsOpen, setDetailsOpen] = useState(false);
+  /** Document label assignment — outside Struktur tabs, still available from pipeline CTA. */
+  const [labelsGalleryOpen, setLabelsGalleryOpen] = useState(false);
   const [layoutSideTab, setLayoutSideTab] = useState<LayoutSideTab>('fields');
   const [positionEditFieldKey, setPositionEditFieldKey] = useState<string | null>(null);
   const [workbenchEditFieldKey, setWorkbenchEditFieldKey] = useState<string | null>(null);
   const [correctionSheetOpen, setCorrectionSheetOpen] = useState(false);
+  const [tableEditorOpen, setTableEditorOpen] = useState(false);
   const [viewerPage, setViewerPage] = useState(1);
   const onViewerPageChange = useCallback((page: number) => {
     startTransition(() => {
@@ -214,8 +228,21 @@ export function DocumentDetailPage() {
     folderId: '',
   });
   const [metadataSaveError, setMetadataSaveError] = useState<string | null>(null);
-  const structuring = useStructuringPrimary();
+  const structuring = useStructuringPrimary(location.search);
   const layoutPrimaryBootstrapped = useRef(false);
+  const urlAspectIntent = useRef(parseDocumentAspectParam(location.search));
+  const syncAspectToUrl = useCallback(
+    (primary: StructuringPrimary) => {
+      const aspect = aspectSearchFromPrimary(primary);
+      const current = new URLSearchParams(
+        location.search.startsWith('?') ? location.search.slice(1) : location.search
+      );
+      const next = withDocumentAspectSearch(location.search, aspect);
+      if (next.toString() === current.toString()) return;
+      setSearchParams(next, { replace: true });
+    },
+    [location.search, setSearchParams]
+  );
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [recognizedCatalog, setRecognizedCatalog] = useState<RecognizedFieldDefinitionDto[]>([]);
   const [fieldGateSettings, setFieldGateSettings] = useState<CatalogFieldGateSettings>({
@@ -271,26 +298,58 @@ export function DocumentDetailPage() {
   const isImage = mimeType?.startsWith('image/') ?? false;
 
   useEffect(() => {
-    if (layoutPrimaryBootstrapped.current || !doc) return;
+    layoutPrimaryBootstrapped.current = false;
+    urlAspectIntent.current = parseDocumentAspectParam(location.search);
+    structuring.reset();
+    const seeded = urlAspectIntent.current;
+    if (seeded) {
+      applyStructuringChrome(structuring.select(primaryForAspect(seeded)), setLayoutSideTab);
+    }
+  }, [id, structuring.reset, structuring.select]);
+
+  useEffect(() => {
+    if (!doc || !id || doc.id !== id) return;
     if (!isPdf) return;
     const layoutWorkspaceReady = doc.extraction?.layoutIrAvailable === true;
     const stage = documentStageState(doc);
     const docReviewable = stage === 'review' || stage === 'structured';
     if (!layoutWorkspaceReady && !docReviewable) return;
+
+    const fromUrl = parseDocumentAspectParam(location.search) ?? urlAspectIntent.current;
+    if (fromUrl) {
+      urlAspectIntent.current = fromUrl;
+      layoutPrimaryBootstrapped.current = true;
+      if (structuring.activeAspect !== fromUrl) {
+        const command = structuring.select(primaryForAspect(fromUrl));
+        applyStructuringChrome(command, setLayoutSideTab);
+      }
+      syncAspectToUrl(primaryForAspect(fromUrl));
+      return;
+    }
+
+    if (layoutPrimaryBootstrapped.current) return;
     if (structuring.primary !== null) {
       layoutPrimaryBootstrapped.current = true;
+      syncAspectToUrl(structuring.primary);
       return;
     }
     layoutPrimaryBootstrapped.current = true;
-    const bootPrimary: StructuringPrimary =
-      arrivedForReview || (docReviewable && !layoutWorkspaceReady)
-        ? 'fields'
-        : layoutWorkspaceReady
-          ? 'layout'
-          : 'fields';
+    // Default: Review + Original PDF when reviewable; otherwise page tools.
+    const bootPrimary: StructuringPrimary = arrivedForReview || docReviewable ? 'fields' : 'layout';
     const command = structuring.select(bootPrimary);
-    if (command.layoutTab) setLayoutSideTab(command.layoutTab);
-  }, [arrivedForReview, doc, isPdf, structuring]);
+    applyStructuringChrome(command, setLayoutSideTab);
+    syncAspectToUrl(bootPrimary);
+  }, [
+    arrivedForReview,
+    doc,
+    id,
+    isPdf,
+    location.search,
+    structuring.activeAspect,
+    structuring.primary,
+    structuring.select,
+    syncAspectToUrl,
+  ]);
   const isPlainText = mimeType === 'text/plain' || (mimeType?.startsWith('text/plain;') ?? false);
   const plainTextFallback = useDocumentDetailPlainTextFallback(
     id,
@@ -339,18 +398,11 @@ export function DocumentDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    const tabParam = new URLSearchParams(window.location.search).get('tab');
-    if (tabParam === 'details') {
+    if (!id) return;
+    if (parseDocumentDetailsTab(location.search)) {
       setDetailsOpen(true);
-      return;
     }
-    if (tabParam === 'labels' || tabParam === 'fields') {
-      const command = structuring.select(tabParam);
-      if (command.layoutTab) setLayoutSideTab(command.layoutTab);
-    }
-    // Boot from ?tab= once per document id; structuring.select is stable enough for that.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional one-shot per id
-  }, [id]);
+  }, [id, location.search]);
 
   useEffect(() => {
     if (!id) return;
@@ -541,6 +593,7 @@ export function DocumentDetailPage() {
     setError(null);
     try {
       await requeueDocumentExtraction(id);
+      pushSuccess(t('documents.reprocessStarted'));
       await load();
     } catch (err) {
       setError(formatUserFacingError(err, 'documents.reprocessFailed'));
@@ -652,8 +705,7 @@ export function DocumentDetailPage() {
         const suggestionSemantic = parseSuggestionStorageKey(f.key);
         return suggestionSemantic !== key && f.key !== key;
       });
-      if (kept.some((f) => f.key === key)) return prev;
-      return [...kept, { key, value, confidence: 0.9, userConfirmed: true }];
+      return withSavedFieldValue(kept, key, value);
     });
     if (key === 'date' || semanticFieldKey({ key, value }) === 'date') {
       const iso = isoDateFromExtractedValue(value);
@@ -665,28 +717,14 @@ export function DocumentDetailPage() {
   }, []);
 
   function confirmField(field: ExtractedField) {
-    const baseline = baselineFields.find((row) => row.key === field.key);
-    const previous = fields.find((row) => row.key === field.key) ?? field;
-    const nextFields = fields.map((row) =>
-      row.key === field.key
-        ? { ...row, value: field.value, confidence: 1, userConfirmed: true }
-        : row
-    );
+    const previousFields = fields;
+    const nextFields = withSavedFieldValue(fields, field.key, field.value);
     setFields(nextFields);
     releaseMatchingSuggestionRejects(field.key, field.value);
     void persist({ extractionFields: nextFields }).then(() => {
       notifySaved(t('documents.fieldConfirmedToast'), () => {
-        const restored = fields.map((row) =>
-          row.key === field.key
-            ? {
-                ...row,
-                value: baseline?.value ?? previous.value,
-                confidence: previous.confidence,
-              }
-            : row
-        );
-        setFields(restored);
-        void persist({ extractionFields: restored });
+        setFields(previousFields);
+        void persist({ extractionFields: previousFields });
       });
     });
   }
@@ -806,10 +844,12 @@ export function DocumentDetailPage() {
   const stageState = documentStageState(doc);
   const reviewable = stageState === 'review' || stageState === 'structured';
   const applyStructuringSelect = (primary: StructuringPrimary) => {
-    if (primary !== 'fields' && primary !== 'labels') {
+    setLabelsGalleryOpen(false);
+    if (primary !== 'fields') {
       setDetailsOpen(false);
     }
     applyStructuringChrome(structuring.select(primary), setLayoutSideTab);
+    syncAspectToUrl(primary);
   };
   const applyStructuringAspect = (aspect: StructuringAspect) => {
     applyStructuringSelect(primaryForAspect(aspect));
@@ -817,21 +857,27 @@ export function DocumentDetailPage() {
   const openPanel = (panel: InspectorPanel) => {
     if (panel === 'details') {
       setDetailsOpen(true);
+      setLabelsGalleryOpen(false);
       return;
     }
-    applyStructuringSelect(panel === 'labels' ? 'labels' : 'fields');
-    if (panel === 'fields') {
-      window.requestAnimationFrame(() => {
-        document
-          .querySelector('.review-workbench')
-          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      });
+    if (panel === 'labels') {
+      setDetailsOpen(false);
+      setLabelsGalleryOpen(true);
+      return;
     }
+    applyStructuringSelect('fields');
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector('.review-workbench')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   };
-  const galleryKind =
-    structuring.primary === 'fields'
+  // Table gallery is portaled from the layout workspace into the same slot.
+  const galleryKind = tableEditorOpen
+    ? null
+    : structuring.primary === 'fields'
       ? 'fields'
-      : structuring.primary === 'labels'
+      : labelsGalleryOpen
         ? 'labels'
         : null;
   const nextDocumentId = nextReviewDocumentId(reviewQueueItems, doc.id);
@@ -839,36 +885,40 @@ export function DocumentDetailPage() {
     .map((key) => ({ key, label: fieldLabelForKey(key) }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
-  const ribbonIdentity = layoutWorkspace;
-
   return (
     <div
-      className={`page document-detail-page page--with-save-bar${
-        ribbonIdentity ? ' document-detail-page--ribbon-identity' : ''
-      }`}
+      className="page document-detail-page page--with-save-bar"
       data-ux="page"
       data-correction-sheet-open={correctionSheetOpen ? '1' : '0'}
     >
-      {!ribbonIdentity ? (
-        <>
-          <p className="document-detail-back">
-            <Link to={routes.documents} className="document-detail-back-link">
-              <ArrowLeft size={16} strokeWidth={2} aria-hidden />
-              {t('documents.breadcrumbDocuments')}
-            </Link>
-          </p>
-          <DocumentDetailMetaBar
-            doc={doc}
-            onDelete={() => {
-              setDeleteDialogOpen(true);
-            }}
-            onRequeueExtraction={() => void onRequeueExtraction()}
-            requeueBusy={requeueBusy}
-            showTechnicalDetails={showTechnicalDetails}
-            onShowTechnicalDetailsChange={setShowTechnicalDetails}
-          />
-        </>
-      ) : null}
+      <div
+        className={
+          layoutWorkspace || reviewable
+            ? 'document-detail-chrome document-detail-chrome--compact'
+            : 'document-detail-chrome'
+        }
+      >
+        <p className="document-detail-back">
+          <Link to={routes.documents} className="document-detail-back-link">
+            <ArrowLeft size={16} strokeWidth={2} aria-hidden />
+            {t('documents.breadcrumbDocuments')}
+          </Link>
+        </p>
+        <DocumentDetailMetaBar
+          doc={doc}
+          identityInRibbon={layoutWorkspace || reviewable}
+          onDelete={() => {
+            setDeleteDialogOpen(true);
+          }}
+          onOpenLabels={() => {
+            openPanel('labels');
+          }}
+          onRequeueExtraction={() => void onRequeueExtraction()}
+          requeueBusy={requeueBusy}
+          showTechnicalDetails={showTechnicalDetails}
+          onShowTechnicalDetailsChange={setShowTechnicalDetails}
+        />
+      </div>
 
       {stageState === 'review' || stageState === 'structured' ? null : (
         <DocumentPipelineHeader
@@ -905,19 +955,29 @@ export function DocumentDetailPage() {
           );
         }}
         showAspects={layoutWorkspace || reviewable}
-        ribbonIdentity={ribbonIdentity}
-        onDelete={
-          ribbonIdentity
-            ? () => {
-                setDeleteDialogOpen(true);
-              }
-            : undefined
-        }
-        onRequeueExtraction={ribbonIdentity ? () => void onRequeueExtraction() : undefined}
-        requeueBusy={requeueBusy}
-        showTechnicalDetails={showTechnicalDetails}
-        onShowTechnicalDetailsChange={ribbonIdentity ? setShowTechnicalDetails : undefined}
+        onOpenLabels={() => {
+          openPanel('labels');
+        }}
+        labelsOpen={labelsGalleryOpen}
       />
+
+      {isPdf && doc.extraction?.layoutIrAvailable === false ? (
+        <div
+          className="document-layout-missing"
+          data-testid="document-layout-missing"
+          role="status"
+        >
+          <p>{t('documents.layoutIrMissing')}</p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={requeueBusy}
+            onClick={() => void onRequeueExtraction()}
+          >
+            {t('documents.reprocess')}
+          </button>
+        </div>
+      ) : null}
 
       <DocumentRibbonGallery kind={galleryKind}>
         {galleryKind === 'fields' && reviewable ? (
@@ -964,7 +1024,7 @@ export function DocumentDetailPage() {
             onLocate={locateValue}
             onCorrectPosition={(fieldKey) => {
               setPositionEditFieldKey(fieldKey);
-              applyStructuringSelect('layout');
+              applyStructuringSelect('fields');
             }}
             onLabelsUpdated={refreshDocumentLabels}
             activeAspect={structuring.activeAspect}
@@ -1059,11 +1119,26 @@ export function DocumentDetailPage() {
               onSaveFieldValue={(key, value) => {
                 setFieldFeedback(null);
                 const nextFields = withSavedFieldValue(fields, key, value);
-                setFields(nextFields);
+                showCorrectedFieldsOnOverview(nextFields, setFields, setLayoutSideTab);
                 void persist({ extractionFields: nextFields });
               }}
-              onFieldsChange={(nextFields) => {
-                showCorrectedFieldsOnOverview(nextFields, setFields, setLayoutSideTab);
+              onFieldsChange={(nextFromLayout) => {
+                // Layout only sees recognizedFields; merge updates into the full field set.
+                setFields((prev) => {
+                  let next = prev;
+                  for (const row of nextFromLayout) {
+                    const prior = prev.find((field) => field.key === row.key);
+                    if (
+                      !prior ||
+                      prior.value !== row.value ||
+                      prior.userConfirmed !== row.userConfirmed
+                    ) {
+                      next = withSavedFieldValue(next, row.key, row.value);
+                    }
+                  }
+                  return next;
+                });
+                setLayoutSideTab('fields');
               }}
               heuristicSuggestions={heuristicSuggestions}
               highlightBlocks={highlightBlocks}
@@ -1090,6 +1165,10 @@ export function DocumentDetailPage() {
               saving={saving}
               onSaveBlocks={() => void persist({ extractionBlocks: blocks })}
               onCorrectionSheetOpenChange={setCorrectionSheetOpen}
+              onTableEditorOpenChange={(open) => {
+                setTableEditorOpen(open);
+                if (open) setLabelsGalleryOpen(false);
+              }}
               positionEditFieldKey={positionEditFieldKey}
               onPositionEditHandled={() => {
                 setPositionEditFieldKey(null);

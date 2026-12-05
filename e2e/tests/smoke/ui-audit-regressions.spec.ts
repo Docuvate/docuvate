@@ -27,28 +27,13 @@ test.describe('UI audit regressions (non-ML)', () => {
     test.setTimeout(360_000);
     await openLayoutDocumentPage(page, layoutDocId);
 
-    const toolbar = page.getByTestId('layout-viewer-toolbar');
+    const ansicht = page.getByTestId('layout-ansicht-ribbon');
     const stage = page.getByTestId('layout-viewer-stage');
-    await toolbar.waitFor({ state: 'visible', timeout: 120_000 });
+    await ansicht.waitFor({ state: 'visible', timeout: 120_000 });
     await stage.waitFor({ state: 'visible', timeout: 120_000 });
-    const adjacent = await page.evaluate(() => {
-      const bar = document.querySelector('[data-testid="layout-viewer-toolbar"]');
-      const viewer = document.querySelector('[data-testid="layout-viewer-stage"]');
-      if (!bar?.parentElement || !viewer) {
-        return false;
-      }
-      const siblings = [...bar.parentElement.children];
-      const barIndex = siblings.indexOf(bar);
-      const stageIndex = siblings.indexOf(viewer);
-      return stageIndex === barIndex + 1;
-    });
-    expect(adjacent).toBe(true);
 
-    // Recognised text is a page view in the "Ansicht" menu, not a second mode bar.
-    await page
-      .getByTestId('layout-viewer-toolbar')
-      .getByRole('button', { name: /^(Ansicht|View):/ })
-      .click();
+    // Recognised text is a page view in the ribbon Ansicht group, not a second mode bar.
+    await ansicht.getByRole('button', { name: /^(Ansicht|View):/ }).click();
     await page.getByRole('menuitemradio', { name: /^(Erkannter Text|Recognised text)$/ }).click();
     await expect(page.locator('.layout-text-stage .extracted-text-panel')).toBeVisible({
       timeout: 120_000,

@@ -61,14 +61,13 @@ interface DocumentLayoutOriginalStageProps {
   tableRegions: readonly DocumentRegionDto[];
   selectedTableId: string | null;
   tableSelectedCell: { row: number; col: number } | null;
-  onTableSelectCell: (cell: { row: number; col: number }) => void;
+  onTableSelectCell: (cell: { row: number; col: number }, opts?: { extend?: boolean }) => void;
   onTableClose: () => void;
   onTableBoundsCommit: (region: DocumentRegionDto, rect: NormalizedRect) => void;
   onTableRulesCommit?: (region: DocumentRegionDto, commit: TableOverlayStructureCommit) => void;
   onTableRedetect?: () => void;
   /** Hide PDF floating minibar; ribbon owns save/close. */
   tableChromeInRibbon?: boolean;
-  onTableChromeReady?: (chrome: { saveBounds: () => void } | null) => void;
   selectionDraft: DocumentSelectionDraft | null;
   fieldOptions: LayoutFieldOption[];
   existingFieldValues: ReadonlyMap<string, string>;
@@ -117,7 +116,6 @@ export function DocumentLayoutOriginalStage({
   onTableRulesCommit,
   onTableRedetect,
   tableChromeInRibbon = false,
-  onTableChromeReady,
   selectionDraft,
   fieldOptions,
   existingFieldValues,
@@ -189,8 +187,8 @@ export function DocumentLayoutOriginalStage({
           active
           pageRotationDeg={displayRotationDeg}
           selectedCell={tableSelectedCell}
-          onSelectCell={(row, col) => {
-            onTableSelectCell({ row, col });
+          onSelectCell={(row, col, opts) => {
+            onTableSelectCell({ row, col }, opts);
           }}
           onClose={onTableClose}
           onBoundsCommit={(rect) => {
@@ -205,7 +203,6 @@ export function DocumentLayoutOriginalStage({
           }
           onRedetect={onTableRedetect}
           hideFloatingChrome={tableChromeInRibbon}
-          onChromeReady={onTableChromeReady}
         />
       ) : null}
       {selectionDraft && !fieldContextInRibbon ? (

@@ -37,6 +37,8 @@ Docling gives strong layout semantics but depends on **PyTorch** and multi-hundr
 - `WORKER_URL`, `WORKER_SECRET`: API → worker extract/embed
 - `EXTRACTOR_ENGINE`: globaler Worker-Fallback (`pipeline` default, oder `tesseract` mit `[tesseract]` extra)
 - `PDF_NATIVE_MIN_CHARS`: threshold for skipping OCR on PDFs (default `80`)
+- `PDF_NATIVE_MAX_CID_RATIO`: max fraction of non-whitespace characters covered by `(cid:N)` before OCR (default `0.08`)
+- `PDF_NATIVE_MAX_CID_HITS`: absolute `(cid:N)` match count that forces OCR even when overall ratio is low (default `5`)
 - `PADDLE_OCR_LANG`: PaddleOCR language (default `german`; maps to PP-OCRv4 `latin` rec — no separate `german+en` pack)
 - `DOCUMENT_CHAT_PROVIDER`: `rag-ollama` (default in Compose when `WORKER_URL` + `OLLAMA_URL`), `context`, `donut-ml`, `ollama`, `mock`, `off`
 - `DOCUMENT_CHAT_MODE`: alternate name for provider (`mock` / `ollama` / `off`)

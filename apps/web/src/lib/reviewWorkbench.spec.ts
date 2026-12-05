@@ -66,6 +66,19 @@ describe('field mutations', () => {
     expect(reassignFieldValue(fields, 'missing', 'x')).toEqual(fields);
   });
 
+  it('confirming Betrag drops a shared amount alias', () => {
+    const next = confirmFieldKeys(
+      [
+        { key: 'amount', value: '83.29', confidence: 0.9 },
+        { key: 'global:betrag', value: '83,29 €', confidence: 0.8 },
+      ],
+      new Set(['global:betrag'])
+    );
+    expect(next).toEqual([
+      { key: 'global:betrag', value: '83,29 €', confidence: 1, userConfirmed: true },
+    ]);
+  });
+
   it('accepts a suggestion and drops its storage row', () => {
     const next = acceptSuggestedField(
       [{ key: 'suggestion:iban', value: 'DE00' }, ...fields],
@@ -139,9 +152,7 @@ describe('suggestion reject filtering', () => {
   });
 
   it('keeps confirmed rows even when the same value was previously rejected', () => {
-    const rejects = [
-      { fieldKey: 'global:amount', valueNormalized: '83.99' },
-    ];
+    const rejects = [{ fieldKey: 'global:amount', valueNormalized: '83.99' }];
     const rows = workbenchRows(
       [{ key: 'global:amount', value: '83.99', confidence: 1, userConfirmed: true }],
       [],

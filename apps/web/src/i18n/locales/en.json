@@ -840,7 +840,7 @@
       "invoice_total": "Invoice total"
     },
     "layoutTabFields": "Fields",
-    "layoutTabTables": "Tables",
+    "layoutTabTables": "Found tables",
     "layoutTabOutline": "Outline",
     "layoutTabExport": "Export",
     "layoutFieldsDetected": "Detected fields",
@@ -854,6 +854,20 @@
     "layoutSuggestionAccept": "Accept as field",
     "layoutSuggestionDismiss": "Dismiss suggestion",
     "layoutTablesEmpty": "No tables detected.",
+    "layoutTableCorrect": "Correct table",
+    "layoutTableCorrectHint": "Opens the table so you can edit cells and the grid.",
+    "layoutTableEditGuide": "Edit cells in the ribbon",
+    "layoutTableFrameGuide": "Drag the frame on the PDF, then save",
+    "layoutTableRibbonGuide": "Pick a table · tap a cell on the PDF",
+    "layoutTableOnPdfGuide": "Tap a cell on the PDF — correct the text here.",
+    "layoutTableCidBanner": "{{count}} cells still have broken PDF text (CID). Re-detect the grid or re-run OCR.",
+    "layoutTableCidPlaceholder": "Broken PDF text — retype or re-detect the grid",
+    "layoutTableCidCellHint": "CID junk",
+    "layoutTableDetectedPick": "Detected {{n}}",
+    "layoutTableDelete": "Delete table",
+    "layoutTableDeleteConfirm": "Remove this table?",
+    "layoutTableDeleted": "Table removed",
+    "layoutTableDone": "Done",
     "layoutTableLabel": "Table {{n}}",
     "layoutCorrectedTableLabel": "Corrected table {{n}}",
     "layoutTableMeta": "{{rows}} rows · {{cols}} columns",
@@ -884,6 +898,26 @@
     "selectionToolNone": "Pointer",
     "selectionToolText": "Mark text",
     "selectionToolRect": "Area",
+    "toolRail": {
+      "aria": "Page tools",
+      "caption": "Tool",
+      "select": "Select",
+      "selectHint": "Click a region, or drag to multi-select.",
+      "box": "Area",
+      "boxHint": "Draw a rectangle to assign a field or create a table.",
+      "text": "Text",
+      "textHint": "Swipe words on the page, then assign them.",
+      "table": "Table",
+      "tableHint": "Click a detected table — or draw a frame for a new one.",
+      "pan": "Pan",
+      "panHint": "Move the page (or hold Space)."
+    },
+    "homeStrip": {
+      "fields": "Extracted fields",
+      "page": "Page",
+      "text": "Recognized text",
+      "aria": "Document home"
+    },
     "selectionEmptyValue": "No words in this selection yet",
     "selectionTokenCount": "{{count}} words",
     "selectionFieldKeyAria": "Field for this selection",
@@ -937,6 +971,10 @@
     "extractionPleaseWait": "Please wait a moment…",
     "extractionSettingsLink": "Text recognition in Settings",
     "reprocess": "Retry processing",
+    "reprocessStarted": "Reprocessing started — OCR will replace the broken text layer.",
+    "cidGarbageBanner": "This PDF’s text layer is broken (CID placeholders). Reprocess with OCR to get readable German text — then edit any remaining cells in the table.",
+    "cidGarbageRequeue": "Reprocess with OCR",
+    "cidGarbageRequeueBusy": "OCR running…",
     "reprocessPending": "Queueing…",
     "arenaCompare": "Compare extractors",
     "arenaRunning": "Running…",
@@ -1030,7 +1068,28 @@
     "fieldBboxHandle": "Handle {{handle}}",
     "pageRotationSaved": "Page rotation saved",
     "layoutSuggestionDismissTitle": "Dismiss suggestion",
-    "rejectedSuggestionsTitle": "Rejected suggestions"
+    "rejectedSuggestionsTitle": "Rejected suggestions",
+    "imageModeShellHint": "Image detection comes later. Use Layout to mark regions for now.",
+    "imageMarkAction": "Mark position",
+    "imageMetaAction": "Metadata",
+    "tableModeHint": "Select a table on the page to edit its structure.",
+    "strukturGuide": {
+      "aria": "Structuring steps",
+      "step": {
+        "labels": "Labels",
+        "marks": "Mark structure",
+        "fields": "Extracted fields",
+        "text": "Review text"
+      },
+      "detections": "{{tables}} tables · {{headings}} headings · {{fields}} fields detected",
+      "sparse": "Little structure detected: body text is OCR-only until you mark tables, headings, or fields."
+    },
+    "tableModeEmptyHint": "No table detected. Switch to Layout and mark a region as a table.",
+    "textTriage": {
+      "thinSummary_one": "{{count}} page with little or no OCR text",
+      "thinSummary_other": "{{count}} pages with little or no OCR text",
+      "nextThin": "Next problem page ({{page}})"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -2505,7 +2564,7 @@
       }
     },
     "workbench": {
-      "title": "Structure",
+      "title": "Recognized fields",
       "open_one": "{{count}} open",
       "open_other": "{{count}} open",
       "done": "Done - nothing open",
@@ -2515,7 +2574,14 @@
       "next": "Next document",
       "labels": "Label suggestions",
       "empty": "No fields were recognized for this document. You can add fields under “Details”.",
+      "emptyFiltered": "No fields match this filter.",
       "listAria": "Recognized values",
+      "scopeAria": "Filter fields",
+      "scopeOpen": "Open",
+      "scopeAll": "All",
+      "searchPlaceholder": "Search field or value",
+      "searchAria": "Search recognized fields",
+      "showing": "{{shown}} of {{total}}",
       "state": {
         "confirmed": "Confirmed",
         "suggested": "Suggestion",
@@ -2547,10 +2613,11 @@
     "aspects": {
       "aria": "Structuring status",
       "name": {
-        "ocr": "Review text",
-        "labels": "Assign labels",
+        "text": "Text",
+        "image": "Images",
+        "table": "Tables",
         "layout": "Layout",
-        "fields": "Recognized fields"
+        "fields": "Extracted fields"
       },
       "state": {
         "pending": "not processed",
@@ -2605,8 +2672,10 @@
     "more": "More",
     "mergeCells": "Merge cells",
     "splitCells": "Split cells",
-    "directHint": "Pick a row's kind at its left edge. To merge, click a cell, then Shift+click (or Shift+Alt+Arrow) a second one.",
-    "toolsInRibbonHint": "Structure tools are in the ribbon above. Grid and values stay here.",
+    "directHint": "Type in the cells here. Grid wrong? Use “Re-detect grid”. Adjust the frame only if needed.",
+    "cellEditHint": "Click a cell and fix the text.",
+    "moreTools": "More",
+    "toolsInRibbonHint": "Tools are in the ribbon above · type in the cells here.",
     "insertRow": "Insert row",
     "insertCol": "Insert column",
     "deleteRow": "Delete row",
@@ -2649,6 +2718,7 @@
     "views": "Pinned",
     "area": "Area",
     "structure": "Structure",
+    "edit": "Edit",
     "structureActions": "Actions",
     "capture": "Capture",
     "display": "Display",
@@ -2656,8 +2726,8 @@
     "work": "Work",
     "review": "Review",
     "inspector": "Inspector",
-    "toolsText": "Text",
-    "toolsLayout": "Layout",
+    "toolsText": "Text tools",
+    "toolsLayout": "Layout tools",
     "tableTools": "Table",
     "layoutPanel": "Document structure",
     "panel": "Panel",
@@ -2667,6 +2737,9 @@
     "identityBackAria": "Back to documents",
     "selection": "Selection",
     "autoImport": "Auto-import",
-    "autoImportHint": "Set up connections that import documents automatically: mailbox, scanner/SFTP or Paperless-ngx"
+    "autoImportHint": "Set up connections that import documents automatically: mailbox, scanner/SFTP or Paperless-ngx",
+    "toolsImage": "Image tools",
+    "toolsTable": "Table tools",
+    "view": "View"
   }
 }

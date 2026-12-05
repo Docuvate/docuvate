@@ -5,43 +5,50 @@ import { MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { documentContentUrl } from '../../lib/api';
-import { ribbonActionClass } from '../../lib/ribbonAction';
 import { useDocumentFieldExport } from '../pipeline';
 import { Menu, MenuContent, MenuTrigger } from '../ui/overlay/Menu';
 
 interface DocumentDetailOverflowMenuProps {
   doc: DocumentDto;
   onDelete: () => void;
+  onOpenLabels?: () => void;
   onRequeueExtraction?: () => void;
   requeueBusy?: boolean;
   showTechnicalDetails?: boolean;
   onShowTechnicalDetailsChange?: (open: boolean) => void;
-  /** Ribbon row uses compact ribbon-action styling. */
-  variant?: 'page' | 'ribbon';
 }
 
 export function DocumentDetailOverflowMenu({
   doc,
   onDelete,
+  onOpenLabels,
   onRequeueExtraction,
   requeueBusy = false,
   showTechnicalDetails = false,
   onShowTechnicalDetailsChange,
-  variant = 'page',
 }: DocumentDetailOverflowMenuProps) {
   const { t } = useTranslation();
   const fieldExport = useDocumentFieldExport(doc.id);
-  const triggerClass =
-    variant === 'ribbon'
-      ? ribbonActionClass('tertiary', { menu: true, className: 'document-detail-overflow-trigger' })
-      : 'document-detail-overflow-trigger btn btn-ghost';
 
   return (
     <Menu>
-      <MenuTrigger className={triggerClass} aria-label={t('documents.moreActionsAria')}>
-        <MoreHorizontal size={variant === 'ribbon' ? 16 : 18} strokeWidth={2} aria-hidden />
+      <MenuTrigger
+        className="document-detail-overflow-trigger btn btn-ghost"
+        aria-label={t('documents.moreActionsAria')}
+      >
+        <MoreHorizontal size={18} strokeWidth={2} aria-hidden />
       </MenuTrigger>
       <MenuContent className="document-detail-overflow-panel popover-surface" align="end">
+        {onOpenLabels ? (
+          <button
+            type="button"
+            className="document-detail-overflow-item"
+            role="menuitem"
+            onClick={onOpenLabels}
+          >
+            {t('documents.tabLabels')}
+          </button>
+        ) : null}
         <a
           className="document-detail-overflow-item"
           role="menuitem"

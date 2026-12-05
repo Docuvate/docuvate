@@ -63,7 +63,7 @@ That script refuses to run unless `DOCUVATE_CI_DOCKER_SETUP=1` is set. It is **n
 
 - Dependency direction: adapters → application → domain.
 - Domain code must not import NestJS, Fastify, better-auth, OpenTelemetry, React, MinIO, or Valkey clients.
-- See [docs/architecture.md](docs/architecture.md) and [AGENTS.md](AGENTS.md).
+- See [docs/architecture.md](docs/architecture.md), [AGENTS.md](AGENTS.md), and [AI_HELPERS.md](AI_HELPERS.md) (coding-agent CLIs and skills).
 
 ## Commits and pull requests
 

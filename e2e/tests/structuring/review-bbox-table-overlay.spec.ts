@@ -43,22 +43,32 @@ test.describe('review queue, field bbox and table overlay', () => {
     await installStructuringMocks(page);
     await page.goto(`/documents/${LAYOUT_DOCUMENT_ID}`);
     await page.getByTestId('layout-panel-tab-tables').click();
-    const family = page.getByTestId('table-family-menu');
+    const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
+    await expect(tools).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('table-pdf-overlay')).toBeVisible({ timeout: 30_000 });
+    await tools.getByTestId('table-tools-more').click();
+    const more = page.getByTestId('table-tools-more-panel');
+    const family = more.getByTestId('table-family-menu');
     await expect(family).toBeVisible({ timeout: 30_000 });
     await family.click();
     await expect(page.locator('.table-family-menu-scroll .table-family-thumb')).toHaveCount(6);
-    await expect(page.getByRole('option', { name: /Einfache Tabelle|Simple table/i })).toBeVisible();
+    await expect(
+      page.getByRole('option', { name: /Einfache Tabelle|Simple table/i })
+    ).toBeVisible();
     await expect(page.getByRole('option', { name: /Finanzlayout|Financial/i })).toBeVisible();
-    await expect(page.locator('.table-family-menu-scroll .table-family-hint').first()).toBeVisible();
+    await expect(
+      page.locator('.table-family-menu-scroll .table-family-hint').first()
+    ).toBeVisible();
     await page.keyboard.press('Escape');
 
-    await page.getByTestId('table-edit-in-document').click();
     const overlay = page.getByTestId('table-pdf-overlay');
-    await expect(overlay).toBeVisible();
-    await expect(overlay.locator('.table-pdf-guide-row, .table-pdf-guide-col').first()).toBeVisible();
+    await expect(
+      overlay.locator('.table-pdf-guide-row, .table-pdf-guide-col').first()
+    ).toBeVisible();
 
     await page.locator('.table-pdf-cell').first().click();
     await expect(page.locator('.table-pdf-cell-selected')).toHaveCount(1);
+    await expect(page.getByTestId('table-cell-ribbon-editor')).toBeVisible();
 
     const box = page.locator('.table-pdf-overlay-box');
     const before = await box.boundingBox();
@@ -66,22 +76,28 @@ test.describe('review queue, field bbox and table overlay', () => {
     const handle = page.getByTestId('table-bounds-handle-se');
     const handleBox = await handle.boundingBox();
     expect(handleBox).toBeTruthy();
-    await page.mouse.move(handleBox!.x + handleBox!.width / 2, handleBox!.y + handleBox!.height / 2);
+    const boundsSaved = page.waitForResponse(
+      (response) =>
+        response.url().includes('/table-corrections') &&
+        response.request().method() === 'POST' &&
+        response.ok()
+    );
+    await page.mouse.move(
+      handleBox!.x + handleBox!.width / 2,
+      handleBox!.y + handleBox!.height / 2
+    );
     await page.mouse.down();
     await page.mouse.move(handleBox!.x + 36, handleBox!.y + 28);
     await page.mouse.up();
+    await boundsSaved;
     const after = await box.boundingBox();
     expect(after).toBeTruthy();
-    expect((after!.width + after!.height)).toBeGreaterThan((before!.width + before!.height) - 1);
+    expect(after!.width + after!.height).toBeGreaterThan(before!.width + before!.height - 1);
 
-    await page.getByTestId('table-overlay-save-bounds').click();
-    // Layout chrome still intact — no detached redrawn table takeover.
     await expect(page.getByTestId('layout-viewer-stage')).toBeVisible();
-    await expect(page.getByTestId('corrected-table-card').or(page.locator('.layout-table-card')).first()).toBeVisible();
+    await expect(page.getByTestId('table-context-ribbon')).toBeVisible();
 
-    await page.getByTestId('table-edit-in-document').click();
-    await expect(page.getByTestId('table-pdf-overlay')).toBeVisible();
-    await page.getByTestId('table-overlay-close').click();
+    await page.getByTestId('table-context-close').click();
     await expect(page.getByTestId('table-pdf-overlay')).toHaveCount(0);
   });
 
@@ -91,7 +107,10 @@ test.describe('review queue, field bbox and table overlay', () => {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(`/documents/${LAYOUT_DOCUMENT_ID}`);
       await page.getByTestId('layout-panel-tab-tables').click();
-      const family = page.getByTestId('table-family-menu');
+      const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
+      await expect(page.getByTestId('table-pdf-overlay')).toBeVisible({ timeout: 30_000 });
+      await tools.getByTestId('table-tools-more').click();
+      const family = page.getByTestId('table-tools-more-panel').getByTestId('table-family-menu');
       await expect(family).toBeVisible({ timeout: 30_000 });
       await family.click();
       await expect(page.locator('.table-family-menu-scroll .table-family-thumb')).toHaveCount(6);
@@ -100,7 +119,6 @@ test.describe('review queue, field bbox and table overlay', () => {
         fullPage: false,
       });
       await page.keyboard.press('Escape');
-      await page.getByTestId('table-edit-in-document').click();
       await expect(page.getByTestId('table-pdf-overlay')).toBeVisible();
       await page.screenshot({
         path: path.join(shotDir, `table-pdf-overlay-${theme}.png`),
@@ -113,6 +131,7 @@ test.describe('review queue, field bbox and table overlay', () => {
     await installStructuringMocks(page);
     await page.goto(`/documents/${LAYOUT_DOCUMENT_ID}`);
     await page.getByTestId('layout-panel-tab-tables').click();
+    const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
     const rotate = page.getByTestId('pdf-viewer-rotate-clockwise');
     await expect(rotate).toBeVisible({ timeout: 30_000 });
     await rotate.click();
@@ -120,7 +139,6 @@ test.describe('review queue, field bbox and table overlay', () => {
       'data-rotation-deg',
       '90'
     );
-    await page.getByTestId('table-edit-in-document').click();
     await expect(page.getByTestId('table-pdf-overlay')).toBeVisible();
     await page.screenshot({
       path: path.join(shotDir, 'table-pdf-overlay-rotated-90.png'),
@@ -168,9 +186,7 @@ test.describe('review queue, field bbox and table overlay', () => {
     await page.mouse.move(hb!.x + 40, hb!.y + 24);
     await page.mouse.up();
     await page.getByTestId('field-bbox-save').click();
-    await expect
-      .poll(() => log.fieldCorrections.length, { timeout: 10_000 })
-      .toBeGreaterThan(0);
+    await expect.poll(() => log.fieldCorrections.length, { timeout: 10_000 }).toBeGreaterThan(0);
     const body = log.fieldCorrections[0] as {
       op?: string;
       fieldKey?: string;
@@ -210,7 +226,6 @@ test.describe('review queue, field bbox and table overlay', () => {
       fullPage: false,
     });
   });
-
 });
 
 test('rejecting a field suggestion removes it from open work and survives reload', async ({
@@ -230,10 +245,7 @@ test('rejecting a field suggestion removes it from open work and survives reload
 
   const rejectPosts = log.fieldCorrections.filter(
     (item) =>
-      typeof item === 'object' &&
-      item !== null &&
-      'op' in item &&
-      item.op === 'reject_suggestion'
+      typeof item === 'object' && item !== null && 'op' in item && item.op === 'reject_suggestion'
   );
   expect(rejectPosts.length).toBeGreaterThan(0);
 

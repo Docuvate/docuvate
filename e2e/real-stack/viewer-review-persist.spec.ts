@@ -240,12 +240,18 @@ test('reject, undo, rotated bbox, and table overlay persist through the API', as
   );
   await markTable.click();
   await created;
-  await page.getByTestId('table-edit-in-document').click();
+  await expect(page.getByTestId('table-pdf-overlay')).toBeVisible({ timeout: 30_000 });
+  const handle = page.getByTestId('table-bounds-handle-se');
+  const handleBox = await handle.boundingBox();
+  expect(handleBox).toBeTruthy();
   const bounds = page.waitForResponse(
     (response) =>
       response.url().includes('/table-corrections') && response.request().method() === 'POST' && response.ok()
   );
-  await page.getByTestId('table-overlay-save-bounds').click();
+  await page.mouse.move(handleBox!.x + handleBox!.width / 2, handleBox!.y + handleBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handleBox!.x + 24, handleBox!.y + 18);
+  await page.mouse.up();
   await bounds;
   await page.reload();
   const tables = await apiGet(page, `/v1/documents/${documentId}/regions?role=table`);

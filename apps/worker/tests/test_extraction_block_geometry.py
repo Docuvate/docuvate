@@ -15,7 +15,11 @@ from docuvate_worker.domain.extraction_geometry import (
 )
 from docuvate_worker.domain.models import ExtractionBlock
 from docuvate_worker.infrastructure.extractors.paddle_engine import _box_to_block
-from docuvate_worker.infrastructure.extractors.pdf_native import try_extract_pdf_native
+from docuvate_worker.infrastructure.extractors.pdf_native import (
+    pdf_native_cid_garbage_ratio,
+    pdf_native_text_rejected_as_garbage,
+    try_extract_pdf_native,
+)
 from docuvate_worker.infrastructure.extractors.rapidocr_engine import _blocks_from_ocr_result
 from docuvate_worker.presentation.extraction_block_response import extraction_blocks_to_models
 
@@ -103,6 +107,50 @@ def test_paddle_box_to_block_normalized() -> None:
     assert block is not None
     assert block.x == 50.0 / 900.0
     assert block.y == 20.0 / 220.0
+
+
+def test_pdf_native_cid_garbage_ratio_detects_placeholders() -> None:
+    clean = "Lieferung an e-netz und Rechnung Nr. 42"
+    garbage = " ".join(f"(cid:{i})" for i in range(20)) + " x"
+    glued = "".join(f"(cid:{i})" for i in range(12))
+    mixed = "Hallo " + " ".join(f"(cid:{i})" for i in range(3))
+    assert pdf_native_cid_garbage_ratio(clean) == 0.0
+    assert pdf_native_cid_garbage_ratio(garbage) > 0.9
+    assert pdf_native_cid_garbage_ratio(glued) > 0.9
+    assert pdf_native_cid_garbage_ratio(mixed) > 0.5
+    assert not pdf_native_text_rejected_as_garbage(clean)
+    assert pdf_native_text_rejected_as_garbage(garbage)
+    assert pdf_native_text_rejected_as_garbage(glued)
+    assert pdf_native_text_rejected_as_garbage(mixed)  # absolute hit count >= 5 default
+
+
+def test_pdf_native_rejects_high_cid_ratio(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PDF_NATIVE_MIN_CHARS", "0")
+    monkeypatch.setenv("PDF_NATIVE_MAX_CID_RATIO", "0.15")
+    cid_body = " ".join(f"(cid:{i})" for i in range(40))
+    pdf_bytes = f"""%PDF-1.4
+1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj
+2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj
+3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
+/Contents 4 0 R /Resources<< /Font<< /F1 5 0 R >> >> >>endobj
+4 0 obj<< /Length {len(cid_body) + 30} >>stream
+BT /F1 12 Tf 100 700 Td ({cid_body}) Tj ET
+endstream
+endobj
+5 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj
+xref
+0 6
+0000000000 65535 f
+0000000009 00000 n
+0000000058 00000 n
+0000000115 00000 n
+0000000261 00000 n
+0000000354 00000 n
+trailer<< /Size 6 /Root 1 0 R >>
+startxref
+432
+%%EOF""".encode("latin-1")
+    assert try_extract_pdf_native(pdf_bytes) is None
 
 
 def test_pdf_native_word_boxes_normalized(monkeypatch: pytest.MonkeyPatch) -> None:
