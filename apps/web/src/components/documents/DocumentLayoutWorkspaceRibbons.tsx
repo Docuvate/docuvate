@@ -46,6 +46,8 @@ interface DocumentLayoutWorkspaceRibbonsProps {
   onCloseTableEditor: () => void;
   onRequeueExtraction?: () => void;
   requeueBusy?: boolean;
+  tableGuidesInteractive: boolean;
+  onTableGuidesInteractiveChange: (next: boolean) => void;
   tableRegions: readonly DocumentRegionDto[];
   setSelectedTableId: (id: string | null) => void;
   setSelectedFieldKey: (key: string | null) => void;
@@ -90,6 +92,8 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
     onCloseTableEditor,
     onRequeueExtraction,
     requeueBusy = false,
+    tableGuidesInteractive,
+    onTableGuidesInteractiveChange,
     tableRegions,
     setSelectedTableId,
     setSelectedFieldKey,
@@ -170,6 +174,8 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
           onClose={onCloseTableEditor}
           onRequeueExtraction={onRequeueExtraction}
           requeueBusy={requeueBusy}
+          guidesInteractive={tableGuidesInteractive}
+          onGuidesInteractiveChange={onTableGuidesInteractiveChange}
         />
       ) : null}
     </>

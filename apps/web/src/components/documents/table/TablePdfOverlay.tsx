@@ -46,6 +46,11 @@ interface TablePdfOverlayProps {
    * Keeps the spatial grid on the page without a second toolbar.
    */
   hideFloatingChrome?: boolean;
+  /**
+   * Default false: frame + cell text only (guides are a preview).
+   * Opt in to drag/split internal lines when the user chooses “Linien zeichnen”.
+   */
+  guidesInteractive?: boolean;
   /** Lets the ribbon call save with the latest draft bounds. */
   onChromeReady?: (chrome: { saveBounds: () => void } | null) => void;
 }
@@ -91,6 +96,7 @@ export function TablePdfOverlay({
   onClose,
   onRedetect,
   hideFloatingChrome = false,
+  guidesInteractive = false,
   onChromeReady,
 }: TablePdfOverlayProps) {
   const { t } = useTranslation();
@@ -164,7 +170,7 @@ export function TablePdfOverlay({
   const colRules = useMemo(() => sortedAxis(draftRules, 'col'), [draftRules]);
   const rows = Math.max(0, rowRules.length - 1);
   const cols = Math.max(0, colRules.length - 1);
-  const guidesEditable = onRulesCommit !== undefined;
+  const guidesEditable = guidesInteractive && onRulesCommit !== undefined;
 
   function moveGuide(axis: 'row' | 'col', ord: number, clientX: number, clientY: number) {
     const page = findPdfPageWrap(region.page);
@@ -303,6 +309,7 @@ export function TablePdfOverlay({
       data-region={region.id}
       data-rotation-deg={String(pageRotationDeg)}
       data-guides-editable={guidesEditable ? '1' : '0'}
+      data-guides-mode={guidesEditable ? 'draw' : 'preview'}
     >
       <ResizableNormalizedRect
         rect={draftBounds}
@@ -446,7 +453,7 @@ export function TablePdfOverlay({
         </div>
       )}
       {guidesEditable ? (
-        <p className="table-pdf-guide-hint">{t('tableLayouts.dragGuidesHint')}</p>
+        <p className="table-pdf-guide-hint">{t('tableLayouts.drawGuidesHint')}</p>
       ) : null}
     </div>
   );

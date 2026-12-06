@@ -68,6 +68,8 @@ interface DocumentLayoutOriginalStageProps {
   onTableRedetect?: () => void;
   /** Hide PDF floating minibar; ribbon owns save/close. */
   tableChromeInRibbon?: boolean;
+  /** When true, internal grid lines can be dragged/split; otherwise frame + cells only. */
+  tableGuidesInteractive?: boolean;
   selectionDraft: DocumentSelectionDraft | null;
   fieldOptions: LayoutFieldOption[];
   existingFieldValues: ReadonlyMap<string, string>;
@@ -116,6 +118,7 @@ export function DocumentLayoutOriginalStage({
   onTableRulesCommit,
   onTableRedetect,
   tableChromeInRibbon = false,
+  tableGuidesInteractive = false,
   selectionDraft,
   fieldOptions,
   existingFieldValues,
@@ -203,6 +206,7 @@ export function DocumentLayoutOriginalStage({
           }
           onRedetect={onTableRedetect}
           hideFloatingChrome={tableChromeInRibbon}
+          guidesInteractive={tableGuidesInteractive}
         />
       ) : null}
       {selectionDraft && !fieldContextInRibbon ? (

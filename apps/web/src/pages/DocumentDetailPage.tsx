@@ -959,6 +959,7 @@ export function DocumentDetailPage() {
           openPanel('labels');
         }}
         labelsOpen={labelsGalleryOpen}
+        objectFocus={tableEditorOpen ? 'table' : null}
       />
 
       {isPdf && doc.extraction?.layoutIrAvailable === false ? (

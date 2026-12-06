@@ -15933,6 +15933,13 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
   flex-wrap: nowrap;
 }
 
+.table-focus-ribbon-label {
+  font-size: var(--dv-font-size-sm);
+  font-weight: 600;
+  color: var(--dv-color-text-muted);
+  white-space: nowrap;
+}
+
 .table-context-ribbon {
   display: flex;
   flex-wrap: wrap;
@@ -15943,10 +15950,14 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 }
 
 .table-context-ribbon-guide {
-  flex: 1 1 12rem;
+  flex: 1 1 14rem;
   margin: 0;
   color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-xs);
+}
+
+.table-context-ribbon-guide:empty {
+  display: none;
 }
 
 .table-context-picks {

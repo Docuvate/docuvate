@@ -43,6 +43,11 @@ interface DocumentStructuringRibbonProps {
   /** Opens the labels gallery (not a Struktur primary). */
   onOpenLabels?: () => void;
   labelsOpen?: boolean;
+  /**
+   * When editing a table object, drop review/labels CTAs so the ribbon is only
+   * document jumps + the table context row under it.
+   */
+  objectFocus?: 'table' | null;
 }
 
 /**
@@ -62,7 +67,9 @@ export function DocumentStructuringRibbon({
   showAspects,
   onOpenLabels,
   labelsOpen = false,
+  objectFocus = null,
 }: DocumentStructuringRibbonProps) {
+  const tableFocus = objectFocus === 'table';
   const { t } = useTranslation();
   const { undoLatest, canUndo } = useToastNotify();
   const title = doc.title.trim() || doc.filename;
@@ -105,7 +112,7 @@ export function DocumentStructuringRibbon({
 
   return (
     <AppRibbon>
-      {showAspects ? (
+      {showAspects && !tableFocus ? (
         <RibbonGroup label={t('ribbon.structure')} kind="act" order={1} showCaption={false}>
           <DocumentHomeStrip
             statuses={aspects}
@@ -143,6 +150,13 @@ export function DocumentStructuringRibbon({
           ) : null}
         </RibbonGroup>
       ) : null}
+      {tableFocus ? (
+        <RibbonGroup label={t('ribbon.tableTools')} kind="act" order={1} showCaption={false}>
+          <span className="table-focus-ribbon-label" data-testid="table-focus-label">
+            {t('documents.layoutTableFocusLabel')}
+          </span>
+        </RibbonGroup>
+      ) : null}
       <RibbonGroup label={t('ribbon.edit')} kind="act" order={2} showCaption={false}>
         <Button
           type="button"
@@ -161,7 +175,7 @@ export function DocumentStructuringRibbon({
           {t('common.undo')}
         </Button>
       </RibbonGroup>
-      {reviewable ? (
+      {reviewable && !tableFocus ? (
         <RibbonGroup label={t('ribbon.review')} kind="act" order={3}>
           <div className="review-workbench-actions">
             <Button

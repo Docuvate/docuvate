@@ -131,7 +131,10 @@ async function uploadPdf(page: Page): Promise<string> {
 
 test.describe.configure({ mode: 'serial' });
 
-test('reject, undo, rotated bbox, and table overlay persist through the API', async ({ page, request }) => {
+test('reject, undo, rotated bbox, and table overlay persist through the API', async ({
+  page,
+  request,
+}) => {
   const health = await request.get(`${apiBase}/health`);
   expect(health.ok(), 'API /health').toBeTruthy();
 
@@ -166,7 +169,10 @@ test('reject, undo, rotated bbox, and table overlay persist through the API', as
   await expect(page.getByTestId('review-workbench-rejected')).toBeVisible();
   const rejected = await apiGet(page, `/v1/documents/${documentId}/field-suggestion-decisions`);
   expect(readArray(rejected, 'items').length).toBeGreaterThan(0);
-  const pendingAfterReject = readNumber(await apiGet(page, '/v1/review-queue/summary'), 'pendingCount');
+  const pendingAfterReject = readNumber(
+    await apiGet(page, '/v1/review-queue/summary'),
+    'pendingCount'
+  );
   expect(pendingAfterReject).toBeLessThan(pendingBefore ?? 0);
 
   await page.getByTestId('review-workbench-undo-reject').click();
@@ -174,17 +180,24 @@ test('reject, undo, rotated bbox, and table overlay persist through the API', as
   await expect(page.getByTestId('review-workbench-rejected')).toHaveCount(0);
   const restored = await apiGet(page, `/v1/documents/${documentId}/field-suggestion-decisions`);
   expect(readArray(restored, 'items')).toEqual([]);
-  const pendingAfterUndo = readNumber(await apiGet(page, '/v1/review-queue/summary'), 'pendingCount');
+  const pendingAfterUndo = readNumber(
+    await apiGet(page, '/v1/review-queue/summary'),
+    'pendingCount'
+  );
   expect(pendingAfterUndo).toBe(pendingBefore);
 
   const before = await apiGet(page, `/v1/documents/${documentId}/page-transforms`);
-  const beforeTurns = readArray(before, 'transforms')
-    .filter(isRecord)
-    .map((row) => readNumber(row, 'rotationQuarterTurns'))
-    .find((turns) => turns != null) ?? 0;
+  const beforeTurns =
+    readArray(before, 'transforms')
+      .filter(isRecord)
+      .map((row) => readNumber(row, 'rotationQuarterTurns'))
+      .find((turns) => turns != null) ?? 0;
   await page.locator('.pdf-page-wrap').first().waitFor({ state: 'visible' });
   const saved = page.waitForResponse(
-    (response) => response.url().includes('/transform') && response.request().method() === 'POST' && response.ok()
+    (response) =>
+      response.url().includes('/transform') &&
+      response.request().method() === 'POST' &&
+      response.ok()
   );
   await page.getByTestId('pdf-viewer-rotate-clockwise').first().click();
   await saved;
@@ -203,7 +216,10 @@ test('reject, undo, rotated bbox, and table overlay persist through the API', as
   await dragOnPdfPage(page, 0.2, 0.2, 0.55, 0.45);
   await expect(page.getByTestId('field-context-bar')).toBeVisible();
   const correction = page.waitForResponse(
-    (response) => response.url().includes('/corrections') && response.request().method() === 'POST' && response.ok()
+    (response) =>
+      response.url().includes('/corrections') &&
+      response.request().method() === 'POST' &&
+      response.ok()
   );
   await page.getByTestId('field-context-bar-accept').click();
   await correction;
@@ -236,7 +252,9 @@ test('reject, undo, rotated bbox, and table overlay persist through the API', as
   await expect(markTable).toBeVisible();
   const created = page.waitForResponse(
     (response) =>
-      response.url().includes('/table-corrections') && response.request().method() === 'POST' && response.ok()
+      response.url().includes('/table-corrections') &&
+      response.request().method() === 'POST' &&
+      response.ok()
   );
   await markTable.click();
   await created;
@@ -246,7 +264,9 @@ test('reject, undo, rotated bbox, and table overlay persist through the API', as
   expect(handleBox).toBeTruthy();
   const bounds = page.waitForResponse(
     (response) =>
-      response.url().includes('/table-corrections') && response.request().method() === 'POST' && response.ok()
+      response.url().includes('/table-corrections') &&
+      response.request().method() === 'POST' &&
+      response.ok()
   );
   await page.mouse.move(handleBox!.x + handleBox!.width / 2, handleBox!.y + handleBox!.height / 2);
   await page.mouse.down();

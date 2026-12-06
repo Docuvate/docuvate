@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentRegionDto } from '@docuvate/contracts';
-import { Trash2 } from 'lucide-react';
+import { PencilRuler, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -29,10 +29,13 @@ interface TableContextRibbonProps {
   onClose?: () => void;
   onRequeueExtraction?: () => void;
   requeueBusy?: boolean;
+  /** Draw/split internal grid lines (off by default — frame + redetect first). */
+  guidesInteractive: boolean;
+  onGuidesInteractiveChange: (next: boolean) => void;
 }
 
 /**
- * Object ribbon for one table: pick among detections, edit the active PDF cell, rare structure under Mehr.
+ * Object ribbon for one table: frame → redetect as the dumb path; line drawing opt-in.
  */
 export function TableContextRibbon({
   region,
@@ -47,6 +50,8 @@ export function TableContextRibbon({
   onClose,
   onRequeueExtraction,
   requeueBusy = false,
+  guidesInteractive,
+  onGuidesInteractiveChange,
 }: TableContextRibbonProps) {
   const slot = useAppRibbonContextSlot();
   const { t } = useTranslation();
@@ -60,6 +65,8 @@ export function TableContextRibbon({
       : '';
   const [draft, setDraft] = useState(cellText);
   const cid = cellLooksLikeCidGarbage(cellText);
+  const hasCidCells =
+    cid || (region.table?.cells.some((cell) => cellLooksLikeCidGarbage(cell.text)) ?? false);
 
   useEffect(() => {
     setDraft(cellText);
@@ -79,33 +86,43 @@ export function TableContextRibbon({
   return createPortal(
     <RibbonGroup label={t('ribbon.tableTools')} kind="act" showCaption={false}>
       <div className="table-context-ribbon" data-testid="table-context-ribbon">
-        <div
-          className="table-context-picks"
-          role="tablist"
-          aria-label={t('documents.layoutTabTables')}
-          data-testid="table-gallery-picks"
-        >
-          {picks.map((pick) => {
-            const selected = pick.kind === 'region' && pick.id === region.id;
-            return (
-              <button
-                key={`${pick.kind}:${pick.id}`}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                className={
-                  selected ? 'table-context-pick table-context-pick--active' : 'table-context-pick'
-                }
-                data-testid={`table-gallery-pick-${pick.kind}-${pick.id}`}
-                onClick={() => {
-                  onSelectPick(pick);
-                }}
-              >
-                {pick.label}
-              </button>
-            );
-          })}
-        </div>
+        {picks.length > 1 ? (
+          <div
+            className="table-context-picks"
+            role="tablist"
+            aria-label={t('documents.layoutTabTables')}
+            data-testid="table-gallery-picks"
+          >
+            {picks.map((pick) => {
+              const selected = pick.kind === 'region' && pick.id === region.id;
+              return (
+                <button
+                  key={`${pick.kind}:${pick.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={
+                    selected ? 'table-context-pick table-context-pick--active' : 'table-context-pick'
+                  }
+                  data-testid={`table-gallery-pick-${pick.kind}-${pick.id}`}
+                  onClick={() => {
+                    onSelectPick(pick);
+                  }}
+                >
+                  {pick.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        <p className="table-context-ribbon-guide" data-testid="table-edit-guide">
+          {guidesInteractive
+            ? t('documents.layoutTableDrawGuidesGuide')
+            : selectedCell
+              ? null
+              : t('documents.layoutTableFrameGuide')}
+        </p>
 
         {selectedCell ? (
           <div className="table-context-cell-edit" data-testid="table-cell-ribbon-editor">
@@ -145,41 +162,51 @@ export function TableContextRibbon({
               </span>
             ) : null}
           </div>
-        ) : (
-          <p className="table-context-ribbon-guide" data-testid="table-edit-guide">
-            {t('documents.layoutTableOnPdfGuide')}
-          </p>
-        )}
+        ) : null}
 
-        {(cid || region.table.cells.some((cell) => cellLooksLikeCidGarbage(cell.text))) &&
-        (onRedetect || onRequeueExtraction) ? (
-          <div className="table-context-cid-actions" data-testid="table-gallery-cid-banner">
-            {onRedetect ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                data-testid="table-gallery-cid-redetect"
-                onClick={onRedetect}
-              >
-                {t('tableLayouts.redetectGrid')}
-              </Button>
-            ) : null}
-            {onRequeueExtraction ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="primary"
-                data-testid="table-gallery-cid-requeue"
-                disabled={requeueBusy}
-                onClick={onRequeueExtraction}
-              >
-                {requeueBusy
-                  ? t('documents.cidGarbageRequeueBusy')
-                  : t('documents.cidGarbageRequeue')}
-              </Button>
-            ) : null}
-          </div>
+        {onRedetect ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="primary"
+            className={ribbonActionClass('primary')}
+            data-testid="table-redetect-grid"
+            title={t('documents.layoutTableRedetectHint')}
+            onClick={onRedetect}
+          >
+            <RefreshCw size={14} aria-hidden />
+            {t('tableLayouts.redetectGrid')}
+          </Button>
+        ) : null}
+
+        <Button
+          type="button"
+          size="sm"
+          variant={guidesInteractive ? 'secondary' : 'ghost'}
+          className={ribbonActionClass(guidesInteractive ? 'secondary' : 'tertiary')}
+          data-testid="table-guides-mode"
+          aria-pressed={guidesInteractive}
+          onClick={() => {
+            onGuidesInteractiveChange(!guidesInteractive);
+          }}
+        >
+          <PencilRuler size={14} aria-hidden />
+          {guidesInteractive
+            ? t('documents.layoutTableGuidesDone')
+            : t('documents.layoutTableGuidesDraw')}
+        </Button>
+
+        {hasCidCells && onRequeueExtraction ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-testid="table-gallery-cid-requeue"
+            disabled={requeueBusy}
+            onClick={onRequeueExtraction}
+          >
+            {requeueBusy ? t('documents.cidGarbageRequeueBusy') : t('documents.cidGarbageRequeue')}
+          </Button>
         ) : null}
 
         <TableStructureTools
@@ -187,7 +214,6 @@ export function TableContextRibbon({
           index={index}
           placement="ribbon"
           onLayoutApply={onLayoutApply}
-          onRedetect={onRedetect}
         />
 
         {onDelete ? (

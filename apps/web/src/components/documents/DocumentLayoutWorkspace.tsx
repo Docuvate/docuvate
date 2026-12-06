@@ -215,6 +215,7 @@ export function DocumentLayoutWorkspace({
     null
   );
   const [tableOverlayCellExtend, setTableOverlayCellExtend] = useState(false);
+  const [tableGuidesInteractive, setTableGuidesInteractive] = useState(false);
 
   const [activeOverlayId, setActiveOverlayId] = useState<string | null>(null);
   const [hoverOverlay, setHoverOverlay] = useState<PdfLayoutOverlay | null>(null);
@@ -813,6 +814,7 @@ export function DocumentLayoutWorkspace({
     setSelectedTableId(null);
     setTableOverlayOpen(false);
     setTableOverlayCell(null);
+    setTableGuidesInteractive(false);
     setActiveOverlayId(null);
   }, []);
 
@@ -823,6 +825,7 @@ export function DocumentLayoutWorkspace({
         setSelectedFieldKey(null);
         setTableOverlayOpen(true);
         setTableOverlayCell(null);
+        setTableGuidesInteractive(false);
         setActiveOverlayId(regionTableOverlayId(pick.id));
         const next = tableRegions.find((item) => item.id === pick.id);
         if (next) onViewerPageChange(next.page);
@@ -1016,6 +1019,8 @@ export function DocumentLayoutWorkspace({
               onCloseTableEditor={closeTableEditor}
               onRequeueExtraction={onRequeueExtraction}
               requeueBusy={requeueBusy}
+              tableGuidesInteractive={tableGuidesInteractive}
+              onTableGuidesInteractiveChange={setTableGuidesInteractive}
               tableRegions={tableRegions}
               setSelectedTableId={setSelectedTableId}
               setSelectedFieldKey={setSelectedFieldKey}
@@ -1114,7 +1119,7 @@ export function DocumentLayoutWorkspace({
                     previewData={previewData}
                     highlights={highlights}
                     pdfOverlays={pdfOverlays}
-                    overlayEnabled={overlayEnabled}
+                    overlayEnabled={overlayEnabled && !tableOverlayOpen}
                     activeOverlayId={activeOverlayId}
                     onOverlaySelect={(id) => {
                       onOverlaySelect(id);
@@ -1231,6 +1236,7 @@ export function DocumentLayoutWorkspace({
                         : undefined
                     }
                     tableChromeInRibbon={tableOverlayOpen}
+                    tableGuidesInteractive={tableGuidesInteractive}
                     selectionDraft={selectionDraft}
                     fieldOptions={selectionFieldOptions}
                     existingFieldValues={existingFieldValues}

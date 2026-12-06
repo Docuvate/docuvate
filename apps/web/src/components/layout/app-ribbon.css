@@ -1095,8 +1095,12 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: color-mix(in srgb, var(--dv-color-accent) 55%, transparent);
+  /* Preview mode: quiet read-only grid; interactive mode thickens via --drag. */
+  background: color-mix(in srgb, var(--dv-color-accent) 28%, transparent);
   pointer-events: none;
+}
+.table-pdf-overlay[data-guides-mode='draw'] .table-pdf-guide {
+  background: color-mix(in srgb, var(--dv-color-accent) 55%, transparent);
 }
 .table-pdf-guide-row {
   left: 0;
