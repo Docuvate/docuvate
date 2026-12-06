@@ -872,14 +872,12 @@ export function DocumentDetailPage() {
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
   };
-  // Table gallery is portaled from the layout workspace into the same slot.
-  const galleryKind = tableEditorOpen
-    ? null
+  // Fields/Labels gallery can show while a table stays selected (Home tab), like Word.
+  const galleryKind = labelsGalleryOpen
+    ? 'labels'
     : structuring.primary === 'fields'
       ? 'fields'
-      : labelsGalleryOpen
-        ? 'labels'
-        : null;
+      : null;
   const nextDocumentId = nextReviewDocumentId(reviewQueueItems, doc.id);
   const fieldTargets = [...new Set([...knownFieldKeys, ...recognizedFields.map((f) => f.key)])]
     .map((key) => ({ key, label: fieldLabelForKey(key) }))

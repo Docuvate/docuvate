@@ -427,14 +427,8 @@ export function DocumentLayoutWorkspace({
         const withSize =
           body.op === 'create' && table
             ? t('tableLayouts.redetectDone', {
-                rows: Math.max(
-                  1,
-                  table.rules.filter((rule) => rule.axis === 'row').length - 1
-                ),
-                cols: Math.max(
-                  1,
-                  table.rules.filter((rule) => rule.axis === 'col').length - 1
-                ),
+                rows: Math.max(1, table.rules.filter((rule) => rule.axis === 'row').length - 1),
+                cols: Math.max(1, table.rules.filter((rule) => rule.axis === 'col').length - 1),
               })
             : successMessage;
         toast.success(withSize, {
@@ -829,7 +823,12 @@ export function DocumentLayoutWorkspace({
   );
   const tableStructureRibbonActive = selectedTableRegion != null;
   const selectionContextActive = selectionDraft != null && !tableOverlayOpen;
-  const tableContextActive = tableStructureRibbonActive && !selectionContextActive;
+  // Word-style: table tools show only while the contextual Tabelle tab is active.
+  // Home (Felder/Seite/Text) stays reachable without deselecting the table.
+  const tableContextActive =
+    tableStructureRibbonActive &&
+    !selectionContextActive &&
+    structuringPrimary === 'table';
   /** Table cell hit-testing must not compete with area-selection tools. */
   const selectionToolsArmed = !tableOverlayOpen ? selectionTool : 'none';
 

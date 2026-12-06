@@ -41,13 +41,23 @@ interface DocumentHomeStripProps {
   statuses: readonly AspectStatus[];
   active: StructuringAspect | null;
   onOpen: (aspect: StructuringAspect) => void;
+  /**
+   * When false, `active === 'table'` does not highlight Seite — table has its own
+   * contextual tab (Word-style Table Tools).
+   */
+  mapTableToLayout?: boolean;
 }
 
 /**
  * Home command strip: Fields / Page / Text twin.
  * Left rail = draw tools (incl. Tabelle). Inspector = list of found tables.
  */
-export function DocumentHomeStrip({ statuses, active, onOpen }: DocumentHomeStripProps) {
+export function DocumentHomeStrip({
+  statuses,
+  active,
+  onOpen,
+  mapTableToLayout = true,
+}: DocumentHomeStripProps) {
   const { t } = useTranslation();
   const byAspect = new Map(statuses.map((status) => [status.aspect, status]));
 
@@ -67,8 +77,9 @@ export function DocumentHomeStrip({ statuses, active, onOpen }: DocumentHomeStri
         const name = t(jump.labelKey);
         const openCount =
           status.state === 'open' && status.open != null && status.open > 0 ? status.open : null;
-        // Table deep-links still exist; Home no longer shows a competing "Tabelle" tab.
-        const selected = active === jump.aspect || (jump.aspect === 'layout' && active === 'table');
+        const selected =
+          active === jump.aspect ||
+          (mapTableToLayout && jump.aspect === 'layout' && active === 'table');
         return (
           <Button
             key={jump.aspect}

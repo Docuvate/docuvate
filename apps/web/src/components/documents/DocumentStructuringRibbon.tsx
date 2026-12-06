@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentDto, ExtractedField, FieldSuggestionRow } from '@docuvate/contracts';
-import { ArrowRight, CheckCheck, Tag, Undo2 } from 'lucide-react';
+import { ArrowRight, CheckCheck, Table2, Tag, Undo2 } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -44,14 +44,15 @@ interface DocumentStructuringRibbonProps {
   onOpenLabels?: () => void;
   labelsOpen?: boolean;
   /**
-   * When editing a table object, drop review/labels CTAs so the ribbon is only
-   * document jumps + the table context row under it.
+   * Word-style object focus: Home tabs stay; a contextual “Tabellen-Tools” tab
+   * appears while a table is selected. Leaving Home does not deselect the table.
    */
   objectFocus?: 'table' | null;
 }
 
 /**
- * Home strip: document ops (fields, labels, review). Page tools live on the left rail.
+ * Permanent Home strip + optional Word-like contextual table tab.
+ * Table tools themselves live in the context band under that tab.
  */
 export function DocumentStructuringRibbon({
   doc,
@@ -69,7 +70,8 @@ export function DocumentStructuringRibbon({
   labelsOpen = false,
   objectFocus = null,
 }: DocumentStructuringRibbonProps) {
-  const tableFocus = objectFocus === 'table';
+  const tableSelected = objectFocus === 'table';
+  const tableToolsTabActive = tableSelected && activeAspect === 'table';
   const { t } = useTranslation();
   const { undoLatest, canUndo } = useToastNotify();
   const title = doc.title.trim() || doc.filename;
@@ -112,11 +114,13 @@ export function DocumentStructuringRibbon({
 
   return (
     <AppRibbon>
-      {showAspects && !tableFocus ? (
-        <RibbonGroup label={t('ribbon.structure')} kind="act" order={1} showCaption={false}>
+      {showAspects ? (
+        <RibbonGroup label={t('ribbon.structure')} kind="navigate" order={1} showCaption={false}>
           <DocumentHomeStrip
             statuses={aspects}
             active={activeAspect}
+            /** Table has its own contextual tab — do not light “Seite” for it. */
+            mapTableToLayout={!tableSelected}
             onOpen={(aspect) => {
               onOpenAspect(aspect);
               if (aspect !== 'fields') return;
@@ -150,14 +154,44 @@ export function DocumentStructuringRibbon({
           ) : null}
         </RibbonGroup>
       ) : null}
-      {tableFocus ? (
-        <RibbonGroup label={t('ribbon.tableTools')} kind="act" order={1} showCaption={false}>
-          <span className="table-focus-ribbon-label" data-testid="table-focus-label">
-            {t('documents.layoutTableFocusLabel')}
-          </span>
+
+      {tableSelected ? (
+        <RibbonGroup
+          label={t('ribbon.tableTools')}
+          kind="act"
+          order={2}
+          showCaption={false}
+        >
+          <div
+            className="ribbon-contextual-tabs"
+            data-testid="table-contextual-tabs"
+            data-active={tableToolsTabActive ? '1' : '0'}
+          >
+            <span className="ribbon-contextual-tabs-banner" aria-hidden>
+              {t('documents.layoutTableToolsBanner')}
+            </span>
+            <Button
+              type="button"
+              role="tab"
+              size="sm"
+              variant={tableToolsTabActive ? 'secondary' : 'ghost'}
+              className={`ribbon-contextual-tab ${ribbonActionClass(
+                tableToolsTabActive ? 'secondary' : 'tertiary'
+              )}`}
+              aria-selected={tableToolsTabActive}
+              data-testid="structuring-primary-table"
+              onClick={() => {
+                onOpenAspect('table');
+              }}
+            >
+              <Table2 size={16} strokeWidth={2} aria-hidden />
+              <span>{t('documents.layoutTableFocusLabel')}</span>
+            </Button>
+          </div>
         </RibbonGroup>
       ) : null}
-      <RibbonGroup label={t('ribbon.edit')} kind="act" order={2} showCaption={false}>
+
+      <RibbonGroup label={t('ribbon.edit')} kind="act" order={3} showCaption={false}>
         <Button
           type="button"
           size="sm"
@@ -175,8 +209,9 @@ export function DocumentStructuringRibbon({
           {t('common.undo')}
         </Button>
       </RibbonGroup>
-      {reviewable && !tableFocus ? (
-        <RibbonGroup label={t('ribbon.review')} kind="act" order={3}>
+
+      {reviewable && !tableToolsTabActive ? (
+        <RibbonGroup label={t('ribbon.review')} kind="act" order={4}>
           <div className="review-workbench-actions">
             <Button
               type="button"
@@ -210,6 +245,7 @@ export function DocumentStructuringRibbon({
           </div>
         </RibbonGroup>
       ) : null}
+
       <RibbonGroup
         label={t('ribbon.identity')}
         kind="view"

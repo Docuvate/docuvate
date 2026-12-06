@@ -268,6 +268,36 @@
   align-items: flex-start;
 }
 
+/* Word-style contextual tab set: banner + tab while a table is selected. */
+.ribbon-contextual-tabs {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px var(--dv-space-2xs) 0;
+  border-radius: var(--dv-radius-control);
+  background: color-mix(in srgb, var(--dv-color-accent) 10%, transparent);
+}
+
+.ribbon-contextual-tabs-banner {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dv-color-accent-text, var(--dv-color-accent));
+  line-height: 1.2;
+  padding-inline: var(--dv-space-2xs);
+}
+
+.ribbon-contextual-tab {
+  justify-content: flex-start;
+}
+
+.app-ribbon-primary .ribbon-contextual-tabs[data-active='1'] {
+  background: color-mix(in srgb, var(--dv-color-accent) 16%, transparent);
+}
+
 .app-ribbon-context > .ribbon-group {
   width: auto;
   flex: 0 1 auto;
