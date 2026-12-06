@@ -65,9 +65,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByTestId('table-pdf-overlay')).toBeVisible();
     const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
     await expect(tools).toBeVisible();
-    await tools.getByTestId('table-tools-more').click();
-    const more = page.getByTestId('table-tools-more-panel');
-    await chooseTableFamily(more, /Finanzlayout/);
+    await chooseTableFamily(tools, /Finanzlayout/);
     const overlay = page.getByTestId('table-pdf-overlay');
     await overlay.locator('.table-pdf-cell').nth(0).click();
     await overlay

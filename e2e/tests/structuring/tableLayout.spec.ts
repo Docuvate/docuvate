@@ -12,10 +12,7 @@ async function openTools(page: Page) {
   await expect(page.getByTestId('table-context-ribbon')).toBeVisible();
   const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
   await expect(tools).toBeVisible();
-  await tools.getByTestId('table-tools-more').click();
-  const more = page.getByTestId('table-tools-more-panel');
-  await expect(more).toBeVisible();
-  return { tools, more };
+  return { tools, more: tools };
 }
 
 test.describe('table structure tools', () => {

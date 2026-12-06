@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Combine, RefreshCw, SlidersHorizontal, Split } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -21,7 +21,6 @@ import {
   type TableStructureChoice,
 } from '../../../lib/tableLayouts';
 import { Button } from '../../ui/Button';
-import { Popover } from '../../ui/overlay/Popover';
 import { TableFamilyMenu } from './TableFamilyMenu';
 import { type TableStructureEditorState } from './useTableStructureEditor';
 
@@ -87,9 +86,8 @@ interface TableStructureToolsProps {
 }
 
 /**
- * Table verbs for the selected table.
- * Ribbon: one compact row; advanced structure opens in a Mehr popover (never expands the band).
- * Card: same controls inline under Mehr for the side panel fallback.
+ * Table structure verbs.
+ * Ribbon: always the context band itself (no Mehr). Card: collapse under Mehr.
  */
 export function TableStructureTools({
   editor,
@@ -100,7 +98,6 @@ export function TableStructureTools({
 }: TableStructureToolsProps) {
   const { t } = useTranslation();
   const toolsId = useId();
-  const moreRef = useRef<HTMLButtonElement>(null);
   const {
     table,
     draft,
@@ -125,8 +122,8 @@ export function TableStructureTools({
     return null;
   }
 
-  const morePanel = (
-    <div className="table-tools-row table-tools-row--more" id={toolsId}>
+  const structurePanel = (
+    <div className="table-tools-row table-tools-row--structure" id={toolsId}>
       <div className="table-tool-field">
         <span className="table-tool-label">{t('tableLayouts.template')}</span>
         <TableFamilyMenu
@@ -311,13 +308,63 @@ export function TableStructureTools({
     </div>
   );
 
+  const commitRow =
+    onRedetect || dirty ? (
+      <div className="table-tools-row table-tools-row--commit">
+        {onRedetect ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-testid="table-redetect-grid"
+            onClick={onRedetect}
+          >
+            <RefreshCw size={14} aria-hidden />
+            {t('tableLayouts.redetectGrid')}
+          </Button>
+        ) : null}
+        {dirty ? (
+          <span className="table-tools-commit">
+            <Button
+              type="button"
+              size="sm"
+              disabled={!valid}
+              onClick={() => {
+                onLayoutApply(draft);
+              }}
+            >
+              {t('tableLayouts.apply')}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={resetDraft}>
+              {t('tableLayouts.discard')}
+            </Button>
+          </span>
+        ) : null}
+      </div>
+    ) : null;
+
+  if (placement === 'ribbon') {
+    return (
+      <div
+        className="table-tools table-tools--ribbon"
+        role="toolbar"
+        aria-label={t('tableLayouts.toolbarAria', { n: index + 1 })}
+        data-testid="table-structure-tools"
+        data-placement="ribbon"
+      >
+        {commitRow}
+        {structurePanel}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={`table-tools${placement === 'ribbon' ? ' table-tools--ribbon' : ''}`}
+      className="table-tools"
       role="toolbar"
       aria-label={t('tableLayouts.toolbarAria', { n: index + 1 })}
       data-testid="table-structure-tools"
-      data-placement={placement}
+      data-placement="card"
     >
       <div className="table-tools-row">
         {onRedetect ? (
@@ -350,7 +397,6 @@ export function TableStructureTools({
           </span>
         ) : null}
         <button
-          ref={moreRef}
           type="button"
           className="table-tool-btn"
           aria-expanded={moreOpen}
@@ -364,26 +410,8 @@ export function TableStructureTools({
           {t('tableLayouts.moreTools')}
         </button>
       </div>
-      {placement === 'ribbon' ? (
-        <Popover
-          open={moreOpen}
-          onOpenChange={setMoreOpen}
-          referenceRef={moreRef}
-          returnFocusRef={moreRef}
-          placement="bottom-start"
-          className="table-tools-more-popover popover-surface"
-          role="dialog"
-          aria-label={t('tableLayouts.moreTools')}
-          testId="table-tools-more-panel"
-        >
-          {morePanel}
-        </Popover>
-      ) : moreOpen ? (
-        morePanel
-      ) : null}
-      {placement === 'card' ? (
-        <p className="table-tools-hint">{t('tableLayouts.directHint')}</p>
-      ) : null}
+      {moreOpen ? structurePanel : null}
+      <p className="table-tools-hint">{t('tableLayouts.directHint')}</p>
     </div>
   );
 }

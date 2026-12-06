@@ -262,10 +262,10 @@
   box-shadow: none;
 }
 
-/* Table object ribbon stays one compact context row (Mehr opens a popover). */
+/* Table object ribbon owns the context band (structure tools live here, not under Mehr). */
 .app-ribbon:has(.app-ribbon-context .table-context-ribbon) .app-ribbon-context {
   min-height: 0;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .app-ribbon-context > .ribbon-group {

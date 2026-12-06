@@ -137,11 +137,8 @@ test.describe('document table regions', () => {
     await expect(page.getByTestId('table-context-ribbon')).toBeVisible({ timeout: 30_000 });
     const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
     await expect(tools).toBeVisible({ timeout: 30_000 });
-    await tools.getByTestId('table-tools-more').click();
-    const more = page.getByTestId('table-tools-more-panel');
-    await expect(more).toBeVisible();
     // The detected header count may already be right, so step it away from whatever was inferred.
-    const headerGroup = more.getByRole('group', { name: /Kopfzeilen|Header rows/i });
+    const headerGroup = tools.getByRole('group', { name: /Kopfzeilen|Header rows/i });
     const headerRows = headerGroup.getByRole('spinbutton');
     const detectedHeaderRows = await headerRows.inputValue();
     const moreHeaderRows = headerGroup.getByRole('button', { name: /(Mehr|More)$/ });
@@ -162,11 +159,7 @@ test.describe('document table regions', () => {
     ).toBeVisible({ timeout: 30_000 });
     await assertNoHorizontalOverflow(page);
 
-    // Re-open Mehr if cell focus closed the popover; family menu lives there.
-    if (!(await more.isVisible())) {
-      await tools.getByTestId('table-tools-more').click();
-    }
-    await more.getByTestId('table-family-menu').click();
+    await tools.getByTestId('table-family-menu').click();
     await page.getByRole('option', { name: /Finanzlayout|Financial/i }).click();
     await Promise.all([
       waitForTableCorrectionSave(page),

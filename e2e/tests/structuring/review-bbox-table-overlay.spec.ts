@@ -46,9 +46,7 @@ test.describe('review queue, field bbox and table overlay', () => {
     const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
     await expect(tools).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('table-pdf-overlay')).toBeVisible({ timeout: 30_000 });
-    await tools.getByTestId('table-tools-more').click();
-    const more = page.getByTestId('table-tools-more-panel');
-    const family = more.getByTestId('table-family-menu');
+    const family = tools.getByTestId('table-family-menu');
     await expect(family).toBeVisible({ timeout: 30_000 });
     await family.click();
     await expect(page.locator('.table-family-menu-scroll .table-family-thumb')).toHaveCount(6);
@@ -109,8 +107,7 @@ test.describe('review queue, field bbox and table overlay', () => {
       await page.getByTestId('layout-panel-tab-tables').click();
       const tools = page.getByTestId('app-ribbon-context').getByTestId('table-structure-tools');
       await expect(page.getByTestId('table-pdf-overlay')).toBeVisible({ timeout: 30_000 });
-      await tools.getByTestId('table-tools-more').click();
-      const family = page.getByTestId('table-tools-more-panel').getByTestId('table-family-menu');
+      const family = tools.getByTestId('table-family-menu');
       await expect(family).toBeVisible({ timeout: 30_000 });
       await family.click();
       await expect(page.locator('.table-family-menu-scroll .table-family-thumb')).toHaveCount(6);

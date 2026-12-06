@@ -16610,32 +16610,23 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 
 .app-ribbon-context .table-tools--ribbon,
 .table-tools--ribbon {
-  display: inline-flex;
-  flex: 0 0 auto;
+  display: flex;
+  flex: 1 1 100%;
   flex-direction: column;
-  gap: 0;
+  gap: var(--dv-space-2xs);
   padding: 0;
   border-bottom: none;
   background: transparent;
-  width: auto;
-  max-width: none;
+  width: 100%;
   min-width: 0;
 }
 
-.table-tools-more-popover {
-  z-index: var(--dv-z-popover);
-  box-sizing: border-box;
-  width: min(42rem, calc(100vw - 2rem));
-  max-height: min(70vh, 28rem);
-  overflow: auto;
-  padding: var(--dv-space-sm);
-}
-
-.table-tools-more-popover .table-tools-row--more {
+.table-tools--ribbon .table-tools-row--structure,
+.table-tools--ribbon .table-tools-row--commit {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--dv-space-sm) var(--dv-space-md);
+  gap: var(--dv-space-xs) var(--dv-space-sm);
 }
 
 .layout-table-card--ribbon-tools .layout-table-card-state {
