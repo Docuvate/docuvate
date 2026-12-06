@@ -25,6 +25,7 @@ interface TableContextRibbonProps {
   onSaveCell: (row: number, col: number, text: string) => void;
   onLayoutApply?: (choice: TableStructureChoice) => void;
   onRedetect?: () => void;
+  redetectBusy?: boolean;
   onDelete?: () => void;
   onClose?: () => void;
   onRequeueExtraction?: () => void;
@@ -46,6 +47,7 @@ export function TableContextRibbon({
   onSaveCell,
   onLayoutApply,
   onRedetect,
+  redetectBusy = false,
   onDelete,
   onClose,
   onRequeueExtraction,
@@ -102,7 +104,9 @@ export function TableContextRibbon({
                   role="tab"
                   aria-selected={selected}
                   className={
-                    selected ? 'table-context-pick table-context-pick--active' : 'table-context-pick'
+                    selected
+                      ? 'table-context-pick table-context-pick--active'
+                      : 'table-context-pick'
                   }
                   data-testid={`table-gallery-pick-${pick.kind}-${pick.id}`}
                   onClick={() => {
@@ -172,10 +176,12 @@ export function TableContextRibbon({
             className={ribbonActionClass('primary')}
             data-testid="table-redetect-grid"
             title={t('documents.layoutTableRedetectHint')}
+            disabled={redetectBusy}
+            aria-busy={redetectBusy}
             onClick={onRedetect}
           >
             <RefreshCw size={14} aria-hidden />
-            {t('tableLayouts.redetectGrid')}
+            {redetectBusy ? t('tableLayouts.redetectBusy') : t('tableLayouts.redetectGrid')}
           </Button>
         ) : null}
 

@@ -2717,6 +2717,10 @@
     "saveBounds": "Rahmen übernommen — Raster neu erkannt",
     "resizeBounds": "Tabellenrahmen ändern",
     "redetectGrid": "Raster neu erkennen",
+    "redetectBusy": "Raster wird erkannt…",
+    "redetectDone": "Raster neu erkannt: {{rows}}×{{cols}}",
+    "redetectUnchanged": "Raster unverändert — gleiche Wörter im Rahmen. Rahmen anpassen, OCR neu laufen oder Linien zeichnen.",
+    "correctionUnchanged": "Keine Änderung — Tabelle war schon so.",
     "cellAria": "Zelle Zeile {{row}}, Spalte {{col}}"
   },
   "ribbon": {

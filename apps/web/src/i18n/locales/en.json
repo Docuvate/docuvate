@@ -2717,6 +2717,10 @@
     "saveBounds": "Frame applied — grid re-detected",
     "resizeBounds": "Resize table frame",
     "redetectGrid": "Re-detect grid",
+    "redetectBusy": "Detecting grid…",
+    "redetectDone": "Grid re-detected: {{rows}}×{{cols}}",
+    "redetectUnchanged": "Grid unchanged — same words in the frame. Adjust the frame, re-run OCR, or draw lines.",
+    "correctionUnchanged": "No change — the table was already like that.",
     "cellAria": "Cell row {{row}}, column {{col}}"
   },
   "ribbon": {

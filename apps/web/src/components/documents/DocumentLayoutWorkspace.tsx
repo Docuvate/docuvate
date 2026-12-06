@@ -216,6 +216,7 @@ export function DocumentLayoutWorkspace({
   );
   const [tableOverlayCellExtend, setTableOverlayCellExtend] = useState(false);
   const [tableGuidesInteractive, setTableGuidesInteractive] = useState(false);
+  const [tableRedetectBusy, setTableRedetectBusy] = useState(false);
 
   const [activeOverlayId, setActiveOverlayId] = useState<string | null>(null);
   const [hoverOverlay, setHoverOverlay] = useState<PdfLayoutOverlay | null>(null);
@@ -413,9 +414,30 @@ export function DocumentLayoutWorkspace({
         setLayoutPanelOpen(false);
         onLayoutSideTabChange('tables');
       }
-      if (result?.correction) {
+      if (result?.noChange) {
+        // Same frame + same tokens → identical grid. Tell the operator why nothing moved.
+        toast.success(
+          body.op === 'create'
+            ? t('tableLayouts.redetectUnchanged')
+            : t('tableLayouts.correctionUnchanged')
+        );
+      } else if (result?.correction) {
         const correctionId = result.correction.id;
-        toast.success(successMessage, {
+        const table = result.region?.table;
+        const withSize =
+          body.op === 'create' && table
+            ? t('tableLayouts.redetectDone', {
+                rows: Math.max(
+                  1,
+                  table.rules.filter((rule) => rule.axis === 'row').length - 1
+                ),
+                cols: Math.max(
+                  1,
+                  table.rules.filter((rule) => rule.axis === 'col').length - 1
+                ),
+              })
+            : successMessage;
+        toast.success(withSize, {
           undo: () => {
             void withdrawDocumentTableCorrection(doc.id, correctionId)
               .then(() => refreshRegions())
@@ -427,8 +449,9 @@ export function DocumentLayoutWorkspace({
       }
       setSelectionDraft(null);
       setSelectionTool('none');
+      return result;
     },
-    [doc.id, onLayoutSideTabChange, refreshRegions, toast]
+    [doc.id, onLayoutSideTabChange, refreshRegions, t, toast]
   );
 
   const submitTableCorrection = useCallback(
@@ -985,8 +1008,9 @@ export function DocumentLayoutWorkspace({
                 applyTableLayoutChoice(selectedTableRegion.id, choice);
               }}
               onRedetectTable={() => {
-                if (!selectedTableRegion) return;
-                submitTableCorrection(
+                if (!selectedTableRegion || tableRedetectBusy) return;
+                setTableRedetectBusy(true);
+                void runTableCorrection(
                   {
                     id: crypto.randomUUID(),
                     op: 'create',
@@ -997,10 +1021,15 @@ export function DocumentLayoutWorkspace({
                     y0: selectedTableRegion.y0,
                     x1: selectedTableRegion.x1,
                     y1: selectedTableRegion.y1,
-                    blockIndexes: selectedTableRegion.blockIndexes,
                   },
                   t('tableLayouts.redetectGrid')
-                );
+                )
+                  .catch((err: unknown) => {
+                    toast.error(formatUserFacingError(err, 'errors.generic'));
+                  })
+                  .finally(() => {
+                    setTableRedetectBusy(false);
+                  });
               }}
               onDeleteTable={() => {
                 if (!selectedTableRegion) return;
@@ -1019,6 +1048,7 @@ export function DocumentLayoutWorkspace({
               onCloseTableEditor={closeTableEditor}
               onRequeueExtraction={onRequeueExtraction}
               requeueBusy={requeueBusy}
+              redetectBusy={tableRedetectBusy}
               tableGuidesInteractive={tableGuidesInteractive}
               onTableGuidesInteractiveChange={setTableGuidesInteractive}
               tableRegions={tableRegions}

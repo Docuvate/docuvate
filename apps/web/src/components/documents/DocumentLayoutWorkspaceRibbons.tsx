@@ -42,6 +42,7 @@ interface DocumentLayoutWorkspaceRibbonsProps {
   onSaveTableCell: (row: number, col: number, text: string) => void;
   onTableLayoutApply: (choice: TableStructureChoice) => void;
   onRedetectTable: () => void;
+  redetectBusy?: boolean;
   onDeleteTable: () => void;
   onCloseTableEditor: () => void;
   onRequeueExtraction?: () => void;
@@ -88,6 +89,7 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
     onSaveTableCell,
     onTableLayoutApply,
     onRedetectTable,
+    redetectBusy = false,
     onDeleteTable,
     onCloseTableEditor,
     onRequeueExtraction,
@@ -170,6 +172,7 @@ export function DocumentLayoutWorkspaceRibbons(props: DocumentLayoutWorkspaceRib
           onSaveCell={onSaveTableCell}
           onLayoutApply={onTableLayoutApply}
           onRedetect={onRedetectTable}
+          redetectBusy={redetectBusy}
           onDelete={onDeleteTable}
           onClose={onCloseTableEditor}
           onRequeueExtraction={onRequeueExtraction}
