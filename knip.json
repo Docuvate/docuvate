@@ -10,6 +10,7 @@
         "test/**/*.ts",
         "src/**/*.worker.ts",
         "src/shared/infrastructure/database/run-migrate.ts",
+        "src/shared/infrastructure/database/extension-data-source.ts",
         "src/openapi/openapi-generation-overrides.ts"
       ],
       "project": [

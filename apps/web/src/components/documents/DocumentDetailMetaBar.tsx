@@ -4,13 +4,17 @@ import type { DocumentDto } from '@docuvate/contracts';
 import { MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { type ExtensionPanelTab, findExtensionPanel, isExtensionPanelTab } from '../../extensions';
 import { documentContentUrl } from '../../lib/api';
 import { documentStageState } from '../../lib/documentPipeline';
 import { StagePill, useDocumentFieldExport } from '../pipeline';
 import { Menu, MenuContent, MenuTrigger } from '../ui/overlay/Menu';
 
-/** Inspector panels: the field review (when there is something to review), details and labels. */
-export type InspectorPanel = 'fields' | 'details' | 'labels';
+/** Core inspector panels: the field review (when there is something to review), details and labels. */
+type CoreInspectorPanel = 'fields' | 'details' | 'labels';
+
+/** Core panels plus the document panels of a web extension (`ext:<id>`). */
+export type InspectorPanel = CoreInspectorPanel | ExtensionPanelTab;
 
 interface DocumentDetailMetaBarProps {
   doc: DocumentDto;
@@ -21,11 +25,34 @@ interface DocumentDetailMetaBarProps {
   onShowTechnicalDetailsChange?: (open: boolean) => void;
 }
 
-export const DOCUMENT_DETAIL_TAB_PANEL_IDS: Record<InspectorPanel, string> = {
+export const DOCUMENT_DETAIL_TAB_PANEL_IDS: Record<CoreInspectorPanel, string> = {
   fields: 'document-detail-panel-fields',
   details: 'document-detail-panel-details',
   labels: 'document-detail-panel-labels',
 };
+
+function isCoreInspectorPanel(panel: InspectorPanel): panel is CoreInspectorPanel {
+  return panel === 'fields' || panel === 'details' || panel === 'labels';
+}
+
+/** DOM id of the tab's panel (for aria-controls and scrolling). */
+export function inspectorPanelDomId(panel: InspectorPanel): string {
+  return isCoreInspectorPanel(panel)
+    ? DOCUMENT_DETAIL_TAB_PANEL_IDS[panel]
+    : `document-detail-panel-${panel.replace(':', '-')}`;
+}
+
+/** DOM id of the tab button. */
+export function inspectorTabDomId(panel: InspectorPanel): string {
+  return `document-detail-tab-${panel.replace(':', '-')}`;
+}
+
+/** `?tab=` value of a deep link, if it names an available panel. */
+export function parseInspectorTabParam(value: string | null): InspectorPanel | undefined {
+  if (value === 'details' || value === 'labels' || value === 'fields') return value;
+  if (value && isExtensionPanelTab(value)) return value;
+  return undefined;
+}
 
 /** Ribbon tabs that choose what the floating inspector shows; the active tab closes it again. */
 export function DocumentDetailTabStrip({
@@ -40,32 +67,34 @@ export function DocumentDetailTabStrip({
   onTabChange: (tab: InspectorPanel | null) => void;
 }) {
   const { t } = useTranslation();
-  const label: Record<InspectorPanel, string> = {
+  const coreLabel: Record<CoreInspectorPanel, string> = {
     fields: t('documents.tabFields'),
     details: t('documents.tabDetails'),
     labels: t('documents.tabLabels'),
   };
-  const count: Record<InspectorPanel, number> = { fields: 0, details: 0, labels: labelCount };
+  const label = (tab: InspectorPanel): string =>
+    isCoreInspectorPanel(tab) ? coreLabel[tab] : t(findExtensionPanel(tab)?.labelKey ?? tab);
+  const count = (tab: InspectorPanel): number => (tab === 'labels' ? labelCount : 0);
 
   return (
     <div className="detail-tabs-bar" role="tablist" aria-label={t('documents.tabsAria')}>
       {panels.map((tab) => (
         <button
           key={tab}
-          id={`document-detail-tab-${tab}`}
+          id={inspectorTabDomId(tab)}
           type="button"
           role="tab"
           aria-selected={activeTab === tab}
-          aria-controls={DOCUMENT_DETAIL_TAB_PANEL_IDS[tab]}
+          aria-controls={inspectorPanelDomId(tab)}
           className={`detail-tab${activeTab === tab ? ' active' : ''}`}
           onClick={() => {
             onTabChange(activeTab === tab ? null : tab);
           }}
         >
-          {label[tab]}
-          {count[tab] > 0 ? (
-            <span className="document-detail-tab-count" aria-label={`(${String(count[tab])})`}>
-              {count[tab]}
+          {label(tab)}
+          {count(tab) > 0 ? (
+            <span className="document-detail-tab-count" aria-label={`(${String(count(tab))})`}>
+              {count(tab)}
             </span>
           ) : null}
         </button>

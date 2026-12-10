@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Thomas Faust
+# SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+[project]
+name = "docuvate-extension-sample"
+version = "0.1.0"
+description = "Sample worker extension; CI keeps the docuvate.worker entry point working"
+license = "LicenseRef-Docuvate-SUL-1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.115.0"]
+
+[project.entry-points."docuvate.worker"]
+sample = "docuvate_extension_sample:register"
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"

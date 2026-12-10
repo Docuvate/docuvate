@@ -6,6 +6,7 @@ import { AdminRouteGuard } from './components/admin/AdminRouteGuard';
 import { AppBootLoading } from './components/AppBootLoading';
 import { AppShell } from './components/AppShell';
 import { SessionBootErrorScreen } from './components/errors/SessionBootErrorScreen';
+import { extensionRoutes } from './extensions';
 import { authClient } from './lib/auth-client';
 import { hadAuthenticatedSessionHint } from './lib/authSessionHint';
 import { isErrorScreenPreviewEnabled } from './lib/errorPreviewRoutes';
@@ -292,6 +293,13 @@ export function App() {
           </ShellRoute>
         }
       />
+      {extensionRoutes.map((route) => (
+        <Route
+          key={route.path}
+          path={route.path}
+          element={<ShellRoute>{route.element}</ShellRoute>}
+        />
+      ))}
       <Route path="*" element={<NotFoundRoute />} />
     </Routes>
   );

@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+/**
+ * Supported import surface for API extensions: `@docuvate/api/extension`.
+ *
+ * Extensions import core code only from here. Anything not exported here is internal and
+ * may change without notice. Additions are fine; renames and removals are breaking and
+ * need a matching extension update.
+ */
+
+// Authentication and authorization
+export * from '../shared/domain/authorization.js';
+export { AdminGuard } from '../shared/infrastructure/auth/admin.guard.js';
+export {
+  type AuthenticatedRequest,
+  AuthGuard,
+  type AuthSession,
+  AuthSubject,
+  Session,
+} from '../shared/infrastructure/auth/auth.guard.js';
+export { Public } from '../shared/infrastructure/auth/public.decorator.js';
+
+// Domain ports: injection tokens and their interfaces
+export * from '../shared/domain/ports.js';
+export { PG_POOL } from '../shared/infrastructure/database/tokens.js';
+
+// OpenAPI decorators
+export {
+  ApiDocuvateController,
+  ApiDocuvatePublicRoute,
+  ApiDocuvateRoute,
+  ApiDocuvateTaggedController,
+} from '../shared/presentation/swagger/openapi-decorators.js';
+
+// Extension contract
+export {
+  EXTENSION_MIGRATIONS_TABLE,
+  type ExtensionMigrationClass,
+} from '../shared/infrastructure/extensions/extension-migrations.js';

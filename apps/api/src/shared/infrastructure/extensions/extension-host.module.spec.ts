@@ -12,6 +12,7 @@ describe('ExtensionHostModule', () => {
   let directory: string;
   let entry: string;
   let emptyEntry: string;
+  let migrationsOnlyEntry: string;
 
   beforeAll(() => {
     directory = mkdtempSync(join(tmpdir(), 'docuvate-extension-'));
@@ -22,6 +23,11 @@ describe('ExtensionHostModule', () => {
     );
     emptyEntry = join(directory, 'empty.js');
     writeFileSync(emptyEntry, 'module.exports = {};\n');
+    migrationsOnlyEntry = join(directory, 'migrations-only.js');
+    writeFileSync(
+      migrationsOnlyEntry,
+      'class Notes20991231120000 {}\nclass NotesModule {}\nmodule.exports = { NotesModule, migrations: [Notes20991231120000] };\n'
+    );
   });
 
   afterAll(() => {
@@ -68,5 +74,15 @@ describe('ExtensionHostModule', () => {
     expect(() => ExtensionHostModule.register({ DOCUVATE_EXTENSION_PATH: emptyEntry })).toThrow(
       /exports no modules/
     );
+  });
+
+  it('never treats the reserved migrations export as a module', () => {
+    expect(names({ DOCUVATE_EXTENSION_PATH: migrationsOnlyEntry })).toEqual(['NotesModule']);
+    expect(() =>
+      ExtensionHostModule.register({
+        DOCUVATE_EXTENSION_PATH: migrationsOnlyEntry,
+        DOCUVATE_EXTENSION_MODULES: 'migrations',
+      })
+    ).toThrow(/Nest module named "migrations"/);
   });
 });

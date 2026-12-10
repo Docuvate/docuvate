@@ -2,8 +2,22 @@
   "name": "@docuvate/api",
   "version": "0.1.0",
   "private": true,
+  "exports": {
+    "./extension": {
+      "types": "./dist/extension/index.d.ts",
+      "default": "./dist/extension/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "extension": [
+        "./dist/extension/index.d.ts"
+      ]
+    }
+  },
   "scripts": {
-    "build": "nest build && node scripts/assert-runtime-artifacts.mjs",
+    "build": "nest build && node scripts/emit-extension-types.mjs && node scripts/assert-runtime-artifacts.mjs",
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
