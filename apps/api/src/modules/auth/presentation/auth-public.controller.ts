@@ -65,7 +65,7 @@ export class AuthPasswordResetPublicController {
   }
 }
 
-export interface SignUpStatusResponse {
+interface SignUpStatusResponse {
   /** Whether the sign-up form can create an account right now. */
   selfRegistration: boolean;
   /** Closed beta: accounts only by invitation. */
