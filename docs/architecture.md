@@ -34,7 +34,6 @@ Compose ships without a collector (OTEL off). Production can export to SigNoz/Se
 | Session auth | better-auth adapter |
 | IdentityProviderPort | stub (extension point for external identity providers) |
 | PaperlessImportPort | stub |
-| DocumentChatPort | Router + providers: context (worker), donut-ml, ollama, mock (`DOCUMENT_CHAT_PROVIDER`, Settings) |
 | FolderRepository | Postgres nested folders |
 | DuplicateRepository | Postgres candidates (hash + embedding) |
 | DuplicateStackRepository | Persisted primary/version stacks for list collapse |

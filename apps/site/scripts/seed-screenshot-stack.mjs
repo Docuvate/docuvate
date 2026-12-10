@@ -3,7 +3,6 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  SCREENSHOT_CHAT,
   SCREENSHOT_INVOICE,
   SCREENSHOT_OTHER_DOCS,
   SCREENSHOT_TAGS,
@@ -221,33 +220,6 @@ async function main() {
       method: 'PATCH',
       data: { extractionFields: normalizedFields },
     });
-  }
-
-  const threadsRes = await apiJson(page, `/documents/${invoiceId}/chat/threads`);
-  let thread = threadsRes.threads?.[0];
-  if (!thread) {
-    const created = await apiJson(page, `/documents/${invoiceId}/chat/threads`, {
-      method: 'POST',
-      data: { title: 'Fragen zur Rechnung' },
-    });
-    thread = created.thread ?? created;
-  }
-
-  const threadId = thread?.id;
-  if (!threadId) {
-    throw new Error('Chat thread id missing after create/list');
-  }
-
-  const messagesRes = await apiJson(
-    page,
-    `/documents/${invoiceId}/chat/threads/${threadId}/messages`
-  );
-  if ((messagesRes.messages ?? []).length === 0) {
-    await apiJson(page, `/documents/${invoiceId}/chat/threads/${threadId}/messages`, {
-      method: 'POST',
-      data: { message: SCREENSHOT_CHAT.userMessage },
-    });
-    await page.waitForTimeout(4000);
   }
 
   writeFileSync(

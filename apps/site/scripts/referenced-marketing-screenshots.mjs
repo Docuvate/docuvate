@@ -5,7 +5,7 @@
 const LOCALES = ['de', 'en'];
 const THEMES = ['light', 'dark'];
 /** feature "labels" uses folders-* assets */
-const BASES = ['library', 'chat', 'fields', 'folders'];
+const BASES = ['library', 'fields', 'folders'];
 
 export function referencedScreenshotBasenames() {
   const names = [];

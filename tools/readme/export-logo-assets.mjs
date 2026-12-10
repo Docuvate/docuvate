@@ -24,7 +24,7 @@ async function socialPreview() {
   const logo = await readFile(path.join(LOGO_DIR, 'logo-dark.svg'), 'utf8');
   const html = `<!DOCTYPE html><html><body style="margin:0;width:1280px;height:640px;background:linear-gradient(135deg,#1e1a13 0%,#2a241a 45%,#cb3a00 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;color:#f5f1ea">
 ${logo.replace('<svg', '<svg width="420" height="84"')}
-<p style="margin:28px 0 0;font-size:28px;font-weight:500;color:#f5f1ea;max-width:900px;text-align:center;line-height:1.35;opacity:0.92">Self-hosted document intelligence: OCR, auto-labeling, search and chat over your documents, on your own hardware.</p>
+<p style="margin:28px 0 0;font-size:28px;font-weight:500;color:#f5f1ea;max-width:900px;text-align:center;line-height:1.35;opacity:0.92">Self-hosted document intelligence: OCR, auto-labeling and search over your documents, on your own hardware.</p>
 </body></html>`;
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });

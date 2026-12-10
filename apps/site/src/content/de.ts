@@ -51,7 +51,7 @@ export const deContent: SiteContent = {
       title: 'Lizenz (Community & Enterprise)',
       intro: [
         'Docuvate ist source-available (fair-code), nicht quelloffen im OSI-Sinne. Die Community Edition steht unter der Sustainable Use License 1.0 (SUL): kostenlos für privates und internes betriebliches Self-Hosting auf Infrastruktur, die Sie kontrollieren.',
-        'Docuvate Enterprise und Docuvate Cloud sind separate kommerzielle Produkte (eigenes Repository), die auf dieser Community Edition aufbauen. Dieses Repository enthält den vollständigen CE-Kern für Selbst-Hoster.',
+        'Docuvate Enterprise und Docuvate Cloud sind separate kommerzielle Produkte (eigenes Repository), die auf dieser Community Edition aufbauen. Der Dokumenten-Chat gehört zu Enterprise und Cloud, die noch nicht allgemein verfügbar sind. Dieses Repository enthält den vollständigen CE-Kern für Selbst-Hoster.',
         'Die SDKs (@docuvate/sdk, Flutter-Paket docuvate) sind MIT-lizenziert.',
       ],
       faqHeading: 'Lizenz-FAQ',
@@ -86,13 +86,13 @@ export const deContent: SiteContent = {
     meta: {
       title: 'Docuvate: Selbst gehostete Dokumentenanalyse',
       description:
-        'OCR, automatisches Labeling, Suche und Chat über Ihre Dokumente. Source-available, auf Ihrer Hardware.',
+        'OCR, automatisches Labeling und Suche über Ihre Dokumente. Source-available, auf Ihrer Hardware.',
     },
     hero: {
       eyebrow: 'Selbst gehostete Dokumentenanalyse',
       titleLine1: 'Dokumente verstehen.',
       titleAccent: 'Auf Ihrer Hardware.',
-      lead: 'OCR, automatisches Labeling, Suche und Chat über Ihre Dokumente. Source-available, mit API für Ihre eigenen Systeme.',
+      lead: 'OCR, automatisches Labeling und Suche über Ihre Dokumente. Source-available, mit API für Ihre eigenen Systeme.',
       primaryCta: 'Selbst hosten',
       secondaryCta: 'Schnellstart',
       productCards: [
@@ -104,11 +104,11 @@ export const deContent: SiteContent = {
           imageAlt: 'Docuvate Bibliothek mit Dokumentliste',
         },
         {
-          id: 'chat',
-          title: 'Dokumenten-\u200bChat',
-          subtitle: 'Fragen stellen, Antworten aus Ihrem Dokumenttext.',
-          screenshotId: 'chat',
-          imageAlt: 'Chat-Panel in der Dokumentenansicht',
+          id: 'fields',
+          title: 'Erkannte Felder',
+          subtitle: 'Vorschläge prüfen und mit einem Klick bestätigen.',
+          screenshotId: 'fields',
+          imageAlt: 'Dokumentdetail mit erkannten Feldern',
         },
       ],
     },
@@ -122,8 +122,8 @@ export const deContent: SiteContent = {
     },
     featuresSection: {
       kicker: 'Produkt',
-      heading: 'Ein Workspace für Ablage, Struktur und Antworten',
-      lead: 'Echte App-Ansichten: Bibliothek, Felder, Labels, Ordner und Dokumenten-Chat auf Infrastruktur, die Sie betreiben.',
+      heading: 'Ein Workspace für Ablage, Struktur und Wiederfinden',
+      lead: 'Echte App-Ansichten: Bibliothek, Felder, Labels und Ordner auf Infrastruktur, die Sie betreiben.',
     },
     features: [
       {
@@ -144,7 +144,7 @@ export const deContent: SiteContent = {
         bullets: [
           'Vorschläge für Betrag, Datum und Absender',
           'Eigene Felder und Bestätigung mit einem Klick',
-          'Gleiche Daten für Suche, Chat und API',
+          'Gleiche Daten für Suche und API',
         ],
         imageAlt: 'Dokumentdetail mit erkannten Feldern',
       },
@@ -158,17 +158,6 @@ export const deContent: SiteContent = {
           'Empfehlungen, die Sie annehmen oder ignorieren',
         ],
         imageAlt: 'Label- und Ordneransicht',
-      },
-      {
-        id: 'chat',
-        title: 'Dokumenten-Chat',
-        body: 'Fragen zum Dokument stellen Sie lokal mit einem angebundenen Chat-Modell (z. B. Ollama). Antworten stützen sich auf den erkannten Text in Ihrer Datei.',
-        bullets: [
-          'Chat pro Dokument auf erkanntem Text',
-          'Lokal angebundenes Modell (z. B. Ollama)',
-          'Kein Versand Ihrer Dateien an Drittanbieter',
-        ],
-        imageAlt: 'Chat-Panel in der Dokumentenansicht',
       },
     ],
     steps: {
@@ -184,7 +173,7 @@ export const deContent: SiteContent = {
         },
         {
           title: '3. Nutzung',
-          body: 'Finden Sie Dokumente über Labels, Ordner und Volltextsuche wieder. Chat und API greifen auf dieselben Daten zu.',
+          body: 'Finden Sie Dokumente über Labels, Ordner und Volltextsuche wieder. Die API greift auf dieselben Daten zu.',
         },
       ],
     },
@@ -213,7 +202,7 @@ for (const doc of data.items) {
     },
     closingCta: {
       heading: 'Selbst hosten auf Ihrer Infrastruktur',
-      body: 'Keine Cloud-Gebühr pro Sitzplatz. Docuvate läuft auf Ihrem Server, Ihrer VM oder Ihrer NAS. Sie entscheiden über Upgrades, optional ganz ohne Cloud-KI. Lizenz: SUL 1.0 (fair-code). Sie betreiben den Stack, Sie besitzen die Daten.',
+      body: 'Keine Cloud-Gebühr pro Sitzplatz. Docuvate läuft auf Ihrem Server, Ihrer VM oder Ihrer NAS. Sie entscheiden über Upgrades, ganz ohne Cloud-KI. Lizenz: SUL 1.0 (fair-code). Sie betreiben den Stack, Sie besitzen die Daten.',
       note: '',
       primaryCta: 'Installationsanleitung',
       secondaryCta: 'Quellcode auf GitHub',
@@ -224,7 +213,7 @@ for (const doc of data.items) {
       cards: [
         {
           title: 'Lokal und CPU-tauglich',
-          body: 'OCR, Embeddings und Chat laufen auf Ihrer Hardware ohne Cloud-Zwang.',
+          body: 'OCR und Embeddings laufen auf Ihrer Hardware ohne Cloud-Zwang.',
         },
         {
           title: 'Felder statt nur Volltext',
@@ -245,7 +234,7 @@ for (const doc of data.items) {
         'Sustainable Use License 1.0, kostenlos für privates und internes Self-Hosting, voller Funktionskern. Sie betreiben Docker Compose oder Kubernetes auf Ihrer Infrastruktur.',
       cloudTitle: 'Docuvate Cloud / Business',
       cloudBody:
-        'Kommerzielles Angebot mit Support und Betrieb durch Docuvate. Details folgen; Preise werden hier nicht gelistet.',
+        'Kommerzielles Angebot mit Support und Betrieb durch Docuvate. Der Dokumenten-Chat gehört zu Enterprise und Cloud, die noch nicht allgemein verfügbar sind. Details folgen; Preise werden hier nicht gelistet.',
     },
     integrations: {
       heading: 'Integrationen',
@@ -294,7 +283,7 @@ for (const doc of data.items) {
         {
           question: 'Brauche ich GPU-Hardware?',
           answer:
-            'Nein für den Einstieg. OCR und Chat laufen CPU-tauglich; schwere Modelle sind optional und dokumentiert.',
+            'Nein für den Einstieg. OCR und Embeddings laufen CPU-tauglich; schwere Modelle sind optional und dokumentiert.',
         },
         {
           question: 'Wie verbinde ich Docuvate mit anderen Systemen?',
@@ -347,10 +336,6 @@ for (const doc of data.items) {
           body: 'In den Einstellungen legen Sie fest, welche Felder gesucht werden. Vorschläge erscheinen mit Hinweis zur Sicherheit.',
         },
         {
-          title: 'Chat',
-          body: 'Pro Dokument eigene Unterhaltungen. Den Dienst für Antworten wählen Sie in den Einstellungen.',
-        },
-        {
           title: 'Verbindungen',
           body: 'Verbindungen binden Quellen wie S3 oder E-Mail an. Zugangsdaten werden verschlüsselt gespeichert.',
         },
@@ -393,16 +378,13 @@ for (const doc of data.items) {
           ],
         },
         {
-          title: 'Erkennung und Chat',
+          title: 'Erkennung',
           vars: [
             { name: 'WORKER_URL', description: 'Interne URL des Erkennungsdienstes.' },
             {
               name: 'WORKER_SECRET',
               description: 'Gemeinsames Geheimnis zwischen API und Erkennung.',
             },
-            { name: 'DOCUMENT_CHAT_PROVIDER', description: 'Chat-Backend für Dokumentenfragen.' },
-            { name: 'OLLAMA_URL', description: 'Optional: Endpunkt für lokale Sprachmodelle.' },
-            { name: 'OLLAMA_MODEL', description: 'Optional: Modellname für lokale Antworten.' },
           ],
         },
         {
@@ -430,7 +412,7 @@ for (const doc of data.items) {
     },
   },
   apiPage: {
-    lead: 'HTTP-Schnittstelle für Dokumente, Labels, Ordner und Chat. Vertrag: `GET /v1/openapi.json` auf Ihrer Instanz, dieselbe Beschreibung wie in der [interaktiven API-Referenz](/docs/api).',
+    lead: 'HTTP-Schnittstelle für Dokumente, Labels und Ordner. Vertrag: `GET /v1/openapi.json` auf Ihrer Instanz, dieselbe Beschreibung wie in der [interaktiven API-Referenz](/docs/api).',
   },
   sdks: {
     meta: {
@@ -518,18 +500,6 @@ for (const doc of data.items) {
           language: 'typescript',
           code: "await client.api.createTag({ body: { name: 'Eingang' } });",
         },
-        {
-          title: 'Chat-Frage stellen',
-          language: 'typescript',
-          code: [
-            'const reply = await client.api.chat({',
-            '  path: { id: documentId },',
-            "  body: { message: 'Welche Fälligkeit ist genannt?' },",
-            '});',
-            'if (reply.error) throw reply.error;',
-            'console.log(reply.data.reply.content);',
-          ].join('\n'),
-        },
       ],
     },
     flutter: {
@@ -563,19 +533,6 @@ for (const doc of data.items) {
           code: ['final tags = await client.taxonomy.listTags();', 'print(tags.data?.items);'].join(
             '\n'
           ),
-        },
-        {
-          title: 'Chat-Frage stellen',
-          language: 'dart',
-          code: [
-            'final response = await client.documents.chat(',
-            '  id: documentId,',
-            '  documentChatRequestDto: DocumentChatRequestDto(',
-            "    message: 'Welche Fälligkeit ist genannt?',",
-            '  ),',
-            ');',
-            'print(response.data?.reply.content);',
-          ].join('\n'),
         },
       ],
     },

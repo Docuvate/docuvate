@@ -201,9 +201,9 @@
   object-position: center 12%;
 }
 
-.landing-product-card-img--chat {
-  object-fit: contain;
-  object-position: top center;
+.landing-product-card-img--fields {
+  object-fit: cover;
+  object-position: top left;
 }
 
 .landing-band {
@@ -332,11 +332,6 @@ html[data-docuvate-theme='dark'] .landing-band-dark {
 .landing-feature-shot--folders img {
   max-height: 26rem;
   object-position: left top;
-}
-
-.landing-feature-shot--chat img {
-  max-height: 28rem;
-  object-position: right top;
 }
 
 .landing-section {

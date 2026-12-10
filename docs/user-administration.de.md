@@ -51,7 +51,7 @@ Installations-Administratoren können ML-Funktionen **pro Mandant** aktivieren o
 - API: `PATCH /v1/admin/users/{userId}/feature-flags` (OpenAPI unter `/v1/openapi.json`)
 - Aufgelöste Werte für die Web-App: `GET /v1/remote-config` nach Anmeldung
 
-Beschreibung der Flags (`exactAnswers`, `answerAbstention`, `smartDuplicates`, `learnedValueTypes`, `layoutKeyValueRoles`, `localChatModel`), Env-Variablen `DOCUVATE_FEATURE_*`, Compose-Profil **`chat-local`** und Encoder-Re-Index: **[ML-Feature-Flags (DE)](./ml-feature-flags.de.md)** bzw. [English](./ml-feature-flags.md).
+Beschreibung der Flags (`exactAnswers`, `answerAbstention`, `smartDuplicates`, `learnedValueTypes`, `layoutKeyValueRoles`), Env-Variablen `DOCUVATE_FEATURE_*` und Encoder-Re-Index: **[ML-Feature-Flags (DE)](./ml-feature-flags.de.md)** bzw. [English](./ml-feature-flags.md).
 
 ## Demo-Daten für Screenshots
 

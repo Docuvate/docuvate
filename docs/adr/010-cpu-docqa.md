@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-03-26)
+Accepted (2026-03-26). No longer applies to Community Edition: document chat was removed (#70) and is part of Enterprise/Cloud, which is not yet generally available. Kept as historical record.
 
 ## Context
 

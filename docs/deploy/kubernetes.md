@@ -29,8 +29,6 @@ API pods set `DOCUVATE_RUN_MIGRATIONS_ON_START=false`. Schema changes run in Job
 
 Includes in-cluster Postgres 18, Valkey, and MinIO (Chainguard image, same digest as Compose). Mailpit is only in the `dev` overlay for local SMTP. Set `SMTP_URL` in the homelab ConfigMap patch; NetworkPolicy allows outbound SMTP (port 587) and HTTPS for the API. Source connectors that call external hosts need similar egress rules.
 
-Optional: add component `components/ollama` for document chat, or Helm `ollama.enabled`.
-
 ## Cloud overlay
 
 External managed Postgres and S3-compatible storage, `MINIO_USE_SSL=true`, optional `MINIO_REGION`, Valkey in the cluster, higher worker resources. No in-cluster Postgres or MinIO. Placeholders use `REPLACE_WITH_*` hostnames only.

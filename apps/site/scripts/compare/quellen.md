@@ -8,14 +8,13 @@ Kürzel werden in allen Vergleichstabellen verwendet.
 - **W3** SDKs: https://docuvate.de/docs/sdks (Preview-Status, Service-Schlüssel)
 - **W4** Konzepte (Ordner, Labels): https://docuvate.de/docs#concepts
 - **R1** README (Version 0.1.0, Sustainable Use License 1.0 / fair-code, Kubernetes, ABAC): https://github.com/Docuvate/docuvate/blob/main/README.md
-- **R2** KI-Modelle (PaddleOCR, Embeddings, Ollama, Chat): https://github.com/Docuvate/docuvate/blob/main/docs/ai-models.md
+- **R2** KI-Modelle (PaddleOCR, Embeddings): https://github.com/Docuvate/docuvate/blob/main/docs/ai-models.md
 - **R3** Unterstützte Scan-Dateitypen (PDF/JPEG/PNG/TIFF): https://github.com/Docuvate/docuvate/blob/main/apps/api/src/modules/sftp-ingress/domain/scan-file-validation.ts
 - **R4** Dokumenten-Pipeline und Feldkorrekturen: https://github.com/Docuvate/docuvate/blob/main/docs/document-processing-pipeline.md
 - **R5** Hybride Suche (pg_trgm, Embeddings): https://github.com/Docuvate/docuvate/blob/main/docs/adr/016-global-search-embeddings.md
 - **R6** Konnektoren (Gmail/Outlook OAuth, S3, Paperless, Home Assistant): https://github.com/Docuvate/docuvate/blob/main/docs/connectors.md
 - **R7** SFTP-Eingang: https://github.com/Docuvate/docuvate/blob/main/docs/connectors/sftp.md
 - **R8** Benutzer und Rollen: https://github.com/Docuvate/docuvate/blob/main/docs/user-administration.md
-- **R9** Bibliotheks-Chat mit Zitaten (ADR): https://github.com/Docuvate/docuvate/blob/main/docs/adr/024-cited-chat.md
 
 ## Paperless-ngx
 - **P1** README: https://github.com/paperless-ngx/paperless-ngx (GPL-3.0 via GitHub-API)

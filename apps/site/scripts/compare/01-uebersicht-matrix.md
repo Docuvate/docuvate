@@ -4,7 +4,7 @@
 
 Es gibt gute Werkzeuge für Dokumentenablage. Hier sehen Sie ehrlich, wo Docuvate passt und wo eine Alternative besser zu Ihnen passt. Alle Vergleiche nutzen dieselben 19 Kriterien in derselben Reihenfolge ([Rubrik](./00-rubrik.md)). Unbekanntes markieren wir als „nicht verifiziert“.
 
-**Docuvate in einem Satz:** selbst gehostete Dokumentenanalyse (OCR, Felder, Labels, Ordner, Chat pro Dokument) mit offener API, im Standard komplett lokal. Das Projekt ist jung (Version 0.1.0).
+**Docuvate in einem Satz:** selbst gehostete Dokumentenanalyse (OCR, Felder, Labels, Ordner, Suche) mit offener API, im Standard komplett lokal. Das Projekt ist jung (Version 0.1.0).
 
 ## Einzelvergleiche
 
@@ -25,7 +25,7 @@ Die vollständige Matrix aller Produkte in einer Tabelle entfällt. Jeder Einzel
 - **Docspell:** erprobt, stark bei E-Mail-Eingang, SSO, kein Chat.
 - **Mayan EDMS:** echtes DMS mit Workflows, Aufbewahrung, feinen Rechten.
 - **DocuWare:** kommerzielle Plattform mit Support, IDP und SAP-Anbindung, vor allem Cloud.
-- **Docuvate:** bestätigte Felder, Labels und Ordner, Chat pro Dokument und API, alles lokal auf CPU.
+- **Docuvate:** bestätigte Felder, Labels und Ordner und eine API, alles lokal auf CPU.
 
 ## Nicht im Vergleich (bewusst)
 

@@ -62,7 +62,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'laufzeit',
         heading: 'Laufzeit',
         paragraphs: [
-          'Die Web-App spricht mit der NestJS-API. Die API nutzt PostgreSQL für Metadaten, MinIO (S3-kompatibel) für Dateien, Valkey für Queues und Cache sowie den FastAPI-Worker für OCR, Embeddings und Chat-RAG.',
+          'Die Web-App spricht mit der NestJS-API. Die API nutzt PostgreSQL für Metadaten, MinIO (S3-kompatibel) für Dateien, Valkey für Queues und Cache sowie den FastAPI-Worker für OCR und Embeddings.',
         ],
       },
       {
@@ -80,7 +80,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'ports',
         heading: 'Zentrale Ports (Auswahl)',
         bullets: [
-          'DocumentRepository, ObjectStorage, ExtractionPort, SearchPort, DocumentChatPort.',
+          'DocumentRepository, ObjectStorage, ExtractionPort, SearchPort.',
           'FolderRepository, DuplicateRepository, EmbeddingPort.',
           'Session-Auth über better-auth; Service-API-Schlüssel für Headless-Zugriff.',
         ],
@@ -171,10 +171,10 @@ export const docsExtendedDe: DocsExtendedContent = {
   models: {
     meta: {
       title: 'Modelle (KI) | Docuvate Dokumentation',
-      description: 'OCR, Embeddings und Dokumenten-Chat: CPU-first, optional GPU.',
+      description: 'OCR und Embeddings: CPU-first, optional GPU.',
     },
     title: 'Modelle und Hardware',
-    lead: 'Docuvate ist CPU-first: OCR, Embeddings und der Standard-Chat laufen ohne GPU. Schwere Modelle sind optional und in den Einstellungen dokumentiert.',
+    lead: 'Docuvate ist CPU-first: OCR und Embeddings laufen ohne GPU. Schwere Modelle sind optional und in den Einstellungen dokumentiert.',
     sections: [
       {
         id: 'ocr',
@@ -192,18 +192,6 @@ export const docsExtendedDe: DocsExtendedContent = {
         paragraphs: [
           'Dokument-Embeddings über den Worker (`paraphrase-multilingual-MiniLM-L12-v2`). Label-Vorschläge nutzen Cosinus-Ähnlichkeit, kein LLM.',
           'Volltextsuche mit optionaler Tippfehler-Toleranz (`pg_trgm`) und Feldfiltern; semantische Komponenten laut Repository-Konfiguration.',
-        ],
-      },
-      {
-        id: 'chat',
-        heading: 'Dokumenten-Chat',
-        bullets: [
-          'Standard in Compose: RAG über erkannten Text plus Ollama (z. B. `qwen2.5:1.5b` auf CPU).',
-          'Donut/GPU-Pfade sind optional und in der UI nur bei passender Hardware freigeschaltet.',
-          'Kein Versand Ihrer Dateien an Cloud-LLM-Anbieter im Produktpfad.',
-        ],
-        paragraphs: [
-          'Variablen: `DOCUMENT_CHAT_PROVIDER`, `OLLAMA_URL`, `OLLAMA_MODEL`, `WORKER_URL`. Details: `docs/ai-models.md` im Repository.',
         ],
       },
     ],

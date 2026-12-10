@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Document chat is not part of Community Edition.** It was removed from the CE code base (#70) and belongs to Docuvate Enterprise and Cloud, which are not yet generally available. This also covers the `localChatModel` flag and the `chat-local` Compose profile mentioned under 0.1.0-beta. README, website, comparison pages, and documentation now say so.
+
 ## [0.1.0-beta] — 2026-10-14
 
 Community Edition beta focused on CPU-friendly ML productization and operator documentation.

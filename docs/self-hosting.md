@@ -6,10 +6,10 @@ Docuvate pins **PostgreSQL 18.6** (`postgres:18.6-alpine`) for **StackGres 1.19*
 
 ```bash
 bash scripts/quickstart.sh   # checks Docker + RAM, writes .env secrets, pulls GHCR :edge, starts stack
-bash scripts/doctor.sh       # containers, health, migrations, worker, embedding coverage, Ollama model, disk/RAM
+bash scripts/doctor.sh       # containers, health, migrations, worker, embedding coverage, disk/RAM
 ```
 
-Recommended host RAM: **6 GiB** minimum for the default Compose profile (no Ollama: worker 2g, API 1536m, plus Postgres/MinIO). For the optional **`chat-local`** profile (Ollama + `qwen2.5:1.5b`), use **≥ 8 GiB** and increase `OLLAMA_MEM_LIMIT` only when you run larger models.
+Recommended host RAM: **6 GiB** minimum for the default Compose profile (worker 2g, API 1536m, plus Postgres/MinIO).
 
 Application images default to `ghcr.io/docuvate/docuvate-{api,web,worker}:edge`. Build from source with `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`.
 
@@ -42,24 +42,13 @@ Installation-wide **defaults** (when a tenant has no override row) are set in `.
 | `DOCUVATE_FEATURE_LAYOUT_RECONSTRUCTION_COMPARE` | Layout reconstruction / SSIM compare (Nachbau/Vergleich) |
 | `DOCUVATE_FEATURE_SOURCE_CONNECTORS` | SFTP scanner ingress, SFTP fetch, Paperless-ngx connectors (**default on** when unset — set `false` to hide) |
 | `DOCUVATE_FEATURE_EXPERIMENTAL_RESEARCH_MODELS` | Arena engine compare and non-default extractors |
-| `DOCUVATE_FEATURE_EXACT_ANSWERS` | Structured fact index and exact answers in document chat |
+| `DOCUVATE_FEATURE_EXACT_ANSWERS` | Structured fact index built from extracted documents (document chat itself is not part of Community Edition) |
 | `DOCUVATE_FEATURE_ANSWER_ABSTENTION` | Abstention when fact match confidence is too low (with `exactAnswers`) |
 | `DOCUVATE_FEATURE_SMART_DUPLICATES` | Template-subtracted duplicate hints (UI only) |
 | `DOCUVATE_FEATURE_LEARNED_VALUE_TYPES` | Learned value types for global field suggestions; `false` abstains (**default on** when unset — see [ML feature flags](./ml-feature-flags.md)) |
 | `DOCUVATE_FEATURE_LAYOUT_KEY_VALUE_ROLES` | Experimental layout key/value role head |
-| `DOCUVATE_FEATURE_LOCAL_CHAT_MODEL` | Local Ollama LLM path when `chat-local` profile is enabled |
 
 Per-tenant overrides are stored in `feature_flag` (tenant id + flag key + enabled). Authenticated clients resolve flags via `GET /v1/remote-config` (override wins over env default). Installation admins can set overrides with `PATCH /v1/admin/users/{userId}/feature-flags`. Full reference: [ML feature flags](./ml-feature-flags.md) (English) and [ML-Feature-Flags (DE)](./ml-feature-flags.de.md).
-
-### Optional local LLM (`chat-local`)
-
-Default `docker compose up` does **not** start Ollama. Document chat uses worker RAG and cited extractive answers until you opt in:
-
-```bash
-docker compose --profile chat-local -f docker-compose.yml -f docker-compose.chat-local.yml up -d
-```
-
-This pulls **`qwen2.5:1.5b`** (Q4) and sets `DOCUVATE_FEATURE_LOCAL_CHAT_MODEL=true` on the API. Tenants still need the **`localChatModel`** flag (or a per-tenant override) before open-ended LLM answers use Ollama. See [ML feature flags](./ml-feature-flags.md) for all ML flags, RAM tables, and encoder re-index progress (`GET /v1/settings/encoder-reindex`).
 
 ## Volumes
 

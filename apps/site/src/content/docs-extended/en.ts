@@ -62,7 +62,7 @@ export const docsExtendedEn: DocsExtendedContent = {
         id: 'runtime',
         heading: 'Runtime',
         paragraphs: [
-          'The web app talks to the NestJS API. The API uses PostgreSQL for metadata, MinIO (S3-compatible) for files, Valkey for queues and cache, and the FastAPI worker for OCR, embeddings, and chat RAG.',
+          'The web app talks to the NestJS API. The API uses PostgreSQL for metadata, MinIO (S3-compatible) for files, Valkey for queues and cache, and the FastAPI worker for OCR and embeddings.',
         ],
       },
       {
@@ -80,7 +80,7 @@ export const docsExtendedEn: DocsExtendedContent = {
         id: 'ports',
         heading: 'Core ports (selection)',
         bullets: [
-          'DocumentRepository, ObjectStorage, ExtractionPort, SearchPort, DocumentChatPort.',
+          'DocumentRepository, ObjectStorage, ExtractionPort, SearchPort.',
           'FolderRepository, DuplicateRepository, EmbeddingPort.',
           'Session auth via better-auth; service API keys for headless access.',
         ],
@@ -171,10 +171,10 @@ export const docsExtendedEn: DocsExtendedContent = {
   models: {
     meta: {
       title: 'Models (AI) | Docuvate documentation',
-      description: 'OCR, embeddings, and document chat: CPU-first, GPU optional.',
+      description: 'OCR and embeddings: CPU-first, GPU optional.',
     },
     title: 'Models and hardware',
-    lead: 'Docuvate is CPU-first: OCR, embeddings, and the default chat run without a GPU. Heavier models are optional and documented in settings.',
+    lead: 'Docuvate is CPU-first: OCR and embeddings run without a GPU. Heavier models are optional and documented in settings.',
     sections: [
       {
         id: 'ocr',
@@ -192,18 +192,6 @@ export const docsExtendedEn: DocsExtendedContent = {
         paragraphs: [
           'Document embeddings via the worker (`paraphrase-multilingual-MiniLM-L12-v2`). Label suggestions use cosine similarity, not an LLM.',
           'Full-text search with optional typo tolerance (`pg_trgm`) and field filters; semantic components per repository configuration.',
-        ],
-      },
-      {
-        id: 'chat',
-        heading: 'Document chat',
-        bullets: [
-          'Compose default: RAG over extracted text plus Ollama (for example `qwen2.5:1.5b` on CPU).',
-          'Donut/GPU paths are optional and enabled in the UI only with suitable hardware.',
-          'No sending your files to cloud LLM vendors on the product path.',
-        ],
-        paragraphs: [
-          'Variables: `DOCUMENT_CHAT_PROVIDER`, `OLLAMA_URL`, `OLLAMA_MODEL`, `WORKER_URL`. Details: `docs/ai-models.md` in the repository.',
         ],
       },
     ],

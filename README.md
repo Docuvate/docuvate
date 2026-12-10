@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <strong>Self-hosted document intelligence: OCR, auto-labeling, search and chat over your documents, on your own hardware.</strong>
+  <strong>Self-hosted document intelligence: OCR, auto-labeling and search over your documents, on your own hardware.</strong>
 </p>
 
 <p align="center">
@@ -44,7 +44,6 @@ Paperless tools often stop at full-text search. Docuvate targets **structured ex
 | Labels          | Vocabulary, suggestions from embeddings, inbox triage                 |
 | Connectors      | Plugin catalog (mail, DMS, HA, S3) with connect and import flows      |
 | Filesystem      | Nested folders and explorer alongside labels                          |
-| Chat            | Per-document chat when a provider (for example Ollama) is configured  |
 | Integrations    | API-first: use Docuvate headless behind your own apps (OpenAPI, ABAC) |
 | Auth            | Email and password via better-auth, password reset (Mailpit locally)  |
 
@@ -97,21 +96,6 @@ DOCUVATE_QUICKSTART_BUILD=1 bash scripts/quickstart.sh
 
 Wait until **web**, **api**, and **worker** report healthy (PostgreSQL 18 and Valkey healthchecks pass first).
 
-#### Compose profiles and RAM (CPU-only)
-
-| Profile | What runs | Document chat | Host RAM (guidance) |
-| --- | --- | --- | --- |
-| **Default** (`docker compose up`) | API, worker, Postgres, MinIO, Valkey — **no Ollama** | Cited extractive answers and lookups (no local LLM) | **~6 GiB** stack `mem_limit` + OS |
-| **`chat-local`** | Default stack + Ollama with **`qwen2.5:1.5b`** (Q4) | Open-ended LLM answers when tenant flag `localChatModel` is on | **≥ 8 GiB** recommended |
-
-Optional local LLM:
-
-```bash
-docker compose --profile chat-local -f docker-compose.yml -f docker-compose.chat-local.yml up -d
-```
-
-Set `DOCUVATE_FEATURE_LOCAL_CHAT_MODEL=true` (default in `docker-compose.chat-local.yml`) and enable the flag per tenant via remote config / admin overrides. Without the flag, chat still works on the extractive path.
-
 | Service              | URL                                   |
 | -------------------- | ------------------------------------- |
 | Web app              | http://localhost:5173                 |
@@ -122,9 +106,7 @@ Set `DOCUVATE_FEATURE_LOCAL_CHAT_MODEL=true` (default in `docker-compose.chat-lo
 
 **First login:** open the web URL, register, open **Library**, upload PDFs or images, then open a document for preview and fields.
 
-Host port overrides (see `docker-compose.yml`): PostgreSQL 18 on host port **5433**, MinIO **9010** / console **9011**. With **`chat-local`**, Ollama listens on **127.0.0.1:11434**.
-
-The optional local model defaults to **`qwen2.5:1.5b`**. Increase `OLLAMA_MEM_LIMIT` in `.env` for larger models (see `.env.example`).
+Host port overrides (see `docker-compose.yml`): PostgreSQL 18 on host port **5433**, MinIO **9010** / console **9011**.
 
 ### CPU RAM budget (measured baseline profile)
 
@@ -132,9 +114,8 @@ The optional local model defaults to **`qwen2.5:1.5b`**. Increase `OLLAMA_MEM_LI
 | --- | ---: |
 | Worker with ONNX int8 `multilingual-e5-small` + OCR/reranker headroom | **~0.9–1.2 GiB** |
 | API + web + Postgres + Valkey + MinIO (idle stack) | ~1.5–2.5 GiB |
-| Ollama with `qwen2.5:1.5b` (`chat-local` profile) | ~2 GiB (`OLLAMA_MEM_LIMIT`) |
 
-Plan **≥ 6 GiB** host RAM for the default stack without Ollama, or **≥ 8 GiB** with **`chat-local`**. After an encoder upgrade, the API re-embeds existing documents in the background; track progress at `GET /v1/settings/encoder-reindex` (per signed-in tenant).
+Plan **≥ 6 GiB** host RAM for the stack. After an encoder upgrade, the API re-embeds existing documents in the background; track progress at `GET /v1/settings/encoder-reindex` (per signed-in tenant).
 
 ### PostgreSQL 18
 
@@ -192,8 +173,6 @@ flowchart TB
   API --> S3[("MinIO")]
   API --> Worker["FastAPI worker"]
   Worker --> S3
-  API --> Ollama["Ollama optional"]
-  Worker --> Ollama
 ```
 
 Clean architecture in API and worker: domain, application, infrastructure, presentation. Details in [docs/architecture.md](docs/architecture.md).
@@ -210,8 +189,8 @@ Use Docuvate headless behind your own apps and automations.
 
 | Edition                     | What you get                                                                            | License                                                                                                  |
 | --------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Community (self-hosted)** | Full core product: OCR, labels, search, chat, connectors, API                           | [Sustainable Use License 1.0](./LICENSE) — free private and internal business use on your infrastructure |
-| **Enterprise + Cloud**      | Business features, vendor-hosted SaaS, support — separate product built on CE ([docuvate.de](https://docuvate.de)) | Commercial license (not in this repository)                                                              |
+| **Community (self-hosted)** | Full core product: OCR, labels, search, connectors, API                                 | [Sustainable Use License 1.0](./LICENSE) — free private and internal business use on your infrastructure |
+| **Enterprise + Cloud**      | Document chat, business features, vendor-hosted SaaS, support — separate product built on CE, not yet generally available ([docuvate.de](https://docuvate.de)) | Commercial license (not in this repository)                                                              |
 
 Docuvate is **source-available** / **fair-code**, not OSI “open source”. Official SDKs ([`packages/sdk-node`](packages/sdk-node), [`packages/sdk-flutter`](packages/sdk-flutter)) are **MIT**.
 

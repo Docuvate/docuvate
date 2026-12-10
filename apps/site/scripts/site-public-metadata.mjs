@@ -8,7 +8,7 @@ export const sitePublicOpenApiMetadata = {
   info: {
     title: 'Docuvate API',
     description:
-      'Schnittstelle für Dokumente, Labels, Ordner und Chat. Für Automatisierung und Integrationen. Version 1 ist stabil versioniert.',
+      'Schnittstelle für Dokumente, Labels und Ordner. Für Automatisierung und Integrationen. Version 1 ist stabil versioniert.',
   },
   tagRenames: {
     'API metadata': 'System',
@@ -29,7 +29,7 @@ export const sitePublicOpenApiMetadata = {
   tagDescriptions: {
     System: 'API-Beschreibung und Metadaten',
     Suche: 'Globale Suche (Volltext, Ähnlichkeit, semantisch)',
-    Dokumente: 'Hochladen, Lesen, Suchen und Dokumenten-Chat',
+    Dokumente: 'Hochladen, Lesen und Suchen',
     Labels: 'Labels, Vorschläge, Muster und benutzerdefinierte Felder',
     Korrespondenten: 'Absender und Partner für die Dokumentzuordnung',
     Ordner: 'Ordner und Ablageorte',
