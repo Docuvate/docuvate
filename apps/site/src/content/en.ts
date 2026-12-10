@@ -51,7 +51,7 @@ export const enContent: SiteContent = {
       title: 'License (Community & Enterprise)',
       intro: [
         'Docuvate is source-available (fair-code), not OSI “open source”. The Community Edition uses the Sustainable Use License 1.0 (SUL): free for private and internal business self-hosting on infrastructure you control.',
-        'Docuvate Enterprise and Docuvate Cloud are separate commercial products (private repository) built on this Community Edition. This repository is the complete CE core for self-hosters.',
+        'Docuvate Enterprise and Docuvate Cloud are separate commercial products (private repository) built on this Community Edition. Document chat is part of Enterprise and Cloud, which are not yet generally available. This repository is the complete CE core for self-hosters.',
         'SDKs (@docuvate/sdk, Flutter package docuvate) are MIT-licensed.',
       ],
       faqHeading: 'License FAQ',
@@ -86,13 +86,13 @@ export const enContent: SiteContent = {
     meta: {
       title: 'Docuvate: Self-hosted document intelligence',
       description:
-        'Self-hosted document intelligence: OCR, auto-labeling, search and chat over your documents, on your own hardware.',
+        'Self-hosted document intelligence: OCR, auto-labeling and search over your documents, on your own hardware.',
     },
     hero: {
       eyebrow: 'Self-hosted document intelligence',
       titleLine1: 'Understand your documents.',
       titleAccent: 'On your hardware.',
-      lead: 'OCR, auto-labeling, search and chat over your documents, on your own hardware.',
+      lead: 'OCR, auto-labeling and search over your documents, on your own hardware.',
       primaryCta: 'Self-host',
       secondaryCta: 'Quickstart',
       productCards: [
@@ -104,11 +104,11 @@ export const enContent: SiteContent = {
           imageAlt: 'Docuvate library document list',
         },
         {
-          id: 'chat',
-          title: 'Document chat',
-          subtitle: 'Ask questions grounded in your document text.',
-          screenshotId: 'chat',
-          imageAlt: 'Chat panel on document view',
+          id: 'fields',
+          title: 'Recognized fields',
+          subtitle: 'Review suggestions and confirm them with one click.',
+          screenshotId: 'fields',
+          imageAlt: 'Document detail with extracted fields',
         },
       ],
     },
@@ -126,7 +126,7 @@ export const enContent: SiteContent = {
       cards: [
         {
           title: 'Local and CPU-friendly',
-          body: 'OCR, embeddings, and chat run on your hardware without a cloud mandate.',
+          body: 'OCR and embeddings run on your hardware without a cloud mandate.',
         },
         {
           title: 'Fields, not just full text',
@@ -147,12 +147,12 @@ export const enContent: SiteContent = {
         'Sustainable Use License 1.0, free for private and internal self-hosting, full core feature set. You run Docker Compose or Kubernetes on your infrastructure.',
       cloudTitle: 'Docuvate Cloud / Business',
       cloudBody:
-        'Commercial offering with support and operations by Docuvate. Details to follow; no prices listed here.',
+        'Commercial offering with support and operations by Docuvate. Document chat is part of Enterprise and Cloud, which are not yet generally available. Details to follow; no prices listed here.',
     },
     featuresSection: {
       kicker: 'Product',
-      heading: 'One workspace for ingest, structure, and answers',
-      lead: 'Crisp UI shots from the real app: library, fields, labels, folders, and document chat on infrastructure you operate.',
+      heading: 'One workspace for ingest, structure, and retrieval',
+      lead: 'Crisp UI shots from the real app: library, fields, labels, and folders on infrastructure you operate.',
     },
     features: [
       {
@@ -173,7 +173,7 @@ export const enContent: SiteContent = {
         bullets: [
           'Suggestions for amount, date, and sender',
           'Custom fields with one-click confirm',
-          'Same data for search, chat, and API',
+          'Same data for search and API',
         ],
         imageAlt: 'Document detail with extracted fields',
       },
@@ -187,17 +187,6 @@ export const enContent: SiteContent = {
           'Recommendations you accept or ignore',
         ],
         imageAlt: 'Labels and folder explorer',
-      },
-      {
-        id: 'chat',
-        title: 'Document chat',
-        body: 'Ask about a document with a locally connected chat model (e.g. Ollama). Answers use the recognized text in your file.',
-        bullets: [
-          'Chat per document on extracted text',
-          'Locally connected model (e.g. Ollama)',
-          'No sending files to third-party clouds',
-        ],
-        imageAlt: 'Chat panel on document view',
       },
     ],
     steps: {
@@ -213,7 +202,7 @@ export const enContent: SiteContent = {
         },
         {
           title: '3. Use',
-          body: 'Find documents again with labels, folders, and full-text search. Chat and the API use the same underlying data.',
+          body: 'Find documents again with labels, folders, and full-text search. The API uses the same underlying data.',
         },
       ],
     },
@@ -242,7 +231,7 @@ for (const doc of data.items) {
     },
     closingCta: {
       heading: 'Self-host on infrastructure you control',
-      body: 'No per-seat cloud bill. Run Docuvate on your server, VM, or NAS. You choose when to upgrade, with optional fully local AI. License: SUL 1.0 (fair-code). You run the stack; you own the data.',
+      body: 'No per-seat cloud bill. Run Docuvate on your server, VM, or NAS. You choose when to upgrade, with no cloud AI required. License: SUL 1.0 (fair-code). You run the stack; you own the data.',
       note: '',
       primaryCta: 'Installation guide',
       secondaryCta: 'View source on GitHub',
@@ -294,7 +283,7 @@ for (const doc of data.items) {
         {
           question: 'Do I need a GPU?',
           answer:
-            'Not to start. OCR and chat paths are CPU-friendly; heavier models are optional and documented.',
+            'Not to start. OCR and embeddings are CPU-friendly; heavier models are optional and documented.',
         },
         {
           question: 'How do I connect Docuvate to other systems?',
@@ -347,10 +336,6 @@ for (const doc of data.items) {
           body: 'Settings define which fields to look for. Suggestions appear with a confidence hint.',
         },
         {
-          title: 'Chat',
-          body: 'Per-document conversations. Choose how answers are generated in settings.',
-        },
-        {
           title: 'Connections',
           body: 'Connections link sources such as S3 or mail. Credentials are stored encrypted.',
         },
@@ -393,16 +378,13 @@ for (const doc of data.items) {
           ],
         },
         {
-          title: 'Extraction and chat',
+          title: 'Extraction',
           vars: [
             { name: 'WORKER_URL', description: 'Internal URL of the extraction service.' },
             {
               name: 'WORKER_SECRET',
               description: 'Shared secret between API and extraction service.',
             },
-            { name: 'DOCUMENT_CHAT_PROVIDER', description: 'Chat backend for document Q&A.' },
-            { name: 'OLLAMA_URL', description: 'Optional endpoint for local language models.' },
-            { name: 'OLLAMA_MODEL', description: 'Optional model name for local answers.' },
           ],
         },
         {
@@ -430,7 +412,7 @@ for (const doc of data.items) {
     },
   },
   apiPage: {
-    lead: 'HTTP interface for documents, labels, folders, and chat. Contract: `GET /v1/openapi.json` on your instance, the same description as the [interactive API reference](/docs/api).',
+    lead: 'HTTP interface for documents, labels, and folders. Contract: `GET /v1/openapi.json` on your instance, the same description as the [interactive API reference](/docs/api).',
   },
   sdks: {
     meta: {
@@ -518,18 +500,6 @@ for (const doc of data.items) {
           language: 'typescript',
           code: "await client.api.createTag({ body: { name: 'Inbox' } });",
         },
-        {
-          title: 'Ask in chat',
-          language: 'typescript',
-          code: [
-            'const reply = await client.api.chat({',
-            '  path: { id: documentId },',
-            "  body: { message: 'What due date is mentioned?' },",
-            '});',
-            'if (reply.error) throw reply.error;',
-            'console.log(reply.data.reply.content);',
-          ].join('\n'),
-        },
       ],
     },
     flutter: {
@@ -560,19 +530,6 @@ for (const doc of data.items) {
           title: 'List labels',
           language: 'dart',
           code: 'final tags = await client.taxonomy.listTags();\nprint(tags.data?.items);',
-        },
-        {
-          title: 'Ask in chat',
-          language: 'dart',
-          code: [
-            'final response = await client.documents.chat(',
-            '  id: documentId,',
-            '  documentChatRequestDto: DocumentChatRequestDto(',
-            "    message: 'What due date is mentioned?',",
-            '  ),',
-            ');',
-            'print(response.data?.reply.content);',
-          ].join('\n'),
         },
       ],
     },

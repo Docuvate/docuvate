@@ -74,7 +74,6 @@ export const MARKETING_C1_STYLE_PATCH = `
     color: var(--dv-color-header-fg) !important;
   }
   .btn-primary,
-  .doc-chat-submit,
   button[type="submit"].btn-primary,
   .upload-section .btn-primary,
   .dateisystem-content-header .btn-primary {
@@ -91,13 +90,6 @@ export const MARKETING_C1_STYLE_PATCH = `
     color: var(--dv-color-header-control-active-fg) !important;
   }
   a:not(.btn):not(.sidebar-link):not(.brand-link) {
-    color: var(--dv-color-accent) !important;
-  }
-  .doc-chat-thread-item.active {
-    background: var(--dv-color-accent-soft) !important;
-    border-color: color-mix(in srgb, var(--dv-color-accent) 30%, var(--dv-color-border)) !important;
-  }
-  .doc-chat-empty-icon {
     color: var(--dv-color-accent) !important;
   }
   .user-account-menu-avatar {
@@ -126,7 +118,7 @@ export const MARKETING_C1_STYLE_PATCH = `
 
 export async function forceMarketingPrimaryButtons(page) {
   await page.evaluate(() => {
-    for (const btn of document.querySelectorAll('.btn-primary, .doc-chat-submit')) {
+    for (const btn of document.querySelectorAll('.btn-primary')) {
       btn.style.setProperty('background', 'var(--dv-color-accent)', 'important');
       btn.style.setProperty('border-color', 'var(--dv-color-accent)', 'important');
       btn.style.setProperty('color', 'var(--dv-color-on-accent)', 'important');
@@ -159,7 +151,7 @@ export async function assertMarketingAccentNotBlue(page, label) {
     const root = getComputedStyle(document.documentElement);
     const accent = root.getPropertyValue('--dv-color-accent').trim();
     const header = document.querySelector('.app-topbar, header.app-topbar, .topbar');
-    const btn = document.querySelector('.btn-primary, .doc-chat-submit, button[type="submit"]');
+    const btn = document.querySelector('.btn-primary, button[type="submit"]');
     const headerBg = header ? getComputedStyle(header).backgroundColor : '';
     const btnBg = btn ? getComputedStyle(btn).backgroundColor : '';
     return { accent, headerBg, btnBg };

@@ -6,7 +6,7 @@ export const sitePublicOpenApiMetadataEn = {
   info: {
     title: 'Docuvate API',
     description:
-      'Interface for documents, labels, folders, and chat. For automation and integrations. Version 1 is stably versioned.',
+      'Interface for documents, labels, and folders. For automation and integrations. Version 1 is stably versioned.',
   },
   tagRenames: {
     'API metadata': 'System',
@@ -28,7 +28,7 @@ export const sitePublicOpenApiMetadataEn = {
   tagDescriptions: {
     System: 'API description and metadata',
     Search: 'Hybrid global search (full text, similarity, semantic)',
-    Documents: 'Upload, read, search, and document chat',
+    Documents: 'Upload, read, and search',
     Labels: 'Labels, suggestions, patterns, and custom fields',
     Correspondents: 'Senders and partners for document assignment',
     Folders: 'Folders and storage locations',

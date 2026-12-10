@@ -51,7 +51,7 @@ Installation administrators can enable or disable ML features **per tenant**, in
 - API: `PATCH /v1/admin/users/{userId}/feature-flags` (OpenAPI at `/v1/openapi.json`)
 - Resolved values for the web app: `GET /v1/remote-config` after sign-in
 
-Flags (`exactAnswers`, `answerAbstention`, `smartDuplicates`, `learnedValueTypes`, `layoutKeyValueRoles`, `localChatModel`), the `DOCUVATE_FEATURE_*` environment variables, the **`chat-local`** Compose profile and encoder re-indexing are described in **[ML feature flags](./ml-feature-flags.md)**.
+Flags (`exactAnswers`, `answerAbstention`, `smartDuplicates`, `learnedValueTypes`, `layoutKeyValueRoles`), the `DOCUVATE_FEATURE_*` environment variables and encoder re-indexing are described in **[ML feature flags](./ml-feature-flags.md)**.
 
 ## Demo data for screenshots
 

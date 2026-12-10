@@ -13,14 +13,13 @@ bash scripts/ci/smoke.sh
 Stack files:
 
 - `docker-compose.yml` — base services
-- `docker-compose.ci.yml` — no Ollama model pull (CPU-friendly)
-- `docker-compose.smoke.yml` — extractive cited-chat env + `smoke-seed` one-shot
+- `docker-compose.ci.yml` — CI build and healthcheck overrides
+- `docker-compose.smoke.yml` — smoke env + `smoke-seed` one-shot
 
 The `smoke` profile starts the usual API/worker/web stack, then runs `tools/smoke-bench/seed-and-verify.mjs`, which:
 
 1. Uploads nine synthetic fixtures from `tools/smoke-bench/fixtures/` (PDF, DOCX, scanned PDF for OCR).
 2. Waits up to four minutes per document for extraction to finish.
-3. Sends three library chat questions (fact, count-style, out-of-scope) and asserts HTTP 200, no generation error, citations or abstention as expected.
 
 Fixtures are non-personal; regenerate with:
 

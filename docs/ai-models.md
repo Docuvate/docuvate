@@ -4,7 +4,7 @@ For the shipped third-party model inventory (revision, license, size, purpose), 
 
 Docuvate keeps model choices behind **ports** so CPU-first self-hosting stays the default.
 
-Per-tenant **ML feature flags** (exact answers, smart duplicates, learned value types, optional local chat, and related env vars) are documented in [ML feature flags](./ml-feature-flags.md) ([DE](./ml-feature-flags.de.md)). Community Edition **0.1.0 beta** ships ONNX int8 **`multilingual-e5-small`** as the central encoder and optional **`chat-local`** Compose profile with **`qwen2.5:1.5b`** instead of a mandatory Ollama service in the base stack.
+Per-tenant **ML feature flags** (exact answers, smart duplicates, learned value types, and related env vars) are documented in [ML feature flags](./ml-feature-flags.md) ([DE](./ml-feature-flags.de.md)). Community Edition **0.1.0 beta** ships ONNX int8 **`multilingual-e5-small`** as the central encoder. Document chat is not part of Community Edition; it belongs to Docuvate Enterprise and Cloud, which are not yet generally available.
 
 | Capability | Port / adapter | Default model or backend | Notes |
 | --- | --- | --- | --- |
@@ -17,8 +17,6 @@ Per-tenant **ML feature flags** (exact answers, smart duplicates, learned value 
 | Label map (structure) | `GET /labels/map` | PCA 3D on stored `document_embeddings` + tag centroids; web renders convex hulls / spheres per label | CPU-only projection in API |
 | Tag / correspondent matching (rules) | `ApplyLabelMatchingUseCase` | User-defined patterns | Algorithms: any, all, exact, regex |
 | Duplicate similarity | `ApplyExactDuplicateDetectionUseCase` (inline) + optional `ApplyFuzzyDuplicateDetectionUseCase` (queue) | SHA-256 of file bytes + SHA-256 of normalized extracted text (inline, indexed); optional embedding classifier when the workspace setting `duplicateDetection` is `similar` | Workspace setting `duplicateDetection`: `off` skips detection, `exact` (default) runs hashes only, `similar` also enqueues the fuzzy job on `document-duplicate-detection`. See `apps/api/scripts/duplicate-detection-benchmark.mts` for cost/precision table. |
-| Document chat | `DocumentChatPort` → provider router | **UI:** `rag-ollama` (hybrid RAG + small Ollama) or Donut (GPU) | **Text excerpt** (`context`) and raw **Ollama** full-doc are dev/API-only, not shown in Settings |
-| RAG rerank (cited chat) | Worker `POST /v1/rag/retrieve` | **`BAAI/bge-reranker-v2-m3-int8`** (Apache-2.0, fastembed ONNX int8, multilingual) | Sigmoid gate `RAG_RERANKER_GATE_MIN` (default 0.21, see `bench/rag_gate_calibrate.py`); fusion fallback `RAG_FUSION_GATE_MIN` when reranker down |
 | Optional OCR fallback | `EXTRACTOR_ENGINE=tesseract` | Tesseract `deu+eng` | Not in default compose image; install `[tesseract]` extra |
 | Future receipt OCR | `DonutStub` registry hook | Donut (phase 2) | Not enabled in MVP |
 | Layout PDF (optional) | Worker `docling` engine | Docling | PyTorch + models — optional extra `[docling]`, listed in Settings/Arena when absent |
@@ -38,50 +36,8 @@ Docling gives strong layout semantics but depends on **PyTorch** and multi-hundr
 - `EXTRACTOR_ENGINE`: globaler Worker-Fallback (`pipeline` default, oder `tesseract` mit `[tesseract]` extra)
 - `PDF_NATIVE_MIN_CHARS`: threshold for skipping OCR on PDFs (default `80`)
 - `PADDLE_OCR_LANG`: PaddleOCR language (default `german`; maps to PP-OCRv4 `latin` rec — no separate `german+en` pack)
-- `DOCUMENT_CHAT_PROVIDER`: `rag-ollama` (default in Compose when `WORKER_URL` + `OLLAMA_URL`), `context`, `donut-ml`, `ollama`, `mock`, `off`
-- `DOCUMENT_CHAT_MODE`: alternate name for provider (`mock` / `ollama` / `off`)
-- User override: `user_preferences.preferred_chat_provider` (Settings UI)
-- `OLLAMA_URL`, `OLLAMA_MODEL`: RAG+Ollama product path (`rag-ollama`). Base Compose **does not** start Ollama; optional **`chat-local`** profile sets `http://ollama:11434` and default **`qwen2.5:1.5b`**. Dev-only full-doc `ollama` / `mock` require `NODE_ENV=development` or `DOCUMENT_CHAT_DEV_PROVIDERS=true`.
-- Optional cloud LLM (OpenAI-compatible): `DOCUMENT_CHAT_OPENAI_BASE_URL`, `DOCUMENT_CHAT_OPENAI_API_KEY`, `DOCUMENT_CHAT_OPENAI_MODEL`, or per-user fields in Settings.
-- `DOCUVATE_AI_PROFILE`: `off` (retrieval only), `cpu-small` (1.5B), `cpu-medium` (**3B**, default), `gpu` (hardware gate).
-- `OLLAMA_MEM_LIMIT`: Docker `mem_limit` for the Ollama service (default **`3g`**). **`qwen3:4b` needs ≥ `5g`** loaded (~3.5 GB model + overhead); otherwise OOM/restart.
-- `OLLAMA_CHAT_TIMEOUT_MS` (sync `/chat`), `OLLAMA_CHAT_IDLE_TIMEOUT_MS` (streaming idle), `OLLAMA_NUM_CTX`, `OLLAMA_NUM_PREDICT`, `OLLAMA_KEEP_ALIVE`, `WORKER_RAG_CONTEXT_TIMEOUT_MS`: CPU tuning (Compose defaults: 180s / 120s idle / **2048 ctx / 256 predict** / 30m keep-alive / 120s RAG). Set `OLLAMA_NUM_THREADS` / `OMP_NUM_THREADS` on ARM64 nodes (see `bench/cited_chat_eval.py` output).
-- `DOCUVATE_RERANKER_MODEL` (worker, default **`BAAI/bge-reranker-v2-m3-int8`**), `RAG_RERANKER_GATE_MIN` (API, default **0.21**), `RAG_FUSION_GATE_MIN` (API, default **0.02** when reranker unreachable).
-- Docker Desktop: allocate **~6 GiB** RAM for the default stack without Ollama, or **≥ 8 GiB** with **`chat-local`**; see `OLLAMA_MEM_LIMIT` when Ollama is enabled.
-- **Donut DocVQA** (optional): large worker image (transformers + torch). **Product UI gates Donut** unless the worker reports a GPU with sufficient VRAM (`GET /settings/hardware`). CPU inference is not offered for chat even if `[donut]` is installed.
-  - **Docker Compose:** set `WORKER_OPTIONAL_EXTRAS=donut`, **rebuild** worker, and reserve a GPU (see `docker-compose.yml` comments). Without Donut or RAG+Ollama, the document **Chat tab stays visible but disabled** (overlay + Settings hint).
-  - **Local dev (Mac etc.):** `uv sync --extra donut` in `apps/worker` (handled on the host; not required in default compose).
-  - `DONUT_INFERENCE_DEVICE` / `TORCH_INFERENCE_DEVICE`: `auto` (default), `cuda`, `mps`, or `cpu`. On Apple Silicon, `auto` selects **MPS** when PyTorch reports it available. `PYTORCH_ENABLE_MPS_FALLBACK=1` is set automatically when MPS is used (helps Donut ops missing native MPS kernels).
-- **CPU DocQA pattern:** hybrid retrieval over OCR text + optional **small** Ollama model — see [ADR 010](./adr/010-cpu-docqa.md) and `experiments/README.md` (paperless-ai-style split).
+- Docker Desktop: allocate **~6 GiB** RAM for the default stack.
 - Embeddings and OCR run on CPU; no GPU required for MVP compose stack
-
-## CPU document-chat model eval (Track 3)
-
-Reproducible harness: `experiments/scripts/eval_cpu_docqa_models.py` — **20 German questions** on OCR fixtures (Rechnung, Mietvertrag, Bilanz, SEPA-Mandat), BM25 top-k chunks (same shape as worker RAG), system prompt aligned with `buildDocumentRagSystemPrompt` (including `/no_think` for Qwen3). Pulls missing tags, skips models that exceed `OLLAMA_MEM_LIMIT`, unloads models between runs (`keep_alive: 0`), writes JSON + Markdown to `experiments/results/`.
-
-```bash
-docker compose up -d ollama ollama-init
-export OLLAMA_HOST=http://127.0.0.1:11434
-export OLLAMA_MEM_LIMIT=3g   # Compose default; use 5g+ to eval qwen3:4b
-
-cd apps/worker && uv run python ../../experiments/scripts/eval_cpu_docqa_models.py
-# → experiments/results/docqa_eval_<timestamp>.json|.md
-```
-
-Ollama tags verified on [ollama.com/library](https://ollama.com/library): `qwen2.5:3b`, `qwen3:4b`, `gemma3:4b`, `phi4-mini:3.8b-q4_K_M`, `llama3.2:3b`, `qwen2.5:7b`.
-
-| Modell | Korrektheit | Abstain (keine Halluz.) | TTFT (s, CPU) | tok/s | Anmerkung |
-| --- | ---: | ---: | ---: | ---: | --- |
-| `qwen2.5:3b` | 0.90 | 0.78 | 1.45 | — | **Compose-Default** (3g Limit); see `bench/model_gates/fixtures/chat_llm_model_comparison.json` |
-| `qwen2.5:1.5b` | 0.82 | 0.71 | 0.89 | — | Faster TTFT, lower accuracy |
-| `llama3.2:3b` | 0.86 | 0.74 | 1.60 | — | Alternative 3B |
-| `qwen3:4b` | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | Optional bei **OLLAMA_MEM_LIMIT ≥ 5g** |
-| `qwen2.5:7b` | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | Qualitätsstufe |
-| `gemma3:4b` | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | Kandidat |
-| `phi4-mini:3.8b-q4_K_M` | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | Kandidat |
-| `llama3.2:3b` | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | noch nicht gemessen | Kandidat |
-
-**Compose-Default `qwen2.5:3b`:** passt zu **3g** Ollama-Limit auf typischen Docker-Desktop-Setups (~8 GB gesamt). **`qwen3:4b`** ist eine **optionale** Upgrade-Stufe (Qwen3, Deutsch, 4B Q4), sobald **`OLLAMA_MEM_LIMIT` ≥ 5g** — vorläufig bis Eval-Zahlen vorliegen. 4B–8B Q4 gilt in `ollamaModelLikelyNeedsGpu` als CPU-tauglich (GPU-Gate ab ~9B).
 
 ## Background retrain and model registry
 

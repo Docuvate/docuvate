@@ -13,7 +13,7 @@ export const SCREENSHOT_TAGS = [
   { name: 'Steuern', color: '#7c5cbf' },
 ];
 
-/** Invoice doc (fields + chat screenshots). */
+/** Invoice doc (fields screenshots). */
 export const SCREENSHOT_INVOICE = {
   filename: 'rechnung-beispiel-2024-001.pdf',
   title: 'Rechnung Nordbeispiel Beratung',
@@ -28,7 +28,3 @@ export const SCREENSHOT_OTHER_DOCS = [
   { filename: 'versicherungsbescheinigung.pdf', title: 'Versicherungsbescheinigung Kfz', tagNames: ['Vertrag'] },
   { filename: 'gehaltsabrechnung-demo.pdf', title: 'Gehaltsabrechnung November', tagNames: ['Finanzen', 'Steuern'] },
 ];
-
-export const SCREENSHOT_CHAT = {
-  userMessage: 'Welche Fälligkeit steht in der Rechnung?',
-};

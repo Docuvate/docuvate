@@ -42,7 +42,7 @@ test.describe('site marketing anchors', () => {
   test('landing in-page anchor clicks clear sticky header', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    for (const id of ['library', 'chat'] as const) {
+    for (const id of ['library', 'fields'] as const) {
       await page.locator(`a[href="/#feature-${id}"]`).first().click();
       await expect(page).toHaveURL(new RegExp(`#feature-${id}$`));
       await expectTargetBelowStickyHeader(page, `#feature-${id}`);
@@ -52,7 +52,7 @@ test.describe('site marketing anchors', () => {
 
   test('landing hash URLs load with targets below header', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const hash of ['#feature-chat', '#integrations-heading', '#feature-library']) {
+    for (const hash of ['#feature-fields', '#integrations-heading', '#feature-library']) {
       await page.goto(`/${hash}`);
       await expectTargetBelowStickyHeader(page, hash);
     }

@@ -112,7 +112,7 @@ Docuvate is up.
 First login:
   1. Open the web URL and register the first account (becomes installation admin).
   2. Upload PDFs or images under Library.
-  3. Open a document for OCR text, labels, and chat (extractive by default; optional local LLM: see README#quickstart).
+  3. Open a document for OCR text, fields, and labels.
 
 Diagnostics: bash scripts/doctor.sh
 Upgrade/backup: docs/self-hosting.md

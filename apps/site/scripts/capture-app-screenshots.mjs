@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -17,12 +17,10 @@ const authStatePath =
   process.env.SCREENSHOT_AUTH_STATE ?? join(siteScripts, '.screenshot-auth.json');
 const manifestPath =
   process.env.SCREENSHOT_MANIFEST ?? join(siteScripts, '.screenshot-manifest.json');
-const chatFlagPath = join(siteScripts, '.screenshot-chat-marketing.json');
 
 /** Real app width for marketing crops (no layout CSS hacks). */
 const VIEWPORT = { width: 1440, height: 900 };
 const DEVICE_SCALE = 2;
-const CHAT_RESPONSE_TIMEOUT_MS = Number(process.env.CHAT_CAPTURE_TIMEOUT_MS ?? 180_000);
 const CAPTURE_PARTS = new Set(
   (process.env.CAPTURE_PARTS ?? 'all')
     .split(',')
@@ -56,18 +54,6 @@ const fieldsCaptureStyle = `
   .extraction-panel-side .btn-primary { display: none !important; }
 `;
 
-const chatShotStyle = `
-  .doc-chat-disabled-overlay,
-  .doc-chat-admin-details { display: none !important; }
-  .doc-chat-pane-disabled .doc-chat-messages { opacity: 1 !important; }
-  .doc-chat-pane-disabled .doc-chat-composer { opacity: 1 !important; }
-  .doc-chat-lead { display: none !important; }
-  .document-detail-page .detail-workspace { display: none !important; }
-  .doc-chat-threads { display: none !important; }
-  .doc-chat-layout-split { grid-template-columns: 1fr !important; }
-  .doc-chat-assistant .muted { display: none !important; }
-`;
-
 mkdirSync(sitePublic, { recursive: true });
 mkdirSync(qaScreenshotDir, { recursive: true });
 
@@ -81,12 +67,6 @@ function localeInitScript(locale, theme) {
     document.documentElement.setAttribute('data-docuvate-theme', ${JSON.stringify(theme)});
     document.documentElement.lang = ${JSON.stringify(locale === 'de' ? 'de' : 'en')};
   })();`;
-}
-
-function chatQuestion(locale) {
-  return locale === 'en'
-    ? 'What due date and total amount does this invoice show? Answer briefly from the document.'
-    : 'Welche Fälligkeit und welcher Gesamtbetrag stehen auf dieser Rechnung? Bitte kurz aus dem Dokument antworten.';
 }
 
 /** Chromium UI language (affects `<input type="date">` display, not just Playwright locale). */
@@ -140,15 +120,6 @@ function loadManifest() {
   return manifest;
 }
 
-function removeChatPngs() {
-  for (const locale of locales) {
-    for (const theme of themes) {
-      const path = join(sitePublic, `chat-${locale}-${theme}.png`);
-      if (existsSync(path)) unlinkSync(path);
-    }
-  }
-}
-
 async function screenshotSelectors(page, selectors, path, options = {}) {
   const clip = await page.evaluate(({ sels, previewCapPx }) => {
     let top = Infinity;
@@ -194,85 +165,8 @@ async function screenshotSelectors(page, selectors, path, options = {}) {
   await page.screenshot({ path, clip });
 }
 
-async function ensureRealChatTurn(page, locale) {
-  await page.waitForSelector('.doc-chat-composer', { timeout: 30_000 });
-  if (await page.locator('.doc-chat-disabled-overlay').isVisible().catch(() => false)) {
-    throw new Error('Document chat disabled in UI');
-  }
-
-  const newThread = page.locator('.doc-chat-new-thread, .doc-chat-empty-cta').first();
-  if (await newThread.isVisible().catch(() => false)) {
-    await newThread.click();
-    await page.waitForTimeout(800);
-  }
-
-  const assistantBefore = await page.locator(
-    '.doc-chat-assistant:not(.doc-chat-assistant-failed) .doc-chat-assistant-content'
-  ).count();
-
-  await page.locator('.doc-chat-composer input').fill(chatQuestion(locale));
-  await page.locator('.doc-chat-submit').click();
-
-  await page.waitForFunction(
-    (before) => {
-      if (document.querySelector('.doc-chat-assistant-pending')) return false;
-      const submit = document.querySelector('.doc-chat-submit');
-      if (submit?.getAttribute('aria-busy') === 'true') return false;
-      const nodes = document.querySelectorAll(
-        '.doc-chat-assistant:not(.doc-chat-assistant-failed) .doc-chat-assistant-content'
-      );
-      if (nodes.length <= before) return false;
-      const text = nodes[nodes.length - 1]?.textContent?.trim() ?? '';
-      return text.length >= 12 && !text.includes('Mock-Antwort');
-    },
-    assistantBefore,
-    { timeout: CHAT_RESPONSE_TIMEOUT_MS }
-  );
-  await page.waitForTimeout(600);
-
-  const answer = await page
-    .locator('.doc-chat-assistant:not(.doc-chat-assistant-failed) .doc-chat-assistant-content')
-    .last()
-    .textContent();
-  if (!answer?.trim() || answer.includes('Mock-Antwort')) {
-    throw new Error('Invalid assistant reply');
-  }
-  console.log(`Chat reply (${locale}):`, answer.trim().slice(0, 140));
-}
-
-/** Example transcript when live LLM capture is unavailable (marketing only). */
-async function injectSyntheticChatTranscript(page, locale) {
-  const userQ =
-    locale === 'de'
-      ? 'Welche Fälligkeit und welcher Betrag stehen auf der Rechnung?'
-      : 'What due date and total amount appear on this invoice?';
-  const answer =
-    locale === 'de'
-      ? 'Fällig am 15.04.2024, Gesamtbetrag 1.284,50 € laut Rechnungstext.'
-      : 'Due 2024-04-15, total EUR 1,284.50 per the invoice text.';
-  await page.waitForSelector('.doc-chat-messages', { timeout: 30_000 });
-  await page.evaluate(
-    ({ userQ: q, answer: a }) => {
-      const container = document.querySelector('.doc-chat-messages');
-      if (!container) return;
-      container.innerHTML = '';
-      const user = document.createElement('div');
-      user.className = 'doc-chat-bubble doc-chat-user';
-      user.innerHTML = `<p>${q}</p>`;
-      const assistant = document.createElement('div');
-      assistant.className = 'doc-chat-bubble doc-chat-assistant';
-      assistant.innerHTML = `<p class="doc-chat-assistant-content">${a}</p>`;
-      container.appendChild(user);
-      container.appendChild(assistant);
-    },
-    { userQ, answer }
-  );
-  await page.waitForTimeout(400);
-}
-
-async function captureLocale(invoiceDocumentId, locale, chatMode) {
+async function captureLocale(invoiceDocumentId, locale) {
   const browser = await launchChromiumForLocale(locale);
-  let chatSeeded = false;
 
   for (const theme of themes) {
     const context = await browser.newContext({
@@ -314,7 +208,7 @@ async function captureLocale(invoiceDocumentId, locale, chatMode) {
     }
 
     if (!shouldCapture('library')) {
-      if (shouldCapture('fields') || shouldCapture('labels') || shouldCapture('chat')) {
+      if (shouldCapture('fields') || shouldCapture('labels')) {
         await goto('/documents');
       }
     } else {
@@ -384,43 +278,6 @@ async function captureLocale(invoiceDocumentId, locale, chatMode) {
       console.log('Captured labels', suffix);
     }
 
-    if (chatMode !== 'off' && shouldCapture('chat')) {
-      await goto(`/documents/${invoiceDocumentId}?tab=chat`, `chat-${suffix}`);
-      if (!chatSeeded) {
-        if (chatMode === 'live') {
-          await ensureRealChatTurn(page, locale);
-        } else {
-          await injectSyntheticChatTranscript(page, locale);
-        }
-        chatSeeded = true;
-      }
-      await applyMarketingC1Theme(page, theme);
-      await page.waitForTimeout(300);
-      await applyMarketingC1Theme(page, theme);
-      await assertMarketingAccentNotBlue(page, `chat-shot-${suffix}`);
-      await page.addStyleTag({ content: chatShotStyle });
-      await page.evaluate(() => {
-        for (const el of document.querySelectorAll('.doc-chat-assistant-content')) {
-          el.textContent = (el.textContent ?? '')
-            .replace(/\s*\(Quelle:[^)]*\)\s*/gi, ' ')
-            .replace(/\s*\(Source:[^)]*\)\s*/gi, ' ')
-            .replace(/Beispielantwort\s*\(Demo\)\s*:?\s*/gi, '')
-            .replace(/Example reply\s*\(demo\)\s*:?\s*/gi, '')
-            .replace(/\bDemo-Transkript\b/gi, '')
-            .trim();
-        }
-        for (const el of document.querySelectorAll('.doc-chat-assistant .muted')) {
-          el.remove();
-        }
-      });
-      await screenshotSelectors(
-        page,
-        ['.doc-chat-conversation'],
-        join(sitePublic, `chat-${suffix}.png`)
-      );
-      console.log('Captured chat', suffix, chatMode);
-    }
-
     await context.close();
   }
 
@@ -430,39 +287,6 @@ async function captureLocale(invoiceDocumentId, locale, chatMode) {
 ensureStackReady();
 const { invoiceDocumentId } = loadManifest();
 
-let chatMode = 'off';
-if (process.env.SKIP_CHAT_SCREENSHOTS !== '1' && shouldCapture('chat')) {
-  chatMode = process.env.MARKETING_SYNTHETIC_CHAT === '1' ? 'synthetic' : 'live';
+for (const locale of locales) {
+  await captureLocale(invoiceDocumentId, locale);
 }
-
-if (chatMode === 'live') {
-  try {
-    for (const locale of locales) {
-      await captureLocale(invoiceDocumentId, locale, 'live');
-    }
-  } catch (err) {
-    console.warn('Live chat capture failed, using synthetic demo transcript:', err.message ?? err);
-    chatMode = 'synthetic';
-    for (const locale of locales) {
-      await captureLocale(invoiceDocumentId, locale, 'synthetic');
-    }
-  }
-} else if (chatMode === 'synthetic') {
-  for (const locale of locales) {
-    await captureLocale(invoiceDocumentId, locale, 'synthetic');
-  }
-} else {
-  for (const locale of locales) {
-    await captureLocale(invoiceDocumentId, locale, 'off');
-  }
-}
-
-writeFileSync(
-  chatFlagPath,
-  JSON.stringify(
-    { marketingChatScreenshots: chatMode !== 'off', chatMode, capturedAt: new Date().toISOString() },
-    null,
-    2
-  )
-);
-console.log(chatMode === 'off' ? 'CHAT_MARKETING_SCREENSHOTS=0' : `CHAT_MARKETING_SCREENSHOTS=1 mode=${chatMode}`);

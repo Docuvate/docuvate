@@ -4,7 +4,7 @@ This document describes how document understanding flows through the API and wor
 
 ## One-sentence overview
 
-The API (NestJS) accepts uploads and forwards bytes to the worker (FastAPI) at `POST /extract`. The worker runs an integrated CPU chain (OCR → rotation → LUNA → TACO → **single encode** → NEST → fields → KITE metadata). The API persists text, blocks, layout IR, and the **central representation** once. Labels, duplicates, search, chat, and SPARK read stored vectors and tenant state—no second encode on the document body.
+The API (NestJS) accepts uploads and forwards bytes to the worker (FastAPI) at `POST /extract`. The worker runs an integrated CPU chain (OCR → rotation → LUNA → TACO → **single encode** → NEST → fields → KITE metadata). The API persists text, blocks, layout IR, and the **central representation** once. Labels, duplicates, search, and SPARK read stored vectors and tenant state—no second encode on the document body.
 
 ## Target diagram
 
@@ -26,7 +26,6 @@ flowchart TB
   DOC --> DUP[Duplicate candidates]
   BIN --> SR[Search: binary prefilter → int8 rerank + BM25 RRF]
   Q8 --> SR
-  SR --> CHAT[Cited chat rerank + LLM]
   LBL --> UI[Labels tab: top-3, confidence, accept / reject / undo]
 ```
 
@@ -78,8 +77,6 @@ Tenant statistics live in `tenant_label_prototype` and existing `embedding_densi
 | Component | Model | License |
 |-----------|--------|---------|
 | Document encoder | `intfloat/multilingual-e5-small` @ `614241f622f53c4eeff9890bdc4f31cfecc418b3` (ONNX int8 CPU) | MIT |
-| RAG reranker | `BAAI/bge-reranker-v2-m3-int8` | Apache-2.0 |
-| Chat LLM (default) | Ollama `qwen2.5:1.5b` | Apache-2.0 |
 | OCR (default) | PaddleOCR `german` | Apache-2.0 |
 | NEST | NIW / Student-t (no weights) | — |
 
@@ -92,32 +89,15 @@ Non-permissive or research-only models are not used in the CE pipeline.
 3. API persists `document_representation` (+ units), then indexes search chunks from stored int8 vectors (no `/embed` on document text).
 4. Post-OCR pipeline runs label suggestions using the stored document mean vector and NEST; NEST stage availability is `ok` when tenant state is present.
 
-## Search and chat
+## Search
 
-### Retrieval (document and library cited chat)
+### Retrieval
 
 1. BM25 / trigram candidates (unchanged).
 2. Binary Hamming prefilter on chunk `binary_code` (top k₁).
 3. int8 inner-product rerank on survivors.
 4. RRF fusion with lexical ranks.
-5. Cross-encoder rerank in worker (`/rag/retrieve`) for cited chat.
-6. Index units are LUNA sections / TACO table rows from the central representation when available (not fixed 128-token windows).
-
-### Chat query pipeline (API)
-
-| Stage | Contract | Model / rule | Metric (CI) |
-|-------|-----------|--------------|-------------|
-| Understand | `ResolvedQuery` + route | e5-small query embeddings vs committed intent centroids (`chat-intent-prototypes.json`); follow-up merge when consecutive user turns have cosine ≥ 0.55 | `chat_routing.intent_accuracy` ≥ 0.95, `chat_routing.follow_up_resolution` ≥ 0.90 |
-| Stats | `StatsAnswer` | Operation centroids (`chat-stats-operation-prototypes.json`); label slot = best cosine to tenant tag names (passage embeddings) | Integration + eval `eval/chat_de/` |
-| Small talk / OOS | `Answer` | Same intent head; deterministic locale templates | Routing eval |
-| Retrieve | `Candidates` | Hybrid + rerank; gates from `bench/rag_gate_calibrate.py` | `chat_extractive.citation_precision` |
-| Read | `Span` | Worker `extractive_reader.py`: `deepset/xlm-roberta-base-squad2-distilled` (MIT), fallback token–sentence overlap | `chat_extractive.answer_accuracy` |
-| Compose | `Answer` | Ollama OpenAI-compatible (`qwen2.5:1.5b` default) or verified cited JSON; extractive path without LLM | E2E bench |
-| Verify | `VerifiedAnswer` | Quote must appear in cited chunk body | Citation tests |
-
-Calibrated thresholds: `RAG_RERANKER_GATE_MIN` / `RAG_FUSION_GATE_MIN` from `bench/rag-gate-calibration-scores.json`; dense retrieval floor `DOCUVATE_DENSE_RETRIEVAL_GATE_MIN` (default 0.75 on e5-small cosine).
-
-German eval: `eval/chat_de/test.json` (≥150 routing cases); extractive corpus cases in `bench/model_gates/fixtures/chat_extractive_cases.json`.
+5. Index units are LUNA sections / TACO table rows from the central representation when available (not fixed 128-token windows).
 
 ## Feedback
 
