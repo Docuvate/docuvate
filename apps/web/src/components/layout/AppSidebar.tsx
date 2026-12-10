@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router-dom';
 
+import { extensionNavItems, extensionPathActive } from '../../extensions';
 import { appSectionOf, PRIMARY_NAV } from '../../lib/appNav';
 import { routes } from '../../lib/routes';
 import { AppSectionIcon } from './AppSectionIcon';
@@ -65,6 +66,24 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
               {item.section === 'documents' ? <SavedViewsSidebar /> : null}
             </Fragment>
           ))}
+          {extensionNavItems.map((item) => {
+            const active = extensionPathActive(item.to, location.pathname);
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={sidebarLinkClass(active)}
+                aria-current={active ? 'page' : undefined}
+                onClick={onClose}
+              >
+                <span className="sidebar-link-icon" aria-hidden>
+                  <Icon size={20} strokeWidth={1.75} />
+                </span>
+                <span className="sidebar-link-label">{t(item.labelKey)}</span>
+              </NavLink>
+            );
+          })}
           <div className="sidebar-footer">
             <NavLink
               to={routes.settings}

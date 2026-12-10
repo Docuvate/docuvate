@@ -3,6 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 
+import { extensionNavItems, extensionPathActive } from '../../extensions';
 import { appSectionOf, PRIMARY_NAV } from '../../lib/appNav';
 import { AppSectionIcon } from './AppSectionIcon';
 
@@ -24,6 +25,22 @@ export function AppPrimaryNav() {
             title={t(item.labelKey)}
           >
             <AppSectionIcon section={item.section} size={16} />
+            <span className="app-primary-nav-label">{t(item.labelKey)}</span>
+          </Link>
+        );
+      })}
+      {extensionNavItems.map((item) => {
+        const active = extensionPathActive(item.to, location.pathname);
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={`app-primary-nav-link${active ? ' active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            title={t(item.labelKey)}
+          >
+            <Icon size={16} strokeWidth={1.75} />
             <span className="app-primary-nav-label">{t(item.labelKey)}</span>
           </Link>
         );

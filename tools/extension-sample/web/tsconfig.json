@@ -1,0 +1,10 @@
+{
+  "extends": "../../../apps/web/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "@docuvate/web-extension": ["./index.tsx"]
+    }
+  },
+  "include": ["index.tsx", "../../../apps/web/src/vite-env.d.ts"]
+}

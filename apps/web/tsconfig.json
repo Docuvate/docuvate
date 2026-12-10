@@ -15,7 +15,10 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@docuvate/web-extension": ["./src/extensions/none.ts"]
+    }
   },
   "include": ["src"],
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]

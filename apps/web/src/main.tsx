@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import './i18n';
 import './styles/global.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -10,10 +9,13 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
 import { App } from './App';
 import { RouteErrorFallback } from './components/RouteErrorFallback';
+import { registerExtensionTranslations } from './extensions';
+import i18n from './i18n';
 import { initDocuvateTheme } from './lib/docuvateTheme';
 import { createAppQueryClient } from './lib/queryClient';
 
 initDocuvateTheme();
+registerExtensionTranslations(i18n);
 import './components/ui/components.css';
 import './components/ui/ds.css';
 import './components/errors/error-scenes.css';

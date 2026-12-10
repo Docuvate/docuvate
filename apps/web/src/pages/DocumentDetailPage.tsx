@@ -26,6 +26,9 @@ import {
   DocumentDetailMetaBar,
   DocumentDetailTabStrip,
   type InspectorPanel,
+  inspectorPanelDomId,
+  inspectorTabDomId,
+  parseInspectorTabParam,
 } from '../components/documents/DocumentDetailMetaBar';
 import { DocumentDetailNotFound } from '../components/documents/DocumentDetailNotFound';
 import { DocumentExtractionSection } from '../components/documents/DocumentExtractionSection';
@@ -41,6 +44,7 @@ import { AppRibbon, RibbonGroup } from '../components/layout/AppRibbon';
 import { DocumentPipelineHeader, DocumentReviewWorkbench } from '../components/pipeline';
 import { PageFormSaveKit } from '../components/save/PageFormSaveKit';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { extensionDocumentPanels, extensionPanelTab, findExtensionPanel } from '../extensions';
 import {
   applyDocumentFieldCorrection,
   deleteDocument,
@@ -298,11 +302,7 @@ export function DocumentDetailPage() {
 
   useEffect(() => {
     const tabParam = new URLSearchParams(window.location.search).get('tab');
-    setInspectorChoice(
-      tabParam === 'details' || tabParam === 'labels' || tabParam === 'fields'
-        ? tabParam
-        : undefined
-    );
+    setInspectorChoice(parseInspectorTabParam(tabParam));
   }, [id]);
 
   useEffect(() => {
@@ -757,9 +757,10 @@ export function DocumentDetailPage() {
   const layoutWorkspace = isPdf && doc.extraction?.layoutIrAvailable === true;
   const stageState = documentStageState(doc);
   const reviewable = stageState === 'review' || stageState === 'structured';
-  const inspectorPanels: readonly InspectorPanel[] = reviewable
-    ? ['fields', 'details', 'labels']
-    : ['details', 'labels'];
+  const inspectorPanels: readonly InspectorPanel[] = [
+    ...(reviewable ? (['fields', 'details', 'labels'] as const) : (['details', 'labels'] as const)),
+    ...extensionDocumentPanels.map(extensionPanelTab),
+  ];
   const inspector: InspectorPanel | null =
     inspectorChoice === undefined
       ? reviewable
@@ -768,11 +769,12 @@ export function DocumentDetailPage() {
       : inspectorChoice === 'fields' && !reviewable
         ? null
         : inspectorChoice;
+  const extensionPanel = inspector === null ? undefined : findExtensionPanel(inspector);
   const openInspector = (panel: InspectorPanel) => {
     setInspectorChoice(panel);
     window.requestAnimationFrame(() => {
       document
-        .getElementById(DOCUMENT_DETAIL_TAB_PANEL_IDS[panel])
+        .getElementById(inspectorPanelDomId(panel))
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
   };
@@ -1105,6 +1107,17 @@ export function DocumentDetailPage() {
               >
                 <LabelPanel document={doc} onUpdated={setDoc} />
                 <LabelPlacementHints document={doc} />
+              </div>
+            ) : null}
+
+            {extensionPanel && inspector ? (
+              <div
+                id={inspectorPanelDomId(inspector)}
+                className="detail-tab-panel-surface"
+                role="tabpanel"
+                aria-labelledby={inspectorTabDomId(inspector)}
+              >
+                {extensionPanel.render({ document: doc })}
               </div>
             ) : null}
           </div>

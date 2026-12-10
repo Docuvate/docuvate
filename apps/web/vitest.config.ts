@@ -1,6 +1,11 @@
 import { defineConfig } from 'vitest/config';
 
+import { NO_WEB_EXTENSION } from './vite.extension';
+
 export default defineConfig({
+  resolve: {
+    alias: { '@docuvate/web-extension': NO_WEB_EXTENSION },
+  },
   test: {
     environment: 'node',
     // CI runners OOM with default tinypool parallelism on jsdom suites.

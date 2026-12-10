@@ -473,6 +473,46 @@ importers:
         specifier: ^5.6.0
         version: 5.9.3
 
+  tools/extension-sample:
+    dependencies:
+      '@docuvate/api':
+        specifier: workspace:*
+        version: link:../../apps/api
+      '@docuvate/web':
+        specifier: workspace:*
+        version: link:../../apps/web
+    devDependencies:
+      '@docuvate/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@nestjs/common':
+        specifier: ^11.0.10
+        version: 11.2.7(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.1
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.31
+      lucide-react:
+        specifier: ^0.544.0
+        version: 0.544.0(react@18.3.1)
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-i18next:
+        specifier: ^17.0.16
+        version: 17.0.16(i18next@26.4.2(typescript@5.9.3))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
+      typeorm:
+        specifier: 0.3.24
+        version: 0.3.24(ioredis@5.11.1)(pg@8.23.1)(reflect-metadata@0.2.2)
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.0
+        version: 5.4.21(@types/node@24.19.1)(terser@5.51.2)
+
   tools/library-admin-audit:
     devDependencies:
       '@playwright/test':

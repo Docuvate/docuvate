@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "sourceMap": false,
+    "noEmit": false
+  },
+  "include": ["src/extension/index.ts"],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts"]
+}

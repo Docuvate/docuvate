@@ -135,6 +135,12 @@ async function request<T>(path: string, init?: RequestInit & { timeoutMs?: numbe
   return response.json() as Promise<T>;
 }
 
+/**
+ * JSON request against the API with the session cookie and the app's error handling.
+ * Exported for web extensions through `@docuvate/web/extension`.
+ */
+export { request as apiRequest };
+
 async function requestNoContent(
   path: string,
   init?: RequestInit & { timeoutMs?: number }
