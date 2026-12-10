@@ -72,7 +72,7 @@ fi
 
 if [[ ! -x "${BIN_DIR}/typst" ]]; then
   TMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/typst-${VERSION}-${ASSET}.tar.xz"
-  curl -fsSL "$URL" -o "$TMP"
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$URL" -o "$TMP"
   sha_verify "$TMP" "$CHECKSUM"
   tar -xJf "$TMP" -C "${CACHE_DIR}" --strip-components=1 "typst-${ASSET}/typst"
   mv "${CACHE_DIR}/typst" "${BIN_DIR}/typst"
