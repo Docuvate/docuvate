@@ -116,3 +116,5 @@ Copy `.env.example` to `.env`, set `BETTER_AUTH_SECRET`, then start the stack.
 ## User registration policy
 
 By default, email/password signup is allowed only until the **first** user account exists. After that, new accounts require an **administrator invitation**. Set **`DV_ALLOW_SIGNUP=true`** to keep open self-registration, or **`DV_ALLOW_SIGNUP=false`** to disable self-registration entirely. CI compose-smoke sets `DV_ALLOW_SIGNUP=true` so tests can register a second user.
+
+For a public instance during a closed beta, set **`DOCUVATE_CLOSED_BETA=true`**: accounts are created only by invitation, `DV_ALLOW_SIGNUP=true` is ignored, and the sign-in and sign-up pages show an invitation-only notice instead of the form. The first administrator of an empty instance can register only with the address in **`DOCUVATE_BOOTSTRAP_ADMIN_EMAIL`**; without it nobody can self-register. New SSO accounts follow the same rule.

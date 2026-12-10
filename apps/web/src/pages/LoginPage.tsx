@@ -23,6 +23,7 @@ import { signInWithPasskey } from '../lib/loginPasskey';
 import { readLocationStateBoolean } from '../lib/routerLocationState';
 import { routes } from '../lib/routes';
 import { useAuthSignInOptions } from '../lib/useAuthSignInOptions';
+import { useSignUpStatus } from '../lib/useSignUpStatus';
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -37,6 +38,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const signUpStatus = useSignUpStatus();
   const signInOptions = useAuthSignInOptions();
   const emailInputRef = useRef<HTMLInputElement>(null);
 
@@ -124,10 +126,16 @@ export function LoginPage() {
       title={t('auth.signIn')}
       cardGroup="signIn"
       footer={
-        <p className="auth-register-line">
-          <span className="muted">{t('auth.noAccount')}</span>{' '}
-          <Link to={routes.register}>{t('auth.register')}</Link>
-        </p>
+        signUpStatus?.selfRegistration === false ? (
+          <p className="auth-register-line muted">
+            {signUpStatus.closedBeta ? t('auth.closedBetaNotice') : t('auth.errors.signupDisabled')}
+          </p>
+        ) : (
+          <p className="auth-register-line">
+            <span className="muted">{t('auth.noAccount')}</span>{' '}
+            <Link to={routes.register}>{t('auth.register')}</Link>
+          </p>
+        )
       }
     >
       {passwordResetSuccess ? (

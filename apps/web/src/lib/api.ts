@@ -1032,6 +1032,15 @@ export async function getPasswordPolicy(): Promise<PasswordPolicyDto> {
   return request<PasswordPolicyDto>('/auth/password-policy');
 }
 
+export interface SignUpStatus {
+  selfRegistration: boolean;
+  closedBeta: boolean;
+}
+
+export async function getSignUpStatus(): Promise<SignUpStatus> {
+  return request<SignUpStatus>('/auth/sign-up-status');
+}
+
 export async function getAuthSignInOptions(): Promise<AuthSignInOptionsDto> {
   return request<AuthSignInOptionsDto>('/auth/sign-in-options');
 }

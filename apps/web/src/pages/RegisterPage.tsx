@@ -16,11 +16,13 @@ import { formatAuthClientError } from '../lib/authErrors';
 import { awaitAuthenticatedSession } from '../lib/awaitAuthenticatedSession';
 import { routes } from '../lib/routes';
 import { usePasswordPolicy } from '../lib/usePasswordPolicy';
+import { useSignUpStatus } from '../lib/useSignUpStatus';
 
 export function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const passwordPolicy = usePasswordPolicy();
+  const signUpStatus = useSignUpStatus();
   const nameId = useId();
   const emailId = useId();
   const passwordId = useId();
@@ -52,17 +54,25 @@ export function RegisterPage() {
     }
   }
 
-  return (
-    <AuthScreen
-      cardGroup="register"
-      title={t('auth.registerTitle')}
-      footer={
-        <p className="auth-register-line">
-          <span className="muted">{t('auth.hasAccount')}</span>{' '}
-          <Link to={routes.login}>{t('auth.signIn')}</Link>
+  const footer = (
+    <p className="auth-register-line">
+      <span className="muted">{t('auth.hasAccount')}</span>{' '}
+      <Link to={routes.login}>{t('auth.signIn')}</Link>
+    </p>
+  );
+
+  if (signUpStatus?.selfRegistration === false) {
+    return (
+      <AuthScreen title={t('auth.registerTitle')} footer={footer}>
+        <p className="muted" role="status">
+          {signUpStatus.closedBeta ? t('auth.closedBetaNotice') : t('auth.errors.signupDisabled')}
         </p>
-      }
-    >
+      </AuthScreen>
+    );
+  }
+
+  return (
+    <AuthScreen cardGroup="register" title={t('auth.registerTitle')} footer={footer}>
       <form onSubmit={(e) => void onSubmit(e)} className="auth-form" noValidate>
         <FormField label={t('auth.name')} htmlFor={nameId} showHelp={false}>
           <Input

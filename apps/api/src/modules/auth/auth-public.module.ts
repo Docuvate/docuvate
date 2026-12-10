@@ -8,11 +8,16 @@ import { AuthPasswordPolicyModule } from './auth-password-policy.module.js';
 import {
   AuthPasswordResetPublicController,
   AuthPublicController,
+  AuthSignUpStatusPublicController,
 } from './presentation/auth-public.controller.js';
 
 @Module({
   imports: [AuthPasswordPolicyModule, AuthOidcModule],
-  controllers: [AuthPublicController, AuthPasswordResetPublicController],
+  controllers: [
+    AuthPublicController,
+    AuthPasswordResetPublicController,
+    AuthSignUpStatusPublicController,
+  ],
   providers: [VerifyPasswordResetTokenUseCase],
 })
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- NestJS module host

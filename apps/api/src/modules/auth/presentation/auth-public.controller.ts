@@ -1,15 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import type pg from 'pg';
 
 import { Public } from '../../../shared/infrastructure/auth/public.decorator.js';
+import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { AuthSignInOptionsResponseDto } from '../../../shared/presentation/dtos/auth-sign-in.dto.js';
 import { PasswordPolicyResponseDto } from '../../../shared/presentation/dtos/password-policy.dto.js';
 import { ApiDocuvatePublicRoute } from '../../../shared/presentation/swagger/openapi-decorators.js';
 import { GetAuthSignInOptionsUseCase } from '../application/get-auth-sign-in-options.use-case.js';
 import { GetPasswordPolicyUseCase } from '../application/get-password-policy.use-case.js';
 import { VerifyPasswordResetTokenUseCase } from '../application/verify-password-reset-token.use-case.js';
+import { isClosedBeta, isSignupPermitted } from '../infrastructure/signup-policy.js';
 import {
   VerifyPasswordResetTokenQueryDto,
   VerifyPasswordResetTokenResponseDto,
@@ -59,5 +62,28 @@ export class AuthPasswordResetPublicController {
     @Query() query: VerifyPasswordResetTokenQueryDto
   ): Promise<VerifyPasswordResetTokenResponseDto> {
     return this.verifyToken.execute(query.token);
+  }
+}
+
+export interface SignUpStatusResponse {
+  /** Whether the sign-up form can create an account right now. */
+  selfRegistration: boolean;
+  /** Closed beta: accounts only by invitation. */
+  closedBeta: boolean;
+}
+
+/** Browser-only: lets the sign-in and sign-up pages hide registration when it is closed. */
+@ApiExcludeController()
+@Controller('auth/sign-up-status')
+export class AuthSignUpStatusPublicController {
+  constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
+
+  @Public()
+  @Get()
+  async status(): Promise<SignUpStatusResponse> {
+    return {
+      selfRegistration: await isSignupPermitted(this.pool),
+      closedBeta: isClosedBeta(),
+    };
   }
 }

@@ -121,8 +121,8 @@ async function buildAuthInstance() {
     databaseHooks: {
       user: {
         create: {
-          before: async () => {
-            if (!(await isSignupPermitted(pool))) {
+          before: async (user) => {
+            if (!(await isSignupPermitted(pool, user.email))) {
               // A distinct code lets the register page say why instead of a generic failure.
               const signupDisabled = APIError.from('FORBIDDEN', {
                 code: SIGNUP_DISABLED_ERROR_CODE,

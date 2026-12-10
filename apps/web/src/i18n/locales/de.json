@@ -52,6 +52,7 @@
     "registerCreatePending": "Erstellen…",
     "registerPending": "Registrieren…",
     "registerFailed": "Registrierung fehlgeschlagen",
+    "closedBetaNotice": "Docuvate ist in einer geschlossenen Beta. Konten gibt es nur per Einladung.",
     "hasAccount": "Bereits registriert?",
     "name": "Name",
     "forgotPasswordLink": "Passwort vergessen?",
