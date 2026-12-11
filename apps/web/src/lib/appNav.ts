@@ -8,7 +8,6 @@ export type SidebarIconName =
   | 'documents'
   | 'review'
   | 'duplicates'
-  | 'folders'
   | 'labels'
   | 'fields'
   | 'views'
@@ -57,6 +56,7 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
         icon: 'documents',
         isActive: (pathname) =>
           pathname === routes.documents ||
+          pathname.startsWith(routes.filesystem) ||
           (pathname.startsWith(`${routes.documents}/`) &&
             pathname !== routes.duplicates &&
             pathname !== routes.savedViews),
@@ -74,13 +74,6 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
         labelKey: 'nav.duplicates',
         icon: 'duplicates',
         isActive: (pathname) => pathname === routes.duplicates,
-      },
-      {
-        id: 'folders',
-        to: routes.filesystem,
-        labelKey: 'nav.folders',
-        icon: 'folders',
-        isActive: (pathname) => pathname.startsWith(routes.filesystem),
       },
     ],
   },

@@ -7,6 +7,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 
 import { extensionNavItems, extensionPathActive } from '../../extensions';
 import { SIDEBAR_GROUPS } from '../../lib/appNav';
+import { FoldersSidebar } from './FoldersSidebar';
 import { SavedViewsSidebar } from './SavedViewsSidebar';
 import { SidebarIcon } from './SidebarIcon';
 
@@ -44,7 +45,12 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
                   </span>
                   <span className="sidebar-link-label">{t(item.labelKey)}</span>
                 </NavLink>
-                {item.id === 'documents' && !collapsed ? <SavedViewsSidebar /> : null}
+                {item.id === 'documents' && !collapsed ? (
+                  <>
+                    <SavedViewsSidebar />
+                    <FoldersSidebar />
+                  </>
+                ) : null}
               </div>
             );
           })}

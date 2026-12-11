@@ -1,5 +1,6 @@
 {
   "nav": {
+    "createFolder": "Create folder",
     "groupWorkspace": "Workspace",
     "groupKnowledge": "Knowledge",
     "groupSystem": "System",

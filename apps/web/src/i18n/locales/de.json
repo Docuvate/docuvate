@@ -1,5 +1,6 @@
 {
   "nav": {
+    "createFolder": "Ordner anlegen",
     "groupWorkspace": "Arbeitsbereich",
     "groupKnowledge": "Wissen",
     "groupSystem": "System",
