@@ -17957,6 +17957,13 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
   outline-offset: var(--dv-focus-ring-offset);
 }
 
+@media (max-width: 768px), (pointer: coarse) {
+  .document-detail-back-icon {
+    inline-size: var(--dv-control-touch-target);
+    block-size: var(--dv-control-touch-target);
+  }
+}
+
 .structure-pane-resize {
   display: none;
 }
