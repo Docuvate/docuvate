@@ -14,7 +14,7 @@ import { connectorFetch } from './connector-http.js';
  * must set it to false and should also restrict egress at the network layer, because a client
  * library may resolve the host again after this check (DNS rebinding).
  */
-export type ConnectorAddressClass = 'metadata' | 'private' | 'public';
+type ConnectorAddressClass = 'metadata' | 'private' | 'public';
 
 export class ConnectorTargetBlockedError extends Error {
   constructor(
@@ -71,7 +71,7 @@ export function allowPrivateConnectorNetworks(env: NodeJS.ProcessEnv = process.e
   return raw === '1' || raw === 'true' || raw === 'yes';
 }
 
-export function assertConnectorAddressAllowed(address: string, host = address): void {
+function assertConnectorAddressAllowed(address: string, host = address): void {
   const kind = classifyConnectorAddress(address);
   if (kind === 'metadata') {
     throw new ConnectorTargetBlockedError('metadata', host);

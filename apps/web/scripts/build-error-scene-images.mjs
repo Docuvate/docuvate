@@ -13,7 +13,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(__dirname, '..');
 const sourceDir = path.join(webRoot, 'assets', 'error-scenes-source');
 const outDir = path.join(webRoot, 'public', 'error-scenes');
-const manifestPath = path.join(webRoot, 'src', 'components', 'errors', 'errorSceneManifest.generated.ts');
+const manifestPath = path.join(
+  webRoot,
+  'src',
+  'components',
+  'errors',
+  'errorSceneManifest.generated.ts'
+);
 
 const WIDTHS = [480, 960, 1440];
 const EDGE_BAND_PX = 2;
@@ -301,7 +307,9 @@ async function verifyStrokeColors(scene) {
   });
   const samples = findVermilionStrokeSamples(srcData, srcInfo.width, srcInfo.height, 12);
   if (samples.length < 4) {
-    console.warn(`Skipping stroke ΔE check for ${scene.file}: only ${String(samples.length)} samples`);
+    console.warn(
+      `Skipping stroke ΔE check for ${scene.file}: only ${String(samples.length)} samples`
+    );
     return { samples, worst: 0 };
   }
 
@@ -407,12 +415,10 @@ async function buildScene(scene) {
 
   for (const width of WIDTHS) {
     const height = Math.round(width * aspect);
-    const pipeline = sharp(polishedBuffer)
-      .toColorspace('srgb')
-      .resize(width, height, {
-        fit: 'inside',
-        withoutEnlargement: false,
-      });
+    const pipeline = sharp(polishedBuffer).toColorspace('srgb').resize(width, height, {
+      fit: 'inside',
+      withoutEnlargement: false,
+    });
     const webpPath = path.join(sceneDir, `${scene.slug}-${width}.webp`);
     const avifPath = path.join(sceneDir, `${scene.slug}-${width}.avif`);
     await encodeVariant(pipeline, webpPath, 'webp');
@@ -490,14 +496,13 @@ async function main() {
   if (onlySlug != null && onlySlug.length > 0) {
     const existing = await parseExistingManifestEntries();
     const builtIds = new Set(builtEntries.map((entry) => entry.id));
-    entries = [
-      ...existing.filter((entry) => !builtIds.has(entry.id)),
-      ...builtEntries,
-    ].sort((left, right) => {
-      const leftIndex = SCENES.findIndex((scene) => scene.id === left.id);
-      const rightIndex = SCENES.findIndex((scene) => scene.id === right.id);
-      return leftIndex - rightIndex;
-    });
+    entries = [...existing.filter((entry) => !builtIds.has(entry.id)), ...builtEntries].sort(
+      (left, right) => {
+        const leftIndex = SCENES.findIndex((scene) => scene.id === left.id);
+        const rightIndex = SCENES.findIndex((scene) => scene.id === right.id);
+        return leftIndex - rightIndex;
+      }
+    );
   }
 
   await writeFile(manifestPath, renderManifest(entries), 'utf8');
