@@ -1,5 +1,13 @@
 {
   "nav": {
+    "createFolder": "Create folder",
+    "groupWorkspace": "Workspace",
+    "groupKnowledge": "Knowledge",
+    "groupSystem": "System",
+    "views": "Views",
+    "connectors": "Connectors",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
     "main": "Main navigation",
     "inbox": "Inbox",
     "documents": "Documents",

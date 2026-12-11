@@ -2,27 +2,32 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { describe, expect, it } from 'vitest';
 
-import { appSectionOf, documentsSubsectionOf } from './appNav';
+import { SIDEBAR_GROUPS } from './appNav';
 
-describe('app navigation', () => {
-  it('maps every main route to one header section', () => {
-    expect(appSectionOf('/')).toBe('home');
-    expect(appSectionOf('/documents')).toBe('documents');
-    expect(appSectionOf('/documents/abc')).toBe('documents');
-    expect(appSectionOf('/inbox')).toBe('documents');
-    expect(appSectionOf('/review')).toBe('documents');
-    expect(appSectionOf('/structure/labels')).toBe('labels');
-    expect(appSectionOf('/structure/recognized-fields')).toBe('fields');
-    expect(appSectionOf('/filesystem/folders/1')).toBe('folders');
-    expect(appSectionOf('/settings/connectors')).toBe('settings');
-    expect(appSectionOf('/docs/styles')).toBeNull();
+function activeIds(pathname: string, search = ''): string[] {
+  return SIDEBAR_GROUPS.flatMap((group) => group.items)
+    .filter((item) => item.isActive(pathname, search))
+    .map((item) => item.id);
+}
+
+describe('sidebar navigation', () => {
+  it('marks exactly one entry per main route', () => {
+    expect(activeIds('/')).toEqual(['home']);
+    expect(activeIds('/inbox')).toEqual(['inbox']);
+    expect(activeIds('/documents')).toEqual(['documents']);
+    expect(activeIds('/documents/abc')).toEqual(['documents']);
+    expect(activeIds('/review')).toEqual(['review']);
+    expect(activeIds('/documents/duplicates')).toEqual(['duplicates']);
+    expect(activeIds('/documents/views')).toEqual(['views']);
+    expect(activeIds('/filesystem/folders/1')).toEqual(['documents']);
+    expect(activeIds('/filesystem/unassigned')).toEqual(['documents']);
+    expect(activeIds('/structure/labels')).toEqual(['labels']);
+    expect(activeIds('/structure/recognized-fields')).toEqual(['fields']);
+    expect(activeIds('/settings/connectors')).toEqual(['connectors']);
+    expect(activeIds('/settings/admin')).toEqual(['settings']);
   });
 
-  it('keeps saved views apart from "all documents"', () => {
-    expect(documentsSubsectionOf('/documents', '')).toBe('all');
-    expect(documentsSubsectionOf('/documents', '?view=1')).toBeNull();
-    expect(documentsSubsectionOf('/documents/views', '')).toBe('views');
-    expect(documentsSubsectionOf('/documents/duplicates', '')).toBe('duplicates');
-    expect(documentsSubsectionOf('/documents/xyz', '')).toBeNull();
+  it('marks nothing outside the main areas', () => {
+    expect(activeIds('/docs/styles')).toEqual([]);
   });
 });

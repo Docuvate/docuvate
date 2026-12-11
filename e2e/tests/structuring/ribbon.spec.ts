@@ -49,17 +49,16 @@ test.describe('ribbon system', () => {
     }
   }
 
-  test('library · 1024: navigation row, then actions and view controls', async ({ page }) => {
+  test('library · 1024: actions left, view controls and output right, one row', async ({
+    page,
+  }) => {
     const { ribbon } = await openScreen(page, 1024, '/documents');
-    const nav = await ribbon.getByRole('group', { name: 'Bestand' }).boundingBox();
     const capture = await ribbon.getByRole('group', { name: 'Erfassen' }).boundingBox();
     const display = await ribbon.getByRole('group', { name: 'Darstellung' }).boundingBox();
     const output = await ribbon.getByRole('group', { name: 'Ausgabe' }).boundingBox();
-    if (!nav || !capture || !display || !output) throw new Error('ribbon groups missing');
-    expect(capture.y).toBeGreaterThan(nav.y + nav.height - 1);
+    if (!capture || !display || !output) throw new Error('ribbon groups missing');
     expect(Math.abs(capture.y - display.y)).toBeLessThanOrEqual(2);
     expect(Math.abs(capture.y - output.y)).toBeLessThanOrEqual(2);
-    // View controls and output sit at the right edge, actions at the left.
     expect(display.x).toBeGreaterThan(capture.x + capture.width);
   });
 

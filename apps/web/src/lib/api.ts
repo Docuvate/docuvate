@@ -99,6 +99,7 @@ import type {
 import i18n from '../i18n';
 import { apiBaseUrl } from './apiBaseUrl';
 import { isRecord, notifyApiRequestSucceeded, throwApiRequestError } from './apiErrors';
+import { notifyFoldersChanged } from './foldersEvents';
 import type {
   LayoutCompareMetrics,
   LayoutComparePagePayload,
@@ -344,8 +345,6 @@ export async function withdrawDocumentTableCorrection(
     method: 'POST',
   });
 }
-
-
 
 export async function listDocumentFieldSuggestionDecisions(
   documentId: string
@@ -693,15 +692,26 @@ export async function listFolders(): Promise<FolderDto[]> {
 }
 
 export async function createFolder(body: CreateFolderRequest): Promise<FolderDto> {
-  return request<FolderDto>('/folders', { method: 'POST', body: JSON.stringify(body) });
+  const folder = await request<FolderDto>('/folders', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  notifyFoldersChanged();
+  return folder;
 }
 
 export async function updateFolder(id: string, body: UpdateFolderRequest): Promise<FolderDto> {
-  return request<FolderDto>(`/folders/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+  const folder = await request<FolderDto>(`/folders/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+  notifyFoldersChanged();
+  return folder;
 }
 
 export async function deleteFolder(id: string): Promise<void> {
   await request(`/folders/${id}`, { method: 'DELETE' });
+  notifyFoldersChanged();
 }
 
 export async function listDuplicateSetsPage(options?: {

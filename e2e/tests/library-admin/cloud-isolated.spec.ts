@@ -527,7 +527,7 @@ test.describe('synthetic tenant', () => {
       page.getByRole('row').filter({ hasText: viewName }).getByRole('switch')
     ).toBeChecked();
     await page.goto('/documents');
-    const pinned = page.locator('a.ribbon-saved-view-link', { hasText: viewName });
+    const pinned = page.locator('a.sidebar-saved-view-link', { hasText: viewName });
     await expect(pinned).toBeVisible();
     await pinned.click();
     await expect(page).toHaveURL(/view=/);
@@ -543,7 +543,7 @@ test.describe('synthetic tenant', () => {
       page.getByRole('row').filter({ hasText: viewName }).getByRole('switch')
     ).not.toBeChecked();
     await page.goto('/documents');
-    await expect(page.locator('a.ribbon-saved-view-link', { hasText: viewName })).toHaveCount(0);
+    await expect(page.locator('a.sidebar-saved-view-link', { hasText: viewName })).toHaveCount(0);
   });
 
   test('LIB-028 edit one recognized field and keep it after reload', async ({ page }) => {
