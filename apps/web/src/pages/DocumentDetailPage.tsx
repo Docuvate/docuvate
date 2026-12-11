@@ -15,10 +15,10 @@ import {
   semanticFieldKey,
   suggestionRejectIdentityKeys,
 } from '@docuvate/contracts';
-import { ArrowLeft, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { DocumentDetailLoadingShell } from '../components/documents/DocumentDetailLoadingShell';
 import {
@@ -788,14 +788,8 @@ export function DocumentDetailPage() {
       className="page document-detail-page page--with-save-bar"
       data-ux="page"
       data-correction-sheet-open={correctionSheetOpen ? '1' : '0'}
+      data-frame={layoutWorkspace ? 'editor' : undefined}
     >
-      <p className="document-detail-back">
-        <Link to={routes.documents} className="document-detail-back-link">
-          <ArrowLeft size={16} strokeWidth={2} aria-hidden />
-          {t('documents.breadcrumbDocuments')}
-        </Link>
-      </p>
-
       <DocumentDetailMetaBar
         doc={doc}
         onDelete={() => {

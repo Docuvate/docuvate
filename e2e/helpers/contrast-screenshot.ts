@@ -101,7 +101,7 @@ export async function waitForContrastPageReady(
     const detailUrl = new URL(documentDetailPath, webOrigin).href;
     await expect(page).toHaveURL(detailUrl);
     await page.locator('.document-detail-page').waitFor({ state: 'visible', timeout: 60_000 });
-    await page.locator('.document-detail-back-link').waitFor({ state: 'visible', timeout: 60_000 });
+    await page.locator('.document-detail-back-icon').waitFor({ state: 'visible', timeout: 60_000 });
     await page.locator('.pdf-viewer-toolbar').waitFor({ state: 'visible', timeout: 90_000 });
     return;
   }

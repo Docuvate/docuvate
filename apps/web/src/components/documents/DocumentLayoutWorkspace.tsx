@@ -19,6 +19,7 @@ import {
   withdrawDocumentTableCorrection,
 } from '../../lib/api';
 import { formatUserFacingError } from '../../lib/apiErrors';
+import { structurePaneWidthStyle } from '../../lib/cssCustomProperties';
 import { isExtractionPending } from '../../lib/documentExtractionState';
 import { withSavedFieldValue } from '../../lib/documentFieldValueRowState';
 import { findBlockIndexAtPoint } from '../../lib/extractionLayout';
@@ -38,6 +39,7 @@ import { useDocumentLayoutIr } from '../../lib/useDocumentLayoutIr';
 import { useDocumentPageTransforms } from '../../lib/useDocumentPageTransforms';
 import { useDocumentRegionLayers } from '../../lib/useDocumentRegionLayers';
 import { useLayoutCompare } from '../../lib/useLayoutCompare';
+import { useStructurePane } from '../../lib/useStructurePane';
 import { useViewportMaxWidth } from '../../lib/useViewportMaxWidth';
 import {
   buildWorkspaceLayoutOverlays,
@@ -70,6 +72,7 @@ import { DocumentTableCorrectionSheet } from './DocumentTableCorrectionSheet';
 import { ExtractedLayoutHtmlFrame, type LayoutIrZoomStep } from './ExtractedLayoutHtmlFrame';
 import { ExtractedTextPanel } from './ExtractedTextPanel';
 import { type PdfLayoutOverlay } from './PdfViewer';
+import { StructurePaneResizeHandle } from './StructurePaneResizeHandle';
 import { StructuringContextRibbon } from './StructuringContextRibbon';
 
 type AdvancedViewerMode = 'reconstruction' | 'compare';
@@ -198,6 +201,7 @@ export function DocumentLayoutWorkspace({
   const [activeOverlayId, setActiveOverlayId] = useState<string | null>(null);
   const [hoverOverlay, setHoverOverlay] = useState<PdfLayoutOverlay | null>(null);
   const [layoutZoom, setLayoutZoom] = useState<LayoutIrZoomStep>(100);
+  const structurePane = useStructurePane();
   const dismissedSuggestions = useMemo(
     () => new Set(rejectedSuggestionIdentities ?? []),
     [rejectedSuggestionIdentities]
@@ -666,6 +670,8 @@ export function DocumentLayoutWorkspace({
       data-selected-field={selectedFieldKey ?? ''}
       data-selected-table={selectedTableId ?? ''}
       data-mobile-pane={mobilePane.narrow ? mobilePane.pane : undefined}
+      data-structure-pane={structurePane.open ? 'open' : 'closed'}
+      style={structurePaneWidthStyle(structurePane.width)}
     >
       {mobilePane.narrow ? (
         <DocumentLayoutPaneTabs pane={mobilePane.pane} onPaneChange={mobilePane.setPane} />
@@ -708,6 +714,7 @@ export function DocumentLayoutWorkspace({
                 : undefined
             }
             onRotate={leftMode === 'original' && !showAdvancedStage ? rotateClockwise : undefined}
+            structurePane={mobilePane.narrow ? undefined : structurePane}
           />
 
           <DocumentFieldMarkHint
@@ -1021,6 +1028,7 @@ export function DocumentLayoutWorkspace({
           <p className="muted">{t('documents.layoutIrLoading')}</p>
         </aside>
       )}
+      {mobilePane.narrow ? null : <StructurePaneResizeHandle pane={structurePane} />}
       {correctionSheetViewport ? (
         <DocumentFieldCorrectionSheet
           open={selectedFieldKey != null}

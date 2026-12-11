@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentDto } from '@docuvate/contracts';
-import { MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
 import { type ExtensionPanelTab, findExtensionPanel, isExtensionPanelTab } from '../../extensions';
 import { documentContentUrl } from '../../lib/api';
 import { documentStageState } from '../../lib/documentPipeline';
+import { routes } from '../../lib/routes';
 import { StagePill, useDocumentFieldExport } from '../pipeline';
 import { Menu, MenuContent, MenuTrigger } from '../ui/overlay/Menu';
 
@@ -119,6 +121,14 @@ export function DocumentDetailMetaBar({
     <header className="document-detail-meta">
       <div className="document-detail-meta-top">
         <div className="document-detail-meta-primary">
+          <Link
+            to={routes.documents}
+            className="document-detail-back-icon"
+            aria-label={t('documents.breadcrumbDocuments')}
+            title={t('documents.breadcrumbDocuments')}
+          >
+            <ArrowLeft size={16} strokeWidth={2} aria-hidden />
+          </Link>
           <StagePill state={documentStageState(doc)} status={doc.status} />
           <h1
             className="document-detail-title"

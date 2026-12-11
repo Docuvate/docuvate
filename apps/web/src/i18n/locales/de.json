@@ -1,4 +1,28 @@
 {
+  "inbox": {
+    "title": "Posteingang",
+    "lead": "Hier landet jede offene Entscheidung mit genau einer nächsten Aktion.",
+    "openCount_one": "{{count}} offene Aufgabe",
+    "openCount_other": "{{count}} offene Aufgaben",
+    "showAsList": "Als Dokumentliste",
+    "processing_one": "{{count}} Dokument wird gerade erkannt.",
+    "processing_other": "{{count}} Dokumente werden gerade erkannt.",
+    "loading": "Aufgaben werden geladen…",
+    "emptyTitle": "Alles erledigt",
+    "emptyLead": "Keine offenen Entscheidungen. Neue Dokumente erscheinen hier, sobald sie erkannt sind.",
+    "toDocuments": "Zu den Dokumenten",
+    "taskFailed": "Erkennung fehlgeschlagen",
+    "retryRecognition": "Erneut erkennen",
+    "taskDuplicate_one": "Mögliches Duplikat ({{count}} Version)",
+    "taskDuplicate_other": "Mögliches Duplikat ({{count}} Versionen)",
+    "openDuplicates": "Duplikate prüfen",
+    "taskFields_one": "{{count}} Wert prüfen",
+    "taskFields_other": "{{count}} Werte prüfen",
+    "taskLabels_one": "{{count}} Label-Vorschlag",
+    "taskLabels_other": "{{count}} Label-Vorschläge",
+    "review": "Prüfen",
+    "loadMore": "Weitere laden"
+  },
   "nav": {
     "createFolder": "Ordner anlegen",
     "groupWorkspace": "Arbeitsbereich",
@@ -664,6 +688,9 @@
     "progressDeterminateAria": "{{stage}}, etwa {{percent}} Prozent"
   },
   "documents": {
+    "structurePaneHide": "Strukturbereich ausblenden",
+    "structurePaneShow": "Strukturbereich einblenden",
+    "structurePaneResize": "Breite des Strukturbereichs",
     "tabsAria": "Detailbereiche",
     "tabDetails": "Details",
     "tabLabels": "Labels",
