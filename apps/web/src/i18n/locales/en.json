@@ -1,4 +1,28 @@
 {
+  "inbox": {
+    "title": "Inbox",
+    "lead": "Every open decision lands here with exactly one next action.",
+    "openCount_one": "{{count}} open task",
+    "openCount_other": "{{count}} open tasks",
+    "showAsList": "Show as document list",
+    "processing_one": "{{count}} document is being recognized.",
+    "processing_other": "{{count}} documents are being recognized.",
+    "loading": "Loading tasks…",
+    "emptyTitle": "All done",
+    "emptyLead": "No open decisions. New documents appear here once they are recognized.",
+    "toDocuments": "Go to documents",
+    "taskFailed": "Recognition failed",
+    "retryRecognition": "Recognize again",
+    "taskDuplicate_one": "Possible duplicate ({{count}} version)",
+    "taskDuplicate_other": "Possible duplicate ({{count}} versions)",
+    "openDuplicates": "Review duplicates",
+    "taskFields_one": "Review {{count}} value",
+    "taskFields_other": "Review {{count}} values",
+    "taskLabels_one": "{{count}} label suggestion",
+    "taskLabels_other": "{{count}} label suggestions",
+    "review": "Review",
+    "loadMore": "Load more"
+  },
   "nav": {
     "createFolder": "Create folder",
     "groupWorkspace": "Workspace",
@@ -664,6 +688,9 @@
     "progressDeterminateAria": "{{stage}}, about {{percent}} percent"
   },
   "documents": {
+    "structurePaneHide": "Hide structure pane",
+    "structurePaneShow": "Show structure pane",
+    "structurePaneResize": "Structure pane width",
     "tabsAria": "Detail sections",
     "tabDetails": "Details",
     "tabLabels": "Labels",

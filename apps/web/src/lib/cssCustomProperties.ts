@@ -21,3 +21,9 @@ export function dateisystemSidebarWidthStyle(
 ): CSSProperties & { '--dateisystem-sidebar-width': string } {
   return { '--dateisystem-sidebar-width': `${String(widthPx)}px` };
 }
+
+export function structurePaneWidthStyle(
+  widthPx: number
+): CSSProperties & { '--structure-pane-width': string } {
+  return { '--structure-pane-width': `${String(widthPx)}px` };
+}

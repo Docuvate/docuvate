@@ -1,6 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Check, ChevronDown, Eye, FileText, Layers, RotateCw, ScanText } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  Eye,
+  FileText,
+  Layers,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RotateCw,
+  ScanText,
+} from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -27,6 +37,8 @@ interface DocumentLayoutViewerToolbarProps {
   overlay?: { enabled: boolean; onChange: (enabled: boolean) => void };
   /** Turn the page view; undefined where the view cannot rotate. */
   onRotate?: () => void;
+  /** Show or hide the structure pane beside the document (wide screens). */
+  structurePane?: { open: boolean; toggle: () => void };
 }
 
 /**
@@ -43,6 +55,7 @@ export function DocumentLayoutViewerToolbar({
   qualityPage,
   overlay,
   onRotate,
+  structurePane,
 }: DocumentLayoutViewerToolbarProps) {
   const { t } = useTranslation();
   const zoomOptions = useMemo(
@@ -54,6 +67,21 @@ export function DocumentLayoutViewerToolbar({
 
   return (
     <div className="layout-viewer-toolbar" data-testid="layout-viewer-toolbar">
+      {structurePane ? (
+        <IconButton
+          icon={structurePane.open ? PanelLeftClose : PanelLeftOpen}
+          size="sm"
+          className="layout-structure-pane-toggle"
+          data-testid="layout-structure-pane-toggle"
+          aria-pressed={structurePane.open}
+          label={
+            structurePane.open
+              ? t('documents.structurePaneHide')
+              : t('documents.structurePaneShow')
+          }
+          onClick={structurePane.toggle}
+        />
+      ) : null}
       <SegmentedControl
         ariaLabel={t('documents.layoutZoomAria')}
         className={segmentedToolbarClass('layout-zoom-switch', 'segmented-control--zoom')}

@@ -27,6 +27,7 @@ import { ErrorCodeDocPage } from './pages/ErrorCodeDocPage';
 import { ErrorScreensPreviewHarnessShell } from './pages/ErrorScreensPreviewHarnessShell';
 import { ErrorScreensPreviewPage } from './pages/ErrorScreensPreviewPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { InboxPage } from './pages/InboxPage';
 import { InviteAcceptPage } from './pages/InviteAcceptPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { LoginBackupCodePage } from './pages/LoginBackupCodePage';
@@ -93,7 +94,11 @@ export function App() {
       <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
       <Route
         path={routes.inbox}
-        element={<Navigate to={`${routes.documents}?filter=in%3Ainbox`} replace />}
+        element={
+          <ShellRoute>
+            <InboxPage />
+          </ShellRoute>
+        }
       />
       <Route
         path={routes.home}
