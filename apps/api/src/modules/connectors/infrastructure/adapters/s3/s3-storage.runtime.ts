@@ -12,7 +12,7 @@ import type {
   ConnectorImportableItem,
   ConnectorImportedBlob,
 } from '../../../domain/connector-runtime.types.js';
-import { createS3ClientConfig } from './s3-client.factory.js';
+import { assertS3EndpointAllowed, createS3ClientConfig } from './s3-client.factory.js';
 
 function guessMimeType(key: string): string {
   const lower = key.toLowerCase();
@@ -30,9 +30,12 @@ function filenameFromKey(key: string): string {
 
 export function openS3Runtime(credentials: ConnectorConfigurationInput): ConnectorRuntimePorts {
   const { bucket, client } = createS3ClientConfig(credentials);
+  let endpointChecked: Promise<void> | undefined;
+  const ensureEndpointAllowed = () => (endpointChecked ??= assertS3EndpointAllowed(credentials));
 
   const source: ConnectorSourcePort = {
     async listImportables({ limit }) {
+      await ensureEndpointAllowed();
       const items: ConnectorImportableItem[] = [];
       await new Promise<void>((resolve, reject) => {
         const stream = client.listObjects(bucket, '', true);
@@ -51,16 +54,21 @@ export function openS3Runtime(credentials: ConnectorConfigurationInput): Connect
           });
         });
         stream.on('error', reject);
-        stream.on('end', () => { resolve(); });
+        stream.on('end', () => {
+          resolve();
+        });
       });
       return items;
     },
     async fetchImportable(ref: string) {
+      await ensureEndpointAllowed();
       const stream = await client.getObject(bucket, ref);
       const chunks: Buffer[] = [];
       const buffer = await new Promise<Buffer>((resolve, reject) => {
         stream.on('data', (chunk: Buffer) => chunks.push(chunk));
-        stream.on('end', () => { resolve(Buffer.concat(chunks)); });
+        stream.on('end', () => {
+          resolve(Buffer.concat(chunks));
+        });
         stream.on('error', reject);
       });
       return {
@@ -74,6 +82,7 @@ export function openS3Runtime(credentials: ConnectorConfigurationInput): Connect
 
   const sink: ConnectorSinkPort = {
     async exportDocument(input: ConnectorExportInput): Promise<ConnectorExportResult> {
+      await ensureEndpointAllowed();
       const key =
         input.destinationRef?.trim() ?? `docuvate-export/${input.documentId}/${input.filename}`;
       await client.putObject(bucket, key, input.buffer, input.buffer.length, {

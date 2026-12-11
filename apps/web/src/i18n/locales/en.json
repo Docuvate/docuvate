@@ -1480,6 +1480,7 @@
       "importRefRequired": "Import reference is missing.",
       "importEmpty": "Imported object is empty.",
       "installationDisabled": "New connections are disabled on this server.",
+      "targetNotAllowed": "This target is not allowed: internal addresses and cloud metadata are blocked.",
       "urlInvalid": "Enter a valid http(s) URL, for example https://example.com."
     },
     "sftpProbeCta": "Test connection",

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { resolveSftpIngestServiceKey } from '../../../../../shared/infrastructure/auth/sftp-ingest-service-key.js';
 import type { ConnectorConfigurationInput } from '../../../domain/connector.types.js';
+import { assertConnectorHostAllowed } from '../shared/connector-network-guard.js';
 import { parseSftpListResponse, parseSftpProbeResponse } from './sftp-pull-response.js';
 
 const MAX_FETCH_BYTES = 26_214_400;
@@ -70,6 +71,12 @@ async function gatewayFetch(
   init: RequestInit & { json?: unknown }
 ): Promise<Response> {
   const { json, body, method, ...rest } = init;
+  // The gateway connects to the host named in the body; check it here first.
+  const target =
+    typeof json === 'object' && json !== null && 'host' in json ? json.host : undefined;
+  if (typeof target === 'string' && target) {
+    await assertConnectorHostAllowed(target);
+  }
   const res = await fetch(`${pullBaseUrl()}${path}`, {
     ...rest,
     method,

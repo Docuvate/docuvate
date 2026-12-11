@@ -23,7 +23,7 @@ External integrations are modeled as **categories** (mail, DMS, home automation,
 | Variable | Purpose |
 | --- | --- |
 | `DOCUVATE_CONNECTOR_SECRETS_KEY` | AES key for installation credentials |
-| `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS` | When `0`/`false`, Paperless `base_url` must not resolve to private or loopback addresses (metadata ranges are always blocked). Default allows private networks for LAN/compose Paperless instances. |
+| `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS` | Applies to every connector with a user-supplied host (Paperless, Home Assistant, S3 endpoint, SFTP). Cloud-metadata and link-local addresses are always refused. When `0`/`false`, private, loopback and CGNAT ranges are refused too, including after redirects. The default allows them for LAN/compose setups; **hosted multi-user instances must set `false`** and also restrict egress in the network (clients such as MinIO and the SFTP gateway resolve the host again). |
 | `DOCUVATE_API_PUBLIC_URL` | Public API base for OAuth callback derivation |
 | `DOCUVATE_CONNECTOR_OAUTH_REDIRECT_URI` | Optional OAuth callback override |
 | `DOCUVATE_GMAIL_OAUTH_*` / `DOCUVATE_OUTLOOK_OAUTH_*` | Mail OAuth client credentials |
@@ -34,6 +34,6 @@ Step-by-step provider setup: [connectors-oauth-setup.md](./connectors-oauth-setu
 ## Verify locally
 
 - **S3 / MinIO:** connect with bucket, keys, `endpoint` + `path_style=true`; connect should succeed only if bucket is listable.
-- **Paperless:** instance URL + API token (or username/password); **source-only** bulk import via `/settings/connectors/paperless/{installationId}`. See [ADR 020](./adr/020-paperless-ngx-source-connector.md). Set `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS` when Paperless runs on a private network. Per-file download size is capped by `DOCUVATE_PAPERLESS_MAX_DOWNLOAD_BYTES` (default 200 MiB).
+- **Paperless:** instance URL + API token (or username/password); **source-only** bulk import via `/settings/connectors/paperless/{installationId}`. See [ADR 020](./adr/020-paperless-ngx-source-connector.md). Private-network targets are allowed unless `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS=false`. Per-file download size is capped by `DOCUVATE_PAPERLESS_MAX_DOWNLOAD_BYTES` (default 200 MiB).
 - **Home Assistant:** base URL + long-lived token; sink-only in catalog.
 - **Gmail / Outlook:** requires OAuth env vars; use **Mit Anbieter verbinden** in UI.

@@ -1480,6 +1480,7 @@
       "importRefRequired": "Import-Referenz fehlt.",
       "importEmpty": "Importiertes Objekt ist leer.",
       "installationDisabled": "Neue Verbindungen sind auf diesem Server deaktiviert.",
+      "targetNotAllowed": "Dieses Ziel ist nicht erlaubt: interne Adressen und Cloud-Metadaten sind gesperrt.",
       "urlInvalid": "Geben Sie eine gültige http(s)-URL ein, zum Beispiel https://example.com."
     },
     "sftpProbeCta": "Verbindung testen",

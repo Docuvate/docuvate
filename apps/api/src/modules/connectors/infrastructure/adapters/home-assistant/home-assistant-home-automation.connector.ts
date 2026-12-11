@@ -5,6 +5,10 @@ import type {
   ConnectorConfigurationInput,
   ConnectorValidationResult,
 } from '../../../domain/connector.types.js';
+import {
+  CONNECTOR_TARGET_NOT_ALLOWED_KEY,
+  ConnectorTargetBlockedError,
+} from '../shared/connector-network-guard.js';
 import { requiredFieldsPresent } from '../shared/required-fields.validation.js';
 import { remoteValidationFailed } from '../shared/validation-message.js';
 import { openHomeAssistantRuntime } from './home-assistant.runtime.js';
@@ -59,6 +63,9 @@ export class HomeAssistantHomeAutomationConnector implements ConnectorPlugin {
       await validateHomeAssistantConnection(input);
       return { ok: true };
     } catch (err: unknown) {
+      if (err instanceof ConnectorTargetBlockedError) {
+        return remoteValidationFailed(CONNECTOR_TARGET_NOT_ALLOWED_KEY);
+      }
       const message = err instanceof Error ? err.message : '';
       if (message === 'HA_UNAUTHORIZED') {
         return remoteValidationFailed('connectors.errors.homeAssistantUnauthorized');

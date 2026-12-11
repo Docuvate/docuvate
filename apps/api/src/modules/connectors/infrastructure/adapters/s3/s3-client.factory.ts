@@ -4,6 +4,7 @@ import * as Minio from 'minio';
 
 import type { ConnectorConfigurationInput } from '../../../domain/connector.types.js';
 import { readConnectorConfigString } from '../shared/connector-config-string.js';
+import { assertConnectorUrlAllowed } from '../shared/connector-network-guard.js';
 
 interface S3ConnectorConfig {
   bucket: string;
@@ -15,6 +16,16 @@ function parseEndpoint(endpointUrl: string): { host: string; port: number; useSS
   const useSSL = parsed.protocol === 'https:';
   const port = parsed.port ? Number(parsed.port) : useSSL ? 443 : 80;
   return { host: parsed.hostname, port, useSSL };
+}
+
+/** Refuses a custom endpoint that points at a blocked network; AWS needs no check. */
+export async function assertS3EndpointAllowed(
+  credentials: ConnectorConfigurationInput
+): Promise<void> {
+  const endpoint = readConnectorConfigString(credentials, 'endpoint');
+  if (endpoint) {
+    await assertConnectorUrlAllowed(endpoint);
+  }
 }
 
 export function createS3ClientConfig(credentials: ConnectorConfigurationInput): S3ConnectorConfig {
@@ -62,6 +73,7 @@ export async function listS3SourceChildNodes(
   credentials: ConnectorConfigurationInput,
   parentPath: string
 ): Promise<S3SourceTreeNode[]> {
+  await assertS3EndpointAllowed(credentials);
   const { bucket, client } = createS3ClientConfig(credentials);
   const prefix = parentPath.length > 0 && !parentPath.endsWith('/') ? `${parentPath}/` : parentPath;
   const nodes = new Map<string, S3SourceTreeNode>();

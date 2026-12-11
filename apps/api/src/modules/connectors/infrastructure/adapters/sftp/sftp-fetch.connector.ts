@@ -6,6 +6,10 @@ import type {
   ConnectorValidationResult,
 } from '../../../domain/connector.types.js';
 import { readConnectorConfigString } from '../shared/connector-config-string.js';
+import {
+  CONNECTOR_TARGET_NOT_ALLOWED_KEY,
+  ConnectorTargetBlockedError,
+} from '../shared/connector-network-guard.js';
 import { requiredFieldsPresent } from '../shared/required-fields.validation.js';
 import { remoteValidationFailed } from '../shared/validation-message.js';
 import { openSftpFetchRuntime } from './sftp-fetch.runtime.js';
@@ -143,7 +147,10 @@ export class SftpFetchConnector implements ConnectorPlugin {
     try {
       await listSftpPullFiles(input, 1);
       return { ok: true };
-    } catch {
+    } catch (err: unknown) {
+      if (err instanceof ConnectorTargetBlockedError) {
+        return remoteValidationFailed(CONNECTOR_TARGET_NOT_ALLOWED_KEY);
+      }
       return remoteValidationFailed('connectors.errors.sftpConnectionFailed');
     }
   }

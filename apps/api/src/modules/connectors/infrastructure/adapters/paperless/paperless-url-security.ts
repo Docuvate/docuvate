@@ -4,6 +4,10 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 
 import { connectorFetch, trimTrailingSlash } from '../shared/connector-http.js';
+import {
+  allowPrivateConnectorNetworks,
+  classifyConnectorAddress,
+} from '../shared/connector-network-guard.js';
 import { readPaperlessMaxDownloadBytes } from './paperless-download-limits.js';
 
 const MAX_REDIRECT_HOPS = 3;
@@ -23,56 +27,12 @@ export class PaperlessUrlValidationError extends Error {
   }
 }
 
-function allowPrivateNetworks(): boolean {
-  const raw = process.env['DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS'];
-  if (raw === undefined || raw === '') {
-    return true;
-  }
-  const normalized = raw.trim().toLowerCase();
-  return normalized === '1' || normalized === 'true' || normalized === 'yes';
-}
-
-function isMetadataAddress(ip: string): boolean {
-  if (ip === '0.0.0.0' || ip.startsWith('0.')) {
-    return true;
-  }
-  if (ip.startsWith('169.254.')) {
-    return true;
-  }
-  if (ip.toLowerCase() === 'fd00:ec2::254') {
-    return true;
-  }
-  if (ip.toLowerCase().startsWith('fe80:')) {
-    return true;
-  }
-  return false;
-}
-
-function isPrivateAddress(ip: string): boolean {
-  if (ip === '127.0.0.1' || ip === '::1') {
-    return true;
-  }
-  if (ip.startsWith('10.')) {
-    return true;
-  }
-  if (ip.startsWith('192.168.')) {
-    return true;
-  }
-  const parts = ip.split('.').map((p) => Number(p));
-  if (parts.length === 4 && parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) {
-    return true;
-  }
-  if (ip.startsWith('fc') || ip.startsWith('fd')) {
-    return true;
-  }
-  return false;
-}
-
 function assertIpAllowed(ip: string): void {
-  if (isMetadataAddress(ip)) {
+  const kind = classifyConnectorAddress(ip);
+  if (kind === 'metadata') {
     throw new PaperlessUrlValidationError('connectors.paperless.errors.urlMetadataBlocked');
   }
-  if (!allowPrivateNetworks() && isPrivateAddress(ip)) {
+  if (kind === 'private' && !allowPrivateConnectorNetworks()) {
     throw new PaperlessUrlValidationError('connectors.paperless.errors.urlPrivateBlocked');
   }
 }

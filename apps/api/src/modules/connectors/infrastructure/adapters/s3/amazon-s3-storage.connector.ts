@@ -5,9 +5,17 @@ import type {
   ConnectorConfigurationInput,
   ConnectorValidationResult,
 } from '../../../domain/connector.types.js';
+import {
+  CONNECTOR_TARGET_NOT_ALLOWED_KEY,
+  ConnectorTargetBlockedError,
+} from '../shared/connector-network-guard.js';
 import { requiredFieldsPresent } from '../shared/required-fields.validation.js';
 import { remoteValidationFailed } from '../shared/validation-message.js';
-import { createS3ClientConfig, validateS3BucketAccess } from './s3-client.factory.js';
+import {
+  assertS3EndpointAllowed,
+  createS3ClientConfig,
+  validateS3BucketAccess,
+} from './s3-client.factory.js';
 import { openS3Runtime } from './s3-storage.runtime.js';
 
 export class AmazonS3StorageConnector implements ConnectorPlugin {
@@ -88,10 +96,14 @@ export class AmazonS3StorageConnector implements ConnectorPlugin {
       return required;
     }
     try {
+      await assertS3EndpointAllowed(input);
       const { bucket, client } = createS3ClientConfig(input);
       await validateS3BucketAccess(client, bucket);
       return { ok: true };
     } catch (err: unknown) {
+      if (err instanceof ConnectorTargetBlockedError) {
+        return remoteValidationFailed(CONNECTOR_TARGET_NOT_ALLOWED_KEY);
+      }
       const message = err instanceof Error ? err.message : '';
       if (message === 'S3_BUCKET_NOT_FOUND') {
         return remoteValidationFailed('connectors.errors.s3BucketNotFound');
