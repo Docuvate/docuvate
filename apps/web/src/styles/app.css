@@ -16864,6 +16864,8 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 
 .table-tools {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--dv-space-xs);
   padding: var(--dv-space-sm) var(--dv-density-panel-inset);
   border-bottom: var(--dv-border-width-hairline) solid
@@ -16886,6 +16888,9 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 .table-tool-stepper,
 .table-tool-check {
   display: inline-flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: var(--dv-space-xs);
   color: var(--dv-color-text-muted);
@@ -16988,6 +16993,7 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 
 .table-tools-hint {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-xs);
 }
@@ -18035,6 +18041,10 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
     .document-workbench-main
     .layout-workspace[data-structure-pane='closed'] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-detail-page[data-frame='editor'] .layout-side-panel-body > * {
+    min-width: 0;
   }
 
   .document-detail-page[data-frame='editor'] .layout-workspace > .layout-side-panel {
