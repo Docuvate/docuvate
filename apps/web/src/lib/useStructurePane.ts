@@ -7,6 +7,7 @@ const WIDTH_KEY = 'docuvate.editor.structurePane.width';
 export const STRUCTURE_PANE_MIN_PX = 240;
 export const STRUCTURE_PANE_MAX_PX = 520;
 const STRUCTURE_PANE_DEFAULT_PX = 320;
+const STRUCTURE_PANE_MEDIUM_DEFAULT_PX = 280;
 const WIDE_EDITOR_MEDIA_QUERY = '(min-width: 1600px)';
 
 function read(key: string): string | null {
@@ -35,7 +36,7 @@ function initialWidth(): number {
   // Until the person chooses, medium-wide screens leave more room for the document.
   return window.matchMedia(WIDE_EDITOR_MEDIA_QUERY).matches
     ? STRUCTURE_PANE_DEFAULT_PX
-    : STRUCTURE_PANE_MIN_PX;
+    : STRUCTURE_PANE_MEDIUM_DEFAULT_PX;
 }
 
 export interface StructurePaneState {

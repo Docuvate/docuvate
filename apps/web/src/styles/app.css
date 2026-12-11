@@ -3335,13 +3335,19 @@ button.sidebar-link:hover {
 }
 
 .layout-side-tab {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: var(--dv-space-2xs);
+  font-size: var(--dv-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: calc(var(--dv-header-control-height) - 0.5rem);
   border: none;
   border-radius: var(--dv-radius-md);
   background: transparent;
   cursor: pointer;
-  font: inherit;
+  font-family: inherit;
   color: var(--dv-color-text-muted);
   transition:
     background-color var(--dv-motion-duration-fast) ease,

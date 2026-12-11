@@ -374,6 +374,7 @@ export function DocumentLayoutSidePanel({
               aria-controls={`${tabsBaseId}-panel-${tab.id}`}
               tabIndex={selected ? 0 : -1}
               className={`layout-side-tab${selected ? ' layout-side-tab-active' : ''}`}
+              title={tab.label}
               onClick={() => {
                 onTabChange(tab.id);
               }}
