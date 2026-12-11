@@ -101,11 +101,14 @@ export class DuplicateDetectionDocumentPipelineStep implements DocumentPipelineM
   ) {}
 
   async run(context: DocumentPipelineContext): Promise<void> {
-    const doc = await this.documents.findById(context.documentId);
+    const doc = await this.documents.findByIdForUser(context.documentId, context.userId);
+    if (!doc) {
+      return;
+    }
     await this.scheduleDuplicateDetection.execute(
       context.documentId,
       context.userId,
-      doc?.contentHash ?? null
+      doc.contentHash ?? null
     );
   }
 }

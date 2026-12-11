@@ -31,8 +31,8 @@ export class RebuildDocumentFactIndexUseCase {
   ) {}
 
   async execute(documentId: string, tenantId: string): Promise<void> {
-    const doc = await this.documents.findById(documentId);
-    if (doc?.userId !== tenantId) {
+    const doc = await this.documents.findByIdForUser(documentId, tenantId);
+    if (!doc) {
       throw new NotFoundError('Document');
     }
     const extractions = await loadExtractionForDocuments(this.pool, [documentId]);

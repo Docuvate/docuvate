@@ -22,21 +22,48 @@ interface EncoderReindexProgress {
 export class PgEncoderReindexRepository {
   constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
 
+  /**
+   * Tenants whose representations were built by an older encoder.
+   *
+   * `document_representation` is under FORCE ROW LEVEL SECURITY, so a single cross-tenant
+   * query sees no rows once the app role cannot bypass RLS. Candidate tenants come from
+   * `documents` (not RLS-protected); each is then checked inside its own tenant context.
+   */
   async listTenantIdsWithStaleRepresentations(limit: number): Promise<string[]> {
-    const result = await this.pool.query(
+    const candidates = await this.pool.query(
       `SELECT DISTINCT d.user_id
        FROM documents d
-       INNER JOIN document_representation dr ON dr.document_id = d.id
        WHERE d.status = 'ready'
          AND length(trim(coalesce(d.extracted_text, ''))) >= 20
-         AND (
-           dr.encoder_id IS DISTINCT FROM $1
-           OR dr.encoder_revision IS DISTINCT FROM $2
-         )
-       LIMIT $3`,
-      [DOCUMENT_ENCODER_ID, DOCUMENT_ENCODER_REVISION, limit]
+       ORDER BY d.user_id`
     );
-    return result.rows.map((raw) => parseString(requireRecord(raw).user_id));
+    const stale: string[] = [];
+    for (const raw of candidates.rows) {
+      if (stale.length >= limit) {
+        break;
+      }
+      const tenantId = parseString(requireRecord(raw).user_id);
+      const hit = await withTenantPgClient(this.pool, tenantId, (client) =>
+        client.query(
+          `SELECT 1
+           FROM documents d
+           INNER JOIN document_representation dr ON dr.document_id = d.id
+           WHERE d.user_id = $3
+             AND d.status = 'ready'
+             AND length(trim(coalesce(d.extracted_text, ''))) >= 20
+             AND (
+               dr.encoder_id IS DISTINCT FROM $1
+               OR dr.encoder_revision IS DISTINCT FROM $2
+             )
+           LIMIT 1`,
+          [DOCUMENT_ENCODER_ID, DOCUMENT_ENCODER_REVISION, tenantId]
+        )
+      );
+      if (hit.rows.length > 0) {
+        stale.push(tenantId);
+      }
+    }
+    return stale;
   }
 
   async listStaleDocumentIdsForTenant(tenantId: string, limit: number): Promise<string[]> {

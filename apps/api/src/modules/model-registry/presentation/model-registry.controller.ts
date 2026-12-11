@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 
+import { AdminGuard } from '../../../shared/infrastructure/auth/admin.guard.js';
 import { AuthGuard } from '../../../shared/infrastructure/auth/auth.guard.js';
 import { mlopsEnabled } from '../../../shared/infrastructure/mlops/mlops-config.js';
 import {
@@ -27,7 +28,9 @@ import { toFamilyDto, toJobDto, toVersionDto } from './model-registry.mapper.js'
 
 @ApiDocuvateController('ml')
 @Controller('ml')
-@UseGuards(AuthGuard)
+// Model families, versions and retraining are installation-wide: in a multi-tenant
+// deployment only the installation administrator (operator) may read or change them.
+@UseGuards(AuthGuard, AdminGuard)
 export class ModelRegistryController {
   constructor(
     private readonly listFamilies: ListMlModelFamiliesUseCase,
