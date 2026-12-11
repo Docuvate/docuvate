@@ -1,23 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /** @vitest-environment jsdom */
-import type { DocumentDto } from '@docuvate/contracts';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import i18n from '../../i18n';
+import { minimalDocumentDto } from '../../test-utils/minimalDocumentDto';
 import { DocumentReviewWorkbench } from './DocumentReviewWorkbench';
 
-const doc = {
-  id: 'd1',
-  title: 'Rechnung',
-  filename: 'r.pdf',
-  status: 'ready',
-  tags: [],
-  tagSuggestions: [],
-  extractedFields: [],
-} as unknown as DocumentDto;
+const doc = minimalDocumentDto({ id: 'd1', title: 'Rechnung', filename: 'r.pdf' });
 
 function renderWorkbench(onSaveValue = vi.fn(), onCorrectPosition = vi.fn()) {
   render(
