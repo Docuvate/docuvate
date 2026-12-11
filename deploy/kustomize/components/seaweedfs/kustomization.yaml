@@ -1,0 +1,11 @@
+# S3 object storage with SeaweedFS (Apache-2.0) as a drop-in for components/minio.
+# Kept under the same names (StatefulSet/Service docuvate-minio, port 9000, label app.kubernetes.io/name=docuvate-minio)
+# so MINIO_ENDPOINT, the bucket init Job, network policies and backups work unchanged. Use either this or
+# components/minio, not both.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - statefulset.yaml
+  - service.yaml
+  - job-init-bucket.yaml
+  - pdb.yaml

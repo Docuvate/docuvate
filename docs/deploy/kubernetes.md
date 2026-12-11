@@ -27,7 +27,7 @@ API pods set `DOCUVATE_RUN_MIGRATIONS_ON_START=false`. Schema changes run in Job
 3. Apply PSA `restricted` via `deploy/kustomize/base/namespace.yaml`. If your GitOps tool creates the namespace, create it out of band with the same labels (no Helm `namespace.yaml` in the chart to avoid ownership conflicts).
 4. `kubectl apply -k deploy/kustomize/overlays/homelab`.
 
-Includes in-cluster Postgres 18, Valkey, and MinIO (Chainguard image, same digest as Compose). Mailpit is only in the `dev` overlay for local SMTP. Set `SMTP_URL` in the homelab ConfigMap patch; NetworkPolicy allows outbound SMTP (port 587) and HTTPS for the API. Source connectors that call external hosts need similar egress rules.
+Includes in-cluster Postgres 18, Valkey and S3 object storage: the `homelab` overlay uses SeaweedFS (`components/seaweedfs`), `dev` uses MinIO (`components/minio`, Chainguard image, same digest as Compose). Both expose the same Service `docuvate-minio:9000`, so the API configuration is identical. Mailpit is only in the `dev` overlay for local SMTP. Set `SMTP_URL` in the homelab ConfigMap patch; NetworkPolicy allows outbound SMTP (port 587) and HTTPS for the API. Source connectors that call external hosts need similar egress rules.
 
 ## Cloud overlay
 

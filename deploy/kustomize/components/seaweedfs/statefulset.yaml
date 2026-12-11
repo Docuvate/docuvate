@@ -1,0 +1,122 @@
+# Single process: master, volume server, filer and S3 gateway (weed server -s3). The S3 identity comes from
+# MINIO_ACCESS_KEY / MINIO_SECRET_KEY in docuvate-secrets; an init container writes /config/s3.json.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: docuvate-minio
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/name: docuvate-minio
+    app.kubernetes.io/component: seaweedfs
+spec:
+  serviceName: docuvate-minio
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: docuvate-minio
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: docuvate-minio
+        app.kubernetes.io/component: seaweedfs
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: s3-config
+          image: chrislusf/seaweedfs:4.48
+          command:
+            - /bin/sh
+            - -ceu
+            - |
+              umask 077
+              printf '{"identities":[{"name":"docuvate","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' \
+                "$S3_ACCESS_KEY" "$S3_SECRET_KEY" > /config/s3.json
+          env:
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: {name: docuvate-secrets, key: MINIO_ACCESS_KEY}
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef: {name: docuvate-secrets, key: MINIO_SECRET_KEY}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      containers:
+        - name: seaweedfs
+          image: chrislusf/seaweedfs:4.48
+          command: ["/usr/bin/weed"]
+          args:
+            - server
+            - -dir=/data
+            - -ip=127.0.0.1
+            - -ip.bind=0.0.0.0
+            - -master.volumeSizeLimitMB=1024
+            - -volume.max=0
+            - -filer
+            - -s3
+            - -s3.port=9000
+            - -s3.config=/config/s3.json
+          ports:
+            - name: api
+              containerPort: 9000
+          readinessProbe:
+            tcpSocket:
+              port: api
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: api
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 50Gi
