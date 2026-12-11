@@ -10,6 +10,7 @@ import {
   parseString,
   requireRecord,
 } from '../../../shared/domain/row-parse.js';
+import { withTenantPgClient } from '../../../shared/infrastructure/database/tenant-pg.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { cosineSimilarity } from '../domain/cosine-similarity.js';
 import { expandQueryTerms, MIN_QUERY_RELEVANCE_SCORE } from '../domain/expand-query-terms.js';
@@ -125,13 +126,15 @@ export class PgGlobalSearchRepository {
   }
 
   async userHasDocumentEmbeddings(userId: string): Promise<boolean> {
-    const row = await this.pool.query<{ ok: number }>(
-      `SELECT 1 AS ok
-       FROM document_representation dr
-       JOIN documents d ON d.id = dr.document_id
-       WHERE d.user_id = $1
-       LIMIT 1`,
-      [userId]
+    const row = await withTenantPgClient(this.pool, userId, (client) =>
+      client.query<{ ok: number }>(
+        `SELECT 1 AS ok
+         FROM document_representation dr
+         JOIN documents d ON d.id = dr.document_id
+         WHERE d.user_id = $1
+         LIMIT 1`,
+        [userId]
+      )
     );
     return row.rows.length > 0;
   }

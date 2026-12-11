@@ -11,6 +11,7 @@ import {
   parseString,
   requireRecord,
 } from '../../../shared/domain/row-parse.js';
+import { withTenantPgClient } from '../../../shared/infrastructure/database/tenant-pg.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import type { FieldGateDefaults } from '../domain/field-gate-defaults.js';
 import { RECOGNIZED_FIELD_EXTRACTOR_VERSION } from '../domain/recognized-field-reextract-config.js';
@@ -51,13 +52,15 @@ export class PgRecognizedFieldExtractionAttemptRepository {
     documentId: string,
     userId: string
   ): Promise<RecognizedFieldExtractionAttemptRow[]> {
-    const result = await this.pool.query(
-      `SELECT a.field_definition_id, a.outcome, a.confidence, a.extractor_version, a.updated_at, r.field_key
+    const result = await withTenantPgClient(this.pool, userId, (client) =>
+      client.query(
+        `SELECT a.field_definition_id, a.outcome, a.confidence, a.extractor_version, a.updated_at, r.field_key
        FROM document_recognized_field_extraction_attempt a
        JOIN recognized_field_definitions r ON r.id = a.field_definition_id
        WHERE a.document_id = $1 AND a.tenant_id = $2
        ORDER BY r.sort_order ASC, r.label ASC`,
-      [documentId, userId]
+        [documentId, userId]
+      )
     );
     return result.rows.map((raw) => mapRow(requireRecord(raw)));
   }
@@ -74,9 +77,7 @@ export class PgRecognizedFieldExtractionAttemptRepository {
     if (rows.length === 0) {
       return;
     }
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    await withTenantPgClient(this.pool, userId, async (client) => {
       for (const row of rows) {
         await client.query(
           `INSERT INTO document_recognized_field_extraction_attempt
@@ -97,13 +98,7 @@ export class PgRecognizedFieldExtractionAttemptRepository {
           ]
         );
       }
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   }
 
   async listDocumentIdsMissingAttempts(
@@ -125,8 +120,9 @@ export class PgRecognizedFieldExtractionAttemptRepository {
       return [];
     }
     const globalKey = `global:${field.key}`;
-    const result = await this.pool.query<{ id: string }>(
-      `SELECT d.id
+    const result = await withTenantPgClient(this.pool, userId, (client) =>
+      client.query<{ id: string }>(
+        `SELECT d.id
        FROM documents d
        WHERE d.user_id = $1
          AND d.id = ANY($2::uuid[])
@@ -155,7 +151,8 @@ export class PgRecognizedFieldExtractionAttemptRepository {
                AND coalesce(a.extractor_version, 0) < $6
            )
          )`,
-      [userId, ids, field.id, globalKey, field.key, RECOGNIZED_FIELD_EXTRACTOR_VERSION]
+        [userId, ids, field.id, globalKey, field.key, RECOGNIZED_FIELD_EXTRACTOR_VERSION]
+      )
     );
     return result.rows.map((row) => parseString(requireRecord(row).id));
   }

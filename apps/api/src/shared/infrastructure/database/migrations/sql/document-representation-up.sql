@@ -171,4 +171,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   public.document_duplicate_candidates
 TO docuvate_rls_enforcer;
 
-GRANT docuvate_rls_enforcer TO docuvate;
+-- The role that runs migrations is the application role (installations may name it freely).
+GRANT docuvate_rls_enforcer TO CURRENT_USER;

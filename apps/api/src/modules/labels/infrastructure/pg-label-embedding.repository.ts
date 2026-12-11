@@ -107,8 +107,9 @@ export class PgLabelEmbeddingRepository implements LabelEmbeddingRepository {
   }
 
   async listDocumentIdsMissingEmbeddings(userId: string, limit: number): Promise<string[]> {
-    const result = await this.pool.query(
-      `SELECT d.id
+    const result = await withTenantPgClient(this.pool, userId, (client) =>
+      client.query(
+        `SELECT d.id
        FROM documents d
        LEFT JOIN document_representation dr ON dr.document_id = d.id
        WHERE d.user_id = $1
@@ -117,7 +118,8 @@ export class PgLabelEmbeddingRepository implements LabelEmbeddingRepository {
          AND dr.document_id IS NULL
        ORDER BY d.updated_at DESC
        LIMIT $2`,
-      [userId, limit]
+        [userId, limit]
+      )
     );
     return result.rows.map((raw) => parseString(requireRecord(raw).id));
   }
