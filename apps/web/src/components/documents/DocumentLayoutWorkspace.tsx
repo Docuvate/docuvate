@@ -39,7 +39,7 @@ import { useDocumentLayoutIr } from '../../lib/useDocumentLayoutIr';
 import { useDocumentPageTransforms } from '../../lib/useDocumentPageTransforms';
 import { useDocumentRegionLayers } from '../../lib/useDocumentRegionLayers';
 import { useLayoutCompare } from '../../lib/useLayoutCompare';
-import { useStructurePane } from '../../lib/useStructurePane';
+import { type StructurePaneState, useStructurePane } from '../../lib/useStructurePane';
 import { useViewportMaxWidth } from '../../lib/useViewportMaxWidth';
 import {
   buildWorkspaceLayoutOverlays,
@@ -124,6 +124,23 @@ interface DocumentLayoutWorkspaceProps {
   onPositionEditHandled?: () => void;
   /** Value correction belongs in the Strukturieren workbench — redirect from Layout Felder. */
   onRequestFieldValueEdit?: (fieldKey: string) => void;
+  /** Field values are reviewed in the inspector; the structure pane shows structure only. */
+  fieldsInInspector?: boolean;
+}
+
+/** Below this width the inspector floats over the document instead of being its own column. */
+const WIDE_EDITOR_MAX_NARROW_PX = 1199;
+
+/** Root attributes for the panes: phone pane switch, structure pane visibility and width. */
+function paneFrameAttributes(
+  mobilePane: { narrow: boolean; pane: string },
+  structurePane: StructurePaneState
+) {
+  return {
+    'data-mobile-pane': mobilePane.narrow ? mobilePane.pane : undefined,
+    'data-structure-pane': structurePane.open ? 'open' : 'closed',
+    style: structurePaneWidthStyle(structurePane.width),
+  };
 }
 
 export function DocumentLayoutWorkspace({
@@ -167,6 +184,7 @@ export function DocumentLayoutWorkspace({
   positionEditFieldKey = null,
   onPositionEditHandled,
   onRequestFieldValueEdit,
+  fieldsInInspector = false,
 }: DocumentLayoutWorkspaceProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -197,11 +215,11 @@ export function DocumentLayoutWorkspace({
   const [tableOverlayOpen, setTableOverlayOpen] = useState(false);
   const [tableOverlayCell, setTableOverlayCell] = useState<{ row: number; col: number } | null>(null);
 
-
   const [activeOverlayId, setActiveOverlayId] = useState<string | null>(null);
   const [hoverOverlay, setHoverOverlay] = useState<PdfLayoutOverlay | null>(null);
   const [layoutZoom, setLayoutZoom] = useState<LayoutIrZoomStep>(100);
   const structurePane = useStructurePane();
+  const wideEditor = !useViewportMaxWidth(WIDE_EDITOR_MAX_NARROW_PX);
   const dismissedSuggestions = useMemo(
     () => new Set(rejectedSuggestionIdentities ?? []),
     [rejectedSuggestionIdentities]
@@ -239,7 +257,6 @@ export function DocumentLayoutWorkspace({
     onViewerPageChange(region.page);
     onPositionEditHandled?.();
   }, [positionEditFieldKey, fieldRegions, onViewerPageChange, onPositionEditHandled]);
-
 
   const fieldOptions = useMemo(() => {
     const keys = new Set<string>(knownFieldKeys);
@@ -669,9 +686,7 @@ export function DocumentLayoutWorkspace({
       data-structuring-primary={structuringPrimary ?? ''}
       data-selected-field={selectedFieldKey ?? ''}
       data-selected-table={selectedTableId ?? ''}
-      data-mobile-pane={mobilePane.narrow ? mobilePane.pane : undefined}
-      data-structure-pane={structurePane.open ? 'open' : 'closed'}
-      style={structurePaneWidthStyle(structurePane.width)}
+      {...paneFrameAttributes(mobilePane, structurePane)}
     >
       {mobilePane.narrow ? (
         <DocumentLayoutPaneTabs pane={mobilePane.pane} onPaneChange={mobilePane.setPane} />
@@ -1014,13 +1029,12 @@ export function DocumentLayoutWorkspace({
             });
           }}
           onConfirmField={confirmField}
-          onCorrectField={
-            onRequestFieldValueEdit ?? fieldMarking.startMarkingField
-          }
+          onCorrectField={onRequestFieldValueEdit ?? fieldMarking.startMarkingField}
           onSaveFieldValue={onSaveFieldValue}
           onHighlightField={highlightRegion}
           onSelectField={selectField}
           hideInlineFieldList={Boolean(correctionSheetViewport && selectedFieldKey)}
+          fieldsInInspector={fieldsInInspector && wideEditor}
           hideInlineTableList={tableSheetOpen}
         />
       ) : (

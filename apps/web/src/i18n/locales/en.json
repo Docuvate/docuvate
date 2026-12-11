@@ -2578,7 +2578,12 @@
       "reject": "Dismiss suggestion for {{field}}",
       "rejectTooltip": "Dismiss suggestion",
       "rejectedSection": "Rejected suggestions",
-      "rejectUndo": "Undo dismiss"
+      "rejectUndo": "Undo dismiss",
+      "missingSection_one": "{{count}} field missing",
+      "missingSection_other": "{{count}} fields missing",
+      "enterValue": "Enter value",
+      "enterValueAria": "Enter a value for {{field}}",
+      "markInDocument": "Mark {{field}} in the document"
     },
     "aspects": {
       "aria": "Structuring status",

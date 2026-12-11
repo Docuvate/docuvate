@@ -1,7 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentDto, ExtractedField, FieldSuggestionRow } from '@docuvate/contracts';
-import { ArrowLeftRight, ArrowRight, Check, CheckCheck, CircleSlash, Pencil } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  CheckCheck,
+  CircleSlash,
+  Crosshair,
+  Pencil,
+} from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -122,11 +130,19 @@ export function DocumentReviewWorkbench({
   const [activeIndex, setActiveIndex] = useState(0);
   const [mode, setMode] = useState<RowMode>(null);
   const [draft, setDraft] = useState('');
+  const [missingEditKey, setMissingEditKey] = useState<string | null>(null);
+  const [missingDraft, setMissingDraft] = useState('');
+  const missingInputRef = useRef<HTMLInputElement>(null);
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const editRef = useRef<HTMLInputElement>(null);
   const refocus = useRef(false);
   const nextRef = useRef<HTMLAnchorElement>(null);
   const aspects = structuringAspects(doc, { fields, suggestions, rejects });
+  const missingTargets = useMemo(() => {
+    const present = new Set(rows.map((row) => row.key));
+    for (const field of fields) if (field.value.trim().length > 0) present.add(field.key);
+    return fieldTargets.filter((target) => !present.has(target.key));
+  }, [rows, fields, fieldTargets]);
   const reviewedPercent =
     rows.length === 0 ? 100 : Math.round(((rows.length - open) / rows.length) * 100);
 
@@ -157,6 +173,10 @@ export function DocumentReviewWorkbench({
   useEffect(() => {
     if (mode?.kind === 'edit') editRef.current?.focus();
   }, [mode]);
+
+  useEffect(() => {
+    if (missingEditKey) missingInputRef.current?.focus();
+  }, [missingEditKey]);
 
   function focusRow(index: number) {
     const next = Math.max(0, Math.min(rows.length - 1, index));
@@ -574,15 +594,103 @@ export function DocumentReviewWorkbench({
           })}
         </ol>
       )}
+      {missingTargets.length > 0 ? (
+        <div className="review-workbench-missing" data-testid="review-workbench-missing">
+          <h3 className="review-workbench-subtitle">
+            {t('pipeline.workbench.missingSection', { count: missingTargets.length })}
+          </h3>
+          <ul className="review-workbench-missing-list">
+            {missingTargets.map((target) => (
+              <li
+                key={target.key}
+                className="review-workbench-missing-row"
+                data-field-key={target.key}
+              >
+                <span className="review-workbench-row-label">{target.label}</span>
+                <div className="review-workbench-row-tools">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t('pipeline.workbench.enterValueAria', { field: target.label })}
+                    onClick={() => {
+                      setMissingDraft('');
+                      setMissingEditKey(missingEditKey === target.key ? null : target.key);
+                    }}
+                  >
+                    {t('pipeline.workbench.enterValue')}
+                  </Button>
+                  {onCorrectPosition ? (
+                    <IconButton
+                      icon={Crosshair}
+                      size="sm"
+                      label={t('pipeline.workbench.markInDocument', { field: target.label })}
+                      onClick={() => {
+                        onCorrectPosition(target.key);
+                      }}
+                    />
+                  ) : null}
+                </div>
+                {missingEditKey === target.key ? (
+                  <form
+                    className="review-workbench-edit"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const value = missingDraft.trim();
+                      if (!value) return;
+                      setMissingEditKey(null);
+                      onSaveValue(target.key, value);
+                    }}
+                  >
+                    <Input
+                      ref={missingInputRef}
+                      value={missingDraft}
+                      aria-label={t('pipeline.workbench.editAria', { field: target.label })}
+                      onChange={(event) => {
+                        setMissingDraft(event.target.value);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          event.preventDefault();
+                          setMissingEditKey(null);
+                        }
+                      }}
+                    />
+                    <Button type="submit" size="sm" disabled={saving || !missingDraft.trim()}>
+                      {t('pipeline.workbench.save')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setMissingEditKey(null);
+                      }}
+                    >
+                      {t('common.cancel')}
+                    </Button>
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {rejects.length > 0 ? (
         <div className="review-workbench-rejected" data-testid="review-workbench-rejected">
           <h3 className="review-workbench-subtitle">{t('pipeline.workbench.rejectedSection')}</h3>
           <ul className="review-workbench-rejected-list">
             {rejects.map((item) => (
               <li key={`${item.fieldKey}:${item.valueNormalized}:${item.correctionId ?? ''}`}>
-                <span className="review-workbench-row-label">{fieldLabelForKey(item.fieldKey)}</span>
-                <span className="review-workbench-row-value">{item.value ?? item.valueNormalized}</span>
-                <span className="review-workbench-row-state">{t('pipeline.workbench.state.rejected')}</span>
+                <span className="review-workbench-row-label">
+                  {fieldLabelForKey(item.fieldKey)}
+                </span>
+                <span className="review-workbench-row-value">
+                  {item.value ?? item.valueNormalized}
+                </span>
+                <span className="review-workbench-row-state">
+                  {t('pipeline.workbench.state.rejected')}
+                </span>
                 {onUndoReject && item.correctionId ? (
                   <Button
                     type="button"

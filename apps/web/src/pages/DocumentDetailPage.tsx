@@ -838,6 +838,7 @@ export function DocumentDetailPage() {
         <div className="document-workbench-main">
           {layoutWorkspace ? (
             <DocumentLayoutWorkspace
+              fieldsInInspector={inspector === 'fields'}
               showTechnicalDetails={showTechnicalDetails}
               layoutSideTab={layoutSideTab}
               onLayoutSideTabChange={setLayoutSideTab}

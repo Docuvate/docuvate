@@ -7,7 +7,7 @@ import {
   openLayoutDocumentPage,
   uploadLayoutTableDocument,
 } from '../../helpers/layout-document-fixture';
-import { showLayoutPane } from '../../helpers/layout-pane';
+import { showFieldOverview } from '../../helpers/layout-pane';
 import { assignLongLabels, longLabelNames } from '../../helpers/long-label-fixture';
 import {
   assertCorrectionsBottomSheet,
@@ -42,14 +42,7 @@ async function showLayoutSelectionTools(page: Page): Promise<void> {
  * The page chip for a corrected field is rendered on this tab.
  */
 async function activateOverviewTab(page: Page): Promise<void> {
-  const overview = page
-    .locator('.layout-side-tabs')
-    .getByRole('tab', { name: /Übersicht|Overview/i });
-  await expect(overview).toBeVisible();
-  await overview.evaluate((tab) => {
-    tab.scrollIntoView({ block: 'center', inline: 'nearest' });
-  });
-  await overview.click({ timeout: 15_000 });
+  await showFieldOverview(page);
 }
 
 /**
@@ -129,11 +122,7 @@ async function openFieldCorrectionSheet(page: Page): Promise<void> {
     return;
   }
   await setLabelsTabOpen(page, false);
-  await showLayoutPane(page, 'panel');
-  await page
-    .locator('.layout-side-tabs')
-    .getByRole('tab', { name: /Übersicht|Overview/i })
-    .click({ force: true });
+  await showFieldOverview(page);
   // Confirmed fields without a region (e.g. Betrag) can sort first; open a row that
   // has a page source chip so the sheet carries "Seite N" for the assertion below.
   const rowWithChip = page
@@ -340,10 +329,7 @@ test.describe('document field regions', () => {
     await applyGermanLocale(page);
     await openLayoutDocumentPage(page, layoutDocId);
 
-    await page
-      .locator('.layout-side-tabs')
-      .getByRole('tab', { name: /Übersicht|Overview/i })
-      .click();
+    await showFieldOverview(page);
     await expect(page.getByTestId('document-selection-layer')).toHaveAttribute(
       'data-token-count',
       /^(?!0$)\d+$/,

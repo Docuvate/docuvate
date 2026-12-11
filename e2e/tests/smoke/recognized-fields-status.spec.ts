@@ -7,7 +7,7 @@ import path from 'node:path';
 import { type APIRequestContext, expect, type Locator, type Page, test } from '@playwright/test';
 
 import { applyDocuvateLocale } from '../../helpers/docuvate-theme';
-import { showLayoutPane } from '../../helpers/layout-pane';
+import { showFieldOverview, showLayoutPane } from '../../helpers/layout-pane';
 import { assertNoHorizontalOverflow } from '../../helpers/overflow-check';
 import { smokeFixtureStoragePath } from '../../helpers/smoke-fixture-auth';
 import { waitForDocumentLayoutIrReady } from '../../helpers/wait-for-layout-ir';
@@ -113,11 +113,7 @@ async function openOverview(page: Page, docId: string): Promise<void> {
   await page.goto(`/documents/${docId}`, { waitUntil: 'domcontentloaded' });
   await applyDocuvateLocale(page, 'de');
   await page.locator('.layout-workspace').waitFor({ state: 'visible', timeout: 300_000 });
-  await showLayoutPane(page, 'panel');
-  await page
-    .locator('.layout-side-tabs')
-    .getByRole('tab', { name: /Übersicht|Overview/i })
-    .click({ force: true });
+  await showFieldOverview(page);
 }
 
 function fieldRow(page: Page, label: RegExp): Locator {
@@ -171,11 +167,7 @@ test.describe('recognized fields: confirmed status needs a person', () => {
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('.layout-workspace').waitFor({ state: 'visible', timeout: 300_000 });
-    await showLayoutPane(page, 'panel');
-    await page
-      .locator('.layout-side-tabs')
-      .getByRole('tab', { name: /Übersicht|Overview/i })
-      .click({ force: true });
+    await showFieldOverview(page);
     await expectConfirmed(fieldRow(page, /15\.03\.2024/));
     await expectSuggested(fieldRow(page, /RE-2024-0042/));
     await assertNoHorizontalOverflow(page);
