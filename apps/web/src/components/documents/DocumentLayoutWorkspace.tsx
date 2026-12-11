@@ -69,6 +69,7 @@ import type { DocumentSelectionTool } from './DocumentSelectionTools';
 import { DocumentTableCorrectionSheet } from './DocumentTableCorrectionSheet';
 import { ExtractedLayoutHtmlFrame, type LayoutIrZoomStep } from './ExtractedLayoutHtmlFrame';
 import { ExtractedTextPanel } from './ExtractedTextPanel';
+import { LayoutStructureRibbon } from './LayoutStructureRibbon';
 import { type PdfLayoutOverlay } from './PdfViewer';
 import { StructuringContextRibbon } from './StructuringContextRibbon';
 
@@ -156,7 +157,6 @@ export function DocumentLayoutWorkspace({
   textEditOpen,
   onTextEditOpenChange,
   showTechnicalDetails = false,
-  layoutSideTab,
   onLayoutSideTabChange,
   onCorrectionSheetOpenChange,
   structuringPrimary = null,
@@ -654,6 +654,67 @@ export function DocumentLayoutWorkspace({
     ? findFieldRegion(selectedFieldKey, fieldRegions)
     : undefined;
 
+  const renderLayoutPanel = (tab: LayoutSideTab) =>
+    layoutIr ? (
+            <DocumentLayoutSidePanel
+              layoutIr={layoutIr}
+              fields={fields}
+              knownFieldKeys={knownFieldKeys}
+              fieldLabelForKey={fieldLabelForKey}
+              activeTab={tab}
+              embedded
+              onTabChange={(tab) => {
+                onLayoutSideTabChange(tab);
+                if (
+                  tab === 'tables' &&
+                  correctionSheetViewport &&
+                  tableRegions.length > 0 &&
+                  !selectedTableId
+                ) {
+                  setSelectedTableId(tableRegions[0].id);
+                  setSelectedFieldKey(null);
+                }
+              }}
+              activeOverlayId={activeOverlayId}
+              onOverlaySelect={onOverlaySelect}
+              onAcceptSuggestion={(key, value) => {
+                onAcceptFieldSuggestion(key, value);
+              }}
+              onDismissSuggestion={(key, value) => {
+                onRejectFieldSuggestion?.(key, value);
+              }}
+              dismissedSuggestions={dismissedSuggestions}
+              heuristicSuggestions={heuristicSuggestions}
+              recognizedCatalog={recognizedCatalog}
+              fieldRegions={fieldRegions}
+              tableRegions={tableRegions}
+              onTableEditInDocument={(regionId) => {
+                setSelectedTableId(regionId);
+                setTableOverlayOpen(true);
+                const region = tableRegions.find((item) => item.id === regionId);
+                if (region) onViewerPageChange(region.page);
+              }}
+              onTableLayoutApply={applyTableLayoutChoice}
+              onTableCellChange={(regionId, row, col, text) => {
+                submitTableCorrection({
+                  id: crypto.randomUUID(),
+                  op: 'edit_cell',
+                  beforeRegionId: regionId,
+                  cell: { row, col, text },
+                });
+              }}
+              onConfirmField={confirmField}
+              onCorrectField={
+                onRequestFieldValueEdit ?? fieldMarking.startMarkingField
+              }
+              onSaveFieldValue={onSaveFieldValue}
+              onHighlightField={highlightRegion}
+              onSelectField={selectField}
+              hideInlineFieldList={Boolean(correctionSheetViewport && selectedFieldKey)}
+              hideInlineTableList={tableSheetOpen}
+            />
+    ) : null;
+
   return (
     <div
       className={
@@ -959,68 +1020,9 @@ export function DocumentLayoutWorkspace({
         </Card>
       </div>
 
-      {layoutIr ? (
-        <DocumentLayoutSidePanel
-          layoutIr={layoutIr}
-          fields={fields}
-          knownFieldKeys={knownFieldKeys}
-          fieldLabelForKey={fieldLabelForKey}
-          activeTab={layoutSideTab}
-          onTabChange={(tab) => {
-            onLayoutSideTabChange(tab);
-            if (
-              tab === 'tables' &&
-              correctionSheetViewport &&
-              tableRegions.length > 0 &&
-              !selectedTableId
-            ) {
-              setSelectedTableId(tableRegions[0].id);
-              setSelectedFieldKey(null);
-            }
-          }}
-          activeOverlayId={activeOverlayId}
-          onOverlaySelect={onOverlaySelect}
-          onAcceptSuggestion={(key, value) => {
-            onAcceptFieldSuggestion(key, value);
-          }}
-          onDismissSuggestion={(key, value) => {
-            onRejectFieldSuggestion?.(key, value);
-          }}
-          dismissedSuggestions={dismissedSuggestions}
-          heuristicSuggestions={heuristicSuggestions}
-          recognizedCatalog={recognizedCatalog}
-          fieldRegions={fieldRegions}
-          tableRegions={tableRegions}
-          onTableEditInDocument={(regionId) => {
-            setSelectedTableId(regionId);
-            setTableOverlayOpen(true);
-            const region = tableRegions.find((item) => item.id === regionId);
-            if (region) onViewerPageChange(region.page);
-          }}
-          onTableLayoutApply={applyTableLayoutChoice}
-          onTableCellChange={(regionId, row, col, text) => {
-            submitTableCorrection({
-              id: crypto.randomUUID(),
-              op: 'edit_cell',
-              beforeRegionId: regionId,
-              cell: { row, col, text },
-            });
-          }}
-          onConfirmField={confirmField}
-          onCorrectField={
-            onRequestFieldValueEdit ?? fieldMarking.startMarkingField
-          }
-          onSaveFieldValue={onSaveFieldValue}
-          onHighlightField={highlightRegion}
-          onSelectField={selectField}
-          hideInlineFieldList={Boolean(correctionSheetViewport && selectedFieldKey)}
-          hideInlineTableList={tableSheetOpen}
-        />
-      ) : (
-        <aside className="layout-side-panel layout-side-panel-loading">
-          <p className="muted">{t('documents.layoutIrLoading')}</p>
-        </aside>
-      )}
+      {structuringPrimary === 'layout' && layoutIr ? (
+        <LayoutStructureRibbon tableCount={tableRegions.length} renderPanel={renderLayoutPanel} />
+      ) : null}
       {correctionSheetViewport ? (
         <DocumentFieldCorrectionSheet
           open={selectedFieldKey != null}

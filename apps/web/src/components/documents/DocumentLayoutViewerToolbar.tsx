@@ -1,16 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Check, ChevronDown, Eye, FileText, Layers, RotateCw, ScanText } from 'lucide-react';
+import { Check, ChevronDown, Eye, FileText, Layers, RotateCw, ScanText, ZoomIn } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { reconstructionQualityTone } from '../../lib/layoutReconstructionQuality';
 import { ribbonActionClass } from '../../lib/ribbonAction';
-import { segmentedToolbarClass } from '../../lib/segmentedControlClasses';
-import { IconButton } from '../ui/IconButton';
+import { AppRibbon, RibbonGroup } from '../layout/AppRibbon';
 import { MenuItem } from '../ui/MenuItem';
 import { Menu, MenuContent, MenuTrigger } from '../ui/overlay/Menu';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import { LAYOUT_IR_ZOOM_STEPS, type LayoutIrZoomStep } from './ExtractedLayoutHtmlFrame';
 
 export type LeftDocumentMode = 'original' | 'text';
@@ -30,8 +28,8 @@ interface DocumentLayoutViewerToolbarProps {
 }
 
 /**
- * Page chrome that stays with the document: zoom, rotation, and the original/text menu.
- * Pointer, text selection, and region tools live on the layout row of the ribbon.
+ * Ansicht group at the right end of the command band: zoom, rotation and the original/text menu.
+ * It is the same on every tab, like Word's view controls.
  */
 export function DocumentLayoutViewerToolbar({
   leftMode,
@@ -53,19 +51,36 @@ export function DocumentLayoutViewerToolbar({
     leftMode === 'text' ? t('documents.layoutViewText') : t('documents.layoutViewOriginal');
 
   return (
+    <AppRibbon>
+    <RibbonGroup label={t('docRibbon.view')} kind="view" align="end" order={9}>
     <div className="layout-viewer-toolbar" data-testid="layout-viewer-toolbar">
-      <SegmentedControl
-        ariaLabel={t('documents.layoutZoomAria')}
-        className={segmentedToolbarClass('layout-zoom-switch', 'segmented-control--zoom')}
-        value={String(zoom)}
-        options={zoomOptions}
-        onChange={(value) => {
-          const next = LAYOUT_IR_ZOOM_STEPS.find((step) => String(step) === value);
-          if (next !== undefined) {
-            onZoomChange(next);
-          }
-        }}
-      />
+      <Menu>
+        <MenuTrigger
+          className={ribbonActionClass('tertiary', { menu: true, className: 'layout-zoom-trigger' })}
+          aria-label={t('documents.layoutZoomAria')}
+          title={t('documents.layoutZoomAria')}
+          data-testid="layout-zoom-trigger"
+        >
+          <ZoomIn size={16} strokeWidth={1.75} aria-hidden />
+          <span>{`${String(zoom)} %`}</span>
+          <ChevronDown size={14} strokeWidth={2} aria-hidden />
+        </MenuTrigger>
+        <MenuContent className="popover-surface layout-view-menu" align="end">
+          {zoomOptions.map((option) => (
+            <MenuItem
+              key={option.value}
+              role="menuitemradio"
+              aria-checked={String(zoom) === option.value}
+              label={option.label}
+              variant={String(zoom) === option.value ? 'active' : 'default'}
+              onClick={() => {
+                const next = LAYOUT_IR_ZOOM_STEPS.find((step) => String(step) === option.value);
+                if (next !== undefined) onZoomChange(next);
+              }}
+            />
+          ))}
+        </MenuContent>
+      </Menu>
       {showTechnicalDetails && qualityTone !== 'unknown' ? (
         <span
           className={`layout-quality-badge layout-quality-badge-technical layout-quality-badge-${qualityTone}`}
@@ -77,26 +92,17 @@ export function DocumentLayoutViewerToolbar({
         </span>
       ) : null}
       <div className="layout-viewer-toolbar-actions">
-        {onRotate ? (
-          <IconButton
-            icon={RotateCw}
-            size="sm"
-            data-testid="pdf-viewer-rotate-clockwise"
-            label={t('documents.pdfRotateClockwise')}
-            onClick={onRotate}
-          />
-        ) : null}
         <Menu>
           <MenuTrigger
             className={ribbonActionClass('tertiary', {
               menu: true,
-              className: 'layout-view-menu-trigger',
+              className: 'layout-view-menu-trigger ribbon-fold-early',
             })}
             aria-label={t('documents.layoutViewMenuAria', { view: viewLabel })}
             title={t('documents.layoutViewMenuAria', { view: viewLabel })}
           >
             <Eye size={16} strokeWidth={1.75} aria-hidden />
-            <span>{viewLabel}</span>
+            <span className="ribbon-label">{viewLabel}</span>
             <ChevronDown size={14} strokeWidth={2} aria-hidden />
           </MenuTrigger>
           <MenuContent className="popover-surface layout-view-menu" align="end">
@@ -120,6 +126,22 @@ export function DocumentLayoutViewerToolbar({
                 onLeftModeChange('text');
               }}
             />
+            <hr className="document-detail-overflow-divider layout-view-menu-zoom" />
+            {zoomOptions.map((option) => (
+              <MenuItem
+                key={option.value}
+                role="menuitemradio"
+                className="layout-view-menu-zoom"
+                aria-checked={String(zoom) === option.value}
+                icon={ZoomIn}
+                label={option.label}
+                variant={String(zoom) === option.value ? 'active' : 'default'}
+                onClick={() => {
+                  const next = LAYOUT_IR_ZOOM_STEPS.find((step) => String(step) === option.value);
+                  if (next !== undefined) onZoomChange(next);
+                }}
+              />
+            ))}
             {overlay || onRotate ? <hr className="document-detail-overflow-divider" /> : null}
             {overlay ? (
               <MenuItem
@@ -145,5 +167,7 @@ export function DocumentLayoutViewerToolbar({
         </Menu>
       </div>
     </div>
+    </RibbonGroup>
+    </AppRibbon>
   );
 }

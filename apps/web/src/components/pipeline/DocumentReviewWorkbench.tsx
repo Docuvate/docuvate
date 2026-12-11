@@ -1,8 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentDto, ExtractedField, FieldSuggestionRow } from '@docuvate/contracts';
-import { ArrowLeftRight, ArrowRight, Check, CheckCheck, CircleSlash, Pencil } from 'lucide-react';
-import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  CircleSlash,
+  Crosshair,
+  ListChecks,
+  Pencil,
+  Undo2,
+} from 'lucide-react';
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -16,14 +28,8 @@ import {
 } from '../../lib/reviewWorkbench';
 import { ribbonActionClass } from '../../lib/ribbonAction';
 import { routes } from '../../lib/routes';
-import { type StructuringAspect, structuringAspects } from '../../lib/structuringAspects';
-import { DocumentLabelSuggestionChips } from '../documents';
 import { AppRibbon, RibbonGroup } from '../layout/AppRibbon';
-import { Button } from '../ui/Button';
-import { IconButton } from '../ui/IconButton';
-import { Input } from '../ui/Input';
-import { Select } from '../ui/Select';
-import { StructuringAspectStrip } from './StructuringAspectStrip';
+import { RibbonButton, RibbonDropdown } from '../layout/RibbonControls';
 
 interface FieldTarget {
   key: string;
@@ -39,6 +45,8 @@ interface DocumentReviewWorkbenchProps {
   fieldTargets: readonly FieldTarget[];
   saving: boolean;
   nextDocumentId: string | null;
+  /** The Felder tab is the active ribbon tab: render its band and listen to its keys. */
+  active: boolean;
   onConfirm: (key: string) => void;
   onConfirmMany: (keys: string[]) => void;
   onSaveValue: (key: string, value: string) => void;
@@ -52,11 +60,6 @@ interface DocumentReviewWorkbenchProps {
   onLocate: (value: string) => void;
   /** Start bounding-box correction for the active field. */
   onCorrectPosition?: (fieldKey: string) => void;
-  onLabelsUpdated: () => void | Promise<void>;
-  /** Jump to the correction mode of OCR, labels or layout. */
-  onOpenAspect: (aspect: StructuringAspect) => void;
-  /** Pressed primary in the structuring group. */
-  activeAspect?: StructuringAspect | null;
   /** Focus the first open value when the document opens (arriving from "next document"). */
   autoFocusFirst?: boolean;
   /** External entry points (Details / Layout) open value edit here — one primary path. */
@@ -64,9 +67,9 @@ interface DocumentReviewWorkbenchProps {
   onRequestEditFieldHandled?: () => void;
 }
 
-type RowMode =
-  | { key: string; kind: 'edit' | 'reassign' }
-  | { key: string; kind: 'overwrite'; toKey: string; current: string }
+type Mode =
+  | { kind: 'edit' }
+  | { kind: 'overwrite'; toKey: string; current: string }
   | null;
 
 /** Link to a document that opens straight into keyboard review. */
@@ -74,9 +77,20 @@ function reviewDocumentHref(documentId: string): string {
   return `${routes.documents}/${documentId}?review=1`;
 }
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'SELECT'
+  );
+}
+
 /**
- * Viewer review workbench: every extracted value in one keyboard-driven list, worst first.
- * Accept, correct in place, or move a value to the right field without leaving the document.
+ * Felder band of the document ribbon: one value at a time, worst first. Accept, correct in place,
+ * move it to the right field or reject it, all from the band or with single keys. The full list
+ * is a gallery that drops from the band; nothing sits beside or below the document.
  */
 export function DocumentReviewWorkbench({
   doc,
@@ -86,6 +100,7 @@ export function DocumentReviewWorkbench({
   fieldTargets,
   saving,
   nextDocumentId,
+  active,
   onConfirm,
   onConfirmMany,
   onSaveValue,
@@ -96,9 +111,6 @@ export function DocumentReviewWorkbench({
   onReassign,
   onLocate,
   onCorrectPosition,
-  onLabelsUpdated,
-  onOpenAspect,
-  activeAspect = null,
   autoFocusFirst = false,
   requestEditFieldKey = null,
   onRequestEditFieldHandled,
@@ -113,368 +125,237 @@ export function DocumentReviewWorkbench({
     () => summarizeDocumentOpenWork(doc, fields, suggestions, rejects),
     [doc, fields, suggestions, rejects]
   );
-  const assigned = useMemo(() => new Set(doc.tags.map((tag) => tag.id)), [doc.tags]);
-  const labelSuggestions = doc.tagSuggestions ?? [];
-  const open = openWork.openFields;
-  const openLabels = openWork.openLabels;
-  const openTotal = openWork.openTotal;
   const safeKeys = safeConfirmKeys(rows);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [mode, setMode] = useState<RowMode>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>(null);
   const [draft, setDraft] = useState('');
-  const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const editRef = useRef<HTMLInputElement>(null);
-  const refocus = useRef(false);
-  const nextRef = useRef<HTMLAnchorElement>(null);
-  const aspects = structuringAspects(doc, { fields, suggestions, rejects });
-  const reviewedPercent =
-    rows.length === 0 ? 100 : Math.round(((rows.length - open) / rows.length) * 100);
 
-  useEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    // Everything reviewed: hand focus to "next document" so Enter keeps the loop going.
-    if (openTotal === 0 && nextRef.current) {
-      nextRef.current.focus();
-      return;
-    }
-    const firstOpen = rows.findIndex((row) => row.state !== 'confirmed');
-    const index = Math.min(activeIndex, rows.length - 1);
-    const target = rows[index]?.state === 'confirmed' && firstOpen >= 0 ? firstOpen : index;
-    setActiveIndex(target);
-    rowRefs.current[target]?.focus();
-  }, [rows, activeIndex, mode, open, openTotal]);
+  // The active value follows its key; when it is gone (accepted, moved), take the first open one.
+  const firstOpenIndex = rows.findIndex((row) => row.state !== 'confirmed');
+  const keyedIndex = activeKey === null ? -1 : rows.findIndex((row) => row.key === activeKey);
+  const index = keyedIndex >= 0 ? keyedIndex : Math.max(0, firstOpenIndex);
+  const row = rows.at(index);
+  const label = row ? fieldLabelForKey(row.key) : '';
+
+  const select = useCallback(
+    (next: number) => {
+      const target = rows.at(Math.max(0, Math.min(rows.length - 1, next)));
+      if (!target) return;
+      setMode(null);
+      setActiveKey(target.key);
+      onLocate(target.value);
+    },
+    [rows, onLocate]
+  );
+
+  /** After a decision, continue with the next open value (Goal gradient: the loop never stalls). */
+  const advanceFrom = useCallback(
+    (key: string) => {
+      const from = rows.findIndex((candidate) => candidate.key === key);
+      const next =
+        rows.find((candidate, i) => i > from && candidate.state !== 'confirmed') ??
+        rows.find((candidate) => candidate.key !== key && candidate.state !== 'confirmed');
+      setMode(null);
+      setActiveKey(next?.key ?? null);
+      if (next) onLocate(next.value);
+    },
+    [rows, onLocate]
+  );
 
   useEffect(() => {
     if (!autoFocusFirst) return;
-    setActiveIndex(0);
+    setActiveKey(null);
     setMode(null);
-    window.requestAnimationFrame(() => {
-      rowRefs.current[0]?.focus();
-    });
   }, [autoFocusFirst, doc.id]);
 
   useEffect(() => {
     if (mode?.kind === 'edit') editRef.current?.focus();
   }, [mode]);
 
-  function focusRow(index: number) {
-    const next = Math.max(0, Math.min(rows.length - 1, index));
-    setActiveIndex(next);
-    rowRefs.current[next]?.focus();
-  }
-
-  function accept(row: WorkbenchRow, index: number) {
-    if (row.state === 'confirmed') {
-      focusRow(index + 1);
-      return;
-    }
-    refocus.current = true;
-    setActiveIndex(index);
-    if (row.state === 'suggested') onAcceptSuggestion(row.key, row.value);
-    else onConfirm(row.key);
-  }
-
-  function reject(row: WorkbenchRow, index: number) {
-    if (row.state === 'confirmed') return;
-    refocus.current = true;
-    setActiveIndex(index);
-    onRejectSuggestion(row.key, row.value);
-  }
-
-  function startEdit(row: WorkbenchRow, index: number) {
-    setActiveIndex(index);
-    setDraft(row.value);
-    setMode({ key: row.key, kind: 'edit' });
-  }
+  const startEdit = useCallback((target: WorkbenchRow) => {
+    setActiveKey(target.key);
+    setDraft(target.value);
+    setMode({ kind: 'edit' });
+  }, []);
 
   useEffect(() => {
-    if (!requestEditFieldKey) {
-      return;
-    }
-    const row = rows.find((candidate) => candidate.key === requestEditFieldKey);
-    if (!row) {
-      onRequestEditFieldHandled?.();
-      return;
-    }
-    const index = rows.indexOf(row);
-    startEdit(row, index);
-    window.requestAnimationFrame(() => {
-      rowRefs.current[index]?.scrollIntoView({ block: 'nearest' });
-    });
+    if (!requestEditFieldKey) return;
+    const target = rows.find((candidate) => candidate.key === requestEditFieldKey);
+    if (target) startEdit(target);
     onRequestEditFieldHandled?.();
-  }, [onRequestEditFieldHandled, requestEditFieldKey, rows]);
+  }, [onRequestEditFieldHandled, requestEditFieldKey, rows, startEdit]);
 
-  function closeMode() {
-    refocus.current = true;
-    setMode(null);
-  }
+  const accept = useCallback(
+    (target: WorkbenchRow) => {
+      if (target.state === 'confirmed') {
+        advanceFrom(target.key);
+        return;
+      }
+      if (target.state === 'suggested') onAcceptSuggestion(target.key, target.value);
+      else onConfirm(target.key);
+      advanceFrom(target.key);
+    },
+    [advanceFrom, onAcceptSuggestion, onConfirm]
+  );
 
-  function submitEdit(event: FormEvent, row: WorkbenchRow) {
+  const reject = useCallback(
+    (target: WorkbenchRow) => {
+      if (target.state === 'confirmed') return;
+      onRejectSuggestion(target.key, target.value);
+      advanceFrom(target.key);
+    },
+    [advanceFrom, onRejectSuggestion]
+  );
+
+  const moveTo = useCallback(
+    (target: WorkbenchRow, toKey: string, force = false) => {
+      const existing = fields.find((field) => field.key === toKey);
+      // Never silently replace a value a person already confirmed.
+      if (
+        !force &&
+        existing?.userConfirmed === true &&
+        existing.value.trim() !== target.value.trim()
+      ) {
+        setMode({ kind: 'overwrite', toKey, current: existing.value });
+        return;
+      }
+      if (target.state === 'suggested') onAcceptSuggestion(toKey, target.value);
+      else onReassign(target.key, toKey);
+      advanceFrom(target.key);
+    },
+    [advanceFrom, fields, onAcceptSuggestion, onReassign]
+  );
+
+  function submitEdit(event: FormEvent) {
     event.preventDefault();
+    if (!row) return;
     const value = draft.trim();
     if (value && value !== row.value) {
       if (row.state === 'suggested') onAcceptSuggestion(row.key, value);
       else onSaveValue(row.key, value);
+      advanceFrom(row.key);
+      return;
     }
-    closeMode();
+    setMode(null);
   }
 
-  function onRowKeyDown(event: KeyboardEvent<HTMLButtonElement>, row: WorkbenchRow, index: number) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    switch (key) {
-      case 'ArrowDown':
-      case 'j':
-        focusRow(index + 1);
-        break;
-      case 'ArrowUp':
-      case 'k':
-        focusRow(index - 1);
-        break;
-      case 'Home':
-        focusRow(0);
-        break;
-      case 'End':
-        focusRow(rows.length - 1);
-        break;
-      case 'Enter':
-      case 'a':
-        accept(row, index);
-        break;
-      case 'e':
-      case 'F2':
-        startEdit(row, index);
-        break;
-      case 'f':
-        setActiveIndex(index);
-        setMode({ key: row.key, kind: 'reassign' });
-        break;
-      case 'x':
-        reject(row, index);
-        break;
-      case 'n':
-        if (!nextDocumentId) return;
-        navigate(reviewDocumentHref(nextDocumentId));
-        break;
-      default:
-        return;
+  // Single-key commands of the Felder tab (Jakob's law: J/K, Enter, E, X, N as in review tools).
+  useEffect(() => {
+    if (!active) return;
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (isTypingTarget(event.target)) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      const onButton =
+        event.target instanceof HTMLElement && event.target.closest('button, a') !== null;
+      if (!row && key !== 'n') return;
+      switch (key) {
+        case 'j':
+          select(index + 1);
+          break;
+        case 'k':
+          select(index - 1);
+          break;
+        case 'Enter':
+          // Enter on a focused button runs that button; only the plain page means "accept".
+          if (onButton || !row) return;
+          accept(row);
+          break;
+        case 'a':
+          if (row) accept(row);
+          break;
+        case 'e':
+        case 'F2':
+          if (row) startEdit(row);
+          break;
+        case 'x':
+          if (row) reject(row);
+          break;
+        case 'n':
+          if (!nextDocumentId) return;
+          navigate(reviewDocumentHref(nextDocumentId));
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
     }
-    event.preventDefault();
-  }
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [active, row, index, select, accept, reject, startEdit, navigate, nextDocumentId]);
 
-  const targetOptions = (row: WorkbenchRow) =>
-    fieldTargets
-      .filter((target) => target.key !== row.key)
-      .map((target) => ({ value: target.key, label: target.label }));
+  if (!active) return null;
+
+  const level = row?.confidence == null ? null : confidenceLevelFromRatio(row.confidence);
+  const stateText = (target: WorkbenchRow) =>
+    target.state === 'confirmed'
+      ? t('pipeline.workbench.state.confirmed')
+      : target.state === 'suggested'
+        ? t('pipeline.workbench.state.suggested')
+        : target.confidence == null
+          ? t('pipeline.workbench.state.review')
+          : t('pipeline.workbench.confidence', { percent: Math.round(target.confidence * 100) });
+  const targets = row ? fieldTargets.filter((target) => target.key !== row.key) : [];
+  const openCount = openWork.openFields;
 
   return (
-    <section
-      className="review-workbench"
-      aria-labelledby="review-workbench-heading"
-      data-open-count={openTotal}
-      data-open-fields={open}
-      data-open-labels={openLabels}
-      data-workbench-done={openWork.isDone ? 'true' : 'false'}
-    >
-      <AppRibbon>
-        <RibbonGroup label={t('ribbon.structure')} kind="navigate" order={1} showCaption={false}>
-          <StructuringAspectStrip
-            statuses={aspects}
-            className="review-workbench-aspects"
-            active={activeAspect}
-            onOpen={(aspect) => {
-              onOpenAspect(aspect);
-              if (aspect !== 'fields') return;
-              const firstOpen = rows.findIndex((row) => row.state !== 'confirmed');
-              focusRow(firstOpen >= 0 ? firstOpen : 0);
-            }}
-          />
-        </RibbonGroup>
-        <RibbonGroup label={t('ribbon.review')} kind="act" order={2}>
-          <div className="review-workbench-actions">
-            <Button
-              type="button"
-              size="sm"
-              variant={safeKeys.length > 0 ? 'primary' : 'secondary'}
-              className={`ribbon-action ribbon-action--${safeKeys.length > 0 ? 'primary' : 'secondary'}`}
-              disabled={saving || safeKeys.length === 0}
-              onClick={() => {
-                onConfirmMany(safeKeys);
-              }}
-            >
-              <CheckCheck size={16} strokeWidth={2} aria-hidden />
-              {t('pipeline.workbench.acceptSafe', { count: safeKeys.length })}
-            </Button>
-            {nextDocumentId ? (
-              <Link
-                ref={nextRef}
-                to={reviewDocumentHref(nextDocumentId)}
-                className={ribbonActionClass(openWork.isDone ? 'primary' : 'secondary', {
-                  className: 'review-workbench-next',
-                })}
-                aria-keyshortcuts="N"
-              >
-                {t('pipeline.workbench.next')}
-                <ArrowRight size={16} strokeWidth={2} aria-hidden />
-              </Link>
-            ) : (
-              <Link to={routes.reviewQueue} className={ribbonActionClass('tertiary')}>
-                {t('pipeline.viewer.review.queueAction')}
-              </Link>
-            )}
-          </div>
-        </RibbonGroup>
-      </AppRibbon>
-      <header className="review-workbench-head">
-        <div className="review-workbench-title-row">
-          <h2 id="review-workbench-heading" className="review-workbench-title">
-            {t('pipeline.workbench.title')}
-          </h2>
-          <span
-            className="review-workbench-count"
-            aria-live="polite"
-            data-testid={openWork.isDone ? 'review-workbench-done' : 'review-workbench-open'}
-          >
-            {openTotal > 0
-              ? t('pipeline.workbench.open', { count: openTotal })
-              : t('pipeline.workbench.done')}
-          </span>
-        </div>
+    <AppRibbon>
+      <RibbonGroup label={t('docRibbon.fields.value')} order={1}>
         <div
-          className="review-workbench-progress"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={reviewedPercent}
-          aria-label={t('pipeline.workbench.progressAria')}
+          className="ribbon-field"
+          data-testid="ribbon-field"
+          data-field-key={row?.key ?? ''}
+          data-row-state={row?.state ?? ''}
+          data-open-count={openWork.openTotal}
+          data-workbench-done={openWork.isDone ? 'true' : 'false'}
         >
-          <span style={{ inlineSize: `${String(reviewedPercent)}%` }} />
-        </div>
-      </header>
-
-      {openLabels > 0 ? (
-        <div className="review-workbench-labels">
-          <h3 className="review-workbench-subtitle">{t('pipeline.workbench.labels')}</h3>
-          <DocumentLabelSuggestionChips
-            documentId={doc.id}
-            suggestions={labelSuggestions}
-            assignedTagIds={assigned}
-            disabled={saving}
-            onUpdated={onLabelsUpdated}
-          />
-        </div>
-      ) : null}
-
-      {rows.length === 0 ? (
-        <p className="review-workbench-empty">{t('pipeline.workbench.empty')}</p>
-      ) : (
-        <ol className="review-workbench-list" aria-label={t('pipeline.workbench.listAria')}>
-          {rows.map((row, index) => {
-            const label = fieldLabelForKey(row.key);
-            const rowMode = mode?.key === row.key && mode.kind !== 'overwrite' ? mode.kind : null;
-            const level = row.confidence == null ? null : confidenceLevelFromRatio(row.confidence);
-            const stateText =
-              row.state === 'confirmed'
-                ? t('pipeline.workbench.state.confirmed')
-                : row.state === 'suggested'
-                  ? t('pipeline.workbench.state.suggested')
-                  : row.confidence == null
-                    ? t('pipeline.workbench.state.review')
-                    : t('pipeline.workbench.confidence', {
-                        percent: Math.round(row.confidence * 100),
-                      });
-            return (
-              <li
-                key={row.key}
-                className={`review-workbench-row review-workbench-row--${row.state}${index === activeIndex ? ' review-workbench-row--active' : ''}`}
-                data-field-key={row.key}
-                data-row-state={row.state}
+          {rows.length === 0 ? (
+            <span className="ribbon-field-empty">{t('docRibbon.fields.none')}</span>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={ribbonActionClass('tertiary', { className: 'ribbon-icon-only' })}
+                aria-label={t('docRibbon.fields.previous')}
+                title={`${t('docRibbon.fields.previous')} (K)`}
+                aria-keyshortcuts="K"
+                disabled={index <= 0}
+                onClick={() => {
+                  select(index - 1);
+                }}
               >
-                <button
-                  type="button"
-                  ref={(el) => {
-                    rowRefs.current[index] = el;
-                  }}
-                  className="review-workbench-row-main"
-                  tabIndex={index === activeIndex ? 0 : -1}
-                  aria-keyshortcuts="Enter E F X ArrowUp ArrowDown"
-                  onFocus={() => {
-                    setActiveIndex(index);
-                  }}
-                  onClick={() => {
-                    setActiveIndex(index);
-                    onLocate(row.value);
-                  }}
-                  onKeyDown={(event) => {
-                    onRowKeyDown(event, row, index);
-                  }}
-                >
-                  <span className="review-workbench-row-label">{label}</span>
-                  <span className="review-workbench-row-value">{row.value}</span>
-                  <span
-                    className={`review-workbench-row-state${level ? ` review-workbench-row-state--${level}` : ''}`}
-                  >
-                    {stateText}
-                  </span>
-                </button>
-                <div className="review-workbench-row-tools">
-                  {row.state !== 'confirmed' ? (
-                    <IconButton
-                      icon={Check}
-                      size="sm"
-                      className="review-workbench-accept"
-                      label={t('pipeline.workbench.accept', { field: label })}
-                      disabled={saving}
-                      onClick={() => {
-                        accept(row, index);
-                      }}
-                    />
-                  ) : null}
-                  <IconButton
-                    icon={Pencil}
-                    size="sm"
-                    label={t('pipeline.workbench.correct', { field: label })}
-                    onClick={() => {
-                      startEdit(row, index);
-                    }}
-                  />
-                  {fieldTargets.length > 1 ? (
-                    <IconButton
-                      icon={ArrowLeftRight}
-                      size="sm"
-                      label={t('pipeline.workbench.reassign', { field: label })}
-                      expanded={rowMode === 'reassign'}
-                      onClick={() => {
-                        setActiveIndex(index);
-                        setMode(rowMode === 'reassign' ? null : { key: row.key, kind: 'reassign' });
-                      }}
-                    />
-                  ) : null}
-                  {row.state !== 'confirmed' ? (
-                    <IconButton
-                      icon={CircleSlash}
-                      size="sm"
-                      className="review-workbench-reject"
-                      data-testid="review-workbench-reject"
-                      label={t('pipeline.workbench.reject', { field: label })}
-                      title={t('pipeline.workbench.rejectTooltip')}
-                      disabled={saving}
-                      onClick={() => {
-                        reject(row, index);
-                      }}
-                    />
-                  ) : null}
-                </div>
-                {rowMode === 'edit' ? (
-                  <form
-                    className="review-workbench-edit"
-                    onSubmit={(event) => {
-                      submitEdit(event, row);
-                    }}
-                  >
-                    <Input
+                <ChevronLeft size={16} strokeWidth={2} aria-hidden />
+              </button>
+              <span className="ribbon-field-position" aria-live="polite">
+                {t('docRibbon.fields.position', { current: index + 1, total: rows.length })}
+              </span>
+              <button
+                type="button"
+                className={ribbonActionClass('tertiary', { className: 'ribbon-icon-only' })}
+                aria-label={t('docRibbon.fields.next')}
+                title={`${t('docRibbon.fields.next')} (J)`}
+                aria-keyshortcuts="J"
+                disabled={index >= rows.length - 1}
+                onClick={() => {
+                  select(index + 1);
+                }}
+              >
+                <ChevronRight size={16} strokeWidth={2} aria-hidden />
+              </button>
+              {row ? (
+                mode?.kind === 'edit' ? (
+                  <form className="ribbon-field-edit" onSubmit={submitEdit}>
+                    <label className="ribbon-field-label" htmlFor="ribbon-field-input">
+                      {label}
+                    </label>
+                    <input
+                      id="ribbon-field-input"
                       ref={editRef}
+                      className="input ribbon-input"
                       value={draft}
                       aria-label={t('pipeline.workbench.editAria', { field: label })}
                       onChange={(event) => {
@@ -483,128 +364,306 @@ export function DocumentReviewWorkbench({
                       onKeyDown={(event) => {
                         if (event.key === 'Escape') {
                           event.preventDefault();
-                          closeMode();
+                          setMode(null);
                         }
                       }}
                     />
-                    {onCorrectPosition ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        data-testid="field-position-correct"
-                        onClick={() => {
-                          onCorrectPosition(row.key);
-                        }}
-                      >
-                        {t('documents.fieldPositionCorrect')}
-                      </Button>
-                    ) : null}
-                    <Button type="submit" size="sm" disabled={saving}>
-                      {t('pipeline.workbench.save')}
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={closeMode}>
-                      {t('common.cancel')}
-                    </Button>
                   </form>
-                ) : null}
-                {rowMode === 'reassign' ? (
-                  <div className="review-workbench-edit">
-                    <Select
-                      value=""
-                      placeholder={t('pipeline.workbench.reassignPlaceholder')}
-                      options={targetOptions(row)}
-                      aria-label={t('pipeline.workbench.reassignAria', { field: label })}
-                      onChange={(toKey) => {
-                        if (!toKey) return;
-                        const existing = fields.find((field) => field.key === toKey);
-                        // Never silently replace a value a person already confirmed.
-                        if (
-                          existing?.userConfirmed === true &&
-                          existing.value.trim() !== row.value.trim()
-                        ) {
-                          setMode({
-                            key: row.key,
-                            kind: 'overwrite',
-                            toKey,
-                            current: existing.value,
-                          });
-                          return;
-                        }
-                        refocus.current = true;
-                        setMode(null);
-                        if (row.state === 'suggested') onAcceptSuggestion(toKey, row.value);
-                        else onReassign(row.key, toKey);
-                      }}
-                    />
-                    <Button type="button" size="sm" variant="ghost" onClick={closeMode}>
-                      {t('common.cancel')}
-                    </Button>
-                  </div>
-                ) : null}
-                {mode?.key === row.key && mode.kind === 'overwrite' ? (
-                  <div className="review-workbench-edit review-workbench-overwrite" role="alert">
-                    <p>
-                      {t('pipeline.workbench.overwrite', {
-                        field: fieldLabelForKey(mode.toKey),
-                        value: mode.current,
-                      })}
-                    </p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="danger"
-                      onClick={() => {
-                        const toKey = mode.toKey;
-                        refocus.current = true;
-                        setMode(null);
-                        if (row.state === 'suggested') onAcceptSuggestion(toKey, row.value);
-                        else onReassign(row.key, toKey);
-                      }}
-                    >
-                      {t('pipeline.workbench.overwriteConfirm')}
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={closeMode}>
-                      {t('common.cancel')}
-                    </Button>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {rejects.length > 0 ? (
-        <div className="review-workbench-rejected" data-testid="review-workbench-rejected">
-          <h3 className="review-workbench-subtitle">{t('pipeline.workbench.rejectedSection')}</h3>
-          <ul className="review-workbench-rejected-list">
-            {rejects.map((item) => (
-              <li key={`${item.fieldKey}:${item.valueNormalized}:${item.correctionId ?? ''}`}>
-                <span className="review-workbench-row-label">{fieldLabelForKey(item.fieldKey)}</span>
-                <span className="review-workbench-row-value">{item.value ?? item.valueNormalized}</span>
-                <span className="review-workbench-row-state">{t('pipeline.workbench.state.rejected')}</span>
-                {onUndoReject && item.correctionId ? (
-                  <Button
+                ) : (
+                  <button
                     type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={saving}
-                    data-testid="review-workbench-undo-reject"
+                    className="ribbon-field-value"
+                    title={t('docRibbon.fields.locate')}
                     onClick={() => {
-                      const correctionId = item.correctionId;
-                      if (!correctionId) return;
-                      onUndoReject(correctionId);
+                      onLocate(row.value);
+                    }}
+                    onDoubleClick={() => {
+                      startEdit(row);
                     }}
                   >
-                    {t('pipeline.workbench.rejectUndo')}
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+                    <span className="ribbon-field-label">{label}</span>
+                    <span className="ribbon-field-text">{row.value}</span>
+                  </button>
+                )
+              ) : null}
+              {row ? (
+                <span
+                  className={`ribbon-field-state ribbon-field-state--${row.state}${level ? ` ribbon-field-state--${level}` : ''}`}
+                >
+                  {stateText(row)}
+                </span>
+              ) : null}
+            </>
+          )}
         </div>
+      </RibbonGroup>
+
+      {row ? (
+        <RibbonGroup label={t('docRibbon.fields.decide')} order={2}>
+          {mode?.kind === 'overwrite' ? (
+            <div className="ribbon-inline-confirm" role="alert">
+              <span>
+                {t('pipeline.workbench.overwrite', {
+                  field: fieldLabelForKey(mode.toKey),
+                  value: mode.current,
+                })}
+              </span>
+              <RibbonButton
+                icon={ArrowLeftRight}
+                tier="primary"
+                label={t('pipeline.workbench.overwriteConfirm')}
+                onClick={() => {
+                  moveTo(row, mode.toKey, true);
+                }}
+              />
+              <RibbonButton
+                icon={Undo2}
+                label={t('common.cancel')}
+                onClick={() => {
+                  setMode(null);
+                }}
+              />
+            </div>
+          ) : mode?.kind === 'edit' ? (
+            <>
+              <RibbonButton
+                icon={Check}
+                tier="primary"
+                label={t('pipeline.workbench.save')}
+                shortcut="Enter"
+                disabled={saving}
+                onClick={() => {
+                  editRef.current?.form?.requestSubmit();
+                }}
+              />
+              {onCorrectPosition ? (
+                <RibbonButton
+                  icon={Crosshair}
+                  label={t('documents.fieldPositionCorrect')}
+                  testId="field-position-correct"
+                  onClick={() => {
+                    onCorrectPosition(row.key);
+                  }}
+                />
+              ) : null}
+              <RibbonButton
+                icon={Undo2}
+                label={t('common.cancel')}
+                shortcut="Esc"
+                onClick={() => {
+                  setMode(null);
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <RibbonButton
+                icon={Check}
+                tier={row.state === 'confirmed' ? 'secondary' : 'primary'}
+                label={
+                  row.state === 'confirmed'
+                    ? t('docRibbon.fields.continue')
+                    : t('docRibbon.fields.accept')
+                }
+                shortcut="Enter"
+                disabled={saving}
+                testId="ribbon-field-accept"
+                onClick={() => {
+                  accept(row);
+                }}
+              />
+              <RibbonButton
+                icon={Pencil}
+                label={t('docRibbon.fields.correct')}
+                shortcut="E"
+                testId="ribbon-field-correct"
+                onClick={() => {
+                  startEdit(row);
+                }}
+              />
+              {targets.length > 0 ? (
+                <RibbonDropdown
+                  icon={ArrowLeftRight}
+                  label={t('docRibbon.fields.otherField')}
+                  testId="ribbon-field-reassign"
+                >
+                  {(close) => (
+                    <ul className="ribbon-menu-list" role="menu">
+                      {targets.map((target) => (
+                        <li key={target.key}>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="ribbon-menu-item"
+                            onClick={() => {
+                              close();
+                              moveTo(row, target.key);
+                            }}
+                          >
+                            {target.label}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </RibbonDropdown>
+              ) : null}
+              {row.state !== 'confirmed' ? (
+                <RibbonButton
+                  icon={CircleSlash}
+                  label={t('docRibbon.fields.reject')}
+                  title={`${t('pipeline.workbench.rejectTooltip')} (X)`}
+                  shortcut="X"
+                  disabled={saving}
+                  testId="review-workbench-reject"
+                  onClick={() => {
+                    reject(row);
+                  }}
+                />
+              ) : null}
+            </>
+          )}
+        </RibbonGroup>
       ) : null}
-      <p className="review-workbench-keys">{t('pipeline.workbench.keys')}</p>
-    </section>
+
+      <RibbonGroup label={t('docRibbon.fields.continueGroup')} order={3}>
+        <RibbonDropdown
+          icon={ListChecks}
+          label={t('docRibbon.fields.list')}
+          badge={openCount > 0 ? t('pipeline.workbench.open', { count: openCount }) : undefined}
+          size="wide"
+          foldEarly
+          testId="ribbon-field-list"
+        >
+          {(close) => (
+            <div className="ribbon-gallery">
+              {rows.length === 0 ? (
+                <p className="ribbon-gallery-empty">{t('pipeline.workbench.empty')}</p>
+              ) : (
+                <ol className="ribbon-gallery-list" aria-label={t('pipeline.workbench.listAria')}>
+                  {rows.map((item, i) => (
+                    <li
+                      key={item.key}
+                      className={`ribbon-gallery-row ribbon-gallery-row--${item.state}${i === index ? ' active' : ''}`}
+                      data-field-key={item.key}
+                      data-row-state={item.state}
+                    >
+                      <button
+                        type="button"
+                        className="ribbon-gallery-main"
+                        onClick={() => {
+                          close();
+                          select(i);
+                        }}
+                      >
+                        <span className="ribbon-field-label">{fieldLabelForKey(item.key)}</span>
+                        <span className="ribbon-field-text">{item.value}</span>
+                        <span className={`ribbon-field-state ribbon-field-state--${item.state}`}>
+                          {stateText(item)}
+                        </span>
+                      </button>
+                      {item.state !== 'confirmed' ? (
+                        <button
+                          type="button"
+                          className={ribbonActionClass('tertiary', {
+                            className: 'ribbon-icon-only',
+                          })}
+                          aria-label={t('pipeline.workbench.accept', {
+                            field: fieldLabelForKey(item.key),
+                          })}
+                          title={t('pipeline.workbench.accept', {
+                            field: fieldLabelForKey(item.key),
+                          })}
+                          disabled={saving}
+                          onClick={() => {
+                            accept(item);
+                          }}
+                        >
+                          <Check size={16} strokeWidth={2} aria-hidden />
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {rejects.length > 0 ? (
+                <div className="ribbon-gallery-section" data-testid="review-workbench-rejected">
+                  <h3 className="ribbon-gallery-title">
+                    {t('pipeline.workbench.rejectedSection')}
+                  </h3>
+                  <ul className="ribbon-gallery-list">
+                    {rejects.map((item) => (
+                      <li
+                        key={`${item.fieldKey}:${item.valueNormalized}:${item.correctionId ?? ''}`}
+                        className="ribbon-gallery-row ribbon-gallery-row--rejected"
+                      >
+                        <span className="ribbon-gallery-main">
+                          <span className="ribbon-field-label">
+                            {fieldLabelForKey(item.fieldKey)}
+                          </span>
+                          <span className="ribbon-field-text">
+                            {item.value ?? item.valueNormalized}
+                          </span>
+                        </span>
+                        {onUndoReject && item.correctionId ? (
+                          <button
+                            type="button"
+                            className={ribbonActionClass('tertiary')}
+                            disabled={saving}
+                            data-testid="review-workbench-undo-reject"
+                            onClick={() => {
+                              const correctionId = item.correctionId;
+                              if (correctionId) onUndoReject(correctionId);
+                            }}
+                          >
+                            <Undo2 size={16} strokeWidth={2} aria-hidden />
+                            {t('pipeline.workbench.rejectUndo')}
+                          </button>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <p className="ribbon-gallery-keys">{t('docRibbon.fields.keys')}</p>
+            </div>
+          )}
+        </RibbonDropdown>
+        {safeKeys.length > 0 ? (
+          <RibbonButton
+            icon={CheckCheck}
+            tier="secondary"
+            label={t('docRibbon.fields.acceptSafe', { count: safeKeys.length })}
+            title={t('pipeline.workbench.acceptSafe', { count: safeKeys.length })}
+            disabled={saving}
+            onClick={() => {
+              onConfirmMany(safeKeys);
+            }}
+          />
+        ) : null}
+        {nextDocumentId ? (
+          <Link
+            to={reviewDocumentHref(nextDocumentId)}
+            className={ribbonActionClass(openWork.isDone ? 'primary' : 'tertiary', {
+              className: 'review-workbench-next ribbon-fold-early',
+            })}
+            aria-keyshortcuts="N"
+            title={`${t('pipeline.workbench.next')} (N)`}
+          >
+            <ArrowRight size={16} strokeWidth={2} aria-hidden />
+            <span className="ribbon-label">{t('docRibbon.fields.nextDocument')}</span>
+          </Link>
+        ) : (
+          <Link
+            to={routes.reviewQueue}
+            className={ribbonActionClass('tertiary', { className: 'ribbon-fold-early' })}
+            title={t('pipeline.viewer.review.queueAction')}
+          >
+            <ListChecks size={16} strokeWidth={2} aria-hidden />
+            <span className="ribbon-label">{t('docRibbon.fields.queue')}</span>
+          </Link>
+        )}
+      </RibbonGroup>
+    </AppRibbon>
   );
 }

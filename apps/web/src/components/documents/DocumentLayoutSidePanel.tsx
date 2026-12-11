@@ -61,6 +61,8 @@ interface DocumentLayoutSidePanelProps {
   knownFieldKeys: Set<string>;
   fieldLabelForKey: (key: string) => string;
   activeTab: LayoutSideTab;
+  /** Render one tab's body only, without the tab header (inside a ribbon gallery). */
+  embedded?: boolean;
   onTabChange: (tab: LayoutSideTab) => void;
   activeOverlayId: string | null;
   onOverlaySelect: (overlayId: string, page: number) => void;
@@ -92,6 +94,7 @@ export function DocumentLayoutSidePanel({
   knownFieldKeys,
   fieldLabelForKey,
   activeTab,
+  embedded = false,
   onTabChange,
   activeOverlayId,
   onOverlaySelect,
@@ -357,8 +360,17 @@ export function DocumentLayoutSidePanel({
   };
 
   return (
-    <aside className="layout-side-panel" aria-label={t('documents.layoutSidePanelAria')}>
-      <div className="layout-side-tabs" role="tablist" tabIndex={0} onKeyDown={onTabListKeyDown}>
+    <aside
+      className={`layout-side-panel${embedded ? ' layout-side-panel--embedded' : ''}`}
+      aria-label={t('documents.layoutSidePanelAria')}
+    >
+      <div
+        className="layout-side-tabs"
+        role="tablist"
+        tabIndex={0}
+        hidden={embedded}
+        onKeyDown={onTabListKeyDown}
+      >
         {tabs.map((tab) => {
           const selected = activeTab === tab.id;
           return (

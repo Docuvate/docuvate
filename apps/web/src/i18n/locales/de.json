@@ -2644,5 +2644,47 @@
     "toolsLayout": "Layout",
     "autoImport": "Automatisch importieren",
     "autoImportHint": "Verbindungen einrichten, die Dokumente automatisch importieren: Postfach, Scanner/SFTP oder Paperless-ngx"
+  },
+  "docRibbon": {
+    "view": "Ansicht",
+    "fields": {
+      "value": "Wert",
+      "none": "Keine Werte erkannt",
+      "previous": "Vorheriger Wert",
+      "next": "Nächster Wert",
+      "position": "{{current}} / {{total}}",
+      "locate": "Im Dokument zeigen · Doppelklick korrigiert",
+      "decide": "Entscheiden",
+      "continue": "Weiter",
+      "accept": "Übernehmen",
+      "correct": "Korrigieren",
+      "otherField": "Anderes Feld",
+      "reject": "Verwerfen",
+      "list": "Liste",
+      "keys": "Tastatur: J/K wählen · Enter übernehmen · E korrigieren · X verwerfen · N nächstes Dokument",
+      "continueGroup": "Weiter",
+      "queue": "Prüfwarteschlange",
+      "acceptSafe": "Sichere übernehmen ({{count}})",
+      "nextDocument": "Nächstes"
+    },
+    "labels": {
+      "suggestions": "Vorschläge",
+      "noSuggestions": "Keine offenen Vorschläge",
+      "assigned": "Zugewiesen",
+      "none": "Keine Labels",
+      "edit": "Bearbeiten"
+    },
+    "details": {
+      "saved": "Gespeichert",
+      "failed": "Nicht gespeichert",
+      "document": "Dokument",
+      "filing": "Ablage",
+      "related": "Bezüge",
+      "duplicates": "Duplikate",
+      "state": "Status"
+    },
+    "layout": {
+      "structure": "Struktur"
+    }
   }
 }

@@ -50,13 +50,19 @@ export function StructuringContextRibbon({
   if (!slot || tools.length === 0 || primary === null) return null;
   const textTools = primary === 'text';
   const label = textTools ? t('ribbon.toolsText') : t('ribbon.toolsLayout');
+  // The hint is the group's tooltip: the band holds commands, not prose.
   const hint = textTools
     ? t('documents.layoutTextEditHint')
     : t(`documents.selectionToolHint.${selectionTool}`);
 
   return createPortal(
-    <RibbonGroup label={label} showCaption={false}>
-      <div className="structuring-context" data-testid="structuring-context" data-primary={primary}>
+    <RibbonGroup label={label} order={1}>
+      <div
+        className="structuring-context"
+        data-testid="structuring-context"
+        data-primary={primary}
+        title={hint}
+      >
         {textTools ? (
           <>
             <Button
@@ -105,7 +111,6 @@ export function StructuringContextRibbon({
             </Button>
           </>
         )}
-        <p className="structuring-context-hint">{hint}</p>
       </div>
     </RibbonGroup>,
     slot

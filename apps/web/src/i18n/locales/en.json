@@ -2644,5 +2644,47 @@
     "toolsLayout": "Layout",
     "autoImport": "Auto-import",
     "autoImportHint": "Set up connections that import documents automatically: mailbox, scanner/SFTP or Paperless-ngx"
+  },
+  "docRibbon": {
+    "view": "View",
+    "fields": {
+      "value": "Value",
+      "none": "No values recognised",
+      "previous": "Previous value",
+      "next": "Next value",
+      "position": "{{current}} / {{total}}",
+      "locate": "Show in document · double-click to correct",
+      "decide": "Decide",
+      "continue": "Next",
+      "accept": "Accept",
+      "correct": "Correct",
+      "otherField": "Other field",
+      "reject": "Reject",
+      "list": "List",
+      "keys": "Keys: J/K select · Enter accept · E correct · X reject · N next document",
+      "continueGroup": "Continue",
+      "queue": "Review queue",
+      "acceptSafe": "Accept safe ({{count}})",
+      "nextDocument": "Next"
+    },
+    "labels": {
+      "suggestions": "Suggestions",
+      "noSuggestions": "No open suggestions",
+      "assigned": "Assigned",
+      "none": "No labels",
+      "edit": "Edit"
+    },
+    "details": {
+      "saved": "Saved",
+      "failed": "Not saved",
+      "document": "Document",
+      "filing": "Filing",
+      "related": "Related",
+      "duplicates": "Duplicates",
+      "state": "Status"
+    },
+    "layout": {
+      "structure": "Structure"
+    }
   }
 }

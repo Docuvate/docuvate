@@ -1,12 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentDto } from '@docuvate/contracts';
-import { MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, MoreHorizontal } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
-import { type ExtensionPanelTab, findExtensionPanel, isExtensionPanelTab } from '../../extensions';
+import { type ExtensionPanelTab, isExtensionPanelTab } from '../../extensions';
 import { documentContentUrl } from '../../lib/api';
 import { documentStageState } from '../../lib/documentPipeline';
+import { routes } from '../../lib/routes';
+import { AppRibbon } from '../layout/AppRibbon';
 import { StagePill, useDocumentFieldExport } from '../pipeline';
 import { Menu, MenuContent, MenuTrigger } from '../ui/overlay/Menu';
 
@@ -23,6 +27,8 @@ interface DocumentDetailMetaBarProps {
   requeueBusy?: boolean;
   showTechnicalDetails?: boolean;
   onShowTechnicalDetailsChange?: (open: boolean) => void;
+  /** The document's ribbon tabs, between the title and the document menu. */
+  children?: ReactNode;
 }
 
 export const DOCUMENT_DETAIL_TAB_PANEL_IDS: Record<CoreInspectorPanel, string> = {
@@ -54,55 +60,6 @@ export function parseInspectorTabParam(value: string | null): InspectorPanel | u
   return undefined;
 }
 
-/** Ribbon tabs that choose what the floating inspector shows; the active tab closes it again. */
-export function DocumentDetailTabStrip({
-  panels,
-  activeTab,
-  labelCount,
-  onTabChange,
-}: {
-  panels: readonly InspectorPanel[];
-  activeTab: InspectorPanel | null;
-  labelCount: number;
-  onTabChange: (tab: InspectorPanel | null) => void;
-}) {
-  const { t } = useTranslation();
-  const coreLabel: Record<CoreInspectorPanel, string> = {
-    fields: t('documents.tabFields'),
-    details: t('documents.tabDetails'),
-    labels: t('documents.tabLabels'),
-  };
-  const label = (tab: InspectorPanel): string =>
-    isCoreInspectorPanel(tab) ? coreLabel[tab] : t(findExtensionPanel(tab)?.labelKey ?? tab);
-  const count = (tab: InspectorPanel): number => (tab === 'labels' ? labelCount : 0);
-
-  return (
-    <div className="detail-tabs-bar" role="tablist" aria-label={t('documents.tabsAria')}>
-      {panels.map((tab) => (
-        <button
-          key={tab}
-          id={inspectorTabDomId(tab)}
-          type="button"
-          role="tab"
-          aria-selected={activeTab === tab}
-          aria-controls={inspectorPanelDomId(tab)}
-          className={`detail-tab${activeTab === tab ? ' active' : ''}`}
-          onClick={() => {
-            onTabChange(activeTab === tab ? null : tab);
-          }}
-        >
-          {label(tab)}
-          {count(tab) > 0 ? (
-            <span className="document-detail-tab-count" aria-label={`(${String(count(tab))})`}>
-              {count(tab)}
-            </span>
-          ) : null}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function DocumentDetailMetaBar({
   doc,
   onDelete,
@@ -110,25 +67,34 @@ export function DocumentDetailMetaBar({
   requeueBusy = false,
   showTechnicalDetails = false,
   onShowTechnicalDetailsChange,
+  children,
 }: DocumentDetailMetaBarProps) {
   const { t } = useTranslation();
   const fieldExport = useDocumentFieldExport(doc.id);
   const title = doc.title.trim() || doc.filename;
 
   return (
-    <header className="document-detail-meta">
-      <div className="document-detail-meta-top">
-        <div className="document-detail-meta-primary">
-          <StagePill state={documentStageState(doc)} status={doc.status} />
-          <h1
-            className="document-detail-title"
-            data-ux="page-title"
-            title={`${title}${doc.filename !== title ? ` · ${doc.filename}` : ''}`}
-          >
-            {title}
-          </h1>
-        </div>
-        <div className="document-detail-meta-actions">
+    <AppRibbon placement="tabs">
+      <div className="ribbon-doc-title" data-testid="ribbon-doc-title">
+        <Link
+          to={routes.documents}
+          className="ribbon-doc-back"
+          aria-label={t('documents.breadcrumbDocuments')}
+          title={t('documents.breadcrumbDocuments')}
+        >
+          <ArrowLeft size={16} strokeWidth={2} aria-hidden />
+        </Link>
+        <StagePill state={documentStageState(doc)} status={doc.status} />
+        <h1
+          className="document-detail-title"
+          data-ux="page-title"
+          title={`${title}${doc.filename !== title ? ` · ${doc.filename}` : ''}`}
+        >
+          {title}
+        </h1>
+      </div>
+      {children}
+      <div className="ribbon-doc-end">
           <Menu>
             <MenuTrigger
               className="document-detail-overflow-trigger btn btn-ghost"
@@ -205,8 +171,7 @@ export function DocumentDetailMetaBar({
               </button>
             </MenuContent>
           </Menu>
-        </div>
       </div>
-    </header>
+    </AppRibbon>
   );
 }

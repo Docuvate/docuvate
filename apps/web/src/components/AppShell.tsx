@@ -16,9 +16,14 @@ import { useNarrowTopbar } from '../lib/useNarrowTopbar';
 import { ConnectionStatusBanners } from './errors/ConnectionStatusBanners';
 import { AppPrimaryNav } from './layout/AppPrimaryNav';
 import { AppSectionRibbon } from './layout/AppRibbon';
-import { AppRibbonContextSlotContext, AppRibbonSlotContext } from './layout/appRibbonContext';
+import {
+  AppRibbonContextSlotContext,
+  AppRibbonSlotContext,
+  AppRibbonTabsSlotContext,
+} from './layout/appRibbonContext';
 import { AppSidebar } from './layout/AppSidebar';
 import { UserAccountMenu } from './layout/UserAccountMenu';
+import { useRibbonCollapse } from './layout/useRibbonCollapse';
 import { SaveBarLayoutSync } from './save/SaveBarLayoutSync';
 import { ToastGlobalBridge, ToastProvider } from './save/ToastProvider';
 import { GlobalSearch } from './search/GlobalSearch';
@@ -29,6 +34,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [ribbonSlot, setRibbonSlot] = useState<HTMLDivElement | null>(null);
   const [ribbonContextSlot, setRibbonContextSlot] = useState<HTMLDivElement | null>(null);
+  const [ribbonTabsSlot, setRibbonTabsSlot] = useState<HTMLDivElement | null>(null);
+  const [ribbonBand, setRibbonBand] = useState<HTMLDivElement | null>(null);
+  useRibbonCollapse(ribbonBand);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const closeMobileNav = () => {
     setMobileNavOpen(false);
@@ -94,6 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SaveBarLayoutSync />
       <AppRibbonSlotContext.Provider value={ribbonSlot}>
       <AppRibbonContextSlotContext.Provider value={ribbonContextSlot}>
+      <AppRibbonTabsSlotContext.Provider value={ribbonTabsSlot}>
         <div className={`app-shell${mobileNavOpen ? ' app-shell-mobile-nav-open' : ''}`}>
           <a className="skip-link" href="#app-main-content">
             {t('shell.skipToMain')}
@@ -145,12 +154,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <UserAccountMenu />
               </div>
             </header>
+            {/* Word layout: a tab row (where you are) above one command band (what you can do). */}
             <div className="app-ribbon" data-testid="app-ribbon">
-              <div className="app-ribbon-primary">
+              <div className="app-ribbon-tabs" data-testid="app-ribbon-tabs">
                 <AppSectionRibbon />
-                <div className="app-ribbon-actions" ref={setRibbonSlot} />
+                <div className="app-ribbon-tabs-slot" ref={setRibbonTabsSlot} />
               </div>
-              <div className="app-ribbon-context" ref={setRibbonContextSlot} data-testid="app-ribbon-context" />
+              <div className="app-ribbon-band" ref={setRibbonBand} data-testid="app-ribbon-band">
+                <div className="app-ribbon-actions" ref={setRibbonSlot} />
+                <div
+                  className="app-ribbon-context"
+                  ref={setRibbonContextSlot}
+                  data-testid="app-ribbon-context"
+                />
+              </div>
             </div>
           </div>
           {mobileNavOpen ? (
@@ -169,6 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </main>
           </div>
         </div>
+      </AppRibbonTabsSlotContext.Provider>
       </AppRibbonContextSlotContext.Provider>
       </AppRibbonSlotContext.Provider>
     </ToastProvider>

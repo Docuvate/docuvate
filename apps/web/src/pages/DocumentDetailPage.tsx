@@ -15,36 +15,30 @@ import {
   semanticFieldKey,
   suggestionRejectIdentityKeys,
 } from '@docuvate/contracts';
-import { ArrowLeft, X } from 'lucide-react';
+import { FileText, LayoutTemplate, ListChecks, ScanText, Tags } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { DocumentDetailLoadingShell } from '../components/documents/DocumentDetailLoadingShell';
 import {
-  DOCUMENT_DETAIL_TAB_PANEL_IDS,
   DocumentDetailMetaBar,
-  DocumentDetailTabStrip,
   type InspectorPanel,
-  inspectorPanelDomId,
-  inspectorTabDomId,
   parseInspectorTabParam,
 } from '../components/documents/DocumentDetailMetaBar';
 import { DocumentDetailNotFound } from '../components/documents/DocumentDetailNotFound';
 import { DocumentExtractionSection } from '../components/documents/DocumentExtractionSection';
 import type { LayoutSideTab } from '../components/documents/DocumentLayoutSidePanel';
 import { DocumentLayoutWorkspace } from '../components/documents/DocumentLayoutWorkspace';
-import { DocumentMetadataForm } from '../components/documents/DocumentMetadataForm';
 import { DocumentPreviewCard } from '../components/documents/DocumentPreviewCard';
-import { DuplicateCandidatesPanel } from '../components/documents/DuplicateCandidatesPanel';
-import { ExtractedFieldsPanel } from '../components/documents/ExtractedFieldsPanel';
-import { LabelPanel } from '../components/documents/LabelPanel';
-import { LabelPlacementHints } from '../components/documents/LabelPlacementHints';
-import { AppRibbon, RibbonGroup } from '../components/layout/AppRibbon';
+import {
+  DocumentDetailsRibbon,
+  DocumentLabelsRibbon,
+} from '../components/documents/DocumentRibbonBands';
+import { RibbonDropdown, type RibbonTabItem, RibbonTabs } from '../components/layout/RibbonControls';
 import { DocumentPipelineHeader, DocumentReviewWorkbench } from '../components/pipeline';
-import { PageFormSaveKit } from '../components/save/PageFormSaveKit';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { extensionDocumentPanels, extensionPanelTab, findExtensionPanel } from '../extensions';
+import { extensionDocumentPanels, extensionPanelTab } from '../extensions';
 import {
   applyDocumentFieldCorrection,
   deleteDocument,
@@ -77,7 +71,7 @@ import {
   type CatalogFieldGateSettings,
   mergeCatalogFieldsForDocument,
 } from '../lib/documentRecognizedCatalogFields';
-import { areBlocksDirty, areFieldsDirty, extractionBlocksForUpdate } from '../lib/extractionDirty';
+import { areBlocksDirty, extractionBlocksForUpdate } from '../lib/extractionDirty';
 import { extractionFieldLabel } from '../lib/extractionFieldLabels';
 import {
   findBlockIndexAtPoint,
@@ -90,7 +84,6 @@ import {
 } from '../lib/fieldExtractionFeedback';
 import { humanizeFieldKey } from '../lib/humanizeFieldKey';
 import {
-  buildCustomFieldDefMap,
   buildGlobalFieldLabelMap,
   parseGlobalFieldKey,
 } from '../lib/labelFieldDisplay';
@@ -109,10 +102,34 @@ import {
 import { routes } from '../lib/routes';
 import { notifySaved, notifySaveError } from '../lib/saveNotify';
 import { pushRecentDocument } from '../lib/search/searchRecent';
-import { primaryForAspect, type StructuringCommand } from '../lib/structuringRibbon';
+import { type StructuringAspect, structuringAspects } from '../lib/structuringAspects';
+import {
+  STRUCTURING_PRIMARIES,
+  type StructuringCommand,
+  type StructuringPrimary,
+} from '../lib/structuringRibbon';
 import { useStructuringPrimary } from '../lib/useStructuringPrimary';
 import { useDocumentDetailPlainTextFallback } from './useDocumentDetailPlainTextFallback';
 import { useDocumentDetailPreviewBuffer } from './useDocumentDetailPreviewBuffer';
+
+/** Ribbon tabs of a document: the four structuring aspects plus Details (and extension panels). */
+type DocumentRibbonTab = StructuringPrimary | InspectorPanel;
+
+/** Tab order by throughput: values first, then labels, layout, text. */
+const RIBBON_ASPECT_TABS: readonly {
+  tab: StructuringPrimary;
+  aspect: StructuringAspect;
+  icon: typeof ListChecks;
+}[] = [
+  { tab: 'fields', aspect: 'fields', icon: ListChecks },
+  { tab: 'labels', aspect: 'labels', icon: Tags },
+  { tab: 'layout', aspect: 'layout', icon: LayoutTemplate },
+  { tab: 'text', aspect: 'ocr', icon: ScanText },
+];
+
+function isStructuringPrimary(tab: DocumentRibbonTab): tab is StructuringPrimary {
+  return STRUCTURING_PRIMARIES.some((primary) => primary === tab);
+}
 
 interface DocumentMetadataBaseline {
   title: string;
@@ -175,9 +192,10 @@ export function DocumentDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  // undefined = default for the document's stage (field review open when there is one).
-  const [inspectorChoice, setInspectorChoice] = useState<InspectorPanel | null | undefined>(
-    undefined
+  // Active ribbon tab; undefined = default for the document's stage (Felder when there is review).
+  const [ribbonChoice, setRibbonChoice] = useState<DocumentRibbonTab | undefined>(undefined);
+  const [metadataStatus, setMetadataStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>(
+    'idle'
   );
   const [layoutSideTab, setLayoutSideTab] = useState<LayoutSideTab>('fields');
   const [positionEditFieldKey, setPositionEditFieldKey] = useState<string | null>(null);
@@ -196,7 +214,7 @@ export function DocumentDetailPage() {
   const [highlightBlocks, setHighlightBlocks] = useState<ExtractionBlock[]>([]);
   const [folderId, setFolderId] = useState('');
   const [requeueBusy, setRequeueBusy] = useState(false);
-  const [fieldFeedback, setFieldFeedback] = useState<FieldExtractionFeedbackCounts | null>(null);
+  const [, setFieldFeedback] = useState<FieldExtractionFeedbackCounts | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [metadataBaseline, setMetadataBaseline] = useState<DocumentMetadataBaseline>({
@@ -205,7 +223,7 @@ export function DocumentDetailPage() {
     notes: '',
     folderId: '',
   });
-  const [metadataSaveError, setMetadataSaveError] = useState<string | null>(null);
+  const [, setMetadataSaveError] = useState<string | null>(null);
   const structuring = useStructuringPrimary();
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [recognizedCatalog, setRecognizedCatalog] = useState<RecognizedFieldDefinitionDto[]>([]);
@@ -302,7 +320,7 @@ export function DocumentDetailPage() {
 
   useEffect(() => {
     const tabParam = new URLSearchParams(window.location.search).get('tab');
-    setInspectorChoice(parseInspectorTabParam(tabParam));
+    setRibbonChoice(parseInspectorTabParam(tabParam));
   }, [id]);
 
   useEffect(() => {
@@ -377,8 +395,9 @@ export function DocumentDetailPage() {
       extractionBlocks?: ExtractionBlock[];
     },
     options?: { silentSuccess?: boolean }
-  ) {
-    if (!id) return;
+  ): Promise<boolean> {
+    if (!id) return false;
+    let ok = false;
     const fieldsBaselineBeforeSave = baselineFields;
     setSaving(true);
     setError(null);
@@ -447,6 +466,7 @@ export function DocumentDetailPage() {
         });
         setMetadataSaveError(null);
       }
+      ok = true;
     } catch (err) {
       const message = formatUserFacingError(err, 'errors.saveFailed');
       setError(message);
@@ -459,19 +479,15 @@ export function DocumentDetailPage() {
     } finally {
       setSaving(false);
     }
+    return ok;
   }
 
   async function saveMetadata() {
-    await persist();
+    setMetadataStatus('saving');
+    const ok = await persist();
+    setMetadataStatus(ok ? 'saved' : 'error');
   }
 
-  function discardMetadata() {
-    setTitle(metadataBaseline.title);
-    setDocumentDate(metadataBaseline.documentDate);
-    setNotes(metadataBaseline.notes);
-    setFolderId(metadataBaseline.folderId);
-    setMetadataSaveError(null);
-  }
 
   async function confirmDelete() {
     if (!id) return;
@@ -516,7 +532,6 @@ export function DocumentDetailPage() {
   }
 
   const blocksDirty = areBlocksDirty(blocks, baselineBlocks);
-  const fieldsDirty = areFieldsDirty(fields, baselineFields);
   const metadataDirty = useMemo(
     () =>
       title !== metadataBaseline.title ||
@@ -525,6 +540,19 @@ export function DocumentDetailPage() {
       folderId !== metadataBaseline.folderId,
     [title, documentDate, notes, folderId, metadataBaseline]
   );
+
+  // Details save on their own: date and folder at once, text a moment after typing stops.
+  useEffect(() => {
+    if (!metadataDirty || saving || !title.trim()) return;
+    const timer = window.setTimeout(() => {
+      void saveMetadata();
+    }, 1200);
+    return () => {
+      window.clearTimeout(timer);
+    };
+    // saveMetadata reads the current form state; re-arm only when that state changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metadataDirty, title, documentDate, notes, folderId, saving]);
 
   const catalogFieldKeys = useMemo(
     () => new Set(recognizedCatalog.map((def) => def.key)),
@@ -757,45 +785,64 @@ export function DocumentDetailPage() {
   const layoutWorkspace = isPdf && doc.extraction?.layoutIrAvailable === true;
   const stageState = documentStageState(doc);
   const reviewable = stageState === 'review' || stageState === 'structured';
-  const inspectorPanels: readonly InspectorPanel[] = [
-    ...(reviewable ? (['fields', 'details', 'labels'] as const) : (['details', 'labels'] as const)),
-    ...extensionDocumentPanels.map(extensionPanelTab),
-  ];
-  const inspector: InspectorPanel | null =
-    inspectorChoice === undefined
+  const ribbonTab: DocumentRibbonTab =
+    ribbonChoice === undefined || (ribbonChoice === 'fields' && !reviewable)
       ? reviewable
         ? 'fields'
-        : null
-      : inspectorChoice === 'fields' && !reviewable
-        ? null
-        : inspectorChoice;
-  const extensionPanel = inspector === null ? undefined : findExtensionPanel(inspector);
+        : 'details'
+      : ribbonChoice;
+  const setRibbonTab = (tab: DocumentRibbonTab) => {
+    setRibbonChoice(tab);
+  };
   const openInspector = (panel: InspectorPanel) => {
-    setInspectorChoice(panel);
-    window.requestAnimationFrame(() => {
-      document
-        .getElementById(inspectorPanelDomId(panel))
-        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    });
+    setRibbonChoice(panel);
+  };
+  const selectRibbonTab = (tab: DocumentRibbonTab) => {
+    if (isStructuringPrimary(tab)) {
+      applyStructuringChrome(structuring.select(tab), setLayoutSideTab, openInspector);
+    } else if (structuring.textOpen) {
+      // Leaving Text for Details: the page returns to the document view.
+      structuring.onTextOpenChange(false);
+    }
+    setRibbonChoice(tab);
   };
   const nextDocumentId = nextReviewDocumentId(reviewQueueItems, doc.id);
   const fieldTargets = [...new Set([...knownFieldKeys, ...recognizedFields.map((f) => f.key)])]
     .map((key) => ({ key, label: fieldLabelForKey(key) }))
     .sort((a, b) => a.label.localeCompare(b.label));
+  const aspects = structuringAspects(doc, {
+    fields: recognizedFields,
+    suggestions: heuristicSuggestions,
+    rejects: suggestionRejects,
+  });
+  const ribbonTabs: RibbonTabItem<DocumentRibbonTab>[] = [
+    ...RIBBON_ASPECT_TABS.flatMap(({ tab, aspect, icon }) => {
+      const status = aspects.find((item) => item.aspect === aspect);
+      // An aspect without data to work on (e.g. no layout for an image) is not a tab.
+      if (!status || status.state === 'unavailable' || status.state === 'unknown') return [];
+      if (tab === 'fields' && !reviewable) return [];
+      const open = status.state === 'open' && status.open != null && status.open > 0;
+      return [
+        {
+          id: tab,
+          label: t(`pipeline.aspects.name.${aspect}`),
+          icon,
+          badge: open ? String(status.open) : undefined,
+          tone: 'open' as const,
+          testId: `structuring-primary-${aspect}`,
+        },
+      ];
+    }),
+    { id: 'details', label: t('documents.tabDetails'), icon: FileText, testId: 'ribbon-tab-details' },
+  ];
 
   return (
     <div
-      className="page document-detail-page page--with-save-bar"
+      className="page document-detail-page"
       data-ux="page"
+      data-ribbon-tab={ribbonTab}
       data-correction-sheet-open={correctionSheetOpen ? '1' : '0'}
     >
-      <p className="document-detail-back">
-        <Link to={routes.documents} className="document-detail-back-link">
-          <ArrowLeft size={16} strokeWidth={2} aria-hidden />
-          {t('documents.breadcrumbDocuments')}
-        </Link>
-      </p>
-
       <DocumentDetailMetaBar
         doc={doc}
         onDelete={() => {
@@ -805,7 +852,114 @@ export function DocumentDetailPage() {
         requeueBusy={requeueBusy}
         showTechnicalDetails={showTechnicalDetails}
         onShowTechnicalDetailsChange={layoutWorkspace ? setShowTechnicalDetails : undefined}
+      >
+        <RibbonTabs
+          label={t('documents.tabsAria')}
+          items={ribbonTabs}
+          active={ribbonTab}
+          onSelect={selectRibbonTab}
+        />
+      </DocumentDetailMetaBar>
+
+      {reviewable ? (
+      <DocumentReviewWorkbench
+        doc={doc}
+        fields={recognizedFields}
+        suggestions={heuristicSuggestions}
+        fieldLabelForKey={fieldLabelForKey}
+        fieldTargets={fieldTargets}
+        saving={saving}
+        active={ribbonTab === 'fields'}
+        nextDocumentId={nextDocumentId}
+        autoFocusFirst={arrivedForReview}
+        onConfirm={(key) => {
+          const field = fields.find((row) => row.key === key);
+          if (field) confirmField(field);
+        }}
+        onConfirmMany={(keys) => {
+          saveFieldsWithUndo(
+            confirmFieldKeys(fields, new Set(keys)),
+            t('pipeline.workbench.acceptedToast', { count: keys.length })
+          );
+        }}
+        onSaveValue={(key, value) => {
+          releaseMatchingSuggestionRejects(key, value);
+          saveFieldsWithUndo(
+            withSavedFieldValue(fields, key, value),
+            t('pipeline.workbench.correctedToast')
+          );
+        }}
+        onAcceptSuggestion={acceptSuggestionAndSave}
+        onRejectSuggestion={rejectSuggestionAndSave}
+        rejects={suggestionRejects}
+        onUndoReject={undoRejectSuggestion}
+        onReassign={(fromKey, toKey) => {
+          const source = fields.find((field) => field.key === fromKey);
+          if (source) {
+            releaseMatchingSuggestionRejects(toKey, source.value);
+          }
+          saveFieldsWithUndo(
+            reassignFieldValue(fields, fromKey, toKey),
+            t('pipeline.workbench.reassignedToast', { field: fieldLabelForKey(toKey) })
+          );
+        }}
+        onLocate={locateValue}
+        onCorrectPosition={(fieldKey) => {
+          setPositionEditFieldKey(fieldKey);
+          applyStructuringChrome(structuring.select('layout'), setLayoutSideTab, openInspector);
+          setRibbonTab('fields');
+        }}
+        requestEditFieldKey={workbenchEditFieldKey}
+        onRequestEditFieldHandled={() => {
+          setWorkbenchEditFieldKey(null);
+        }}
       />
+      ) : null}
+      {ribbonTab === 'labels' ? (
+        <DocumentLabelsRibbon
+          doc={doc}
+          saving={saving}
+          onUpdated={refreshDocumentLabels}
+          onDocumentChange={setDoc}
+        />
+      ) : null}
+      {ribbonTab === 'details' ? (
+        <DocumentDetailsRibbon
+          doc={doc}
+          title={title}
+          documentDate={documentDate}
+          documentDateAutoFilled={documentDateAuto}
+          notes={notes}
+          folderId={folderId}
+          folders={folders}
+          status={metadataStatus}
+          onTitleChange={setTitle}
+          onDocumentDateChange={(value) => {
+            setDocumentDate(value);
+            setDocumentDateAuto(false);
+          }}
+          onClearAutoDocumentDate={() => {
+            setDocumentDate('');
+            setDocumentDateAuto(false);
+          }}
+          onNotesChange={setNotes}
+          onFolderIdChange={setFolderId}
+          onCommit={() => {
+            if (metadataDirty && title.trim()) void saveMetadata();
+          }}
+          extensionPanels={extensionDocumentPanels.map((panel) => (
+            <RibbonDropdown
+              key={panel.id}
+              icon={FileText}
+              label={t(panel.labelKey)}
+              size="wide"
+              testId={`ribbon-extension-${extensionPanelTab(panel)}`}
+            >
+              {() => <div className="ribbon-gallery">{panel.render({ document: doc })}</div>}
+            </RibbonDropdown>
+          ))}
+        />
+      ) : null}
 
       {stageState === 'review' || stageState === 'structured' ? null : (
         <DocumentPipelineHeader
@@ -825,22 +979,8 @@ export function DocumentDetailPage() {
         </p>
       ) : null}
 
-      <AppRibbon>
-        <RibbonGroup label={t('ribbon.inspector')} kind="view" align="end" order={3}>
-          <DocumentDetailTabStrip
-            panels={inspectorPanels}
-            activeTab={inspector}
-            labelCount={doc.tags.length}
-            onTabChange={setInspectorChoice}
-          />
-        </RibbonGroup>
-      </AppRibbon>
-
-      <div
-        className="document-workbench"
-        data-stage-state={stageState}
-        data-inspector={inspector ?? 'closed'}
-      >
+      {/* The document has the whole width: every command sits in the ribbon. */}
+      <div className="document-workbench document-workbench--full" data-stage-state={stageState}>
         <div className="document-workbench-main">
           {layoutWorkspace ? (
             <DocumentLayoutWorkspace
@@ -944,184 +1084,6 @@ export function DocumentDetailPage() {
             </div>
           )}
         </div>
-        <aside
-          className="document-workbench-side document-inspector"
-          aria-label={t('pipeline.workbench.sideAria')}
-          hidden={inspector === null}
-        >
-          <div className="document-inspector-card">
-            <button
-              type="button"
-              className="document-inspector-close btn btn-ghost btn-sm"
-              aria-label={t('documents.inspectorClose')}
-              onClick={() => {
-                setInspectorChoice(null);
-              }}
-            >
-              <X size={16} strokeWidth={2} aria-hidden />
-            </button>
-            {reviewable ? (
-              <div
-                id={DOCUMENT_DETAIL_TAB_PANEL_IDS.fields}
-                role="tabpanel"
-                aria-labelledby="document-detail-tab-fields"
-                hidden={inspector !== 'fields'}
-              >
-                <DocumentReviewWorkbench
-                  doc={doc}
-                  fields={recognizedFields}
-                  suggestions={heuristicSuggestions}
-                  fieldLabelForKey={fieldLabelForKey}
-                  fieldTargets={fieldTargets}
-                  saving={saving}
-                  nextDocumentId={nextDocumentId}
-                  autoFocusFirst={arrivedForReview}
-                  onConfirm={(key) => {
-                    const field = fields.find((row) => row.key === key);
-                    if (field) confirmField(field);
-                  }}
-                  onConfirmMany={(keys) => {
-                    saveFieldsWithUndo(
-                      confirmFieldKeys(fields, new Set(keys)),
-                      t('pipeline.workbench.acceptedToast', { count: keys.length })
-                    );
-                  }}
-                  onSaveValue={(key, value) => {
-                    releaseMatchingSuggestionRejects(key, value);
-                    saveFieldsWithUndo(
-                      withSavedFieldValue(fields, key, value),
-                      t('pipeline.workbench.correctedToast')
-                    );
-                  }}
-                  onAcceptSuggestion={acceptSuggestionAndSave}
-                  onRejectSuggestion={rejectSuggestionAndSave}
-                  rejects={suggestionRejects}
-                  onUndoReject={undoRejectSuggestion}
-                  onReassign={(fromKey, toKey) => {
-                    const source = fields.find((field) => field.key === fromKey);
-                    if (source) {
-                      releaseMatchingSuggestionRejects(toKey, source.value);
-                    }
-                    saveFieldsWithUndo(
-                      reassignFieldValue(fields, fromKey, toKey),
-                      t('pipeline.workbench.reassignedToast', { field: fieldLabelForKey(toKey) })
-                    );
-                  }}
-                  onLocate={locateValue}
-                  onCorrectPosition={(fieldKey) => {
-                    setPositionEditFieldKey(fieldKey);
-                    applyStructuringChrome(structuring.select('layout'), setLayoutSideTab, openInspector);
-                    setInspectorChoice('fields');
-                  }}
-                  onLabelsUpdated={refreshDocumentLabels}
-                  activeAspect={structuring.activeAspect}
-                  onOpenAspect={(aspect) => {
-                    applyStructuringChrome(
-                      structuring.select(primaryForAspect(aspect)),
-                      setLayoutSideTab,
-                      openInspector
-                    );
-                  }}
-                  requestEditFieldKey={workbenchEditFieldKey}
-                  onRequestEditFieldHandled={() => {
-                    setWorkbenchEditFieldKey(null);
-                  }}
-                />
-              </div>
-            ) : null}
-            {inspector === 'details' ? (
-              <div
-                id={DOCUMENT_DETAIL_TAB_PANEL_IDS.details}
-                className="detail-tab-panel-surface"
-                role="tabpanel"
-                aria-labelledby="document-detail-tab-details"
-              >
-                <DocumentMetadataForm
-                  doc={doc}
-                  title={title}
-                  documentDate={documentDate}
-                  documentDateAutoFilled={documentDateAuto}
-                  notes={notes}
-                  folderId={folderId}
-                  folders={folders}
-                  saving={saving}
-                  onTitleChange={setTitle}
-                  onDocumentDateChange={(value) => {
-                    setDocumentDate(value);
-                    setDocumentDateAuto(false);
-                  }}
-                  onClearAutoDocumentDate={() => {
-                    setDocumentDate('');
-                    setDocumentDateAuto(false);
-                  }}
-                  onNotesChange={setNotes}
-                  onFolderIdChange={setFolderId}
-                />
-                <ExtractedFieldsPanel
-                  fields={recognizedFields}
-                  heuristicSuggestions={heuristicSuggestions}
-                  onAcceptSuggestion={onAcceptFieldSuggestion}
-                  tags={tags}
-                  customFieldDefs={buildCustomFieldDefMap(tags)}
-                  globalFieldLabels={globalFieldLabels}
-                  saving={saving}
-                  fieldsDirty={fieldsDirty}
-                  baselineFields={baselineFields}
-                  fieldFeedback={fieldFeedback}
-                  replacedBySheet={correctionSheetOpen}
-                  onFieldsChange={(next) => {
-                    setFieldFeedback(null);
-                    setFields(next);
-                  }}
-                  onDiscardField={(key) => {
-                    const baseline = baselineFields.find((row) => row.key === key);
-                    if (!baseline) {
-                      return;
-                    }
-                    setFields((prev) =>
-                      prev.map((row) => (row.key === key ? { ...row, value: baseline.value } : row))
-                    );
-                    notifySaved(t('documents.fieldDiscardedToast'));
-                  }}
-                  onConfirmField={confirmField}
-                  onRequestCorrectField={(field) => {
-                    applyStructuringChrome(
-                      structuring.select('fields'),
-                      setLayoutSideTab,
-                      openInspector
-                    );
-                    setWorkbenchEditFieldKey(field.key);
-                  }}
-                  onSave={() => void persist({ extractionFields: fields })}
-                />
-                <DuplicateCandidatesPanel documentId={doc.id} />
-              </div>
-            ) : null}
-
-            {inspector === 'labels' ? (
-              <div
-                id={DOCUMENT_DETAIL_TAB_PANEL_IDS.labels}
-                className="detail-tab-panel-surface"
-                role="tabpanel"
-                aria-labelledby="document-detail-tab-labels"
-              >
-                <LabelPanel document={doc} onUpdated={setDoc} />
-                <LabelPlacementHints document={doc} />
-              </div>
-            ) : null}
-
-            {extensionPanel && inspector ? (
-              <div
-                id={inspectorPanelDomId(inspector)}
-                className="detail-tab-panel-surface"
-                role="tabpanel"
-                aria-labelledby={inspectorTabDomId(inspector)}
-              >
-                {extensionPanel.render({ document: doc })}
-              </div>
-            ) : null}
-          </div>
-        </aside>
       </div>
 
       <ConfirmDialog
@@ -1137,13 +1099,6 @@ export function DocumentDetailPage() {
         onConfirm={() => void confirmDelete()}
       />
 
-      <PageFormSaveKit
-        dirty={metadataDirty}
-        saving={saving}
-        error={metadataSaveError}
-        onDiscard={discardMetadata}
-        onSave={() => void saveMetadata()}
-      />
     </div>
   );
 }

@@ -15,14 +15,23 @@ import {
 import { routes } from '../../lib/routes';
 import { usePinnedSavedViews } from '../../lib/saved-views/usePinnedSavedViews';
 import { savedViewSidebarLinkIsActive } from '../../lib/savedViewSidebarNav';
-import { useAppRibbonSlot } from './appRibbonContext';
+import { useAppRibbonSlot, useAppRibbonTabsSlot } from './appRibbonContext';
 
 /**
- * Contextual actions of the current screen, rendered into the second header row. Pages own their
- * groups (so actions keep their page context, e.g. the upload target); the shell owns the layout.
+ * Contextual content of the current screen. `band` (default) is the command band: ribbon groups of
+ * actions. `tabs` is the tab row above it: where you are and which tab is active. Pages own their
+ * content (so actions keep their page context, e.g. the upload target); the shell owns the layout.
  */
-export function AppRibbon({ children }: { children: ReactNode }) {
-  const slot = useAppRibbonSlot();
+export function AppRibbon({
+  children,
+  placement = 'band',
+}: {
+  children: ReactNode;
+  placement?: 'band' | 'tabs';
+}) {
+  const band = useAppRibbonSlot();
+  const tabs = useAppRibbonTabsSlot();
+  const slot = placement === 'tabs' ? tabs : band;
   return slot ? createPortal(children, slot) : null;
 }
 
@@ -59,12 +68,12 @@ export function RibbonGroup({
       aria-label={label}
       style={order === undefined ? undefined : { order }}
     >
+      <div className="ribbon-group-items">{children}</div>
       {showCaption ? (
         <span className="ribbon-group-label" aria-hidden>
           {label}
         </span>
       ) : null}
-      <div className="ribbon-group-items">{children}</div>
     </div>
   );
 }
@@ -170,7 +179,7 @@ function StructureSectionNav({ section }: { section: AppSection }) {
   );
 }
 
-/** Second-level navigation of the current area; first part of the ribbon row. */
+/** Second-level navigation of the current area: the tabs of the ribbon's tab row. */
 export function AppSectionRibbon() {
   const { pathname } = useLocation();
   const section = appSectionOf(pathname);

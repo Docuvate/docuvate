@@ -7,11 +7,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '../App';
-import {
-  DocumentDetailTabStrip,
-  parseInspectorTabParam,
-} from '../components/documents/DocumentDetailMetaBar';
+import { parseInspectorTabParam } from '../components/documents/DocumentDetailMetaBar';
 import { AppPrimaryNav } from '../components/layout/AppPrimaryNav';
+import { RibbonDropdown } from '../components/layout/RibbonControls';
 import i18n from '../i18n';
 import { getSettingsSectionNavItems } from '../lib/settingsSectionNav';
 import { registerExtensionTranslations } from '.';
@@ -101,19 +99,16 @@ describe('web extension slots', () => {
     });
   });
 
-  it('offers document panels as inspector tabs, also as deep links', () => {
+  it('offers document panels in the ribbon, also as deep links', () => {
     expect(parseInspectorTabParam('ext:sample')).toBe('ext:sample');
     expect(parseInspectorTabParam('ext:unknown')).toBeUndefined();
+    // Document panels open as a gallery from the Details band of the ribbon.
     render(
-      <DocumentDetailTabStrip
-        panels={['details', 'labels', 'ext:sample']}
-        activeTab="ext:sample"
-        labelCount={0}
-        onTabChange={vi.fn()}
-      />
+      <RibbonDropdown icon={Sparkles} label={i18n.t('extSample.panel')}>
+        {() => <p>panel</p>}
+      </RibbonDropdown>
     );
-    const tab = screen.getByRole('tab', { name: 'Beispiel' });
-    expect(tab.getAttribute('aria-selected')).toBe('true');
-    expect(tab.getAttribute('aria-controls')).toBe('document-detail-panel-ext-sample');
+    const trigger = screen.getByRole('button', { name: 'Beispiel' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 });
