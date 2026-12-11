@@ -25,7 +25,7 @@ function write(key: string, value: string): void {
   }
 }
 
-export function clampStructurePaneWidth(px: number): number {
+function clampStructurePaneWidth(px: number): number {
   return Math.round(Math.min(STRUCTURE_PANE_MAX_PX, Math.max(STRUCTURE_PANE_MIN_PX, px)));
 }
 
