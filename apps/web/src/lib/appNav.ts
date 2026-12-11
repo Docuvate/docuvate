@@ -14,7 +14,7 @@ export type SidebarIconName =
   | 'connectors'
   | 'settings';
 
-export interface SidebarItem {
+interface SidebarItem {
   id: string;
   to: string;
   labelKey: string;
@@ -23,7 +23,7 @@ export interface SidebarItem {
   isActive: (pathname: string, search: string) => boolean;
 }
 
-export interface SidebarGroup {
+interface SidebarGroup {
   id: 'workspace' | 'knowledge' | 'system';
   labelKey: string;
   items: readonly SidebarItem[];
