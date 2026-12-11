@@ -24,7 +24,7 @@ test.describe('Saved views and dashboard', () => {
     await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 15_000 });
 
     await page
-      .locator('.app-primary-nav')
+      .getByRole('navigation', { name: /^(hauptnavigation|main navigation)$/i })
       .getByRole('link', { name: /^(documents|dokumente)$/i })
       .click();
     await expect(page).toHaveURL(/\/documents/, { timeout: 15_000 });
@@ -35,23 +35,23 @@ test.describe('Saved views and dashboard', () => {
     await savePinnedView(page, viewNameB);
 
     await expect(
-      page.locator('.ribbon-saved-views').getByRole('link', { name: viewNameA })
+      page.locator('.sidebar-saved-views').getByRole('link', { name: viewNameA })
     ).toBeVisible({ timeout: 30_000 });
     await expect(
-      page.locator('.ribbon-saved-views').getByRole('link', { name: viewNameB })
+      page.locator('.sidebar-saved-views').getByRole('link', { name: viewNameB })
     ).toBeVisible({ timeout: 30_000 });
 
-    await page.locator('.ribbon-saved-views').getByRole('link', { name: viewNameB }).click();
+    await page.locator('.sidebar-saved-views').getByRole('link', { name: viewNameB }).click();
     await expect(page).toHaveURL(/view=/, { timeout: 10_000 });
 
-    await expect(page.locator('.ribbon-saved-view-link.active')).toHaveCount(1);
-    await expect(page.locator('.ribbon-saved-view-link[aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('.ribbon-saved-view-link[aria-current="page"]')).toContainText(
+    await expect(page.locator('.sidebar-saved-view-link.active')).toHaveCount(1);
+    await expect(page.locator('.sidebar-saved-view-link[aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator('.sidebar-saved-view-link[aria-current="page"]')).toContainText(
       viewNameB
     );
 
     await page
-      .locator('.app-primary-nav')
+      .getByRole('navigation', { name: /^(hauptnavigation|main navigation)$/i })
       .getByRole('link', { name: /^start$/i })
       .click();
     await page.getByRole('button', { name: /customize|anpassen/i }).click();

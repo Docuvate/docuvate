@@ -1,5 +1,12 @@
 {
   "nav": {
+    "groupWorkspace": "Arbeitsbereich",
+    "groupKnowledge": "Wissen",
+    "groupSystem": "System",
+    "views": "Ansichten",
+    "connectors": "Konnektoren",
+    "collapseSidebar": "Seitenleiste einklappen",
+    "expandSidebar": "Seitenleiste ausklappen",
     "main": "Hauptnavigation",
     "inbox": "Posteingang",
     "documents": "Dokumente",

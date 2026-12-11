@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /** @vitest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { Sparkles } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,7 +12,7 @@ import {
   DocumentDetailTabStrip,
   parseInspectorTabParam,
 } from '../components/documents/DocumentDetailMetaBar';
-import { AppPrimaryNav } from '../components/layout/AppPrimaryNav';
+import { DockedSidebar } from '../components/layout/AppSidebar';
 import i18n from '../i18n';
 import { getSettingsSectionNavItems } from '../lib/settingsSectionNav';
 import { registerExtensionTranslations } from '.';
@@ -80,15 +81,17 @@ describe('web extension slots', () => {
     expect(page.closest('[data-testid="app-shell"]')).not.toBeNull();
   });
 
-  it('adds nav entries after the core areas and marks them active on their path', () => {
+  it('adds nav entries to the sidebar and marks them active on their path', () => {
     render(
-      <MemoryRouter initialEntries={['/sample/detail']}>
-        <AppPrimaryNav />
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/sample/detail']}>
+          <DockedSidebar collapsed onToggleCollapsed={vi.fn()} />
+        </MemoryRouter>
+      </QueryClientProvider>
     );
-    const links = screen.getAllByRole('link');
-    const sample = links.at(-1);
-    expect(sample?.getAttribute('href')).toBe('/sample');
+    const sample = screen
+      .getAllByRole('link')
+      .find((link) => link.getAttribute('href') === '/sample');
     expect(sample?.getAttribute('aria-current')).toBe('page');
     expect(sample?.textContent).toBe('Beispiel');
   });
