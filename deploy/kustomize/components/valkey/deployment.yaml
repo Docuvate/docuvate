@@ -53,6 +53,13 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            # Valkey writes RDB snapshots to /data. With a read-only root filesystem and no volume there,
+            # every BGSAVE fails, Valkey then rejects writes (MISCONF) and the API never becomes ready.
+            - name: data
+              mountPath: /data
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: data
+          emptyDir:
+            sizeLimit: 512Mi
