@@ -102,3 +102,40 @@ Non-permissive or research-only models are not used in the CE pipeline.
 ## Feedback
 
 Label accept, reject, and undo flow through corrections into NEST `/correct` and SPARK propagation; representation is not re-encoded on correction.
+
+## Schema fields (rework in progress)
+
+User-defined fields (Schema Studio) were extracted by searching the field's label text and taking the
+next value (`label_custom_fields.py`): no layout, no meaning, fixed confidence. The replacement lives in
+`apps/worker/src/docuvate_worker/infrastructure/ml/schema_fields/`:
+
+1. **Candidates** (`candidates.py`, `blocks.py`): typed values (date, amount, identifier, text span) from
+   the same extraction blocks the API stores, with the text left of and above each value. Only *format*
+   is decided here; no field names or keywords.
+2. **Features** (`features.py`): field-agnostic comparisons of a candidate with *this* field's definition
+   (name, meaning, positive/negative examples), with values a person confirmed (context, value form,
+   layout signature), and layout/value statistics. One model therefore serves fields it never saw.
+3. **Ranker** (`ranker.py`): listwise softmax over a document's candidates, Platt calibration fitted on
+   held-out layout families, threshold for a target precision (abstain below it).
+4. **Encoder** (`encoder.py`): multilingual-e5-small (ONNX int8) in production; a weight-free character
+   n-gram encoder for environments without the model.
+
+### Benchmark (`eval/schema_fields/`)
+
+Synthetic invoices (commercially clean), split by layout family **and** label wording: test documents use
+layouts and labels that never occur in training. Same block path as production (`try_extract_pdf_native`).
+
+| Extractor (test split, 120 docs, 7 fields) | Correct |
+| --- | --- |
+| Label text search (today), schema labels only | macro F1 0.11 |
+| Label text search (today) + 3 corrections per layout | macro F1 0.21 |
+| Ranker, n-gram encoder, schema only | 44 % |
+| Ranker, n-gram encoder, 3 confirmed documents per layout | 90 % (precision 0.92 at 94 % coverage, ECE 0.04) |
+
+Candidate recall is 100 %. Cost: ~0.35 s per document on one CPU core, ~150 MB RSS. The e5 run (needed
+for zero-shot across languages) is pending model access in the build environment.
+
+```bash
+apps/worker/.venv/bin/python eval/schema_fields/evaluate.py --extractor baseline
+apps/worker/.venv/bin/python eval/schema_fields/ranker_eval.py --encoder ngram
+```
