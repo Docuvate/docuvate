@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
   Blocks,
-  Bookmark,
   ClipboardCheck,
   Copy,
   FileText,
@@ -10,6 +9,7 @@ import {
   LayoutDashboard,
   Plug,
   Settings,
+  Table2,
   Tags,
 } from 'lucide-react';
 
@@ -23,7 +23,7 @@ const ICONS = {
   duplicates: Copy,
   labels: Tags,
   schemas: Blocks,
-  views: Bookmark,
+  data: Table2,
   connectors: Plug,
   settings: Settings,
 } as const;

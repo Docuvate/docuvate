@@ -119,3 +119,16 @@ export class ActivateExtractionSchemaVersionRequestDto {
   @Min(1)
   version!: number;
 }
+
+export class DataViewQueryDto {
+  @IsOptional()
+  @IsIn(['current', 'published'])
+  layer?: 'current' | 'published';
+}
+
+export class PublishDataRowsRequestDto {
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  documentIds!: string[];
+}

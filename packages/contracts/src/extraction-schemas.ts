@@ -93,3 +93,55 @@ export interface PublishExtractionSchemaRequest {
 export interface ActivateExtractionSchemaVersionRequest {
   version: number;
 }
+
+/** One cell of a data view: the value as Docuvate holds it now, or as it was published. */
+export interface DataViewCellDto {
+  text: string;
+  numeric: number | null;
+  date: string | null;
+  confidence: number | null;
+  /** A person confirmed or corrected this value. */
+  confirmed: boolean;
+}
+
+export interface DataViewRowDto {
+  documentId: string;
+  title: string;
+  /** Field key to cell; a missing key means the document has no value for that field. */
+  values: Record<string, DataViewCellDto>;
+  /** Latest published revision of this document for the schema; null when never published. */
+  publishedRevision: number | null;
+  /** True when current values differ from the latest published revision. */
+  changedSincePublished: boolean;
+}
+
+export type DataViewLayer = 'current' | 'published';
+
+export interface DataViewDto {
+  schemaId: string;
+  schemaName: string;
+  /** Active schema version whose fields form the columns. */
+  schemaVersion: number;
+  layer: DataViewLayer;
+  columns: { key: string; label: string; fieldType: ExtractionSchemaFieldType; required: boolean }[];
+  rows: DataViewRowDto[];
+  /** True when more documents match than the view returned. */
+  truncated: boolean;
+}
+
+export interface DataRevisionDto {
+  revision: number;
+  schemaVersion: number;
+  publishedAt: string;
+  values: Record<string, DataViewCellDto>;
+}
+
+export interface PublishDataRowsRequest {
+  documentIds: string[];
+}
+
+export interface PublishDataRowsResponse {
+  /** Documents that got a new revision; unchanged documents are skipped. */
+  published: { documentId: string; revision: number }[];
+  unchanged: string[];
+}

@@ -19,6 +19,7 @@ import { ConnectorConnectionPage } from './pages/ConnectorConnectionPage';
 import { ConnectorsOAuthSetupDocPage } from './pages/ConnectorsOAuthSetupDocPage';
 import { ConnectorSourcesPage } from './pages/ConnectorSourcesPage';
 import { ConnectorsPage } from './pages/ConnectorsPage';
+import { DataViewsPage } from './pages/data/DataViewsPage';
 import { DateisystemExplorerPage } from './pages/DateisystemExplorerPage';
 import { DocumentDetailPage } from './pages/DocumentDetailPage';
 import { DuplicatesOverviewPage } from './pages/DuplicatesOverviewPage';
@@ -180,6 +181,22 @@ export function App() {
         element={
           <ShellRoute>
             <RecognizedFieldsPage />
+          </ShellRoute>
+        }
+      />
+      <Route
+        path={routes.dataViews}
+        element={
+          <ShellRoute>
+            <DataViewsPage />
+          </ShellRoute>
+        }
+      />
+      <Route
+        path="/data/:schemaId"
+        element={
+          <ShellRoute>
+            <DataViewsPage />
           </ShellRoute>
         }
       />

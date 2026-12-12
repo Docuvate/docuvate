@@ -9,6 +9,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
@@ -20,6 +21,8 @@ import {
 import {
   ActivateExtractionSchemaVersionRequestDto,
   CreateExtractionSchemaRequestDto,
+  DataViewQueryDto,
+  PublishDataRowsRequestDto,
   PublishExtractionSchemaRequestDto,
   UpdateExtractionSchemaRequestDto,
 } from '../../../shared/presentation/dtos/extraction-schemas.dto.js';
@@ -27,13 +30,53 @@ import {
   ApiDocuvateController,
   ApiDocuvateRoute,
 } from '../../../shared/presentation/swagger/openapi-decorators.js';
+import { DataViewService } from '../application/data-view.service.js';
 import { ExtractionSchemaService } from '../application/extraction-schema.use-cases.js';
 
 @ApiDocuvateController('settings')
 @Controller('extraction-schemas')
 @UseGuards(AuthGuard)
 export class ExtractionSchemasController {
-  constructor(private readonly schemas: ExtractionSchemaService) {}
+  constructor(
+    private readonly schemas: ExtractionSchemaService,
+    private readonly dataViews: DataViewService
+  ) {}
+
+  @Get(':id/data')
+  @ApiDocuvateRoute({
+    operationId: 'getSchemaDataView',
+    summary: 'Structured data of the documents a schema applies to (current or published)',
+  })
+  data(@Session() session: AuthSession, @Param('id') id: string, @Query() query: DataViewQueryDto) {
+    return this.dataViews.view(session.user.id, id, query.layer ?? 'current');
+  }
+
+  @Post(':id/data/publish')
+  @HttpCode(200)
+  @ApiDocuvateRoute({
+    operationId: 'publishSchemaData',
+    summary: 'Publish current values of documents as immutable revisions',
+  })
+  publishData(
+    @Session() session: AuthSession,
+    @Param('id') id: string,
+    @Body() body: PublishDataRowsRequestDto
+  ) {
+    return this.dataViews.publish(session.user.id, id, body.documentIds);
+  }
+
+  @Get(':id/data/:documentId/revisions')
+  @ApiDocuvateRoute({
+    operationId: 'listSchemaDataRevisions',
+    summary: 'Published revisions of one document for a schema',
+  })
+  async dataRevisions(
+    @Session() session: AuthSession,
+    @Param('id') id: string,
+    @Param('documentId') documentId: string
+  ) {
+    return { items: await this.dataViews.revisions(session.user.id, id, documentId) };
+  }
 
   @Get()
   @ApiDocuvateRoute({ operationId: 'listExtractionSchemas', summary: 'List extraction schemas' })

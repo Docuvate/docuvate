@@ -27,6 +27,9 @@ import type {
   CreateSavedDocumentViewRequest,
   CreateTagRequest,
   DashboardStatisticsDto,
+  DataRevisionDto,
+  DataViewDto,
+  DataViewLayer,
   DismissLabelRecommendationRequest,
   DocumentBulkRequest,
   DocumentDto,
@@ -62,6 +65,7 @@ import type {
   PaperlessImportRunErrorDto,
   PaperlessInstallationDto,
   PasswordPolicyDto,
+  PublishDataRowsResponse,
   RecognizedFieldDefinitionDto,
   RecognizedFieldFilterValuesPageDto,
   RecognizedFieldFilterValuesQuery,
@@ -629,6 +633,35 @@ export async function deactivateExtractionSchema(id: string): Promise<Extraction
 
 export async function deleteExtractionSchema(id: string): Promise<void> {
   await request(`/extraction-schemas/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function getSchemaDataView(
+  schemaId: string,
+  layer: DataViewLayer
+): Promise<DataViewDto> {
+  return request<DataViewDto>(
+    `/extraction-schemas/${encodeURIComponent(schemaId)}/data${queryString({ layer })}`
+  );
+}
+
+export async function publishSchemaData(
+  schemaId: string,
+  documentIds: string[]
+): Promise<PublishDataRowsResponse> {
+  return request<PublishDataRowsResponse>(
+    `/extraction-schemas/${encodeURIComponent(schemaId)}/data/publish`,
+    { method: 'POST', body: JSON.stringify({ documentIds }) }
+  );
+}
+
+export async function listSchemaDataRevisions(
+  schemaId: string,
+  documentId: string
+): Promise<DataRevisionDto[]> {
+  const data = await request<{ items: DataRevisionDto[] }>(
+    `/extraction-schemas/${encodeURIComponent(schemaId)}/data/${encodeURIComponent(documentId)}/revisions`
+  );
+  return data.items;
 }
 
 export async function searchRecognizedFieldFilterValuesPage(

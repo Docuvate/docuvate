@@ -76,6 +76,7 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'FieldSuggestionReject20261106190000',
   'FieldSuggestionDecisionUserText20261107120000',
   'ExtractionSchemas20261212120000',
+  'DocumentDataRevisions20261212130000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -317,6 +318,8 @@ export async function migrationSchemaPresent(
       return columnTypeIs(runner, 'document_field_suggestion_decisions', 'user_id', 'text');
     case 'ExtractionSchemas20261212120000':
       return regClassExists(runner, 'public.extraction_schema_versions');
+    case 'DocumentDataRevisions20261212130000':
+      return regClassExists(runner, 'public.document_data_revision_values');
     default:
       return false;
   }

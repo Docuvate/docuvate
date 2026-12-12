@@ -159,6 +159,7 @@
 /* --- Editor --- */
 
 .page.schema-editor {
+  max-width: none;
   display: flex;
   flex-direction: column;
   min-height: 0;

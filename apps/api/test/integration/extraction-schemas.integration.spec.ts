@@ -1,8 +1,12 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions -- partial use-case doubles */
+import { randomUUID } from 'node:crypto';
+
 import type { ExtractionSchemaDefinition } from '@docuvate/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { DataViewService } from '../../src/modules/extraction-schemas/application/data-view.service.js';
 import { ExtractionSchemaService } from '../../src/modules/extraction-schemas/application/extraction-schema.use-cases.js';
+import { PgDataViewRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-data-view.repository.js';
 import { PgExtractionSchemaRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
 import type {
   ListRecognizedFieldsUseCase,
@@ -156,5 +160,67 @@ describe('extraction schemas (Postgres)', () => {
 
     await service.delete(userA, created.id);
     expect((await recognized.listForUser(userA)).map((f) => f.key)).toEqual(['absender']);
+  });
+
+  it('publishes immutable data revisions and shows current vs published', async () => {
+    const dataViews = new DataViewService(repository, new PgDataViewRepository(pool));
+    const docId = randomUUID();
+    const client = await pool.connect();
+    try {
+      await client.query(
+        `INSERT INTO documents (id, user_id, filename, title, mime_type, storage_key, status)
+         VALUES ($1, $2, 're.pdf', 'Rechnung 1', 'application/pdf', $3, 'ready')`,
+        [docId, userA, `storage/${docId}`]
+      );
+      await client.query(
+        `INSERT INTO document_field_values (document_id, field_storage_key, value_text, confidence)
+         VALUES ($1, 'global:total', '1.570,80 €', 0.9)`,
+        [docId]
+      );
+    } finally {
+      client.release();
+    }
+    const schema = await service.create(userA, {
+      name: 'Daten',
+      draft: { fields: [{ ...field('total', 'Gesamt'), fieldType: 'currency' }], labelIds: [] },
+    });
+    await expect(dataViews.view(userA, schema.id, 'current')).rejects.toThrow();
+    await service.publish(userA, schema.id, undefined);
+
+    const current = await dataViews.view(userA, schema.id, 'current');
+    const row = current.rows.find((r) => r.documentId === docId);
+    expect(row?.values.total.text).toBe('1.570,80 €');
+    expect(row?.publishedRevision).toBeNull();
+
+    const first = await dataViews.publish(userA, schema.id, [docId]);
+    expect(first.published).toEqual([{ documentId: docId, revision: 1 }]);
+    const again = await dataViews.publish(userA, schema.id, [docId]);
+    expect(again.unchanged).toEqual([docId]);
+
+    await withTenantPgClient(pool, userA, (c) =>
+      c.query(
+        `UPDATE document_field_values SET value_text = '1.309,00 €', user_confirmed = true
+          WHERE document_id = $1`,
+        [docId]
+      )
+    );
+    const changed = await dataViews.view(userA, schema.id, 'current');
+    expect(changed.rows.find((r) => r.documentId === docId)?.changedSincePublished).toBe(true);
+    const published = await dataViews.view(userA, schema.id, 'published');
+    expect(published.rows.map((r) => r.values.total.text)).toEqual(['1.570,80 €']);
+
+    await dataViews.publish(userA, schema.id, [docId]);
+    const revisions = await dataViews.revisions(userA, schema.id, docId);
+    expect(revisions.map((r) => [r.revision, r.values.total.text])).toEqual([
+      [2, '1.309,00 €'],
+      [1, '1.570,80 €'],
+    ]);
+
+    await expect(
+      withTenantPgClient(pool, userA, (c) =>
+        c.query(`UPDATE document_data_revision_values SET value_text = 'x'`)
+      )
+    ).rejects.toThrow(/immutable/);
+    await expect(dataViews.publish(userB, schema.id, [docId])).rejects.toThrow();
   });
 });

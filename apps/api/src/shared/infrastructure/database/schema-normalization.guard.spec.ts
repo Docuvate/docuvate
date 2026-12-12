@@ -73,6 +73,7 @@ const FORWARD_SQL_ORDER = [
   'field-suggestion-reject-up.sql',
   'field-suggestion-decision-user-text-up.sql',
   'extraction-schemas-up.sql',
+  'document-data-revisions-up.sql',
 ];
 
 function loadForwardMigrationSql(): string {

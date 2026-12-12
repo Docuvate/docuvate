@@ -10,7 +10,7 @@ export type SidebarIconName =
   | 'duplicates'
   | 'labels'
   | 'schemas'
-  | 'views'
+  | 'data'
   | 'connectors'
   | 'settings';
 
@@ -60,9 +60,7 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
         isActive: (pathname) =>
           pathname === routes.documents ||
           pathname.startsWith(routes.filesystem) ||
-          (pathname.startsWith(`${routes.documents}/`) &&
-            pathname !== routes.duplicates &&
-            pathname !== routes.savedViews),
+          (pathname.startsWith(`${routes.documents}/`) && pathname !== routes.duplicates),
       },
       {
         id: 'review',
@@ -88,6 +86,13 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
     labelKey: 'nav.groupKnowledge',
     items: [
       {
+        id: 'data',
+        to: routes.dataViews,
+        labelKey: 'nav.dataViews',
+        icon: 'data',
+        isActive: (pathname) => pathname.startsWith(routes.dataViews),
+      },
+      {
         id: 'schemas',
         to: routes.schemas,
         labelKey: 'nav.schemas',
@@ -102,13 +107,6 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
         labelKey: 'nav.labels',
         icon: 'labels',
         isActive: (pathname) => pathname.startsWith(routes.structureLabels),
-      },
-      {
-        id: 'views',
-        to: routes.savedViews,
-        labelKey: 'nav.views',
-        icon: 'views',
-        isActive: (pathname) => pathname === routes.savedViews,
       },
     ],
   },
