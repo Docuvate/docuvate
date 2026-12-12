@@ -62,7 +62,7 @@
 .pipeline-pill.pipeline-pill--structuring,
 .pipeline-pill.pipeline-pill--intake {
   color: var(--dv-color-inbox);
-  background: var(--dv-color-inbox-soft);
+  background: color-mix(in srgb, var(--dv-color-inbox) 14%, var(--dv-color-bg-raised));
   border-color: var(--dv-color-inbox-border);
 }
 

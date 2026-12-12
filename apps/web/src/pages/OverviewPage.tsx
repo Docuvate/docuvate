@@ -12,7 +12,7 @@ import { StagePill } from '../components/pipeline';
 import { Button } from '../components/ui/Button';
 import { MascotEmptyState } from '../components/ui/MascotEmptyState';
 import { getDashboardStatistics, listDocumentsPage } from '../lib/api';
-import { documentStageState } from '../lib/documentPipeline';
+import { documentStageState, PIPELINE_HREFS } from '../lib/documentPipeline';
 import { formatCustomerDate } from '../lib/formatCustomerDate';
 import { useInboxTasks } from '../lib/inbox/useInboxTasks';
 import { routes } from '../lib/routes';
@@ -127,13 +127,13 @@ export function OverviewPage() {
           <span className="overview-stat-value">{numberFormat.format(openCount)}</span>
           <span className="overview-stat-label">{t('overview.statOpen')}</span>
         </Link>
-        <Link className="overview-stat" to={`${routes.documents}?status=extracting`}>
+        <Link className="overview-stat" to={PIPELINE_HREFS.structuring}>
           <span className="overview-stat-value">{numberFormat.format(runningCount)}</span>
           <span className="overview-stat-label">{t('overview.statRunning')}</span>
         </Link>
         <Link
           className="overview-stat"
-          to={routes.inbox}
+          to={PIPELINE_HREFS.failed}
           data-tone={failedCount > 0 ? 'danger' : undefined}
         >
           <span className="overview-stat-value">{numberFormat.format(failedCount)}</span>
