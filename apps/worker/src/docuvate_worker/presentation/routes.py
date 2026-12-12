@@ -53,6 +53,11 @@ from docuvate_worker.infrastructure.ml.ce_ml.missing_label import (
 )
 from docuvate_worker.infrastructure.ml.ce_ml.new_label_signal import new_label_signals
 from docuvate_worker.infrastructure.ml.registry import resolve_active_model
+from docuvate_worker.infrastructure.ml.schema_fields.features import FieldDef
+from docuvate_worker.infrastructure.ml.schema_fields.service import (
+    ConfirmedValue,
+    run_schema_fields,
+)
 from docuvate_worker.presentation.cpu_pipeline_response import cpu_pipeline_to_response
 from docuvate_worker.presentation.extract_http_concurrency import extract_http_slot
 from docuvate_worker.presentation.extract_subprocess_runner import run_extract_isolated
@@ -120,6 +125,9 @@ from docuvate_worker.presentation.schemas import (
     MlRetrainRunResponse,
     PageTransformModel,
     RepresentationFromTextRequest,
+    SchemaFieldResult,
+    SchemaFieldsExtractRequest,
+    SchemaFieldsExtractResponse,
     SmartDuplicateCandidateModel,
     SmartDuplicatesDetectRequest,
     SmartDuplicatesDetectResponse,
@@ -363,6 +371,46 @@ def extract_label_fields_route(
     )
     return LabelFieldsExtractResponse(
         fields=[ExtractedField(key=f.key, value=f.value, confidence=f.confidence) for f in rows]
+    )
+
+
+@router.post(
+    "/extract/schema-fields",
+    response_model=SchemaFieldsExtractResponse,
+    response_model_by_alias=True,
+)
+def extract_schema_fields_route(
+    body: SchemaFieldsExtractRequest,
+    x_worker_secret: str | None = Header(default=None, alias="X-Worker-Secret"),
+) -> SchemaFieldsExtractResponse:
+    """Schema fields from stored layout blocks: learned ranking, calibrated, may abstain."""
+    _require_worker_secret(x_worker_secret)
+    fields = [
+        FieldDef(
+            f.key,
+            f.label,
+            f.field_type,
+            f.description,
+            list(f.positive_examples),
+            list(f.negative_examples),
+        )
+        for f in body.fields
+    ]
+    confirmed = [ConfirmedValue(c.field_key, c.value, list(c.blocks)) for c in body.confirmed]
+    version, results = run_schema_fields(list(body.blocks), fields, confirmed)
+    return SchemaFieldsExtractResponse(
+        model_version=version,
+        fields=[
+            SchemaFieldResult(
+                key=r.key,
+                value=r.value,
+                confidence=r.confidence,
+                page=r.page + 1,
+                bbox=list(r.bbox),
+                abstained=r.abstained,
+            )
+            for r in results
+        ],
     )
 
 

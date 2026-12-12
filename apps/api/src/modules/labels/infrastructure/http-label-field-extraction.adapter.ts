@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type { ExtractedField } from '@docuvate/contracts';
+import type { ExtractedField, ExtractionBlock } from '@docuvate/contracts';
 import { Injectable } from '@nestjs/common';
 
 import type {
+  ConfirmedFieldValue,
   LabelFieldDefinitionInput,
   LabelFieldExtractionExample,
   LabelFieldExtractionPort,
+  SchemaFieldExtractionResult,
+  SchemaFieldMeaning,
 } from '../../../shared/domain/ports.js';
 import { isRecord, parseOptionalNumber, parseString } from '../../../shared/domain/row-parse.js';
 import { workerApiUrl } from '../../../shared/infrastructure/worker/worker-api-path.js';
@@ -33,6 +36,37 @@ function parseExtractedFields(raw: unknown): ExtractedField[] {
     out.push(confidence === null ? { key, value } : { key, value, confidence });
   }
   return out;
+}
+
+function parseSchemaFields(raw: unknown): SchemaFieldExtractionResult[] {
+  if (!isRecord(raw) || !Array.isArray(raw.fields)) {
+    return [];
+  }
+  const out: SchemaFieldExtractionResult[] = [];
+  for (const item of raw.fields) {
+    if (!isRecord(item)) continue;
+    const key = parseString(item.key);
+    if (!key) continue;
+    const confidence = parseOptionalNumber(item.confidence);
+    out.push({
+      key,
+      value: parseString(item.value),
+      confidence: confidence ?? 0,
+      abstained: item.abstained === true,
+    });
+  }
+  return out;
+}
+
+function blocksPayload(blocks: ExtractionBlock[]) {
+  return blocks.map((b) => ({
+    page: b.page,
+    x: b.x,
+    y: b.y,
+    width: b.width,
+    height: b.height,
+    text: b.text,
+  }));
 }
 
 @Injectable()
@@ -94,6 +128,48 @@ export class HttpLabelFieldExtractionAdapter implements LabelFieldExtractionPort
         return [];
       }
       return parseExtractedFields(raw.fields);
+    });
+  }
+
+  async extractSchemaFields(
+    blocks: ExtractionBlock[],
+    fields: (LabelFieldDefinitionInput & Partial<SchemaFieldMeaning>)[],
+    confirmed: ConfirmedFieldValue[]
+  ): Promise<SchemaFieldExtractionResult[] | null> {
+    return this.extractCapacity.runWithSlot(async () => {
+      const response = await fetch(workerApiUrl(this.workerUrl(), '/extract/schema-fields'), {
+        method: 'POST',
+        headers: this.workerHeaders(),
+        body: JSON.stringify({
+          blocks: blocksPayload(blocks),
+          fields: fields.map((f) => ({
+            key: f.key,
+            label: f.label,
+            fieldType: f.fieldType,
+            description: f.description ?? '',
+            positiveExamples: f.positiveExamples ?? [],
+            negativeExamples: f.negativeExamples ?? [],
+          })),
+          confirmed: confirmed.map((c) => ({
+            fieldKey: c.fieldKey,
+            value: c.value,
+            blocks: blocksPayload(c.blocks),
+          })),
+        }),
+      });
+      // An older worker without the endpoint: the caller falls back to label search.
+      if (response.status === 404) {
+        return null;
+      }
+      if (response.status === 503) {
+        this.extractCapacity.onWorkerPressure503(
+          parseWorkerRetryAfterSeconds(response.headers.get('retry-after'))
+        );
+      }
+      if (!response.ok) {
+        throw new Error(`Worker schema-field extraction failed: ${String(response.status)}`);
+      }
+      return parseSchemaFields(await response.json());
     });
   }
 }

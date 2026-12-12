@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type { ExtractedField, RecognizedFieldExtractionOutcome } from '@docuvate/contracts';
+import type {
+  ExtractedField,
+  ExtractionBlock,
+  RecognizedFieldExtractionOutcome,
+} from '@docuvate/contracts';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
@@ -24,6 +28,7 @@ import {
 } from '../domain/recognized-field.entity.js';
 import { resolveFieldExtractionGateConfig } from '../domain/resolve-field-extraction-gate.js';
 import { PgRecognizedFieldExtractionAttemptRepository } from '../infrastructure/pg-recognized-field-extraction-attempt.repository.js';
+import { PgSchemaFieldContextReader } from '../infrastructure/pg-schema-field-context.reader.js';
 import { FieldGateDefaultsReader } from './field-gate-defaults.reader.js';
 
 interface ApplyGlobalRecognizedFieldsOptions {
@@ -42,8 +47,42 @@ export class ApplyGlobalRecognizedFieldsUseCase {
     private readonly gateDefaults: FieldGateDefaultsReader,
     @Inject(EXTRACTION_FIELD_FEEDBACK_REPOSITORY)
     private readonly fieldFeedback: ExtractionFieldFeedbackRepository,
-    private readonly attempts: PgRecognizedFieldExtractionAttemptRepository
+    private readonly attempts: PgRecognizedFieldExtractionAttemptRepository,
+    private readonly schemaContext: PgSchemaFieldContextReader
   ) {}
+
+  /**
+   * Learned, layout-aware extraction when the document has layout blocks; null when it does not
+   * or the worker lacks the endpoint (then label search runs as before).
+   */
+  private async extractWithSchemaRanker(
+    userId: string,
+    documentId: string,
+    blocks: ExtractionBlock[],
+    defs: RecognizedFieldEntity[]
+  ): Promise<{ fields: ExtractedField[]; abstained: Set<string> } | null> {
+    if (blocks.length === 0) return null;
+    const keys = defs.map((d) => d.key);
+    const [meanings, confirmed] = await Promise.all([
+      this.schemaContext.meanings(userId, keys),
+      this.schemaContext.confirmedValues(userId, keys, documentId),
+    ]);
+    const result = await this.extraction.extractSchemaFields(
+      blocks,
+      defs.map((d) => ({
+        key: d.key,
+        label: d.label,
+        fieldType: d.fieldType,
+        ...meanings.get(d.key),
+      })),
+      confirmed
+    );
+    if (!result) return null;
+    return {
+      fields: result.map((r) => ({ key: r.key, value: r.value, confidence: r.confidence })),
+      abstained: new Set(result.filter((r) => r.abstained).map((r) => r.key)),
+    };
+  }
 
   async execute(
     documentId: string,
@@ -167,16 +206,34 @@ export class ApplyGlobalRecognizedFieldsUseCase {
       .filter((example) => defsEligibleForExtract.some((def) => def.key === example.fieldKey));
 
     try {
-      const extracted = await this.extraction.extractLabelFields(
-        text,
-        'Dokument',
-        defsEligibleForExtract.map((d) => ({
-          key: d.key,
-          label: d.label,
-          fieldType: d.fieldType,
-        })),
-        { examples: workerExamples }
+      const learned = await this.extractWithSchemaRanker(
+        userId,
+        documentId,
+        extraction.blocks ?? [],
+        defsEligibleForExtract
       );
+      // Where the learned model abstains, label search answers as before, so no field loses a
+      // value it had; the learned value wins wherever it is confident.
+      const fallbackDefs = defsEligibleForExtract.filter(
+        (d) =>
+          !learned ||
+          learned.abstained.has(d.key) ||
+          !learned.fields.some((f) => f.key === d.key && f.value.trim())
+      );
+      const fallback =
+        fallbackDefs.length === 0
+          ? []
+          : await this.extraction.extractLabelFields(
+              text,
+              'Dokument',
+              fallbackDefs.map((d) => ({ key: d.key, label: d.label, fieldType: d.fieldType })),
+              { examples: workerExamples }
+            );
+      const fallbackKeys = new Set(fallbackDefs.map((d) => d.key));
+      const extracted = [
+        ...(learned?.fields ?? []).filter((f) => !fallbackKeys.has(f.key)),
+        ...fallback,
+      ];
 
       const extractedByKey = new Map<string, ExtractedField>();
       for (const row of extracted) {

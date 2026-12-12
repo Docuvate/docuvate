@@ -514,6 +514,25 @@ export interface LabelFieldExtractionExample {
   fieldType?: CustomFieldType;
 }
 
+/** What a schema says about a field beyond its name (Schema Studio). */
+export interface SchemaFieldMeaning {
+  description: string;
+  positiveExamples: string[];
+  negativeExamples: string[];
+}
+
+/** A value a person confirmed in another document, with that document's layout blocks. */
+export interface ConfirmedFieldValue {
+  fieldKey: string;
+  value: string;
+  blocks: ExtractionBlock[];
+}
+
+export interface SchemaFieldExtractionResult extends ExtractedField {
+  /** Calibrated probability is below the model's acceptance threshold. */
+  abstained: boolean;
+}
+
 export interface LabelFieldExtractionPort {
   extractLabelFields(
     text: string,
@@ -521,6 +540,15 @@ export interface LabelFieldExtractionPort {
     fields: LabelFieldDefinitionInput[],
     options?: { examples?: LabelFieldExtractionExample[] }
   ): Promise<ExtractedField[]>;
+  /**
+   * Learned, layout-aware extraction from stored blocks. Resolves to null when the worker does
+   * not offer it, so callers can fall back to ``extractLabelFields``.
+   */
+  extractSchemaFields(
+    blocks: ExtractionBlock[],
+    fields: (LabelFieldDefinitionInput & Partial<SchemaFieldMeaning>)[],
+    confirmed: ConfirmedFieldValue[]
+  ): Promise<SchemaFieldExtractionResult[] | null>;
 }
 
 export const LABEL_FIELD_EXTRACTION_PORT = Symbol('LABEL_FIELD_EXTRACTION_PORT');
@@ -868,9 +896,7 @@ export interface DocumentRegionRepository {
     correctionId: string
   ): Promise<InsertTableCorrectionInput | null>;
   withdrawFieldCorrection(documentId: string, correctionId: string): Promise<boolean>;
-  listActiveFieldSuggestionRejects(
-    documentId: string
-  ): Promise<FieldSuggestionRejectRecord[]>;
+  listActiveFieldSuggestionRejects(documentId: string): Promise<FieldSuggestionRejectRecord[]>;
   listActiveFieldSuggestionRejectsForDocuments(
     documentIds: readonly string[]
   ): Promise<Map<string, FieldSuggestionRejectRecord[]>>;
@@ -908,7 +934,9 @@ export interface DocumentRegionRepository {
 export const DOCUMENT_REGION_REPOSITORY = Symbol('DOCUMENT_REGION_REPOSITORY');
 
 export interface DocumentPageTransformRepository {
-  listForDocument(documentId: string): Promise<import('@docuvate/contracts').DocumentPageTransformDto[]>;
+  listForDocument(
+    documentId: string
+  ): Promise<import('@docuvate/contracts').DocumentPageTransformDto[]>;
   replacePipelineTransforms(
     documentId: string,
     transforms: { page: number; rotationQuarterTurns: 0 | 1 | 2 | 3 }[]
@@ -924,7 +952,6 @@ export interface DocumentPageTransformRepository {
 }
 
 export const DOCUMENT_PAGE_TRANSFORM_REPOSITORY = Symbol('DOCUMENT_PAGE_TRANSFORM_REPOSITORY');
-
 
 export interface JobOutboxRepository {
   /** Inserts or reactivates an outbox row and sets the document status to queued in one transaction. */

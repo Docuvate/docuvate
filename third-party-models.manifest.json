@@ -145,6 +145,11 @@
       "sha256": "fc9a092813723f424e793a3d318cc4410e9baf04f84353dbce37c25f9c6ac0d5"
     },
     {
+      "id": "schema-fields-ranker",
+      "path": "apps/worker/models/schema_fields/model.json",
+      "sha256": "d0cd122ab539ad43970bcb35aa5ebbf16858bbcc4015a34a5480092c39f119e8"
+    },
+    {
       "id": "docai-v0.3-config",
       "path": "apps/worker/models/docai_v0_3/model/config.json",
       "sha256": "70cff5c08c4be8daa8b08524a2dac429929f3c311c831351b40cb03f1604f7da"

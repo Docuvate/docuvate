@@ -1,0 +1,93 @@
+{
+ "version": "schema-fields-0.1",
+ "features": [
+  "bias",
+  "type_match",
+  "sim_left",
+  "sim_above",
+  "sim_ctx",
+  "sim_ctx_rank",
+  "sim_value_def",
+  "shape_pos",
+  "shape_neg",
+  "exemplar_ctx",
+  "exemplar_shape",
+  "exemplar_struct",
+  "has_key",
+  "y",
+  "x",
+  "first_page",
+  "size_rel",
+  "bold",
+  "amount_rank",
+  "amount_is_max",
+  "has_currency",
+  "date_rank",
+  "value_len",
+  "is_span",
+  "match_x_ctx",
+  "match_x_exemplar",
+  "match_x_struct"
+ ],
+ "weights": [
+  -0.0,
+  -0.000579,
+  0.505267,
+  -0.017206,
+  0.469976,
+  0.470026,
+  0.01079,
+  0.0,
+  0.0,
+  1.31321,
+  1.265489,
+  1.321186,
+  -0.504686,
+  -0.100055,
+  0.052447,
+  -0.0,
+  0.445398,
+  0.0,
+  -0.044773,
+  0.080173,
+  -0.285595,
+  -0.120976,
+  0.293253,
+  0.429249,
+  0.131022,
+  0.591942,
+  1.153127
+ ],
+ "calibration": {
+  "a": 1.6551549075826044,
+  "b": 3.797920419944601
+ },
+ "encoder": "ngram-v1",
+ "threshold": 0.613,
+ "training": {
+  "corpus": "eval/schema_fields synthetic invoices (generated, no third-party data)",
+  "families": [
+   "classic",
+   "inline",
+   "stacked"
+  ],
+  "target_precision": 0.95,
+  "few_shot_test": {
+   "accuracy": 0.896,
+   "candidate_recall": 1.0,
+   "precision_at_threshold": 0.917,
+   "coverage_at_threshold": 0.941,
+   "threshold": 0.613,
+   "ece": 0.044,
+   "per_field_accuracy": {
+    "invoice_number": 0.883,
+    "invoice_date": 0.883,
+    "vendor": 1.0,
+    "total_amount": 0.847,
+    "tax_amount": 0.667,
+    "due_date": 0.991,
+    "iban": 1.0
+   }
+  }
+ }
+}

@@ -358,6 +358,54 @@ class LabelFieldsExtractRequest(BaseModel):
     examples: list[LabelFieldCorrectionExample] = Field(default_factory=list)
 
 
+class SchemaFieldBlock(BaseModel):
+    page: int
+    x: float
+    y: float
+    width: float
+    height: float
+    text: str
+
+
+class SchemaFieldSpec(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    key: str
+    label: str
+    field_type: str = Field(default="text", validation_alias="fieldType")
+    description: str = ""
+    positive_examples: list[str] = Field(default_factory=list, validation_alias="positiveExamples")
+    negative_examples: list[str] = Field(default_factory=list, validation_alias="negativeExamples")
+
+
+class SchemaFieldConfirmed(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    field_key: str = Field(validation_alias="fieldKey")
+    value: str
+    blocks: list[SchemaFieldBlock] = Field(default_factory=list)
+
+
+class SchemaFieldsExtractRequest(BaseModel):
+    blocks: list[SchemaFieldBlock] = Field(default_factory=list)
+    fields: list[SchemaFieldSpec] = Field(default_factory=list)
+    confirmed: list[SchemaFieldConfirmed] = Field(default_factory=list)
+
+
+class SchemaFieldResult(BaseModel):
+    key: str
+    value: str
+    confidence: float
+    page: int
+    bbox: list[float]
+    abstained: bool
+
+
+class SchemaFieldsExtractResponse(BaseModel):
+    model_version: str = Field(serialization_alias="modelVersion")
+    fields: list[SchemaFieldResult] = Field(default_factory=list)
+
+
 class LabelFieldsExtractResponse(BaseModel):
     fields: list[ExtractedField] = Field(default_factory=list)
 
