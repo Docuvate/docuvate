@@ -212,19 +212,28 @@ export class ApplyGlobalRecognizedFieldsUseCase {
         extraction.blocks ?? [],
         defsEligibleForExtract
       );
-      const abstainedKeys = learned?.abstained ?? new Set<string>();
-      const extracted =
-        learned?.fields ??
-        (await this.extraction.extractLabelFields(
-          text,
-          'Dokument',
-          defsEligibleForExtract.map((d) => ({
-            key: d.key,
-            label: d.label,
-            fieldType: d.fieldType,
-          })),
-          { examples: workerExamples }
-        ));
+      // Where the learned model abstains, label search answers as before, so no field loses a
+      // value it had; the learned value wins wherever it is confident.
+      const fallbackDefs = defsEligibleForExtract.filter(
+        (d) =>
+          !learned ||
+          learned.abstained.has(d.key) ||
+          !learned.fields.some((f) => f.key === d.key && f.value.trim())
+      );
+      const fallback =
+        fallbackDefs.length === 0
+          ? []
+          : await this.extraction.extractLabelFields(
+              text,
+              'Dokument',
+              fallbackDefs.map((d) => ({ key: d.key, label: d.label, fieldType: d.fieldType })),
+              { examples: workerExamples }
+            );
+      const fallbackKeys = new Set(fallbackDefs.map((d) => d.key));
+      const extracted = [
+        ...(learned?.fields ?? []).filter((f) => !fallbackKeys.has(f.key)),
+        ...fallback,
+      ];
 
       const extractedByKey = new Map<string, ExtractedField>();
       for (const row of extracted) {
@@ -255,7 +264,7 @@ export class ApplyGlobalRecognizedFieldsUseCase {
           continue;
         }
         const confidence = row.confidence ?? 0;
-        if (abstainedKeys.has(def.key) || confidence < gateDefaults.minLabelConfidence) {
+        if (confidence < gateDefaults.minLabelConfidence) {
           finalAttempts.push({
             documentId,
             fieldDefinitionId: def.id,
