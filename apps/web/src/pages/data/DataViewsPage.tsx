@@ -221,7 +221,7 @@ export function DataViewsPage() {
   }
   if (active.length === 0) {
     return (
-      <div className="page data-page" data-ux="page" data-testid="data-views-page">
+      <div className="page data-empty-page" data-ux="page" data-testid="data-views-page">
         <h1 className="page-title" data-ux="page-title">
           {t('dataViews.title')}
         </h1>
