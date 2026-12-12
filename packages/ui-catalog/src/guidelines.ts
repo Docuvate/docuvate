@@ -13,7 +13,7 @@ export interface DesignPrinciple {
 export const DESIGN_PRINCIPLES: readonly DesignPrinciple[] = [
   {
     title: 'Calm surfaces, one accent',
-    body: 'Warm stone neutrals carry the layout; vermilion (#d9480f) marks the single primary action, the active place and focus. Never use the accent for decoration.',
+    body: 'Charcoal neutrals carry the layout; vermilion (#d9480f, copper #d67a50 in dark mode) marks the single primary action, the active place and focus. Never use the accent for decoration.',
   },
   {
     title: 'Hierarchy through type and space, not boxes',

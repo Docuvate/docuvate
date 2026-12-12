@@ -23,7 +23,8 @@ describe('sidebar navigation', () => {
     expect(activeIds('/filesystem/folders/1')).toEqual(['documents']);
     expect(activeIds('/filesystem/unassigned')).toEqual(['documents']);
     expect(activeIds('/structure/labels')).toEqual(['labels']);
-    expect(activeIds('/structure/recognized-fields')).toEqual(['fields']);
+    expect(activeIds('/structure/recognized-fields')).toEqual(['schemas']);
+    expect(activeIds('/schemas/abc')).toEqual(['schemas']);
     expect(activeIds('/settings/connectors')).toEqual(['connectors']);
     expect(activeIds('/settings/admin')).toEqual(['settings']);
   });

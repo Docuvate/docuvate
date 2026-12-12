@@ -17,6 +17,8 @@ export const SCHEMA_JSONB_ALLOWLIST = [
   { table: 'embedding_density_user_state', column: 'fine_ready_tag_ids' },
   { table: 'embedding_density_class_niw', column: 'sum_x' },
   { table: 'embedding_density_class_niw', column: 'sum_xx' },
+  { table: 'extraction_schemas', column: 'draft' },
+  { table: 'extraction_schema_versions', column: 'definition' },
 ] as const;
 
 /** JSONB id-array and payload columns removed by the 3NF migration; they must not reappear. */

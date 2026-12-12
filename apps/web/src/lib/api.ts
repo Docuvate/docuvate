@@ -22,6 +22,7 @@ import type {
   ConnectorSourceTreeNodeDto,
   CreateAdminOidcProviderRequest,
   CreateConnectorInstallationRequest,
+  CreateExtractionSchemaRequest,
   CreateFolderRequest,
   CreateSavedDocumentViewRequest,
   CreateTagRequest,
@@ -44,6 +45,7 @@ import type {
   ExtractionArenaRatingRequest,
   ExtractionCompareResponse,
   ExtractionEngineInfo,
+  ExtractionSchemaDto,
   FolderDto,
   GlobalSearchResponseDto,
   InviteAdminUserRequest,
@@ -83,6 +85,7 @@ import type {
   UpdateConnectorInstallationRequest,
   UpdateDocumentRequest,
   UpdateDocumentResponse,
+  UpdateExtractionSchemaRequest,
   UpdateFolderRequest,
   UpdateSavedDocumentViewRequest,
   UpdateTagRequest,
@@ -567,6 +570,65 @@ export async function removeLabelRecommendationBlocklist(id: string): Promise<vo
 export async function listRecognizedFields(): Promise<RecognizedFieldDefinitionDto[]> {
   const data = await request<{ items: RecognizedFieldDefinitionDto[] }>('/recognized-fields');
   return data.items;
+}
+
+export async function listExtractionSchemas(): Promise<ExtractionSchemaDto[]> {
+  const data = await request<{ items: ExtractionSchemaDto[] }>('/extraction-schemas');
+  return data.items;
+}
+
+export async function getExtractionSchema(id: string): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}`);
+}
+
+export async function createExtractionSchema(
+  body: CreateExtractionSchemaRequest
+): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>('/extraction-schemas', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function updateExtractionSchema(
+  id: string,
+  body: UpdateExtractionSchemaRequest
+): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function publishExtractionSchema(
+  id: string,
+  note?: string
+): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}/publish`, {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  });
+}
+
+export async function activateExtractionSchemaVersion(
+  id: string,
+  version: number
+): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}/activate`, {
+    method: 'POST',
+    body: JSON.stringify({ version }),
+  });
+}
+
+export async function deactivateExtractionSchema(id: string): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}/deactivate`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function deleteExtractionSchema(id: string): Promise<void> {
+  await request(`/extraction-schemas/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export async function searchRecognizedFieldFilterValuesPage(

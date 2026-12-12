@@ -40,6 +40,8 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ReviewQueuePage } from './pages/ReviewQueuePage';
 import { ReviewWorkspacePage } from './pages/ReviewWorkspacePage';
 import { SavedViewsPage } from './pages/SavedViewsPage';
+import { SchemaEditorPage } from './pages/schemas/SchemaEditorPage';
+import { SchemasPage } from './pages/schemas/SchemasPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { LabelsPage } from './pages/structure/LabelsPage';
 import { RecognizedFieldsPage } from './pages/structure/RecognizedFieldsPage';
@@ -178,6 +180,22 @@ export function App() {
         element={
           <ShellRoute>
             <RecognizedFieldsPage />
+          </ShellRoute>
+        }
+      />
+      <Route
+        path={routes.schemas}
+        element={
+          <ShellRoute>
+            <SchemasPage />
+          </ShellRoute>
+        }
+      />
+      <Route
+        path="/schemas/:id"
+        element={
+          <ShellRoute>
+            <SchemaEditorPage />
           </ShellRoute>
         }
       />

@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+
+/** Field value types an extraction schema can declare (same set the field extractor supports). */
+export const EXTRACTION_SCHEMA_FIELD_TYPES = ['text', 'date', 'number', 'currency'] as const;
+export type ExtractionSchemaFieldType = (typeof EXTRACTION_SCHEMA_FIELD_TYPES)[number];
+
+export const EXTRACTION_SCHEMA_ICONS = [
+  'receipt',
+  'zap',
+  'file-signature',
+  'shield',
+  'truck',
+  'wallet',
+  'wrench',
+  'file-text',
+] as const;
+export type ExtractionSchemaIcon = (typeof EXTRACTION_SCHEMA_ICONS)[number];
+
+export const EXTRACTION_SCHEMA_LIMITS = {
+  nameMax: 80,
+  descriptionMax: 500,
+  fieldsMax: 60,
+  examplesMax: 20,
+  exampleMax: 200,
+  noteMax: 200,
+} as const;
+
+/** One field of a schema; publishing a version turns it into a recognized field. */
+export interface ExtractionSchemaFieldDefinition {
+  key: string;
+  label: string;
+  fieldType: ExtractionSchemaFieldType;
+  required: boolean;
+  /** What the field means, in the words a colleague would understand. */
+  description: string;
+  /** Values that are this field. */
+  positiveExamples: string[];
+  /** Values that look similar but are not this field. */
+  negativeExamples: string[];
+  showInFilter: boolean;
+}
+
+export interface ExtractionSchemaDefinition {
+  fields: ExtractionSchemaFieldDefinition[];
+  /** Documents with any of these labels use the schema; empty = every document. */
+  labelIds: string[];
+}
+
+export interface ExtractionSchemaVersionDto {
+  version: number;
+  note: string;
+  createdAt: string;
+  definition: ExtractionSchemaDefinition;
+}
+
+export interface ExtractionSchemaDto {
+  id: string;
+  name: string;
+  description: string;
+  icon: ExtractionSchemaIcon;
+  /** Working copy; changes here do nothing until published. */
+  draft: ExtractionSchemaDefinition;
+  /** Published version that drives recognition; null while only a draft exists. */
+  activeVersion: number | null;
+  /** True when the draft differs from the active version. */
+  hasUnpublishedChanges: boolean;
+  versions: ExtractionSchemaVersionDto[];
+  /** Documents that carry one of the schema's labels (all documents when no label is set). */
+  documentCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateExtractionSchemaRequest {
+  name: string;
+  description?: string;
+  icon?: ExtractionSchemaIcon;
+  draft?: ExtractionSchemaDefinition;
+}
+
+export interface UpdateExtractionSchemaRequest {
+  name?: string;
+  description?: string;
+  icon?: ExtractionSchemaIcon;
+  draft?: ExtractionSchemaDefinition;
+}
+
+export interface PublishExtractionSchemaRequest {
+  note?: string;
+}
+
+export interface ActivateExtractionSchemaVersionRequest {
+  version: number;
+}

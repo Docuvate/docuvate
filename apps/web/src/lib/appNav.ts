@@ -9,7 +9,7 @@ export type SidebarIconName =
   | 'review'
   | 'duplicates'
   | 'labels'
-  | 'fields'
+  | 'schemas'
   | 'views'
   | 'connectors'
   | 'settings';
@@ -88,18 +88,20 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
     labelKey: 'nav.groupKnowledge',
     items: [
       {
+        id: 'schemas',
+        to: routes.schemas,
+        labelKey: 'nav.schemas',
+        icon: 'schemas',
+        isActive: (pathname) =>
+          pathname.startsWith(routes.schemas) ||
+          pathname.startsWith(routes.structureRecognizedFields),
+      },
+      {
         id: 'labels',
         to: routes.structureLabels,
         labelKey: 'nav.labels',
         icon: 'labels',
         isActive: (pathname) => pathname.startsWith(routes.structureLabels),
-      },
-      {
-        id: 'fields',
-        to: routes.structureRecognizedFields,
-        labelKey: 'nav.recognizedFields',
-        icon: 'fields',
-        isActive: (pathname) => pathname.startsWith(routes.structureRecognizedFields),
       },
       {
         id: 'views',

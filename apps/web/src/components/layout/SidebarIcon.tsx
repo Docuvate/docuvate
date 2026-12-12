@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
+  Blocks,
   Bookmark,
   ClipboardCheck,
   Copy,
   FileText,
   Inbox,
   LayoutDashboard,
-  ListChecks,
   Plug,
   Settings,
   Tags,
@@ -22,7 +22,7 @@ const ICONS = {
   review: ClipboardCheck,
   duplicates: Copy,
   labels: Tags,
-  fields: ListChecks,
+  schemas: Blocks,
   views: Bookmark,
   connectors: Plug,
   settings: Settings,

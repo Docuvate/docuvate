@@ -75,6 +75,6 @@ describe('StylesDocsPage (design-system catalog)', () => {
 
   it('shows the frozen brand accent value', () => {
     renderCatalog();
-    expect(screen.getAllByText(/#d9480f \/ #d9480f/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/#d9480f \/ #d67a50/).length).toBeGreaterThan(0);
   });
 });
