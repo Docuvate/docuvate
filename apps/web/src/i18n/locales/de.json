@@ -528,7 +528,7 @@
     "searchPlaceholderCompact": "Dokumente durchsuchen",
     "searchPlaceholderShort": "Suchen…",
     "searchDocsAria": "Dokumente suchen",
-    "filterToggle": "Filter einblenden",
+    "filterToggle": "Filter",
     "filterToggleShort": "Filter",
     "filterToggleCollapse": "Filter ausblenden",
     "filterToggleActive": "Filter ({{count}})",
@@ -583,7 +583,10 @@
     "exportFieldValuesJson": "Feldwerte als JSON",
     "exportFieldValuesPending": "Export wird erstellt…",
     "exportFieldValuesFailed": "Export fehlgeschlagen",
-    "exportFieldValuesDone": "Export heruntergeladen"
+    "exportFieldValuesDone": "Export heruntergeladen",
+    "allDocuments": "Alle Dokumente",
+    "folderPaneHide": "Ordnerbereich ausblenden",
+    "folderPaneShow": "Ordnerbereich einblenden"
   },
   "filesystem": {
     "title": "Dateisystem",

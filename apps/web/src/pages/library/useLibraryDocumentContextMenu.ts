@@ -136,7 +136,9 @@ export function useLibraryDocumentContextMenu(data: LibraryData) {
         items,
         tags,
         folders,
-        onNavigate: (path) => { navigate(path); },
+        onNavigate: (path) => {
+          navigate(path);
+        },
         onReviewStack: (primaryId) => {
           setStackReview({ primaryId, versionId: null });
         },
@@ -186,10 +188,14 @@ export function useLibraryDocumentContextMenu(data: LibraryData) {
       setBulkDeleteConfirmCount(selected.size);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => { window.removeEventListener('keydown', onKeyDown); };
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [closeContextMenu, selected.size, bulkBusy]);
 
-  const cancelBulkDeleteConfirm = useCallback(() => { setBulkDeleteConfirmCount(null); }, []);
+  const cancelBulkDeleteConfirm = useCallback(() => {
+    setBulkDeleteConfirmCount(null);
+  }, []);
 
   const confirmBulkDelete = useCallback(async () => {
     setBulkDeleteConfirmCount(null);

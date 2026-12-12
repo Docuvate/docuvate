@@ -46,6 +46,10 @@ interface LibraryPageDocumentSectionProps {
   enableDocumentDrag?: boolean;
   emptyStateOverride?: ReactNode;
   filterToggle?: LibraryFilterToggleProps;
+  /** Controls before the search field (e.g. folder pane toggle). */
+  toolbarStart?: ReactNode;
+  /** Page commands after the search field (view, sort, views, export, upload). */
+  toolbarEnd?: ReactNode;
   /**
    * Ordner view: hide redundant folder column (`hideFolderColumn` only).
    * Shared table column layout/responsive rules live in the library table styles — do not add here.
@@ -59,6 +63,8 @@ export function LibraryPageDocumentSection({
   enableDocumentDrag,
   emptyStateOverride,
   filterToggle,
+  toolbarStart,
+  toolbarEnd,
   filesystemLayout = false,
 }: LibraryPageDocumentSectionProps) {
   const { t } = useTranslation();
@@ -83,7 +89,7 @@ export function LibraryPageDocumentSection({
           ? t('library.filterToggleShort')
           : t('library.filterToggle')
     : null;
-  const iconSearchSubmit = compactLibrarySearch && !filesystemLayout;
+  const iconSearchSubmit = (compactLibrarySearch && !filesystemLayout) || Boolean(toolbarEnd);
   const showBulkBar = data.visibleSelectedCount > 0 || (!data.loading && data.items.length > 0);
   const showTableArea =
     data.loading || data.items.length > 0 || (data.viewMode !== 'klassisch' && !data.error);
@@ -126,6 +132,7 @@ export function LibraryPageDocumentSection({
         <div
           className={`library-list-toolbar${filesystemLayout ? ' library-list-toolbar-filesystem' : ''}`}
         >
+          {toolbarStart}
           <form
             onSubmit={(e) => void data.onSearch(e)}
             className={`search-row library-list-search${filterToggle ? ' library-search-row' : ''}${!filesystemLayout && compactLibrarySearch ? ' library-list-search--compact' : ''}`}
@@ -182,6 +189,9 @@ export function LibraryPageDocumentSection({
                 aria-label={t('library.sortLabel')}
               />
             </div>
+          ) : null}
+          {toolbarEnd ? (
+            <div className="library-list-toolbar-controls library-cmdbar-controls">{toolbarEnd}</div>
           ) : null}
         </div>
 

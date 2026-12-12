@@ -95,7 +95,6 @@ import type {
 import i18n from '../i18n';
 import { apiBaseUrl } from './apiBaseUrl';
 import { isRecord, notifyApiRequestSucceeded, throwApiRequestError } from './apiErrors';
-import { notifyFoldersChanged } from './foldersEvents';
 import type {
   LayoutCompareMetrics,
   LayoutComparePagePayload,
@@ -692,7 +691,6 @@ export async function createFolder(body: CreateFolderRequest): Promise<FolderDto
     method: 'POST',
     body: JSON.stringify(body),
   });
-  notifyFoldersChanged();
   return folder;
 }
 
@@ -701,13 +699,11 @@ export async function updateFolder(id: string, body: UpdateFolderRequest): Promi
     method: 'PATCH',
     body: JSON.stringify(body),
   });
-  notifyFoldersChanged();
   return folder;
 }
 
 export async function deleteFolder(id: string): Promise<void> {
   await request(`/folders/${id}`, { method: 'DELETE' });
-  notifyFoldersChanged();
 }
 
 export async function listDuplicateSetsPage(options?: {

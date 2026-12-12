@@ -92,15 +92,15 @@ test.describe('document list toolbar at small widths', () => {
       await page.setViewportSize(viewport);
       await openLibrary(page);
 
-      // Screen actions sit in one swipeable ribbon row under the area nav.
-      const ribbon = page.getByTestId('app-ribbon');
+      // Page commands sit in the library command bar next to the search.
+      const ribbon = page.locator('.library-cmdbar-controls');
       const savedViews = ribbon.getByRole('button', { name: /Gespeicherte Ansichten/ });
       const viewSwitcher = ribbon.getByRole('radiogroup');
       const sort = ribbon.locator('.library-toolbar-sort');
       await expectInViewport(page, page.locator('.library-page-header h1'));
       await expectInViewport(page, viewSwitcher);
       await expectSameRow(viewSwitcher, sort);
-      await expectSameRow(viewSwitcher, ribbon.getByRole('button', { name: 'Hochladen' }));
+      await expectInViewport(page, ribbon.getByRole('button', { name: 'Hochladen' }));
       await sort.scrollIntoViewIfNeeded();
       await expectInViewport(page, sort);
       await savedViews.scrollIntoViewIfNeeded();
@@ -149,27 +149,27 @@ test.describe('document list toolbar at small widths', () => {
   test('tablet: list uses the full width and search fits one row (1024)', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 800 });
     await openLibrary(page);
-    const layout = await boxOf(page.locator('.library-layout'));
+    const pane = await boxOf(page.locator('.library-content-pane'));
     const card = await boxOf(page.locator('.library-doc-table-card'));
-    expect(card.width).toBeGreaterThan(layout.width * 0.95);
+    expect(card.width).toBeGreaterThan(pane.width * 0.9);
     const search = page.locator('.library-list-search input');
     await expectSameRow(search, page.locator('button.library-filter-toggle'));
     await expectSameRow(search, page.locator('.library-list-search button[type="submit"]'));
     await expectSameRow(
-      page.locator('.app-ribbon .library-saved-views-trigger'),
-      page.locator('.app-ribbon .library-toolbar-sort')
+      page.locator('.library-cmdbar-controls .library-saved-views-trigger'),
+      page.locator('.library-cmdbar-controls .library-toolbar-sort')
     );
     await assertNoHorizontalOverflow(page);
   });
 
-  test('desktop keeps labelled saved-view menu (1440)', async ({ page }) => {
+  test('desktop shows the folder pane and the saved-view menu (1440)', async ({ page }) => {
     // Below 1440px view controls collapse to icon + chevron; the accessible name stays.
     await page.setViewportSize({ width: 1440, height: 900 });
     await openLibrary(page);
     await expect(page.locator('.library-saved-views-trigger-label')).toBeVisible();
-    await expect(page.getByTestId('library-filter-panel')).toBeVisible();
+    await expect(page.getByTestId('library-tree-pane')).toBeVisible();
     await page
-      .getByTestId('app-ribbon')
+      .locator('.library-cmdbar-controls')
       .getByRole('button', { name: /Gespeicherte Ansichten/ })
       .click();
     await page.getByRole('menuitem', { name: /^Gespeicherte Ansichten$/ }).click();

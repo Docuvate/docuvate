@@ -62,11 +62,16 @@ export function OverviewPage() {
     <div className="page dashboard-page overview-page" data-ux="page" data-testid="overview-page">
       <header className="page-header overview-head">
         <div>
-          <h1 className="overview-title">
+          <h1 className="overview-title" data-ux="page-title">
             {openCount > 0 ? t('overview.title', { count: openCount }) : t('overview.titleDone')}
           </h1>
           <p className="overview-lead">
-            {stats.data ? t('overview.lead', { count: structured, formatted: numberFormat.format(structured) }) : t('overview.leadLoading')}
+            {stats.data
+              ? t('overview.lead', {
+                  count: structured,
+                  formatted: numberFormat.format(structured),
+                })
+              : t('overview.leadLoading')}
           </p>
         </div>
         <div className="overview-actions">
@@ -82,6 +87,15 @@ export function OverviewPage() {
           </Button>
         </div>
       </header>
+
+      {stats.isError ? (
+        <div className="dashboard-load-error overview-load-error" role="alert">
+          <p>{t('pipeline.hub.loadError')}</p>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void stats.refetch()}>
+            {t('pipeline.hub.retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <div className="overview-stats">
         <Link className="overview-stat" to={routes.documents}>

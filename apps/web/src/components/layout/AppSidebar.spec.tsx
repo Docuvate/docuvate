@@ -10,7 +10,6 @@ import i18n from '../../i18n';
 import { DockedSidebar } from './AppSidebar';
 
 const api = vi.hoisted(() => ({
-  listFolders: vi.fn(),
   listSavedViews: vi.fn(),
   listDocumentsPage: vi.fn(),
   listDuplicateSetsPage: vi.fn(),
@@ -32,9 +31,6 @@ function renderAt(path: string) {
 
 beforeEach(async () => {
   await i18n.changeLanguage('de');
-  api.listFolders.mockResolvedValue([
-    { id: 'a', name: 'Steuern', parentId: null, createdAt: '', updatedAt: '' },
-  ]);
   api.listSavedViews.mockResolvedValue([]);
   api.listDocumentsPage.mockResolvedValue({ items: [], nextCursor: null });
   api.listDuplicateSetsPage.mockResolvedValue({ items: [], nextCursor: null });
@@ -58,18 +54,5 @@ describe('DockedSidebar open work', () => {
     );
     renderAt('/documents');
     expect(await screen.findByLabelText('1 offen')).toBeTruthy();
-  });
-});
-
-describe('DockedSidebar folder tree', () => {
-  it('shows the folder tree under Documents', async () => {
-    renderAt('/documents');
-    expect(await screen.findByRole('treeitem', { name: 'Steuern' })).toBeTruthy();
-  });
-
-  it('leaves the tree to the folder view, which shows it with management', async () => {
-    renderAt('/filesystem/folders/a');
-    await screen.findByRole('link', { name: 'Dokumente' });
-    expect(screen.queryByRole('treeitem', { name: 'Steuern' })).toBeNull();
   });
 });

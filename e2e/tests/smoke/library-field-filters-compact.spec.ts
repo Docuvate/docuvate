@@ -57,9 +57,8 @@ test.describe('document list field filters at scale', () => {
       await applyDocuvateLocale(page, 'de');
       await page.reload({ waitUntil: 'networkidle' });
 
-      if (viewport.width < 900) {
-        await page.locator('button.library-filter-toggle').click();
-      }
+      // Filters live in a side drawer at every width.
+      await page.locator('button.library-filter-toggle').click();
       const panel = page.getByTestId('library-filter-panel').locator('visible=true').first();
       await expect(panel).toBeVisible();
 

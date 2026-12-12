@@ -16,9 +16,7 @@ import { useInboxTasks } from '../../lib/inbox/useInboxTasks';
 import { persistUserUiPreference } from '../../lib/persistUserUiPreference';
 import { routes } from '../../lib/routes';
 import { Logo } from '../ui/Logo';
-import { FoldersSidebar } from './FoldersSidebar';
 import { useImportDrawer } from './importDrawerContext';
-import { SavedViewsSidebar } from './SavedViewsSidebar';
 import { SidebarIcon } from './SidebarIcon';
 
 function sidebarLinkClass(isActive: boolean) {
@@ -65,13 +63,6 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
                     </span>
                   ) : null}
                 </NavLink>
-                {item.id === 'documents' && !collapsed ? (
-                  <>
-                    <SavedViewsSidebar />
-                    {/* The folder view shows the full tree with folder management itself. */}
-                    {location.pathname.startsWith(routes.filesystem) ? null : <FoldersSidebar />}
-                  </>
-                ) : null}
               </div>
             );
           })}
