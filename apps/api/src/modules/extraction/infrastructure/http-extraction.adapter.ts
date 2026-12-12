@@ -21,6 +21,7 @@ import type {
   ExtractionWorkerPayload,
 } from '../../../shared/domain/ports.js';
 import { isRecord, parseOptionalString, parseString } from '../../../shared/domain/row-parse.js';
+import { stripNulDeep } from '../../../shared/domain/strip-nul.js';
 import { workerApiUrl } from '../../../shared/infrastructure/worker/worker-api-path.js';
 import {
   fetchWorkerJson,
@@ -86,7 +87,6 @@ function parseExtractionBlock(value: unknown): ExtractionBlock | null {
   }
   return block;
 }
-
 
 function parsePageTransforms(
   value: unknown
@@ -489,7 +489,7 @@ export class HttpExtractionAdapter implements ExtractionPort {
     }
     let data: unknown;
     try {
-      data = await response.json();
+      data = stripNulDeep(await response.json());
     } catch (error: unknown) {
       const detail = error instanceof Error ? error.message : String(error);
       throw new ExtractionFailure(signal.aborted ? 'worker_timeout' : 'worker_error', detail);

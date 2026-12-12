@@ -511,7 +511,6 @@
     "bulkLabelChanged": "Labels updated",
     "bulkContextHint": "Right-click a row for actions on the selection",
     "bulkBarAria": "Bulk actions for selection",
-    "bulkIdleHint": "Select rows to assign labels, move them to a folder, or delete them.",
     "bulkClearSelection": "Clear selection",
     "groupedLabelTitle": "Same label suggestion across documents",
     "groupedLabelAccept": "Apply “{{name}}” to {{count}} document(s)",
@@ -2515,7 +2514,6 @@
       }
     },
     "library": {
-      "lead": "Filter by status, structure and keep using each document as a record.",
       "tabsAria": "Filter by status",
       "tab": {
         "all": "All",

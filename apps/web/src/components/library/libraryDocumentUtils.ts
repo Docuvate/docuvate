@@ -26,6 +26,18 @@ function formatLocaleDate(raw: string, locale: string, style: DocumentDateDispla
   ).format(new Date(parsed));
 }
 
+function formatCalendarDateNumeric(ymd: string, locale: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!match) {
+    return formatCalendarDate(ymd, locale);
+  }
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return new Intl.DateTimeFormat(resolveLocaleTag(locale), {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
 export function documentDisplayDateParts(
   doc: Pick<DocumentDto, 'documentDate' | 'createdAt' | 'updatedAt'>,
   locale = 'de-DE',
@@ -33,7 +45,11 @@ export function documentDisplayDateParts(
 ): { text: string; isUploadFallback: boolean } {
   if (doc.documentDate) {
     return {
-      text: formatCalendarDate(doc.documentDate, locale),
+      // Table cells use one numeric format for document dates and upload dates alike.
+      text:
+        style === 'table'
+          ? formatCalendarDateNumeric(doc.documentDate, locale)
+          : formatCalendarDate(doc.documentDate, locale),
       isUploadFallback: false,
     };
   }

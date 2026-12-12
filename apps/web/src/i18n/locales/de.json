@@ -511,7 +511,6 @@
     "bulkLabelChanged": "Labels aktualisiert",
     "bulkContextHint": "Rechtsklick auf eine Zeile für Aktionen auf die Auswahl",
     "bulkBarAria": "Sammelaktionen für die Auswahl",
-    "bulkIdleHint": "Wählen Sie Zeilen aus, um Labels zu vergeben, sie zu verschieben oder zu löschen.",
     "bulkClearSelection": "Auswahl aufheben",
     "groupedLabelTitle": "Gleicher Label-Vorschlag für mehrere Dokumente",
     "groupedLabelAccept": "„{{name}}“ auf {{count}} Dokument(e) anwenden",
@@ -2515,7 +2514,6 @@
       }
     },
     "library": {
-      "lead": "Nach Stand filtern, strukturieren und als Datensatz weiter nutzen.",
       "tabsAria": "Nach Stand filtern",
       "tab": {
         "all": "Alle",

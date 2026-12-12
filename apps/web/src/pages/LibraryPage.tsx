@@ -101,14 +101,12 @@ function LibraryWorkspace({
   const activeFilterCount = useMemo(() => countLibraryActiveFilters(data.filters), [data.filters]);
   const overview = usePipelineOverview(overviewKey);
 
-  const pipelineLead = t('pipeline.library.lead');
+  // Only a narrowed list needs a lead line; the plain library speaks for itself.
   const subtitle = data.filters.withoutNonInboxLabel
     ? t('library.withoutLabelFilter')
     : data.activeLabelNames.length > 0
       ? t('library.labelFilter', { labels: data.activeLabelNames.join(' + ') })
-      : data.hasDocuments
-        ? pipelineLead
-        : t('library.hintEmpty');
+      : null;
 
   const filterPanel = (
     <LibraryFilterPanel
@@ -169,7 +167,8 @@ function LibraryWorkspace({
           void data.exportFieldValues(format);
         }}
       />
-      <UploadFileTrigger variant="primary" size="sm" icon />
+      {/* Desktop imports through the sidebar and drag and drop; phones have no sidebar button in view. */}
+      {narrow ? <UploadFileTrigger variant="primary" size="sm" icon /> : null}
     </>
   );
 
@@ -213,21 +212,17 @@ function LibraryWorkspace({
                   {t('savedViews.activeViewLead', { name: data.activeViewName })}
                 </p>
               ) : subtitle ? (
-                <p
-                  className={`muted${data.hasDocuments && subtitle === pipelineLead ? ' library-page-lead' : ''}`}
-                >
-                  {subtitle}
-                </p>
+                <p className="muted">{subtitle}</p>
               ) : null}
             </div>
+            <LibraryStageTabs
+              filters={data.filters}
+              overview={overview}
+              onSelect={(patch) => {
+                data.toggleFilter(patch);
+              }}
+            />
           </header>
-          <LibraryStageTabs
-            filters={data.filters}
-            overview={overview}
-            onSelect={(patch) => {
-              data.toggleFilter(patch);
-            }}
-          />
           <UploadDropzone compact={data.hasDocuments} showBar={false} />
           <div className="library-main">
             <LibraryPageDocumentSection
