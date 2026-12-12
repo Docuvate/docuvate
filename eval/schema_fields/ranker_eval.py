@@ -231,7 +231,16 @@ def main() -> None:
     report["seconds_total"] = round(time.perf_counter() - t0, 1)
     report["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
     if args.save:
-        model_fs.save(Path(args.save))
+        payload = model_fs.to_json()
+        payload["encoder"] = encoder.name
+        payload["threshold"] = thr
+        payload["training"] = {
+            "corpus": "eval/schema_fields synthetic invoices (generated, no third-party data)",
+            "families": list(train_fams),
+            "target_precision": args.target,
+            "few_shot_test": report[f"few_shot_{args.shots}"],
+        }
+        Path(args.save).write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
 

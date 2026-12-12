@@ -16,6 +16,7 @@ import {
 } from './application/recognized-field.use-cases.js';
 import { ScheduleRecognizedFieldReextractionUseCase } from './application/schedule-recognized-field-reextraction.use-case.js';
 import { PgRecognizedFieldExtractionAttemptRepository } from './infrastructure/pg-recognized-field-extraction-attempt.repository.js';
+import { PgSchemaFieldContextReader } from './infrastructure/pg-schema-field-context.reader.js';
 import { RecognizedFieldReextractBackfillService } from './infrastructure/recognized-field-reextract-backfill.service.js';
 import { RecognizedFieldReextractQueueService } from './infrastructure/recognized-field-reextract-queue.service.js';
 import { RecognizedFieldsController } from './presentation/recognized-fields.controller.js';
@@ -35,6 +36,7 @@ import { RecognizedFieldsController } from './presentation/recognized-fields.con
     PgRecognizedFieldExtractionAttemptRepository,
     RecognizedFieldReextractQueueService,
     RecognizedFieldReextractBackfillService,
+    PgSchemaFieldContextReader,
   ],
   exports: [
     ApplyGlobalRecognizedFieldsUseCase,

@@ -13,6 +13,7 @@ import type {
   ReplaceRecognizedFieldsUseCase,
 } from '../../src/modules/recognized-fields/application/recognized-field.use-cases.js';
 import { PgRecognizedFieldRepository } from '../../src/modules/recognized-fields/infrastructure/pg-recognized-field.repository.js';
+import { PgSchemaFieldContextReader } from '../../src/modules/recognized-fields/infrastructure/pg-schema-field-context.reader.js';
 import { withTenantPgClient } from '../../src/shared/infrastructure/database/tenant-pg.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 import {
@@ -222,5 +223,60 @@ describe('extraction schemas (Postgres)', () => {
       )
     ).rejects.toThrow(/immutable/);
     await expect(dataViews.publish(userB, schema.id, [docId])).rejects.toThrow();
+  });
+
+  it('reads schema meanings and confirmed values with their layout for the ranker', async () => {
+    const reader = new PgSchemaFieldContextReader(pool);
+    const schema = await service.create(userA, {
+      name: 'Kontext',
+      draft: {
+        fields: [
+          {
+            ...field('ctx_number', 'Belegnummer'),
+            description: 'Nummer des Belegs',
+            positiveExamples: ['B-1'],
+            negativeExamples: ['K-9'],
+          },
+        ],
+        labelIds: [],
+      },
+    });
+    await service.publish(userA, schema.id, undefined);
+    const confirmedDoc = randomUUID();
+    const currentDoc = randomUUID();
+    const client = await pool.connect();
+    try {
+      for (const id of [confirmedDoc, currentDoc]) {
+        await client.query(
+          `INSERT INTO documents (id, user_id, filename, title, mime_type, storage_key, status)
+           VALUES ($1, $2, 'b.pdf', 'Beleg', 'application/pdf', $3, 'ready')`,
+          [id, userA, `storage/${id}`]
+        );
+      }
+      await client.query(
+        `INSERT INTO document_field_values (document_id, field_storage_key, value_text, user_confirmed)
+         VALUES ($1, 'global:ctx_number', 'B-77', true), ($2, 'global:ctx_number', 'B-78', true)`,
+        [confirmedDoc, currentDoc]
+      );
+      await client.query(
+        `INSERT INTO document_extraction_blocks (document_id, position, page, x, y, width, height, text)
+         VALUES ($1, 0, 1, 0.1, 0.1, 0.2, 0.02, 'Belegnummer'), ($1, 1, 1, 0.4, 0.1, 0.1, 0.02, 'B-77')`,
+        [confirmedDoc]
+      );
+    } finally {
+      client.release();
+    }
+    const meanings = await reader.meanings(userA, ['ctx_number', 'unknown']);
+    expect(meanings.get('ctx_number')).toEqual({
+      description: 'Nummer des Belegs',
+      positiveExamples: ['B-1'],
+      negativeExamples: ['K-9'],
+    });
+    const confirmed = await reader.confirmedValues(userA, ['ctx_number'], currentDoc);
+    expect(confirmed).toHaveLength(1);
+    expect(confirmed[0]?.fieldKey).toBe('ctx_number');
+    expect(confirmed[0]?.value).toBe('B-77');
+    expect(confirmed[0]?.blocks.map((b) => b.text)).toEqual(['Belegnummer', 'B-77']);
+    expect(await reader.confirmedValues(userB, ['ctx_number'], currentDoc)).toEqual([]);
   });
 });

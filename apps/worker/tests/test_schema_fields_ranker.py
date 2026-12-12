@@ -109,3 +109,35 @@ def test_exemplar_signature_and_threshold_helpers() -> None:
     assert threshold_for_precision([0.9, 0.8, 0.4], [True, True, False], 0.99) == 0.8
     a, _b = fit_platt([0.9, 0.2, 0.8, 0.3], [True, False, True, False])
     assert a > 0
+
+
+def test_schema_fields_route_uses_confirmed_values() -> None:
+    from fastapi.testclient import TestClient  # noqa: PLC0415 - app import is heavy
+
+    from docuvate_worker.main import app  # noqa: PLC0415
+
+    def blocks(number: str, total: str) -> list[dict[str, object]]:
+        return [b.__dict__ for b in _doc(number, total, label="Beleg-Nr.")]
+
+    body = {
+        "blocks": blocks("RE-77-0001", "321,00 EUR"),
+        "fields": [
+            {"key": "invoice_number", "label": "Rechnungsnummer", "fieldType": "text"},
+            {"key": "total", "label": "Gesamtbetrag", "fieldType": "currency"},
+        ],
+        "confirmed": [
+            {"fieldKey": "invoice_number", "value": "RE-77-0042", "blocks": blocks("RE-77-0042", "1,00 EUR")},
+            {"fieldKey": "total", "value": "99,00 EUR", "blocks": blocks("RE-77-0043", "99,00 EUR")},
+        ],
+    }
+    client = TestClient(app)
+    res = client.post(
+        "/v1/extract/schema-fields", json=body, headers={"X-Worker-Secret": "worker-shared-secret"}
+    )
+    assert res.status_code == 200
+    data = res.json()
+    got = {f["key"]: f for f in data["fields"]}
+    assert data["modelVersion"].startswith("schema-fields")
+    assert got["invoice_number"]["value"] == "RE-77-0001"
+    assert got["total"]["value"].startswith("321")
+    assert got["total"]["page"] == 1
