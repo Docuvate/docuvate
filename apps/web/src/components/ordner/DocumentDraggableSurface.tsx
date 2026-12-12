@@ -11,6 +11,10 @@ interface DocumentDraggableTableRowProps extends HTMLAttributes<HTMLTableRowElem
   children: ReactNode;
 }
 
+/**
+ * Pointer drag onto folders. The row keeps its table semantics (no button role); keyboard users
+ * move documents with the Move action instead.
+ */
 export function DocumentDraggableTableRow({
   documentId,
   dragEnabled,
@@ -33,7 +37,6 @@ export function DocumentDraggableTableRow({
       ref={setRowRef}
       style={mergedStyle}
       {...(dragEnabled ? drag.listeners : {})}
-      {...(dragEnabled ? drag.attributes : {})}
       {...rest}
     >
       {children}
@@ -64,7 +67,6 @@ export function DocumentDraggableGridItem({
       style={mergedStyle}
       className={className}
       {...(dragEnabled ? drag.listeners : {})}
-      {...(dragEnabled ? drag.attributes : {})}
       {...rest}
     >
       {children}
