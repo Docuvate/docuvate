@@ -19,6 +19,7 @@ import { ConnectorConnectionPage } from './pages/ConnectorConnectionPage';
 import { ConnectorsOAuthSetupDocPage } from './pages/ConnectorsOAuthSetupDocPage';
 import { ConnectorSourcesPage } from './pages/ConnectorSourcesPage';
 import { ConnectorsPage } from './pages/ConnectorsPage';
+import { DataViewsPage } from './pages/data/DataViewsPage';
 import { DateisystemExplorerPage } from './pages/DateisystemExplorerPage';
 import { DocumentDetailPage } from './pages/DocumentDetailPage';
 import { DuplicatesOverviewPage } from './pages/DuplicatesOverviewPage';
@@ -40,6 +41,8 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ReviewQueuePage } from './pages/ReviewQueuePage';
 import { ReviewWorkspacePage } from './pages/ReviewWorkspacePage';
 import { SavedViewsPage } from './pages/SavedViewsPage';
+import { SchemaEditorPage } from './pages/schemas/SchemaEditorPage';
+import { SchemasPage } from './pages/schemas/SchemasPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { LabelsPage } from './pages/structure/LabelsPage';
 import { RecognizedFieldsPage } from './pages/structure/RecognizedFieldsPage';
@@ -178,6 +181,38 @@ export function App() {
         element={
           <ShellRoute>
             <RecognizedFieldsPage />
+          </ShellRoute>
+        }
+      />
+      <Route
+        path={routes.dataViews}
+        element={
+          <ShellRoute>
+            <DataViewsPage />
+          </ShellRoute>
+        }
+      />
+      <Route
+        path="/data/:schemaId"
+        element={
+          <ShellRoute>
+            <DataViewsPage />
+          </ShellRoute>
+        }
+      />
+      <Route
+        path={routes.schemas}
+        element={
+          <ShellRoute>
+            <SchemasPage />
+          </ShellRoute>
+        }
+      />
+      <Route
+        path="/schemas/:id"
+        element={
+          <ShellRoute>
+            <SchemaEditorPage />
           </ShellRoute>
         }
       />

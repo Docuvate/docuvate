@@ -21,6 +21,8 @@ import './components/ui/ds.css';
 import './components/errors/error-scenes.css';
 import './styles/app.css';
 import './components/pipeline/pipeline.css';
+import './pages/schemas/schemas.css';
+import './pages/data/data-views.css';
 
 declare global {
   interface Window {

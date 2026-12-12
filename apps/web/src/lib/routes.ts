@@ -23,6 +23,10 @@ export const routes = {
   filesystemFolder: (folderId: string) => `/filesystem/folders/${folderId}`,
   structureLabels: '/structure/labels',
   structureRecognizedFields: '/structure/recognized-fields',
+  schemas: '/schemas',
+  dataViews: '/data',
+  dataView: (schemaId: string) => `/data/${encodeURIComponent(schemaId)}`,
+  schema: (id: string) => `/schemas/${encodeURIComponent(id)}`,
   settings: '/settings',
   settingsConnectors: '/settings/connectors',
   settingsConnectorConnection: (pluginId: string, connectionId: string) =>

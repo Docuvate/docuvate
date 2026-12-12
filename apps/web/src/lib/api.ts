@@ -22,10 +22,14 @@ import type {
   ConnectorSourceTreeNodeDto,
   CreateAdminOidcProviderRequest,
   CreateConnectorInstallationRequest,
+  CreateExtractionSchemaRequest,
   CreateFolderRequest,
   CreateSavedDocumentViewRequest,
   CreateTagRequest,
   DashboardStatisticsDto,
+  DataRevisionDto,
+  DataViewDto,
+  DataViewLayer,
   DismissLabelRecommendationRequest,
   DocumentBulkRequest,
   DocumentDto,
@@ -44,6 +48,7 @@ import type {
   ExtractionArenaRatingRequest,
   ExtractionCompareResponse,
   ExtractionEngineInfo,
+  ExtractionSchemaDto,
   FolderDto,
   GlobalSearchResponseDto,
   InviteAdminUserRequest,
@@ -60,6 +65,7 @@ import type {
   PaperlessImportRunErrorDto,
   PaperlessInstallationDto,
   PasswordPolicyDto,
+  PublishDataRowsResponse,
   RecognizedFieldDefinitionDto,
   RecognizedFieldFilterValuesPageDto,
   RecognizedFieldFilterValuesQuery,
@@ -83,6 +89,7 @@ import type {
   UpdateConnectorInstallationRequest,
   UpdateDocumentRequest,
   UpdateDocumentResponse,
+  UpdateExtractionSchemaRequest,
   UpdateFolderRequest,
   UpdateSavedDocumentViewRequest,
   UpdateTagRequest,
@@ -566,6 +573,94 @@ export async function removeLabelRecommendationBlocklist(id: string): Promise<vo
 
 export async function listRecognizedFields(): Promise<RecognizedFieldDefinitionDto[]> {
   const data = await request<{ items: RecognizedFieldDefinitionDto[] }>('/recognized-fields');
+  return data.items;
+}
+
+export async function listExtractionSchemas(): Promise<ExtractionSchemaDto[]> {
+  const data = await request<{ items: ExtractionSchemaDto[] }>('/extraction-schemas');
+  return data.items;
+}
+
+export async function getExtractionSchema(id: string): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}`);
+}
+
+export async function createExtractionSchema(
+  body: CreateExtractionSchemaRequest
+): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>('/extraction-schemas', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function updateExtractionSchema(
+  id: string,
+  body: UpdateExtractionSchemaRequest
+): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function publishExtractionSchema(
+  id: string,
+  note?: string
+): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}/publish`, {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  });
+}
+
+export async function activateExtractionSchemaVersion(
+  id: string,
+  version: number
+): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}/activate`, {
+    method: 'POST',
+    body: JSON.stringify({ version }),
+  });
+}
+
+export async function deactivateExtractionSchema(id: string): Promise<ExtractionSchemaDto> {
+  return request<ExtractionSchemaDto>(`/extraction-schemas/${encodeURIComponent(id)}/deactivate`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function deleteExtractionSchema(id: string): Promise<void> {
+  await request(`/extraction-schemas/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function getSchemaDataView(
+  schemaId: string,
+  layer: DataViewLayer
+): Promise<DataViewDto> {
+  return request<DataViewDto>(
+    `/extraction-schemas/${encodeURIComponent(schemaId)}/data${queryString({ layer })}`
+  );
+}
+
+export async function publishSchemaData(
+  schemaId: string,
+  documentIds: string[]
+): Promise<PublishDataRowsResponse> {
+  return request<PublishDataRowsResponse>(
+    `/extraction-schemas/${encodeURIComponent(schemaId)}/data/publish`,
+    { method: 'POST', body: JSON.stringify({ documentIds }) }
+  );
+}
+
+export async function listSchemaDataRevisions(
+  schemaId: string,
+  documentId: string
+): Promise<DataRevisionDto[]> {
+  const data = await request<{ items: DataRevisionDto[] }>(
+    `/extraction-schemas/${encodeURIComponent(schemaId)}/data/${encodeURIComponent(documentId)}/revisions`
+  );
   return data.items;
 }
 

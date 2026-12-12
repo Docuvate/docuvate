@@ -49,6 +49,8 @@ Only junction rows whose tag exists (and belongs to the same user on writes) are
 | `ml_training_data_snapshots` | `metadata` | Opaque dataset description |
 | `ml_model_versions` | `metrics` | Opaque metric map per version |
 | `saved_document_views` | `visible_columns` | Ordered presentation column ids for the library table; never filtered or joined in SQL |
+| `extraction_schemas` | `draft` | Editable working copy of a schema definition; loaded and saved whole by schema id, never filtered or joined by JSON attributes in SQL |
+| `extraction_schema_versions` | `definition` | Immutable published schema snapshot (fields, examples, label ids at publish time); the live label gate stays relational in `recognized_field_definition_gate_labels` |
 | `document_layout_ir` | `ir` | Versioned layout render artifact; loaded only by document id for layout endpoints, never filtered or joined by JSON attributes in SQL |
 
 ### Layout IR (`document_layout_ir`)

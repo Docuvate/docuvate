@@ -40,6 +40,7 @@ import { RecognizedFieldsController } from './presentation/recognized-fields.con
     ApplyGlobalRecognizedFieldsUseCase,
     ListRecognizedFieldAttemptsUseCase,
     ListRecognizedFieldsUseCase,
+    ReplaceRecognizedFieldsUseCase,
     ScheduleRecognizedFieldReextractionUseCase,
   ],
 })

@@ -1551,6 +1551,7 @@ export type { DuplicatePairEdge, DuplicatePairMetaEdge } from './duplicate-set-g
 export * from './document-regions.js';
 export * from './suggestion-decisions.js';
 export * from './page-transforms.js';
+export * from './extraction-schemas.js';
 export {
   TOKEN_COVERAGE_THRESHOLD,
   GEOMETRY_HASH_DECIMALS,

@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
-  Bookmark,
+  Blocks,
   ClipboardCheck,
   Copy,
   FileText,
   Inbox,
   LayoutDashboard,
-  ListChecks,
   Plug,
   Settings,
+  Table2,
   Tags,
 } from 'lucide-react';
 
@@ -22,8 +22,8 @@ const ICONS = {
   review: ClipboardCheck,
   duplicates: Copy,
   labels: Tags,
-  fields: ListChecks,
-  views: Bookmark,
+  schemas: Blocks,
+  data: Table2,
   connectors: Plug,
   settings: Settings,
 } as const;

@@ -19,11 +19,13 @@ describe('sidebar navigation', () => {
     expect(activeIds('/review')).toEqual(['review']);
     expect(activeIds('/review/abc')).toEqual(['review']);
     expect(activeIds('/documents/duplicates')).toEqual(['duplicates']);
-    expect(activeIds('/documents/views')).toEqual(['views']);
+    expect(activeIds('/documents/views')).toEqual(['documents']);
+    expect(activeIds('/data/abc')).toEqual(['data']);
     expect(activeIds('/filesystem/folders/1')).toEqual(['documents']);
     expect(activeIds('/filesystem/unassigned')).toEqual(['documents']);
     expect(activeIds('/structure/labels')).toEqual(['labels']);
-    expect(activeIds('/structure/recognized-fields')).toEqual(['fields']);
+    expect(activeIds('/structure/recognized-fields')).toEqual(['schemas']);
+    expect(activeIds('/schemas/abc')).toEqual(['schemas']);
     expect(activeIds('/settings/connectors')).toEqual(['connectors']);
     expect(activeIds('/settings/admin')).toEqual(['settings']);
   });
