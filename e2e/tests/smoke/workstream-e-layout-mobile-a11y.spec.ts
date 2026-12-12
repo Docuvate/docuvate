@@ -315,26 +315,6 @@ test.describe('Workstream E — layout, mobile, a11y', () => {
     await screenshotLoaded(page, 'f26-two-factor-footer', '390');
   });
 
-  test('F27 dashboard truncated titles expose tooltip', async ({ page }) => {
-    await requireApi(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(webOrigin);
-    await page.locator('.dashboard-widget-title').first().waitFor({ state: 'visible', timeout: 60_000 });
-    const titles = await page.locator('.dashboard-widget-title').evaluateAll((elements) =>
-      elements.map((el) => ({
-        text: el.textContent ?? '',
-        titleAttr: el.getAttribute('title'),
-        truncated: el.scrollWidth > el.clientWidth + 1,
-      }))
-    );
-    for (const row of titles) {
-      if (row.truncated) {
-        expect(row.titleAttr, row.text).toBeTruthy();
-      }
-    }
-    await screenshotLoaded(page, 'f27-dashboard-titles', '390');
-  });
-
   test('F28 styles docs table and server URL label', async ({ page }) => {
     await requireApi(page);
     await page.setViewportSize({ width: 1024, height: 900 });

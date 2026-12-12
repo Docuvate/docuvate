@@ -8,13 +8,10 @@ import { AddExistingDocumentsDialog } from '../components/ordner/AddExistingDocu
 import { DateisystemFolderEmptyState } from '../components/ordner/DateisystemFolderEmptyState';
 import { DateisystemRootOverview } from '../components/ordner/DateisystemRootOverview';
 import { DocumentFolderDnDProvider } from '../components/ordner/DocumentFolderDnD';
-import { FolderExplorerTree } from '../components/ordner/FolderExplorerTree';
 import { FolderTargetPickerDialog } from '../components/ordner/FolderTargetPickerDialog';
 import { useDocumentUploadContext } from '../components/upload/documentUploadContext';
 import { DocumentUploadProvider } from '../components/upload/DocumentUploadProvider';
 import { UploadQueueList } from '../components/upload/UploadQueueList';
-import { createFolder, deleteFolder, updateFolder } from '../lib/api';
-import { formatUserFacingError } from '../lib/apiErrors';
 import { dateisystemSidebarWidthStyle } from '../lib/cssCustomProperties';
 import { isDocumentDrag } from '../lib/documentDnD';
 import {
@@ -31,6 +28,8 @@ import {
 import { DateisystemContentHeader } from './dateisystem/DateisystemContentHeader';
 import { useResponsiveSidebarWidth } from './dateisystem/useResponsiveSidebarWidth';
 import { LibraryPageDocumentSection } from './library/LibraryPageDocumentSection';
+import { LibraryTreePane } from './library/LibraryTreePane';
+import { useFolderTreeActions } from './library/useFolderTreeActions';
 import { useLibraryDocumentContextMenu } from './library/useLibraryDocumentContextMenu';
 import { useLibraryPageData } from './library/useLibraryPageData';
 
@@ -48,7 +47,6 @@ export function DateisystemExplorerPage({ browseMode }: DateisystemExplorerPageP
     browseMode === 'root' ? 'ordner-root' : browseMode === 'unassigned' ? 'unassigned' : 'folder';
   const data = useLibraryPageData(libraryMode);
 
-  const [treeQuery, setTreeQuery] = useState('');
   const [treeError, setTreeError] = useState<string | null>(null);
   const [uploadOverride, setUploadOverride] = useState<DocumentUploadAssignment | null>(null);
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
@@ -139,10 +137,7 @@ export function DateisystemExplorerPage({ browseMode }: DateisystemExplorerPageP
           browseMode={browseMode}
           selection={selection}
           data={data}
-          treeQuery={treeQuery}
-          onTreeQueryChange={setTreeQuery}
           treeError={treeError}
-          setTreeError={setTreeError}
           sidebarWidth={responsiveSidebarWidth}
           onResizeStart={(event) => {
             resizeRef.current = { startX: event.clientX, startWidth: sidebarWidth };
@@ -173,10 +168,7 @@ interface LayoutProps {
   browseMode: 'root' | 'folder' | 'unassigned';
   selection: OrdnerSelection;
   data: ReturnType<typeof useLibraryPageData>;
-  treeQuery: string;
-  onTreeQueryChange: (value: string) => void;
   treeError: string | null;
-  setTreeError: (value: string | null) => void;
   sidebarWidth: number;
   onResizeStart: (event: React.MouseEvent) => void;
   onAdjustSidebarWidth: (delta: number) => void;
@@ -194,10 +186,7 @@ function DateisystemExplorerLayout({
   browseMode,
   selection,
   data,
-  treeQuery,
-  onTreeQueryChange,
   treeError,
-  setTreeError,
   sidebarWidth,
   onResizeStart,
   onAdjustSidebarWidth,
@@ -212,6 +201,12 @@ function DateisystemExplorerLayout({
   const { t } = useTranslation();
   const ctx = useLibraryDocumentContextMenu(data);
   const { enqueueFiles, dropTarget } = useDocumentUploadContext();
+  const treeActions = useFolderTreeActions({
+    folders: data.folders,
+    refresh: refreshTree,
+    reloadDocuments: () => void data.load(),
+    onUploadAssignment: setUploadOverride,
+  });
 
   const breadcrumbs = buildOrdnerBreadcrumbs(data.folders, selection);
   const pageTitle =
@@ -239,69 +234,25 @@ function DateisystemExplorerLayout({
     return null;
   }, [browseMode, routeFolderId, data.folders, dropTarget.assignment, t]);
 
-  async function onCreateRootFolder(name: string) {
-    setTreeError(null);
-    try {
-      await createFolder({ name, parentId: null });
-      await refreshTree();
-    } catch (err) {
-      setTreeError(formatUserFacingError(err, 'filesystem.createRootFailed'));
-    }
-  }
 
-  async function onCreateChildFolder(args: { parentId: string | null; name: string }) {
-    setTreeError(null);
-    try {
-      await createFolder({ name: args.name, parentId: args.parentId });
-      await refreshTree();
-    } catch (err) {
-      setTreeError(formatUserFacingError(err, 'filesystem.createChildFailed'));
-    }
-  }
 
-  async function onRenameFolder(folderId: string, name: string) {
-    setTreeError(null);
-    try {
-      await updateFolder(folderId, { name });
-      await refreshTree();
-    } catch (err) {
-      setTreeError(err instanceof Error ? err.message : t('errors.saveFailed'));
-    }
-  }
 
-  async function onDeleteFolder(folderId: string) {
-    setTreeError(null);
-    try {
-      await deleteFolder(folderId);
-      await refreshTree();
-      void data.load();
-    } catch (err) {
-      setTreeError(err instanceof Error ? err.message : t('errors.deleteFailed'));
-    }
-  }
 
   async function onToolbarCreateFolder(name: string) {
     if (selection.kind === 'root') {
-      await onCreateRootFolder(name);
+      await treeActions.onCreateRootFolder(name);
       return;
     }
     if (selection.kind === 'unassigned') {
-      await onCreateRootFolder(name);
+      await treeActions.onCreateRootFolder(name);
       return;
     }
-    await onCreateChildFolder({
+    await treeActions.onCreateChildFolder({
       parentId: selection.folderId,
       name,
     });
   }
 
-  function onUploadFilesToFolder(folderId: string, files: FileList) {
-    const folder = findFolder(data.folders, folderId);
-    const label = folder?.name ?? t('common.folder');
-    const assignment: DocumentUploadAssignment = { kind: 'folder', folderId, label };
-    setUploadOverride(assignment);
-    enqueueFiles(files, assignment);
-  }
 
   function onContentDrop(event: DragEvent) {
     if (!showDocuments || !dropTarget.enabled) return;
@@ -355,28 +306,17 @@ function DateisystemExplorerLayout({
       ) : null}
 
       <div className="dateisystem-shell" style={dateisystemSidebarWidthStyle(sidebarWidth)}>
-        <aside className="dateisystem-sidebar" aria-label={t('filesystem.treePanelAria')}>
-          <div className="dateisystem-sidebar-head">
-            <h2 className="dateisystem-sidebar-title">{t('nav.folders')}</h2>
-          </div>
-          <FolderExplorerTree
-            folders={data.folders}
-            selection={{
-              folderId: selection.kind === 'folder' ? selection.folderId : undefined,
-              unassigned: selection.kind === 'unassigned',
-            }}
-            treeQuery={treeQuery}
-            onTreeQueryChange={onTreeQueryChange}
-            onCreateRootFolder={onCreateRootFolder}
-            onCreateChildFolder={onCreateChildFolder}
-            onRenameFolder={onRenameFolder}
-            onDeleteFolder={onDeleteFolder}
-            onAddDocuments={(target) => {
-              setAddExistingTarget(target);
-            }}
-            onUploadFilesToFolder={onUploadFilesToFolder}
-          />
-        </aside>
+        <LibraryTreePane
+          folders={data.folders}
+          selection={{
+            folderId: selection.kind === 'folder' ? selection.folderId : undefined,
+            unassigned: selection.kind === 'unassigned',
+          }}
+          actions={treeActions}
+          onAddDocuments={(target) => {
+            setAddExistingTarget(target);
+          }}
+        />
 
         <button
           type="button"
@@ -435,7 +375,7 @@ function DateisystemExplorerLayout({
             {browseMode === 'root' ? (
               <DateisystemRootOverview
                 folders={data.folders}
-                onCreateRoot={() => void onCreateRootFolder(t('filesystem.newFolderDefaultName'))}
+                onCreateRoot={() => void treeActions.onCreateRootFolder(t('filesystem.newFolderDefaultName'))}
               />
             ) : (
               <LibraryPageDocumentSection

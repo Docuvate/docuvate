@@ -25,10 +25,7 @@ import type {
   CreateFolderRequest,
   CreateSavedDocumentViewRequest,
   CreateTagRequest,
-  DashboardLayoutResponse,
   DashboardStatisticsDto,
-  DashboardWidgetDocumentPreviewsQuery,
-  DashboardWidgetDocumentPreviewsResponseDto,
   DismissLabelRecommendationRequest,
   DocumentBulkRequest,
   DocumentDto,
@@ -68,7 +65,6 @@ import type {
   RecognizedFieldFilterValuesQuery,
   RemoteConfigDto,
   ReorderSavedDocumentViewsRequest,
-  ReplaceDashboardLayoutRequest,
   ReplaceRecognizedFieldsRequest,
   SavedDocumentViewDto,
   SavedDocumentViewListResponse,
@@ -99,7 +95,6 @@ import type {
 import i18n from '../i18n';
 import { apiBaseUrl } from './apiBaseUrl';
 import { isRecord, notifyApiRequestSucceeded, throwApiRequestError } from './apiErrors';
-import { notifyFoldersChanged } from './foldersEvents';
 import type {
   LayoutCompareMetrics,
   LayoutComparePagePayload,
@@ -696,7 +691,6 @@ export async function createFolder(body: CreateFolderRequest): Promise<FolderDto
     method: 'POST',
     body: JSON.stringify(body),
   });
-  notifyFoldersChanged();
   return folder;
 }
 
@@ -705,13 +699,11 @@ export async function updateFolder(id: string, body: UpdateFolderRequest): Promi
     method: 'PATCH',
     body: JSON.stringify(body),
   });
-  notifyFoldersChanged();
   return folder;
 }
 
 export async function deleteFolder(id: string): Promise<void> {
   await request(`/folders/${id}`, { method: 'DELETE' });
-  notifyFoldersChanged();
 }
 
 export async function listDuplicateSetsPage(options?: {
@@ -1177,10 +1169,6 @@ export async function listSavedDocumentViewsPage(options?: {
   return request<SavedDocumentViewListResponse>(`/saved-views${qs}`);
 }
 
-export async function listSavedDocumentViews(): Promise<SavedDocumentViewDto[]> {
-  const data = await listSavedDocumentViewsPage();
-  return data.items;
-}
 
 export async function getSavedDocumentView(id: string): Promise<SavedDocumentViewDto> {
   return request<SavedDocumentViewDto>(`/saved-views/${encodeURIComponent(id)}`);
@@ -1218,31 +1206,8 @@ export async function reorderSavedDocumentViews(
   });
 }
 
-export async function getDashboardLayout(): Promise<DashboardLayoutResponse> {
-  return request<DashboardLayoutResponse>('/dashboard');
-}
 
-export async function replaceDashboardLayout(
-  body: ReplaceDashboardLayoutRequest
-): Promise<DashboardLayoutResponse> {
-  return request<DashboardLayoutResponse>('/dashboard', {
-    method: 'PUT',
-    body: JSON.stringify(body),
-  });
-}
 
-export async function getDashboardWidgetDocumentPreviews(
-  query: DashboardWidgetDocumentPreviewsQuery
-): Promise<DashboardWidgetDocumentPreviewsResponseDto> {
-  const qs = queryString({
-    type: query.type,
-    limit: query.limit != null ? String(query.limit) : undefined,
-    savedViewId: query.savedViewId,
-  });
-  return request<DashboardWidgetDocumentPreviewsResponseDto>(
-    `/dashboard/widget-document-previews${qs}`
-  );
-}
 
 export async function getDashboardStatistics(): Promise<DashboardStatisticsDto> {
   return request<DashboardStatisticsDto>('/dashboard/statistics');

@@ -17,7 +17,7 @@ const shotDir =
   path.join(process.cwd(), 'test-results', 'structuring-shots');
 
 const ROUTES = [
-  { slug: 'dashboard', path: '/' },
+  { slug: 'overview', path: '/' },
   { slug: 'library', path: '/documents' },
   { slug: 'viewer', path: '/documents/synthetic-doc-0001' },
   { slug: 'review', path: '/review' },
@@ -115,10 +115,7 @@ for (const width of [1024, 1280] as const) {
 }
 
 // The header and ribbon alone, across widths, to review the ribbon rules side by side.
-for (const screen of [
-  { slug: 'library', path: '/documents' },
-  { slug: 'viewer', path: '/documents/synthetic-doc-0001' },
-] as const) {
+for (const screen of [{ slug: 'viewer', path: '/documents/synthetic-doc-0001' }] as const) {
   for (const width of [1024, 1280, 1440, 1920] as const) {
     test(`screenshot ribbon · ${screen.slug} · ${String(width)}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 });

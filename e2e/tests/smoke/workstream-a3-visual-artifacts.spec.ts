@@ -112,12 +112,9 @@ test.describe('Workstream A3 visual artifacts', () => {
       await applyDocuvateLocale(page, 'en');
 
       await page.goto('/');
-      await page.locator('.dashboard-page').waitFor({ state: 'visible', timeout: 60_000 });
-      await page
-        .locator('.dashboard-grid, .dashboard-start-skeleton, .dashboard-onboarding')
-        .first()
-        .waitFor({ state: 'visible', timeout: 60_000 });
-      await shot(page, `dashboard-widgets-${viewport.label}.png`, viewport.width);
+      await page.getByTestId('overview-page').waitFor({ state: 'visible', timeout: 60_000 });
+      await page.locator('.overview-stats').waitFor({ state: 'visible', timeout: 60_000 });
+      await shot(page, `overview-${viewport.label}.png`, viewport.width);
 
       await page.goto('/review');
       await page.locator('.review-queue-page').waitFor({ state: 'visible', timeout: 60_000 });

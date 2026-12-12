@@ -1,15 +1,22 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Moon, PanelLeftClose, PanelLeftOpen, Sun, Upload, X } from 'lucide-react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 
 import { extensionNavItems, extensionPathActive } from '../../extensions';
 import { SIDEBAR_GROUPS } from '../../lib/appNav';
+import {
+  getThemePreferenceSnapshot,
+  readResolvedTheme,
+  subscribeThemeStore,
+} from '../../lib/docuvateTheme';
+import { useInboxTasks } from '../../lib/inbox/useInboxTasks';
+import { persistUserUiPreference } from '../../lib/persistUserUiPreference';
 import { routes } from '../../lib/routes';
-import { FoldersSidebar } from './FoldersSidebar';
-import { SavedViewsSidebar } from './SavedViewsSidebar';
+import { Logo } from '../ui/Logo';
+import { useImportDrawer } from './importDrawerContext';
 import { SidebarIcon } from './SidebarIcon';
 
 function sidebarLinkClass(isActive: boolean) {
@@ -25,6 +32,8 @@ interface SidebarNavProps {
 function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
   const { t } = useTranslation();
   const location = useLocation();
+  const { counts, tasks } = useInboxTasks();
+  const openCounts = { inbox: tasks.length, review: counts.values, duplicates: counts.duplicate };
   return (
     <>
       {SIDEBAR_GROUPS.map((group) => (
@@ -45,14 +54,15 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
                     <SidebarIcon name={item.icon} />
                   </span>
                   <span className="sidebar-link-label">{t(item.labelKey)}</span>
+                  {item.count && openCounts[item.count] > 0 ? (
+                    <span
+                      className="sidebar-link-count"
+                      aria-label={t('nav.openCount', { count: openCounts[item.count] })}
+                    >
+                      {openCounts[item.count]}
+                    </span>
+                  ) : null}
                 </NavLink>
-                {item.id === 'documents' && !collapsed ? (
-                  <>
-                    <SavedViewsSidebar />
-                    {/* The folder view shows the full tree with folder management itself. */}
-                    {location.pathname.startsWith(routes.filesystem) ? null : <FoldersSidebar />}
-                  </>
-                ) : null}
               </div>
             );
           })}
@@ -84,6 +94,59 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
   );
 }
 
+function SidebarImportButton({ collapsed, onOpen }: { collapsed: boolean; onOpen?: () => void }) {
+  const { t } = useTranslation();
+  const importDrawer = useImportDrawer();
+  return (
+    <div className="sidebar-import">
+      <button
+        type="button"
+        className="btn btn-primary sidebar-import-btn"
+        title={collapsed ? t('nav.import') : undefined}
+        aria-label={collapsed ? t('nav.import') : undefined}
+        onClick={() => {
+          onOpen?.();
+          importDrawer.open();
+        }}
+      >
+        <Upload size={16} strokeWidth={2} aria-hidden />
+        <span className="sidebar-link-label">{t('nav.import')}</span>
+      </button>
+    </div>
+  );
+}
+
+/** Light/dark in one click; the full choice (incl. system) stays in the account settings. */
+function SidebarThemeToggle() {
+  const { t } = useTranslation();
+  const resolved = useSyncExternalStore(subscribeThemeStore, readResolvedTheme);
+  const next = resolved === 'dark' ? 'light' : 'dark';
+  const label = next === 'dark' ? t('nav.themeDark') : t('nav.themeLight');
+  return (
+    <button
+      type="button"
+      className="sidebar-link sidebar-theme-toggle"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        void persistUserUiPreference({
+          kind: 'theme',
+          next,
+          previous: getThemePreferenceSnapshot(),
+        });
+      }}
+    >
+      <span className="sidebar-link-icon" aria-hidden>
+        {next === 'dark' ? (
+          <Moon size={18} strokeWidth={1.75} />
+        ) : (
+          <Sun size={18} strokeWidth={1.75} />
+        )}
+      </span>
+    </button>
+  );
+}
+
 interface DockedSidebarProps {
   collapsed: boolean;
   onToggleCollapsed: () => void;
@@ -99,10 +162,17 @@ export function DockedSidebar({ collapsed, onToggleCollapsed }: DockedSidebarPro
       data-collapsed={collapsed ? 'true' : 'false'}
     >
       <aside className="app-sidebar app-sidebar--docked">
+        <div className="sidebar-head">
+          <Link to={routes.home} className="sidebar-brand" aria-label={t('nav.overview')}>
+            <Logo type={collapsed ? 'mark' : 'full'} />
+          </Link>
+        </div>
+        <SidebarImportButton collapsed={collapsed} />
         <nav className="sidebar-nav" aria-label={t('nav.main')}>
           <SidebarNav collapsed={collapsed} />
         </nav>
         <div className="sidebar-footer">
+          <SidebarThemeToggle />
           <button
             type="button"
             className="sidebar-link sidebar-collapse-toggle"
@@ -155,6 +225,7 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
             <X size={20} strokeWidth={2} aria-hidden />
           </button>
         </div>
+        <SidebarImportButton collapsed={false} onOpen={onClose} />
         <nav className="sidebar-nav">
           <SidebarNav collapsed={false} onNavigate={onClose} />
         </nav>

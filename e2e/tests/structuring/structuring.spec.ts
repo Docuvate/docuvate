@@ -51,36 +51,29 @@ async function expectNoBlockingAxe(page: Page, label: string) {
 test.describe('structuring journey', () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test('upload → structure → review → export across dashboard, library and viewer', async ({
+  test('upload → structure → review → export across overview, library and viewer', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const log = await installStructuringMocks(page);
 
-    // Dashboard: mission, primary upload, pipeline counts and prioritized next steps.
+    // Overview: open decisions, key figures, import from the header action.
     await page.goto('/');
-    const hero = page.locator('.structuring-hero');
-    await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
-      'Aus Dokumenten werden Daten.'
-    );
-    const rail = page.getByRole('navigation', { name: 'Strukturierungs-Pipeline' });
-    await expect(rail.locator('[data-stage]')).toHaveCount(4);
-    await expect(rail.locator('[data-stage="review"] .pipeline-rail-count')).toHaveText('3');
-    await expect(rail.locator('[data-stage="upload"] .pipeline-rail-count')).toHaveText('2');
-    await expect(rail.locator('[data-stage="record"] .pipeline-rail-count')).toHaveText('8');
-    const tasks = page.locator('.pipeline-task');
-    await expect(tasks.first()).toHaveAttribute('data-task', 'review');
-    await expect(tasks).toHaveCount(5);
-    await expect(hero.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '67');
+    const overview = page.getByTestId('overview-page');
+    await expect(overview.getByRole('heading', { level: 1 })).toContainText('offen');
+    await expect(overview.locator('.overview-stat')).toHaveCount(4);
 
-    // Upload is the primary action and really enqueues the file.
+    // Import is one click away and really enqueues the file.
+    await overview.getByRole('button', { name: 'Importieren' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Importieren' });
     const chooser = page.waitForEvent('filechooser');
-    await hero.getByRole('button', { name: 'Hochladen' }).click();
+    await drawer.getByRole('button', { name: 'Hochladen' }).click();
     await (await chooser).setFiles(SYNTHETIC_PDF);
     await expect.poll(() => lastCall(log, 'POST /documents')).toBeTruthy();
+    await page.keyboard.press('Escape');
 
-    // Failed task → library filtered to the failed step.
-    await page.locator('.pipeline-task[data-task="failed"]').getByRole('link').click();
+    // Failed figure → library filtered to the failed step.
+    await overview.locator('.overview-stat[data-tone="danger"]').click();
     await expect(page).toHaveURL(/filter=status%3Aerror/);
     const failedTab = page.locator('[data-stage-tab="failed"]');
     await expect(failedTab).toHaveAttribute('aria-pressed', 'true');
@@ -155,14 +148,14 @@ test.describe('structuring journey', () => {
       .poll(() => lastCall(log, 'POST /documents/synthetic-doc-0006/extraction/requeue'))
       .toBeTruthy();
 
-    // Review: dashboard → next-work queue → the document workbench accepts one value.
+    // Review: overview → review queue → the review workspace accepts one value.
     await page.goto('/');
-    await page.locator('.pipeline-task[data-task="review"]').getByRole('link').click();
+    await page.locator('.overview-actions').getByRole('link').click();
     await expect(page).toHaveURL(/\/review$/);
     await expect(page.locator('.review-wizard')).toHaveCount(0);
     const before = log.calls.length;
     await page.getByTestId('review-open-structuring').click();
-    await expect(page).toHaveURL(/\/documents\/synthetic-doc-0001\?review=1$/);
+    await expect(page).toHaveURL(/\/review\/synthetic-doc-0001\?review=1$/);
     await page.getByRole('button', { name: 'Betrag übernehmen' }).click();
     await expect
       .poll(() => log.calls.slice(before).some((call) => !call.startsWith('GET ')))
@@ -182,7 +175,7 @@ test.describe('structuring journey', () => {
     await expect(page.locator('[data-stage-tab="all"] .library-stage-tab-count')).toHaveText('0');
   });
 
-  test('dashboard load failure shows a retry instead of an empty hub', async ({ page }) => {
+  test('overview load failure shows a retry instead of empty figures', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const log = await installStructuringMocks(page, { statsError: true });
     await page.goto('/');
@@ -213,7 +206,7 @@ test.describe('structuring journey', () => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await installStructuringMocks(page, { theme });
         for (const [route, ready] of [
-          ['/', '.structuring-hero'],
+          ['/', '.overview-stats'],
           ['/documents', '.library-stage-tabs'],
           ['/documents/synthetic-doc-0001', '.review-workbench'],
           ['/documents/synthetic-doc-0006', '.pipeline-doc-header'],

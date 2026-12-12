@@ -63,12 +63,6 @@ export function authSessionUserEmail(session: AuthSessionPayload): string | unde
   return user.email ?? undefined;
 }
 
-/** First word of the display name, for greetings; undefined when no name is set. */
-export function authSessionUserFirstName(session: AuthSessionPayload): string | undefined {
-  const first = session?.user?.name?.trim().split(/\s+/)[0];
-  if (!first) return undefined;
-  return first;
-}
 
 export function authSessionUserTwoFactorEnabled(session: AuthSessionPayload): boolean {
   const user = session?.user;

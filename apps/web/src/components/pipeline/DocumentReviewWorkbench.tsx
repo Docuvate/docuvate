@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { confidenceLevelFromRatio } from '../../lib/confidenceLevel';
 import { summarizeDocumentOpenWork } from '../../lib/documentOpenWork';
@@ -78,8 +78,11 @@ type RowMode =
   | null;
 
 /** Link to a document that opens straight into keyboard review. */
-function reviewDocumentHref(documentId: string): string {
-  return `${routes.documents}/${documentId}?review=1`;
+function reviewDocumentHref(documentId: string, pathname: string): string {
+  // Inside the review workspace the next document stays beside the queue.
+  return pathname.startsWith(routes.reviewQueue)
+    ? routes.reviewDocument(documentId)
+    : `${routes.documents}/${documentId}?review=1`;
 }
 
 /**
@@ -113,6 +116,7 @@ export function DocumentReviewWorkbench({
 }: DocumentReviewWorkbenchProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const rows = useMemo(
     () => workbenchRows(fields, suggestions, rejects),
     [fields, suggestions, rejects]
@@ -275,7 +279,7 @@ export function DocumentReviewWorkbench({
         break;
       case 'n':
         if (!nextDocumentId) return;
-        navigate(reviewDocumentHref(nextDocumentId));
+        navigate(reviewDocumentHref(nextDocumentId, location.pathname));
         break;
       default:
         return;
@@ -329,7 +333,7 @@ export function DocumentReviewWorkbench({
             {nextDocumentId ? (
               <Link
                 ref={nextRef}
-                to={reviewDocumentHref(nextDocumentId)}
+                to={reviewDocumentHref(nextDocumentId, location.pathname)}
                 className={ribbonActionClass(openWork.isDone ? 'primary' : 'secondary', {
                   className: 'review-workbench-next',
                 })}

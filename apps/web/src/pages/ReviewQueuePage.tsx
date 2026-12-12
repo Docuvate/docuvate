@@ -22,7 +22,7 @@ import { useDocumentReviewQueueInfiniteQuery } from '../lib/review/useDocumentRe
 import { routes } from '../lib/routes';
 
 function reviewHref(documentId: string): string {
-  return `${routes.documents}/${documentId}?review=1`;
+  return routes.reviewDocument(documentId);
 }
 
 /**

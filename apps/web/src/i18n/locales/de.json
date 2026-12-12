@@ -1,7 +1,7 @@
 {
   "inbox": {
-    "title": "Posteingang",
-    "lead": "Hier landet jede offene Entscheidung mit genau einer nächsten Aktion.",
+    "title": "Eingang",
+    "lead": "Jede Zeile ist eine Entscheidung. Erfolgreich verarbeitete Dokumente müssen Sie nicht öffnen.",
     "openCount_one": "{{count}} offene Aufgabe",
     "openCount_other": "{{count}} offene Aufgaben",
     "showAsList": "Als Dokumentliste",
@@ -13,15 +13,27 @@
     "toDocuments": "Zu den Dokumenten",
     "taskFailed": "Erkennung fehlgeschlagen",
     "retryRecognition": "Erneut erkennen",
-    "taskDuplicate_one": "Mögliches Duplikat ({{count}} Version)",
-    "taskDuplicate_other": "Mögliches Duplikat ({{count}} Versionen)",
+    "taskDuplicate_one": "Mögliches Duplikat · {{percent}} % ähnlich",
+    "taskDuplicate_other": "{{count}} mögliche Duplikate · {{percent}} % ähnlich",
     "openDuplicates": "Duplikate prüfen",
     "taskFields_one": "{{count}} Wert prüfen",
     "taskFields_other": "{{count}} Werte prüfen",
     "taskLabels_one": "{{count}} Label-Vorschlag",
     "taskLabels_other": "{{count}} Label-Vorschläge",
     "review": "Prüfen",
-    "loadMore": "Weitere laden"
+    "loadMore": "Weitere laden",
+    "reviewInSequence": "Werte nacheinander prüfen",
+    "filterAria": "Nach Art filtern",
+    "kind": {
+      "all": "Alle",
+      "failed": "Fehler",
+      "duplicate": "Duplikate",
+      "values": "Werte prüfen",
+      "labels": "Labels"
+    },
+    "emptyKindTitle": "Nichts offen",
+    "emptyKindLead": "In dieser Kategorie wartet keine Entscheidung.",
+    "showAllKinds": "Alle Kategorien zeigen"
   },
   "nav": {
     "createFolder": "Ordner anlegen",
@@ -33,7 +45,7 @@
     "collapseSidebar": "Seitenleiste einklappen",
     "expandSidebar": "Seitenleiste ausklappen",
     "main": "Hauptnavigation",
-    "inbox": "Posteingang",
+    "inbox": "Eingang",
     "documents": "Dokumente",
     "labels": "Labels",
     "recognizedFields": "Erkannte Felder",
@@ -45,7 +57,13 @@
     "review": "Prüfen",
     "duplicates": "Duplikate",
     "manageViews": "Ansichten verwalten",
-    "unassigned": "Ohne Ordner"
+    "unassigned": "Ohne Ordner",
+    "overview": "Übersicht",
+    "import": "Importieren",
+    "openCount_one": "{{count}} offen",
+    "openCount_other": "{{count}} offen",
+    "themeDark": "Dunkles Design",
+    "themeLight": "Helles Design"
   },
   "shell": {
     "globalSearch": "Globale Suche",
@@ -510,7 +528,7 @@
     "searchPlaceholderCompact": "Dokumente durchsuchen",
     "searchPlaceholderShort": "Suchen…",
     "searchDocsAria": "Dokumente suchen",
-    "filterToggle": "Filter einblenden",
+    "filterToggle": "Filter",
     "filterToggleShort": "Filter",
     "filterToggleCollapse": "Filter ausblenden",
     "filterToggleActive": "Filter ({{count}})",
@@ -565,7 +583,10 @@
     "exportFieldValuesJson": "Feldwerte als JSON",
     "exportFieldValuesPending": "Export wird erstellt…",
     "exportFieldValuesFailed": "Export fehlgeschlagen",
-    "exportFieldValuesDone": "Export heruntergeladen"
+    "exportFieldValuesDone": "Export heruntergeladen",
+    "allDocuments": "Alle Dokumente",
+    "folderPaneHide": "Ordnerbereich ausblenden",
+    "folderPaneShow": "Ordnerbereich einblenden"
   },
   "filesystem": {
     "title": "Dateisystem",
@@ -2684,5 +2705,47 @@
     "toolsLayout": "Layout",
     "autoImport": "Automatisch importieren",
     "autoImportHint": "Verbindungen einrichten, die Dokumente automatisch importieren: Postfach, Scanner/SFTP oder Paperless-ngx"
+  },
+  "overview": {
+    "title_one": "{{count}} Entscheidung offen",
+    "title_other": "{{count}} Entscheidungen offen",
+    "titleDone": "Alles entschieden",
+    "lead_one": "Docuvate hat {{formatted}} Dokument vollständig strukturiert. Hier steht nur, was Sie brauchen.",
+    "lead_other": "Docuvate hat {{formatted}} Dokumente vollständig strukturiert. Hier steht nur, was Sie brauchen.",
+    "leadLoading": "Stand wird geladen …",
+    "startReview": "Prüfen starten",
+    "import": "Importieren",
+    "statDocuments": "Dokumente im Bereich",
+    "statOpen": "brauchen eine Entscheidung",
+    "statRunning": "werden gerade analysiert",
+    "statFailed": "fehlgeschlagen",
+    "next": "Als Nächstes",
+    "allInInbox": "Alle im Eingang",
+    "processing": "Verarbeitung",
+    "nothingRunning": "Gerade läuft nichts.",
+    "jobRunning": "wird analysiert",
+    "jobQueued": "wartet",
+    "recent": "Zuletzt",
+    "noDocuments": "Noch keine Dokumente.",
+    "onboardingTitle": "Willkommen bei Docuvate",
+    "onboardingLead": "Importieren Sie Ihre ersten Dokumente. Docuvate erkennt Text, Felder und Labels; Sie bestätigen nur, was unsicher ist.",
+    "onboardingAction": "Dateien auswählen"
+  },
+  "importDrawer": {
+    "title": "Importieren",
+    "hint": "PDF, Bilder und Office-Dateien, auch mehrere gleichzeitig. Ziehen Sie Dateien auch einfach auf eine Seite.",
+    "sources": "Laufende Quellen und Connectoren"
+  },
+  "activity": {
+    "title": "Aktivität",
+    "failed": "fehlgeschlagen",
+    "running": "wird analysiert",
+    "queued": "wartet",
+    "empty": "Keine laufenden oder fehlgeschlagenen Verarbeitungen."
+  },
+  "reviewWorkspace": {
+    "queueAria": "Prüfwarteschlange",
+    "openCount_one": "{{count}} Dokument offen",
+    "openCount_other": "{{count}} Dokumente offen"
   }
 }

@@ -10,7 +10,6 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { installStructuringMocks } from './structuringMocks';
 
 const SCREENS = [
-  { slug: 'library', path: '/documents' },
   { slug: 'viewer', path: '/documents/synthetic-doc-0001' },
 ] as const;
 
@@ -48,19 +47,6 @@ test.describe('ribbon system', () => {
       });
     }
   }
-
-  test('library · 1024: actions left, view controls and output right, one row', async ({
-    page,
-  }) => {
-    const { ribbon } = await openScreen(page, 1024, '/documents');
-    const capture = await ribbon.getByRole('group', { name: 'Erfassen' }).boundingBox();
-    const display = await ribbon.getByRole('group', { name: 'Darstellung' }).boundingBox();
-    const output = await ribbon.getByRole('group', { name: 'Ausgabe' }).boundingBox();
-    if (!capture || !display || !output) throw new Error('ribbon groups missing');
-    expect(Math.abs(capture.y - display.y)).toBeLessThanOrEqual(2);
-    expect(Math.abs(capture.y - output.y)).toBeLessThanOrEqual(2);
-    expect(display.x).toBeGreaterThan(capture.x + capture.width);
-  });
 
   for (const screen of SCREENS) {
     test(`${screen.slug}: one primary, labelled controls of one height, chevrons only on menus`, async ({

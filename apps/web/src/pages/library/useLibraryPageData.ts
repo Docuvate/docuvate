@@ -534,7 +534,10 @@ export function useLibraryPageData(mode: 'all' | 'folder' | 'unassigned' | 'ordn
     return t('library.titleDocuments');
   }, [mode, filters.inbox, folderId, folders, t]);
 
-  const folderDocumentCounts = useMemo(() => folderDocumentCountsWithSubfolders(folders), [folders]);
+  const folderDocumentCounts = useMemo(
+    () => folderDocumentCountsWithSubfolders(folders),
+    [folders]
+  );
 
   const childFoldersForView = useMemo(() => {
     if (mode !== 'folder' || !folderId) return [];

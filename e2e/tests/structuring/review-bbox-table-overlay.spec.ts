@@ -20,7 +20,7 @@ test.describe('review queue, field bbox and table overlay', () => {
     await expect(page.getByTestId('review-open-structuring')).toBeVisible();
     await expect(page.locator('.review-wizard')).toHaveCount(0);
     await page.getByTestId('review-open-structuring').click();
-    await expect(page).toHaveURL(/\/documents\/.+\?review=1/);
+    await expect(page).toHaveURL(/\/review\/.+\?review=1/);
   });
 
   test('correcting a value can open field bounding-box handles', async ({ page }) => {

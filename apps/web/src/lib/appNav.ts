@@ -21,6 +21,8 @@ interface SidebarItem {
   icon: SidebarIconName;
   /** Whether the current location belongs to this entry. */
   isActive: (pathname: string, search: string) => boolean;
+  /** Open work shown as a number next to the entry. */
+  count?: 'inbox' | 'review' | 'duplicates';
 }
 
 interface SidebarGroup {
@@ -38,7 +40,7 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
       {
         id: 'home',
         to: routes.home,
-        labelKey: 'nav.home',
+        labelKey: 'nav.overview',
         icon: 'home',
         isActive: (pathname) => pathname === routes.home,
       },
@@ -48,6 +50,7 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
         labelKey: 'nav.inbox',
         icon: 'inbox',
         isActive: (pathname) => pathname === routes.inbox,
+        count: 'inbox',
       },
       {
         id: 'documents',
@@ -66,7 +69,9 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
         to: routes.reviewQueue,
         labelKey: 'nav.review',
         icon: 'review',
-        isActive: (pathname) => pathname === routes.reviewQueue,
+        isActive: (pathname) =>
+          pathname === routes.reviewQueue || pathname.startsWith(`${routes.reviewQueue}/`),
+        count: 'review',
       },
       {
         id: 'duplicates',
@@ -74,6 +79,7 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
         labelKey: 'nav.duplicates',
         icon: 'duplicates',
         isActive: (pathname) => pathname === routes.duplicates,
+        count: 'duplicates',
       },
     ],
   },
