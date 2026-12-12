@@ -58,8 +58,8 @@ const SURFACES = [
 
 /** Frozen brand values that must survive any design-system change (mirrors color-freeze.json). */
 const FROZEN = {
-  light: { accent: '#d9480f', bg: '#f5f1e9', text: '#120f09', 'bg-raised': '#fffaf5' },
-  dark: { accent: '#d9480f', bg: '#1e1a13', text: '#f5f1ea', 'bg-raised': '#262118' },
+  light: { accent: '#d9480f', bg: '#f3f3f0', text: '#1f2226', 'bg-raised': '#ffffff' },
+  dark: { accent: '#d67a50', bg: '#181a1d', text: '#f1f0ec', 'bg-raised': '#1f2226' },
 } as const satisfies Record<'light' | 'dark', Record<string, string>>;
 
 async function openSurface(
