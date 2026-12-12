@@ -127,7 +127,7 @@ async function openSuggestionInWorkbench(page: Page, docId: string): Promise<voi
   await expect(itemLink).toBeVisible({ timeout: 60_000 });
   await assertNoHorizontalOverflow(page, QUEUE_CONTAINERS);
   await openReview.click();
-  await expect(page).toHaveURL(new RegExp(`/documents/${docId}\\?review=1`));
+  await expect(page).toHaveURL(new RegExp(`/review/${docId}\\?review=1`));
   await expect(page.locator('.review-workbench-row', { hasText: SUGGESTED_VALUE })).toBeVisible({
     timeout: 60_000,
   });
