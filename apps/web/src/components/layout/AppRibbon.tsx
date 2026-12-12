@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useAppRibbonSlot } from './appRibbonContext';
+import { useAppRibbonSlot, useAppRibbonTabsSlot } from './appRibbonContext';
 
 /**
  * Contextual actions of the current screen, rendered into the second header row. Pages own their
@@ -11,6 +11,12 @@ import { useAppRibbonSlot } from './appRibbonContext';
  */
 export function AppRibbon({ children }: { children: ReactNode }) {
   const slot = useAppRibbonSlot();
+  return slot ? createPortal(children, slot) : null;
+}
+
+/** Tabs of the ribbon (first row). The active tab decides which tools the band shows. */
+export function AppRibbonTabs({ children }: { children: ReactNode }) {
+  const slot = useAppRibbonTabsSlot();
   return slot ? createPortal(children, slot) : null;
 }
 

@@ -2706,7 +2706,8 @@
     "toolsText": "Text",
     "toolsLayout": "Layout",
     "autoImport": "Automatisch importieren",
-    "autoImportHint": "Verbindungen einrichten, die Dokumente automatisch importieren: Postfach, Scanner/SFTP oder Paperless-ngx"
+    "autoImportHint": "Verbindungen einrichten, die Dokumente automatisch importieren: Postfach, Scanner/SFTP oder Paperless-ngx",
+    "start": "Start"
   },
   "overview": {
     "title_one": "{{count}} Entscheidung offen",
