@@ -19058,7 +19058,6 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 
 .library-page--workspace .library-page-header h1 {
   margin: 0;
-  font-size: var(--dv-font-size-md);
   white-space: nowrap;
 }
 
