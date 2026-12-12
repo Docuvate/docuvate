@@ -3,7 +3,7 @@
 import { Moon, PanelLeftClose, PanelLeftOpen, Sun, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { extensionNavItems, extensionPathActive } from '../../extensions';
 import { SIDEBAR_GROUPS } from '../../lib/appNav';
@@ -43,7 +43,7 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
             const active = item.isActive(location.pathname, location.search);
             return (
               <div key={item.id} className="sidebar-item">
-                <NavLink
+                <Link
                   to={item.to}
                   className={sidebarLinkClass(active)}
                   aria-current={active ? 'page' : undefined}
@@ -62,7 +62,7 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
                       {openCounts[item.count]}
                     </span>
                   ) : null}
-                </NavLink>
+                </Link>
               </div>
             );
           })}
@@ -72,7 +72,7 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
                 const Icon = item.icon;
                 return (
                   <div key={item.to} className="sidebar-item">
-                    <NavLink
+                    <Link
                       to={item.to}
                       className={sidebarLinkClass(active)}
                       aria-current={active ? 'page' : undefined}
@@ -83,7 +83,7 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
                         <Icon size={18} strokeWidth={1.75} />
                       </span>
                       <span className="sidebar-link-label">{t(item.labelKey)}</span>
-                    </NavLink>
+                    </Link>
                   </div>
                 );
               })

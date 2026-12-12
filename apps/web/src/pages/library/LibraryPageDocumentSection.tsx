@@ -25,7 +25,10 @@ import { Select } from '../../components/ui/Select';
 import { moveDocuments } from '../../lib/api';
 import { formatUserFacingError } from '../../lib/apiErrors';
 import { documentListQueryKey } from '../../lib/documents/documentListQueryKey';
-import { librarySortSelectOptions, parseLibrarySortSelectValue } from '../../lib/librarySortOptions';
+import {
+  librarySortSelectOptions,
+  parseLibrarySortSelectValue,
+} from '../../lib/librarySortOptions';
 import { useNarrowTopbar } from '../../lib/useNarrowTopbar';
 import type { useLibraryDocumentContextMenu } from './useLibraryDocumentContextMenu';
 import type { useLibraryPageData } from './useLibraryPageData';
@@ -90,7 +93,8 @@ export function LibraryPageDocumentSection({
           : t('library.filterToggle')
     : null;
   const iconSearchSubmit = (compactLibrarySearch && !filesystemLayout) || Boolean(toolbarEnd);
-  const showBulkBar = data.visibleSelectedCount > 0 || (!data.loading && data.items.length > 0);
+  // Bulk commands appear with a selection; no placeholder bar and hint while nothing is selected.
+  const showBulkBar = data.visibleSelectedCount > 0;
   const showTableArea =
     data.loading || data.items.length > 0 || (data.viewMode !== 'klassisch' && !data.error);
   const listScrollStorageKey = useMemo(() => {
@@ -140,7 +144,9 @@ export function LibraryPageDocumentSection({
             <Input
               placeholder={t(searchPlaceholderKey)}
               value={data.query}
-              onChange={(e) => { data.setQuery(e.target.value); }}
+              onChange={(e) => {
+                data.setQuery(e.target.value);
+              }}
               aria-label={t('library.searchDocsAria')}
               enterKeyHint="search"
             />
@@ -191,7 +197,9 @@ export function LibraryPageDocumentSection({
             </div>
           ) : null}
           {toolbarEnd ? (
-            <div className="library-list-toolbar-controls library-cmdbar-controls">{toolbarEnd}</div>
+            <div className="library-list-toolbar-controls library-cmdbar-controls">
+              {toolbarEnd}
+            </div>
           ) : null}
         </div>
 
@@ -212,7 +220,6 @@ export function LibraryPageDocumentSection({
             onSelectAllMatching={() => {
               void data.selectAllMatchingDocuments();
             }}
-            showIdleHint={!data.loading && data.items.length > 0 && data.bulkSelectedCount === 0}
             bulkBusy={data.bulkBusy}
             selectedIds={[...data.selected]}
             items={data.items}
@@ -223,7 +230,9 @@ export function LibraryPageDocumentSection({
             onClearSelection={data.clearSelection}
             onRequestBulkMove={
               filesystemLayout && data.visibleSelectedCount > 0
-                ? () => { setMoveDialogOpen(true); }
+                ? () => {
+                    setMoveDialogOpen(true);
+                  }
                 : undefined
             }
           />
@@ -274,8 +283,9 @@ export function LibraryPageDocumentSection({
                 onRowMenu={ctx.openDocumentContextMenuFromRowAction}
                 onContextMenuKeyboard={ctx.openDocumentContextMenuFromKeyboard}
                 contextMenuDocumentId={ctx.contextMenu?.documentId ?? null}
-                onReviewStack={(primaryId, versionId) => { ctx.setStackReview({ primaryId, versionId: versionId ?? null }); }
-                }
+                onReviewStack={(primaryId, versionId) => {
+                  ctx.setStackReview({ primaryId, versionId: versionId ?? null });
+                }}
                 enableDocumentDrag={enableDocumentDrag}
                 hideFolderColumn={filesystemLayout}
                 visibleColumns={data.visibleColumns}
@@ -334,7 +344,9 @@ export function LibraryPageDocumentSection({
           key={`${ctx.stackReview.primaryId}:${ctx.stackReview.versionId ?? ''}`}
           primaryDocumentId={ctx.stackReview.primaryId}
           initialVersionId={ctx.stackReview.versionId}
-          onClose={() => { ctx.setStackReview(null); }}
+          onClose={() => {
+            ctx.setStackReview(null);
+          }}
           onChanged={() => {
             void data.load();
           }}
@@ -361,7 +373,9 @@ export function LibraryPageDocumentSection({
           documentCount={data.visibleSelectedCount}
           folders={data.folders}
           busy={moveBusy}
-          onCancel={() => { setMoveDialogOpen(false); }}
+          onCancel={() => {
+            setMoveDialogOpen(false);
+          }}
           onConfirm={(folderId) => {
             void (async () => {
               if (data.selected.size === 0) return;

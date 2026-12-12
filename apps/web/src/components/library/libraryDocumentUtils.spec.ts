@@ -47,6 +47,29 @@ describe('documentDisplayDateParts', () => {
     expect(full.text.length).toBeGreaterThan(table.text.length);
   });
 
+  it('shows document dates and upload dates in one format in the table', () => {
+    const documentDate = documentDisplayDateParts(
+      {
+        documentDate: '2026-01-10',
+        createdAt: '2026-10-01T09:00:00.000Z',
+        updatedAt: '2026-10-01T09:00:00.000Z',
+      },
+      'de-DE',
+      'table'
+    );
+    const uploadDate = documentDisplayDateParts(
+      {
+        documentDate: null,
+        createdAt: '2026-10-01T09:00:00.000Z',
+        updatedAt: '2026-10-01T09:00:00.000Z',
+      },
+      'de-DE',
+      'table'
+    );
+    expect(documentDate.text).toBe('10.01.2026');
+    expect(uploadDate.text).toBe('01.10.2026');
+  });
+
   it('formats German locale dates', () => {
     const parts = documentDisplayDateParts(
       {

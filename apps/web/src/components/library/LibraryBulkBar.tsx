@@ -1,11 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type {
-  DocumentBulkAction,
-  DocumentDto,
-  FolderDto,
-  TagDto,
-} from '@docuvate/contracts';
+import type { DocumentBulkAction, DocumentDto, FolderDto, TagDto } from '@docuvate/contracts';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +18,9 @@ function BulkBarDropdownMenu({
   children: (closeMenu: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const closeMenu = () => { setOpen(false); };
+  const closeMenu = () => {
+    setOpen(false);
+  };
   return (
     <Menu open={open} onOpenChange={setOpen}>
       <MenuTrigger className="bulk-bar-menu-trigger">{label}</MenuTrigger>
@@ -39,7 +36,6 @@ interface LibraryBulkBarProps {
   totalCount?: number | null;
   selectionScope?: 'none' | 'loaded' | 'all-matching';
   onSelectAllMatching?: () => void;
-  showIdleHint?: boolean;
   bulkBusy: boolean;
   selectedIds: string[];
   items: DocumentDto[];
@@ -150,7 +146,9 @@ export function LibraryBulkBar(props: LibraryBulkBarProps) {
               variant="ghost"
               className="bulk-bar-action-btn bulk-bar-action-danger"
               disabled={props.bulkBusy}
-              onClick={() => { props.onRequestBulkDelete(props.selectedCount); }}
+              onClick={() => {
+                props.onRequestBulkDelete(props.selectedCount);
+              }}
             >
               {t('common.delete')}
             </Button>
@@ -165,8 +163,6 @@ export function LibraryBulkBar(props: LibraryBulkBarProps) {
             </Button>
           </div>
         </>
-      ) : props.showIdleHint ? (
-        <span className="muted bulk-bar-idle-hint">{t('library.bulkIdleHint')}</span>
       ) : null}
     </div>
   );

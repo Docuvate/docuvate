@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { DomainError, GatewayTimeoutError, ServiceUnavailableError } from '../../domain/errors.js';
+import { stripNulDeep } from '../../domain/strip-nul.js';
 
 const DEFAULT_COMPARE_TIMEOUT_MS = 600_000;
 /** Matches worker `DOCUVATE_EXTRACT_TIMEOUT_SECONDS` (900s) so a hung `/extract` cannot run forever. */
@@ -114,5 +115,5 @@ export async function fetchWorkerJson(
     );
   }
 
-  return await response.json();
+  return stripNulDeep(await response.json());
 }

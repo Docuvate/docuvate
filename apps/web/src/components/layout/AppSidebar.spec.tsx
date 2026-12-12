@@ -55,4 +55,12 @@ describe('DockedSidebar open work', () => {
     renderAt('/documents');
     expect(await screen.findByLabelText('1 offen')).toBeTruthy();
   });
+
+  it('marks only Duplikate as current on the duplicates page', async () => {
+    renderAt('/documents/duplicates');
+    const current = await screen.findAllByRole('link', { current: 'page' });
+    expect(current.map((link) => link.textContent)).toEqual(['Duplikate']);
+    const active = document.querySelectorAll('.sidebar-link.active');
+    expect(active).toHaveLength(1);
+  });
 });

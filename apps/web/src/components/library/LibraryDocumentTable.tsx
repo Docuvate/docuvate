@@ -310,7 +310,7 @@ export function LibraryDocumentTable({
       );
     }
     if (showStatusCol) {
-      columns.push('7.75rem');
+      columns.push('9.5rem');
     }
     if (showDateCol) {
       columns.push('6.5rem');
