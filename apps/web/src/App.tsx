@@ -19,7 +19,6 @@ import { ConnectorConnectionPage } from './pages/ConnectorConnectionPage';
 import { ConnectorsOAuthSetupDocPage } from './pages/ConnectorsOAuthSetupDocPage';
 import { ConnectorSourcesPage } from './pages/ConnectorSourcesPage';
 import { ConnectorsPage } from './pages/ConnectorsPage';
-import { DashboardPage } from './pages/DashboardPage';
 import { DateisystemExplorerPage } from './pages/DateisystemExplorerPage';
 import { DocumentDetailPage } from './pages/DocumentDetailPage';
 import { DuplicatesOverviewPage } from './pages/DuplicatesOverviewPage';
@@ -34,6 +33,7 @@ import { LoginBackupCodePage } from './pages/LoginBackupCodePage';
 import { LoginPage } from './pages/LoginPage';
 import { LoginTwoFactorPage } from './pages/LoginTwoFactorPage';
 import { NotFoundRoute } from './pages/NotFoundRoute';
+import { OverviewPage } from './pages/OverviewPage';
 import { PaperlessConnectorSetupPage } from './pages/PaperlessConnectorSetupPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
@@ -104,7 +104,7 @@ export function App() {
         path={routes.home}
         element={
           <ShellRoute>
-            <DashboardPage />
+            <OverviewPage />
           </ShellRoute>
         }
       />

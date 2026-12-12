@@ -1,7 +1,7 @@
 {
   "inbox": {
     "title": "Inbox",
-    "lead": "Every open decision lands here with exactly one next action.",
+    "lead": "Each row is a decision. Documents that processed cleanly never need opening.",
     "openCount_one": "{{count}} open task",
     "openCount_other": "{{count}} open tasks",
     "showAsList": "Show as document list",
@@ -13,15 +13,27 @@
     "toDocuments": "Go to documents",
     "taskFailed": "Recognition failed",
     "retryRecognition": "Recognize again",
-    "taskDuplicate_one": "Possible duplicate ({{count}} version)",
-    "taskDuplicate_other": "Possible duplicate ({{count}} versions)",
+    "taskDuplicate_one": "Possible duplicate · {{percent}} % similar",
+    "taskDuplicate_other": "{{count}} possible duplicates · {{percent}} % similar",
     "openDuplicates": "Review duplicates",
     "taskFields_one": "Review {{count}} value",
     "taskFields_other": "Review {{count}} values",
     "taskLabels_one": "{{count}} label suggestion",
     "taskLabels_other": "{{count}} label suggestions",
     "review": "Review",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "reviewInSequence": "Review values in sequence",
+    "filterAria": "Filter by kind",
+    "kind": {
+      "all": "All",
+      "failed": "Errors",
+      "duplicate": "Duplicates",
+      "values": "Review values",
+      "labels": "Labels"
+    },
+    "emptyKindTitle": "Nothing open",
+    "emptyKindLead": "No decision waits in this category.",
+    "showAllKinds": "Show all categories"
   },
   "nav": {
     "createFolder": "Create folder",
@@ -45,7 +57,13 @@
     "review": "Review",
     "duplicates": "Duplicates",
     "manageViews": "Manage views",
-    "unassigned": "Without folder"
+    "unassigned": "Without folder",
+    "overview": "Overview",
+    "import": "Import",
+    "openCount_one": "{{count}} open",
+    "openCount_other": "{{count}} open",
+    "themeDark": "Dark theme",
+    "themeLight": "Light theme"
   },
   "shell": {
     "globalSearch": "Global search",
@@ -2684,5 +2702,39 @@
     "toolsLayout": "Layout",
     "autoImport": "Auto-import",
     "autoImportHint": "Set up connections that import documents automatically: mailbox, scanner/SFTP or Paperless-ngx"
+  },
+  "overview": {
+    "title_one": "{{count}} decision open",
+    "title_other": "{{count}} decisions open",
+    "titleDone": "Everything decided",
+    "lead_one": "Docuvate fully structured {{formatted}} document. Only what needs you is shown here.",
+    "lead_other": "Docuvate fully structured {{formatted}} documents. Only what needs you is shown here.",
+    "leadLoading": "Loading status …",
+    "startReview": "Start review",
+    "import": "Import",
+    "statDocuments": "documents in this workspace",
+    "statOpen": "need a decision",
+    "statRunning": "being analysed",
+    "statFailed": "failed",
+    "next": "Up next",
+    "allInInbox": "All in the inbox",
+    "processing": "Processing",
+    "nothingRunning": "Nothing is running.",
+    "jobRunning": "analysing",
+    "jobQueued": "waiting",
+    "recent": "Recent",
+    "noDocuments": "No documents yet."
+  },
+  "importDrawer": {
+    "title": "Import",
+    "hint": "PDF, images and Office files, several at once. You can also drop files onto any page.",
+    "sources": "Running sources and connectors"
+  },
+  "activity": {
+    "title": "Activity",
+    "failed": "failed",
+    "running": "analysing",
+    "queued": "waiting",
+    "empty": "Nothing running or failed."
   }
 }

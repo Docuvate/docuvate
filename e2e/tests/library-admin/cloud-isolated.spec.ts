@@ -291,7 +291,7 @@ test.describe('synthetic tenant', () => {
     await expect(page.getByText(name, { exact: true })).toHaveCount(0);
   });
 
-  test('LIB-024 save a view and open it from the dashboard widget', async ({ page }) => {
+  test('LIB-024 save a view and open it by link', async ({ page }) => {
     const viewName = `lib-audit lease view ${String(Date.now())}`;
     await page.goto('/documents');
     await page.getByRole('button', { name: 'Saved views: save, update, manage' }).click();
@@ -310,29 +310,8 @@ test.describe('synthetic tenant', () => {
     );
     if (!isRecord(match) || typeof match.id !== 'string') throw new Error('saved view id missing');
 
-    const layout = await page.request.get(`${apiBase}/v1/dashboard`);
-    expect(layout.ok()).toBe(true);
-    const layoutBody: unknown = await layout.json();
-    const existing =
-      isRecord(layoutBody) && Array.isArray(layoutBody.widgets) ? layoutBody.widgets : [];
-    const widgets = [
-      ...existing.filter((item) => isRecord(item) && item.type !== 'saved_view'),
-      {
-        type: 'saved_view',
-        position: existing.length,
-        widthCols: 6,
-        heightRows: 2,
-        savedViewId: match.id,
-      },
-    ];
-    const replaced = await page.request.put(`${apiBase}/v1/dashboard`, { data: { widgets } });
-    expect(replaced.ok(), await replaced.text()).toBe(true);
-
-    await page.goto('/');
-    const viewAll = page.locator(`a[href="/documents?view=${match.id}"]`);
-    await expect(viewAll).toBeVisible();
-    await shot(page, 'LIB-013-saved-view-widget');
-    await viewAll.click();
+    await page.goto(`/documents?view=${match.id}`);
+    await shot(page, 'LIB-013-saved-view');
     await expect(page).toHaveURL(new RegExp(`view=${match.id}`));
     await expect(page.getByRole('link', { name: leaseTitle })).toBeVisible();
   });

@@ -33,7 +33,7 @@ function applyResolvedTheme(resolved: DocuvateTheme): void {
   window.localStorage.setItem(COMPACT_THEME_STORAGE_KEY, resolved);
 }
 
-function readResolvedTheme(): DocuvateTheme {
+export function readResolvedTheme(): DocuvateTheme {
   const preference = readStoredThemePreference();
   return resolveThemeFromPreference(preference, readSystemPrefersDark());
 }
@@ -77,15 +77,18 @@ export function subscribeThemeStore(onStoreChange: () => void): () => void {
     onStoreChange();
   };
   window.addEventListener(THEME_PREFERENCE_CHANGE_EVENT, onPreferenceEvent);
-  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const media =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
   const onMedia = () => {
     onStoreChange();
   };
-  media.addEventListener('change', onMedia);
+  media?.addEventListener('change', onMedia);
   return () => {
     observer.disconnect();
     window.removeEventListener(THEME_PREFERENCE_CHANGE_EVENT, onPreferenceEvent);
-    media.removeEventListener('change', onMedia);
+    media?.removeEventListener('change', onMedia);
   };
 }
 

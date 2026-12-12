@@ -16,8 +16,8 @@ async function savePinnedView(page: import('@playwright/test').Page, viewName: s
   await expect(dialog).toBeHidden({ timeout: 15_000 });
 }
 
-test.describe('Saved views and dashboard', () => {
-  test('create view, pin, dashboard widget, reorder persists', async ({ page }) => {
+test.describe('Saved views', () => {
+  test('create views, pin them and open one from the sidebar', async ({ page }) => {
     test.setTimeout(180_000);
 
     await page.goto('/');
@@ -52,14 +52,8 @@ test.describe('Saved views and dashboard', () => {
 
     await page
       .getByRole('navigation', { name: /^(hauptnavigation|main navigation)$/i })
-      .getByRole('link', { name: /^start$/i })
+      .getByRole('link', { name: /^(overview|übersicht)$/i })
       .click();
-    await page.getByRole('button', { name: /customize|anpassen/i }).click();
-    await page.getByRole('button', { name: /add widget|widget hinzufügen/i }).click();
-
-    await page.reload();
-    await expect(page.getByRole('button', { name: /customize|anpassen/i })).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(page.getByTestId('overview-page')).toBeVisible({ timeout: 15_000 });
   });
 });

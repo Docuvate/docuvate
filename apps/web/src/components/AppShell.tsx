@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Menu } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -15,8 +15,11 @@ import { applyUserSettingsUiPreferences } from '../lib/syncUserUiPreferences';
 import { useNarrowTopbar } from '../lib/useNarrowTopbar';
 import { useSidebarCollapsed } from '../lib/useSidebarCollapsed';
 import { ConnectionStatusBanners } from './errors/ConnectionStatusBanners';
+import { ActivityMenu } from './layout/ActivityMenu';
 import { AppRibbonContextSlotContext, AppRibbonSlotContext } from './layout/appRibbonContext';
 import { AppSidebar, DockedSidebar } from './layout/AppSidebar';
+import { ImportDrawer } from './layout/ImportDrawer';
+import { ImportDrawerContext } from './layout/importDrawerContext';
 import { UserAccountMenu } from './layout/UserAccountMenu';
 import { SaveBarLayoutSync } from './save/SaveBarLayoutSync';
 import { ToastGlobalBridge, ToastProvider } from './save/ToastProvider';
@@ -35,6 +38,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
   const narrowTopbar = useNarrowTopbar();
   const [sidebarCollapsed, toggleSidebarCollapsed] = useSidebarCollapsed();
+  const [importOpen, setImportOpen] = useState(false);
+  const importDrawer = useMemo(
+    () => ({
+      open: () => {
+        setImportOpen(true);
+      },
+    }),
+    []
+  );
   const { data: session } = authClient.useSession();
 
   useEffect(() => {
@@ -90,6 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastProvider>
+      <ImportDrawerContext.Provider value={importDrawer}>
       <ToastGlobalBridge />
       <SaveBarLayoutSync />
       <AppRibbonSlotContext.Provider value={ribbonSlot}>
@@ -115,9 +128,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Menu size={20} strokeWidth={2} aria-hidden />
                     </button>
                   ) : null}
-                  <Link to={routes.home} className="topbar-brand-link">
-                    <Logo type="full" />
-                  </Link>
+                  {narrowTopbar ? (
+                    <Link to={routes.home} className="topbar-brand-link">
+                      <Logo type="full" />
+                    </Link>
+                  ) : null}
                 </div>
                 {narrowTopbar ? (
                   <div className="topbar-search-slot">
@@ -129,6 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                 )}
                 <div className="topbar-user">
+                  <ActivityMenu />
                   <UserAccountMenu />
                 </div>
               </header>
@@ -168,6 +184,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </AppRibbonContextSlotContext.Provider>
       </AppRibbonSlotContext.Provider>
+      <ImportDrawer
+        open={importOpen}
+        onClose={() => {
+          setImportOpen(false);
+        }}
+      />
+      </ImportDrawerContext.Provider>
     </ToastProvider>
   );
 }

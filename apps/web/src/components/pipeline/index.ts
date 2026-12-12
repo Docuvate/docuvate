@@ -7,5 +7,4 @@ export { DocumentReviewWorkbench } from './DocumentReviewWorkbench';
 export { LibraryExportMenu } from './LibraryExportMenu';
 export { LibraryStageTabs } from './LibraryStageTabs';
 export { StagePill } from './StagePill';
-export { StructuringHub } from './StructuringHub';
 export { usePipelineOverview } from './usePipelineOverview';
