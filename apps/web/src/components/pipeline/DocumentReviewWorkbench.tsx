@@ -26,7 +26,7 @@ import { ribbonActionClass } from '../../lib/ribbonAction';
 import { routes } from '../../lib/routes';
 import { type StructuringAspect, structuringAspects } from '../../lib/structuringAspects';
 import { DocumentLabelSuggestionChips } from '../documents';
-import { AppRibbon, RibbonGroup } from '../layout/AppRibbon';
+import { AppRibbon, AppRibbonTabs, RibbonGroup } from '../layout/AppRibbon';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { Input } from '../ui/Input';
@@ -63,6 +63,8 @@ interface DocumentReviewWorkbenchProps {
   onLabelsUpdated: () => void | Promise<void>;
   /** Jump to the correction mode of OCR, labels or layout. */
   onOpenAspect: (aspect: StructuringAspect) => void;
+  /** Leaves every editing mode: the Start tab. */
+  onOpenStart?: () => void;
   /** Pressed primary in the structuring group. */
   activeAspect?: StructuringAspect | null;
   /** Focus the first open value when the document opens (arriving from "next document"). */
@@ -109,6 +111,7 @@ export function DocumentReviewWorkbench({
   onCorrectPosition,
   onLabelsUpdated,
   onOpenAspect,
+  onOpenStart,
   activeAspect = null,
   autoFocusFirst = false,
   requestEditFieldKey = null,
@@ -301,20 +304,21 @@ export function DocumentReviewWorkbench({
       data-open-labels={openLabels}
       data-workbench-done={openWork.isDone ? 'true' : 'false'}
     >
+      <AppRibbonTabs>
+        <StructuringAspectStrip
+          statuses={aspects}
+          className="review-workbench-aspects ribbon-tab-strip"
+          active={activeAspect}
+          onHome={onOpenStart}
+          onOpen={(aspect) => {
+            onOpenAspect(aspect);
+            if (aspect !== 'fields') return;
+            const firstOpen = rows.findIndex((row) => row.state !== 'confirmed');
+            focusRow(firstOpen >= 0 ? firstOpen : 0);
+          }}
+        />
+      </AppRibbonTabs>
       <AppRibbon>
-        <RibbonGroup label={t('ribbon.structure')} kind="navigate" order={1} showCaption={false}>
-          <StructuringAspectStrip
-            statuses={aspects}
-            className="review-workbench-aspects"
-            active={activeAspect}
-            onOpen={(aspect) => {
-              onOpenAspect(aspect);
-              if (aspect !== 'fields') return;
-              const firstOpen = rows.findIndex((row) => row.state !== 'confirmed');
-              focusRow(firstOpen >= 0 ? firstOpen : 0);
-            }}
-          />
-        </RibbonGroup>
         <RibbonGroup label={t('ribbon.review')} kind="act" order={2}>
           <div className="review-workbench-actions">
             <Button

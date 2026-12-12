@@ -40,7 +40,7 @@ import { DuplicateCandidatesPanel } from '../components/documents/DuplicateCandi
 import { ExtractedFieldsPanel } from '../components/documents/ExtractedFieldsPanel';
 import { LabelPanel } from '../components/documents/LabelPanel';
 import { LabelPlacementHints } from '../components/documents/LabelPlacementHints';
-import { AppRibbon, RibbonGroup } from '../components/layout/AppRibbon';
+import { AppRibbonTabs } from '../components/layout/AppRibbon';
 import { DocumentPipelineHeader, DocumentReviewWorkbench } from '../components/pipeline';
 import { PageFormSaveKit } from '../components/save/PageFormSaveKit';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -819,16 +819,16 @@ export function DocumentDetailPage() {
         </p>
       ) : null}
 
-      <AppRibbon>
-        <RibbonGroup label={t('ribbon.inspector')} kind="view" align="end" order={3}>
+      <AppRibbonTabs>
+        <div className="ribbon-tabs-end" role="group" aria-label={t('ribbon.inspector')}>
           <DocumentDetailTabStrip
             panels={inspectorPanels}
             activeTab={inspector}
             labelCount={doc.tags.length}
             onTabChange={setInspectorChoice}
           />
-        </RibbonGroup>
-      </AppRibbon>
+        </div>
+      </AppRibbonTabs>
 
       <div
         className="document-workbench"
@@ -1010,6 +1010,7 @@ export function DocumentDetailPage() {
                   }}
                   onLabelsUpdated={refreshDocumentLabels}
                   activeAspect={structuring.activeAspect}
+                  onOpenStart={structuring.clear}
                   onOpenAspect={(aspect) => {
                     applyStructuringChrome(
                       structuring.select(primaryForAspect(aspect)),

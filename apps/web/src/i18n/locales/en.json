@@ -2706,7 +2706,8 @@
     "toolsText": "Text",
     "toolsLayout": "Layout",
     "autoImport": "Auto-import",
-    "autoImportHint": "Set up connections that import documents automatically: mailbox, scanner/SFTP or Paperless-ngx"
+    "autoImportHint": "Set up connections that import documents automatically: mailbox, scanner/SFTP or Paperless-ngx",
+    "start": "Home"
   },
   "overview": {
     "title_one": "{{count}} decision open",

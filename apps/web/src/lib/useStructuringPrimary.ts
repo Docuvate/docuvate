@@ -19,6 +19,7 @@ export function useStructuringPrimary(): {
   onTextOpenChange: (open: boolean) => void;
   setTextEditing: (editing: boolean) => void;
   select: (primary: StructuringPrimary) => StructuringCommand;
+  clear: () => void;
 } {
   const [primary, setPrimary] = useState<StructuringPrimary | null>(null);
   const [textOpen, setTextOpen] = useState(false);
@@ -49,8 +50,15 @@ export function useStructuringPrimary(): {
     return command;
   }, []);
 
+  const clear = useCallback(() => {
+    setPrimary(null);
+    setTextOpen(false);
+    setTextEditing(false);
+  }, []);
+
   return {
     primary,
+    clear,
     textOpen,
     textEditing,
     activeAspect: primary ? aspectForPrimary(primary) : null,

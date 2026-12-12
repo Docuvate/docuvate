@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /**
- * The ribbon follows one rule set on every screen (see "Ribbon system" in app.css): one row on
- * desktop, at most two deliberate rows on tablets, one primary action, labelled controls of one
- * height, and chevrons only on menus.
+ * The ribbon follows one rule set (see "Ribbon system" in app.css): a tab row, then one band
+ * row of captioned groups on desktop, one primary action, labelled band controls of one height,
+ * and chevrons only on menus.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
@@ -54,8 +54,9 @@ test.describe('ribbon system', () => {
     }) => {
       const { ribbon } = await openScreen(page, 1440, screen.path);
       await expect(ribbon.locator('.ribbon-action--primary')).toHaveCount(1);
+      // Band controls share one height; tabs (row 1) are taller by design.
       const controls = ribbon.locator(
-        '.ribbon-link, .ribbon-action, .custom-select-trigger, .aspect-strip-btn'
+        '.app-ribbon-band :is(.ribbon-link, .ribbon-action, .custom-select-trigger)'
       );
       const heights = await controls.evaluateAll((els) =>
         els.map((el) => Math.round(el.getBoundingClientRect().height))

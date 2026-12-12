@@ -3,8 +3,8 @@
 import type { StructuringAspect } from './structuringAspects';
 
 /**
- * Header is global navigation. The second ribbon row is a primary mode.
- * The third row lists only the tools that mode needs, and is absent otherwise.
+ * The ribbon tabs are primary modes (Start = none). The band below starts with
+ * the tools that mode needs, followed by the review actions.
  * Choosing Text or Layout changes the document stage. A scroll is not an effect.
  */
 export const STRUCTURING_PRIMARIES = ['text', 'labels', 'layout', 'fields'] as const;

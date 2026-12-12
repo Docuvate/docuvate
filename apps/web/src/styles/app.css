@@ -17132,22 +17132,58 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
   flex-direction: column;
   align-items: stretch;
   gap: 0;
-  padding: var(--dv-space-sm) var(--dv-space-lg) var(--dv-space-xs);
+  padding: 0;
   border-top: 0;
   background: var(--dv-ribbon-band, var(--dv-color-bg-raised));
   box-shadow: none;
 }
 
-.app-ribbon:has(.app-ribbon-context:not(:empty)) {
-  padding-bottom: 0;
+/* Row 1: the editor's tabs on the left, view switches on the right. */
+.app-ribbon-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--dv-space-sm);
+  min-width: 0;
+  padding: 0 var(--dv-space-lg);
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: var(--dv-border-width-hairline) solid var(--dv-color-border);
 }
 
-.app-ribbon-primary {
+.app-ribbon-tabs:empty {
+  display: none;
+}
+
+.ribbon-tabs-end {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  width: 100%;
+  order: 2;
+  align-items: center;
+  margin-inline-start: auto;
+  padding-block: var(--dv-space-3xs);
+}
+
+/* Row 2: the band. The active tab's tools first, then the groups every tab keeps. */
+.app-ribbon-band {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
   min-width: 0;
+  padding: var(--dv-space-xs) var(--dv-space-lg);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.app-ribbon-band > .app-ribbon-actions {
+  display: flex;
+  flex: none;
+}
+
+.app-ribbon-context > .ribbon-group {
+  flex: none;
+}
+
+.app-ribbon-band:not(:has(.ribbon-group)) {
+  display: none;
 }
 
 .app-ribbon-context:empty {
@@ -17156,30 +17192,14 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 
 .app-ribbon-context {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  width: 100%;
   min-width: 0;
-  margin-top: -2px;
-  padding-top: calc(var(--dv-space-sm) + var(--dv-space-3xs));
-  padding-bottom: var(--dv-space-sm);
-  border-top: 0;
-  background: var(--dv-ribbon-panel, var(--dv-color-bg-raised));
-  box-shadow: none;
-}
-
-.app-ribbon-context > .ribbon-group {
-  width: 100%;
-  box-sizing: border-box;
-  border-inline-start: 0;
-  padding-inline: 0;
 }
 
 .app-ribbon-context .ribbon-group-items {
   gap: var(--dv-space-xs);
 }
 
-.app-ribbon:not(:has(.ribbon-group)) {
+.app-ribbon:not(:has(.ribbon-group, .aspect-strip-btn, .ribbon-tabs-end)) {
   display: none;
 }
 
@@ -17200,7 +17220,8 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 }
 
 /* The first group of the row starts flush; the right-aligned part needs no rule, space separates it. */
-.app-ribbon-primary > .app-ribbon-actions:first-child > .ribbon-group:first-child {
+.app-ribbon-context > .ribbon-group:first-child,
+.app-ribbon-context:empty + .app-ribbon-actions > .ribbon-group:first-child {
   padding-inline-start: 0;
   border-inline-start: 0;
 }
@@ -17441,18 +17462,6 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
   box-shadow: none;
 }
 
-/* The selected category is the tool panel. Unselected categories stay on the band.
-   No outline and no rule through the join. */
-.app-ribbon:has(.app-ribbon-context:not(:empty)) .aspect-strip-btn[aria-pressed='true'],
-.app-ribbon:has(.app-ribbon-context:not(:empty)) .aspect-strip-btn[aria-pressed='true']:hover {
-  position: relative;
-  z-index: calc(var(--dv-z-base) + 1);
-  border-width: 0;
-  border-radius: 0;
-  background: var(--dv-ribbon-panel, var(--dv-color-bg-raised));
-  background-clip: border-box;
-  box-shadow: none;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .ribbon-link,
@@ -17478,6 +17487,70 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
   font-size: var(--dv-font-size-xs);
   font-weight: var(--dv-font-weight-semibold);
   line-height: 1;
+}
+
+/* --- Tabs (row 1): underlined like a document editor, not pills --- */
+
+.app-ribbon-tabs .aspect-strip {
+  align-self: stretch;
+  gap: var(--dv-space-2xs);
+}
+
+.app-ribbon-tabs .aspect-strip-item {
+  display: flex;
+}
+
+.app-ribbon-tabs .aspect-strip-btn,
+.app-ribbon-tabs button.aspect-strip-btn:hover {
+  min-height: var(--dv-control-height);
+  margin-bottom: calc(-1 * var(--dv-border-width-hairline));
+  padding-inline: var(--dv-space-sm);
+  border: 0;
+  border-bottom: var(--dv-border-width-thick) solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--dv-color-text-muted);
+}
+
+.app-ribbon-tabs button.aspect-strip-btn:hover {
+  color: var(--dv-color-text);
+}
+
+.app-ribbon-tabs button.aspect-strip-btn[aria-pressed='true'] {
+  border-bottom-color: var(--dv-color-accent);
+  color: var(--dv-color-text);
+  font-weight: var(--dv-font-weight-semibold);
+}
+
+.app-ribbon-tabs .ribbon-tabs-end .detail-tab,
+.app-ribbon-tabs .ribbon-tabs-end .segmented-control__option {
+  min-height: var(--dv-control-height-sm);
+}
+
+/* --- Band (row 2): groups with their caption underneath --- */
+
+.app-ribbon-band .ribbon-group {
+  align-content: center;
+}
+
+.app-ribbon-band .ribbon-group-label {
+  order: 2;
+  padding-inline-start: 0;
+  font-size: var(--dv-font-size-2xs);
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+}
+
+.app-ribbon-band .structuring-context {
+  flex-wrap: nowrap;
+  width: auto;
+}
+
+.app-ribbon-band .structuring-context-hint {
+  flex: 0 1 auto;
+  max-width: 22rem;
 }
 
 /* --- Responsive rules --- */
@@ -17534,6 +17607,30 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 
 /* Phones: two swipeable rows, the area and the screen's controls; captions and chevrons stay off. */
 @media (max-width: 768px) {
+  .app-ribbon-tabs {
+    padding-inline: var(--dv-space-sm);
+  }
+
+  .app-ribbon-band {
+    flex-direction: column;
+    padding: 0;
+    overflow-x: visible;
+  }
+
+  .app-ribbon-context {
+    width: 100%;
+  }
+
+  .app-ribbon-context > .ribbon-group {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .app-ribbon-band .structuring-context {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
   .app-ribbon {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -17789,7 +17886,16 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
   display: inline-flex;
   align-items: center;
   gap: var(--dv-space-xs);
-  max-width: 18rem;
+  max-width: min(18rem, 100%);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.table-family-menu-trigger > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .table-family-menu-scroll {
   max-height: 20rem;

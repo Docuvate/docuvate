@@ -16,7 +16,11 @@ import { useNarrowTopbar } from '../lib/useNarrowTopbar';
 import { useSidebarCollapsed } from '../lib/useSidebarCollapsed';
 import { ConnectionStatusBanners } from './errors/ConnectionStatusBanners';
 import { ActivityMenu } from './layout/ActivityMenu';
-import { AppRibbonContextSlotContext, AppRibbonSlotContext } from './layout/appRibbonContext';
+import {
+  AppRibbonContextSlotContext,
+  AppRibbonSlotContext,
+  AppRibbonTabsSlotContext,
+} from './layout/appRibbonContext';
 import { AppSidebar, DockedSidebar } from './layout/AppSidebar';
 import { ImportDrawer } from './layout/ImportDrawer';
 import { ImportDrawerContext } from './layout/importDrawerContext';
@@ -31,6 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [ribbonSlot, setRibbonSlot] = useState<HTMLDivElement | null>(null);
   const [ribbonContextSlot, setRibbonContextSlot] = useState<HTMLDivElement | null>(null);
+  const [ribbonTabsSlot, setRibbonTabsSlot] = useState<HTMLDivElement | null>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const closeMobileNav = () => {
     setMobileNavOpen(false);
@@ -105,90 +110,97 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ImportDrawerContext.Provider value={importDrawer}>
         <ToastGlobalBridge />
         <SaveBarLayoutSync />
-        <AppRibbonSlotContext.Provider value={ribbonSlot}>
-          <AppRibbonContextSlotContext.Provider value={ribbonContextSlot}>
-            <div
-              className={`app-shell${mobileNavOpen ? ' app-shell-mobile-nav-open' : ''}${narrowTopbar ? '' : ' app-shell--docked'}`}
-            >
-              <a className="skip-link" href="#app-main-content">
-                {t('shell.skipToMain')}
-              </a>
-              {narrowTopbar ? null : (
-                <DockedSidebar
-                  collapsed={sidebarCollapsed}
-                  onToggleCollapsed={toggleSidebarCollapsed}
-                />
-              )}
-              <div className="app-column">
-                <div className="app-header">
-                  <header className="app-topbar">
-                    <div className="topbar-brand">
-                      {narrowTopbar ? (
-                        <button
-                          ref={menuTriggerRef}
-                          type="button"
-                          className="topbar-icon-btn topbar-menu-trigger"
-                          aria-expanded={mobileNavOpen}
-                          aria-label={t('nav.main')}
-                          onClick={() => {
-                            setMobileNavOpen((open) => !open);
-                          }}
-                        >
-                          <Menu size={20} strokeWidth={2} aria-hidden />
-                        </button>
-                      ) : null}
-                      {narrowTopbar ? (
-                        <Link to={routes.home} className="topbar-brand-link">
-                          <Logo type="full" />
-                        </Link>
-                      ) : null}
-                    </div>
-                    {narrowTopbar ? (
-                      <div className="topbar-search-slot">
-                        <GlobalSearch narrowTopbar />
+        <AppRibbonTabsSlotContext.Provider value={ribbonTabsSlot}>
+          <AppRibbonSlotContext.Provider value={ribbonSlot}>
+            <AppRibbonContextSlotContext.Provider value={ribbonContextSlot}>
+              <div
+                className={`app-shell${mobileNavOpen ? ' app-shell-mobile-nav-open' : ''}${narrowTopbar ? '' : ' app-shell--docked'}`}
+              >
+                <a className="skip-link" href="#app-main-content">
+                  {t('shell.skipToMain')}
+                </a>
+                {narrowTopbar ? null : (
+                  <DockedSidebar
+                    collapsed={sidebarCollapsed}
+                    onToggleCollapsed={toggleSidebarCollapsed}
+                  />
+                )}
+                <div className="app-column">
+                  <div className="app-header">
+                    <header className="app-topbar">
+                      <div className="topbar-brand">
+                        {narrowTopbar ? (
+                          <button
+                            ref={menuTriggerRef}
+                            type="button"
+                            className="topbar-icon-btn topbar-menu-trigger"
+                            aria-expanded={mobileNavOpen}
+                            aria-label={t('nav.main')}
+                            onClick={() => {
+                              setMobileNavOpen((open) => !open);
+                            }}
+                          >
+                            <Menu size={20} strokeWidth={2} aria-hidden />
+                          </button>
+                        ) : null}
+                        {narrowTopbar ? (
+                          <Link to={routes.home} className="topbar-brand-link">
+                            <Logo type="full" />
+                          </Link>
+                        ) : null}
                       </div>
-                    ) : (
-                      <div className="global-search-desktop-host">
-                        <GlobalSearch narrowTopbar={false} />
+                      {narrowTopbar ? (
+                        <div className="topbar-search-slot">
+                          <GlobalSearch narrowTopbar />
+                        </div>
+                      ) : (
+                        <div className="global-search-desktop-host">
+                          <GlobalSearch narrowTopbar={false} />
+                        </div>
+                      )}
+                      <div className="topbar-user">
+                        <ActivityMenu />
+                        <UserAccountMenu />
                       </div>
-                    )}
-                    <div className="topbar-user">
-                      <ActivityMenu />
-                      <UserAccountMenu />
+                    </header>
+                    <div className="app-ribbon" data-testid="app-ribbon">
+                      <div
+                        className="app-ribbon-tabs"
+                        ref={setRibbonTabsSlot}
+                        data-testid="app-ribbon-tabs"
+                      />
+                      <div className="app-ribbon-band">
+                        <div
+                          className="app-ribbon-context"
+                          ref={setRibbonContextSlot}
+                          data-testid="app-ribbon-context"
+                        />
+                        <div className="app-ribbon-actions" ref={setRibbonSlot} />
+                      </div>
                     </div>
-                  </header>
-                  <div className="app-ribbon" data-testid="app-ribbon">
-                    <div className="app-ribbon-primary">
-                      <div className="app-ribbon-actions" ref={setRibbonSlot} />
-                    </div>
-                    <div
-                      className="app-ribbon-context"
-                      ref={setRibbonContextSlot}
-                      data-testid="app-ribbon-context"
+                  </div>
+                  {mobileNavOpen ? (
+                    <button
+                      type="button"
+                      className="app-sidebar-backdrop"
+                      aria-label={t('common.close')}
+                      onClick={closeMobileNav}
                     />
+                  ) : null}
+                  <div className="app-body">
+                    {narrowTopbar ? (
+                      <AppSidebar open={mobileNavOpen} onClose={closeMobileNav} />
+                    ) : null}
+                    <main id="app-main-content" className="app-main" tabIndex={-1}>
+                      <ConnectionStatusBanners />
+                      {children}
+                    </main>
                   </div>
                 </div>
-                {mobileNavOpen ? (
-                  <button
-                    type="button"
-                    className="app-sidebar-backdrop"
-                    aria-label={t('common.close')}
-                    onClick={closeMobileNav}
-                  />
-                ) : null}
-                <div className="app-body">
-                  {narrowTopbar ? (
-                    <AppSidebar open={mobileNavOpen} onClose={closeMobileNav} />
-                  ) : null}
-                  <main id="app-main-content" className="app-main" tabIndex={-1}>
-                    <ConnectionStatusBanners />
-                    {children}
-                  </main>
-                </div>
               </div>
-            </div>
-          </AppRibbonContextSlotContext.Provider>
-        </AppRibbonSlotContext.Provider>
+            </AppRibbonContextSlotContext.Provider>
+          </AppRibbonSlotContext.Provider>
+        </AppRibbonTabsSlotContext.Provider>
         <ImportDrawer
           open={importOpen}
           onClose={() => {

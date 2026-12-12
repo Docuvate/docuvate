@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { LayoutTemplate, ListChecks, type LucideIcon, ScanText, Tags } from 'lucide-react';
+import { House, LayoutTemplate, ListChecks, type LucideIcon, ScanText, Tags } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { AspectStatus, StructuringAspect } from '../../lib/structuringAspects';
@@ -18,6 +18,8 @@ interface StructuringAspectStripProps {
   onOpen?: (aspect: StructuringAspect) => void;
   /** Primary mode currently driving the document. */
   active?: StructuringAspect | null;
+  /** Adds a Start tab first: no editing mode, the document as it is. */
+  onHome?: () => void;
   className?: string;
 }
 
@@ -26,6 +28,7 @@ export function StructuringAspectStrip({
   statuses,
   onOpen,
   active = null,
+  onHome,
   className = '',
 }: StructuringAspectStripProps) {
   const { t } = useTranslation();
@@ -34,6 +37,20 @@ export function StructuringAspectStrip({
       className={`aspect-strip${className ? ` ${className}` : ''}`}
       aria-label={t('pipeline.aspects.aria')}
     >
+      {onHome ? (
+        <li className="aspect-strip-item aspect-strip-item--home">
+          <button
+            type="button"
+            className="aspect-strip-btn"
+            aria-pressed={active === null}
+            data-testid="structuring-primary-start"
+            onClick={onHome}
+          >
+            <House size={14} strokeWidth={2} aria-hidden />
+            <span className="aspect-strip-name">{t('ribbon.start')}</span>
+          </button>
+        </li>
+      ) : null}
       {statuses
         // An aspect without data to work on (e.g. no layout for an image) is not a to-do.
         .filter((status) => status.state !== 'unavailable' && status.state !== 'unknown')

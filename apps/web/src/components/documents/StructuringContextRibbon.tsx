@@ -28,7 +28,7 @@ interface StructuringContextRibbonProps {
 }
 
 /**
- * Third ribbon row. Rendered only for Text and Layout. Save and the region
+ * First group of the ribbon band: the tools of the Text or Layout tab. Save and the region
  * overlay stay visible when they cannot run, with the reason on the control.
  */
 export function StructuringContextRibbon({
@@ -55,7 +55,7 @@ export function StructuringContextRibbon({
     : t(`documents.selectionToolHint.${selectionTool}`);
 
   return createPortal(
-    <RibbonGroup label={label} showCaption={false}>
+    <RibbonGroup label={label}>
       <div className="structuring-context" data-testid="structuring-context" data-primary={primary}>
         {textTools ? (
           <>

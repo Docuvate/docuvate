@@ -168,77 +168,50 @@ test('area drag across a saved field still offers mark as table after rotation',
   expect(stored).toBeTruthy();
 });
 
-async function bottomRadius(locator: ReturnType<Page['locator']>): Promise<string> {
-  return locator.evaluate((node) => getComputedStyle(node).borderBottomLeftRadius);
+async function shootRibbon(page: Page, name: string): Promise<void> {
+  await page.locator('.app-header').screenshot({ path: path.join(shots, `${name}.png`) });
 }
 
-async function paint(locator: ReturnType<Page['locator']>): Promise<{
-  background: string;
-  borderTop: string;
-  shadow: string;
-}> {
-  return locator.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return {
-      background: style.backgroundColor,
-      borderTop: style.borderTopWidth,
-      shadow: style.boxShadow,
-    };
-  });
-}
-
-async function shootJunction(page: Page, name: string): Promise<void> {
-  const header = page.locator('.app-header');
-  await header.screenshot({ path: path.join(shots, `${name}.png`) });
-  const box = await header.boundingBox();
-  if (!box) return;
-  await page.screenshot({
-    path: path.join(shots, `${name}-zoom.png`),
-    clip: {
-      x: box.x,
-      y: box.y,
-      width: Math.min(640, box.width),
-      height: box.height,
-    },
-  });
-}
-
-test('a selected parent flows into the next band', async ({ page }) => {
+test('tabs choose the mode and the band shows its tools first', async ({ page }) => {
   await openViewer(page, 1280, 'light');
-  const ribbon = page.getByTestId('app-ribbon');
-  const ribbonPaint = await paint(ribbon);
-  expect(ribbonPaint.borderTop).toBe('0px');
-  const bandPad = await ribbon.evaluate((node) => Number.parseFloat(getComputedStyle(node).paddingTop));
-  expect(bandPad).toBeGreaterThanOrEqual(12);
-
-  await page.getByTestId('structuring-primary-ocr').click();
+  const tabs = page.getByTestId('app-ribbon-tabs');
+  const band = page.locator('.app-ribbon-band');
+  const start = page.getByTestId('structuring-primary-start');
   const text = page.getByTestId('structuring-primary-ocr');
-  const labels = page.getByTestId('structuring-primary-labels');
-  const context = page.getByTestId('app-ribbon-context');
-  const textBox = await text.boundingBox();
-  const contextBox = await context.boundingBox();
-  if (!textBox || !contextBox) throw new Error('text junction has no box');
-  expect(Math.abs(textBox.y + textBox.height - contextBox.y)).toBeLessThanOrEqual(2);
-  expect(await bottomRadius(text)).toBe('0px');
-  const textPaint = await paint(text);
-  const contextPaint = await paint(context);
-  const labelsPaint = await paint(labels);
-  expect(textPaint.borderTop).toBe('0px');
-  expect(textPaint.shadow).toBe('none');
-  expect(contextPaint.borderTop).toBe('0px');
-  expect(contextPaint.shadow).toBe('none');
-  const panelPad = await context.evaluate((node) => Number.parseFloat(getComputedStyle(node).paddingTop));
-  expect(panelPad).toBeGreaterThanOrEqual(12);
-  expect(textPaint.background).toBe(contextPaint.background);
-  expect(textPaint.background).not.toBe(ribbonPaint.background);
-  expect(labelsPaint.background).not.toBe(contextPaint.background);
-  await expect(context.locator('.ribbon-group-label')).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Struktur' }).locator('.ribbon-group-label')).toHaveCount(0);
-  await shootJunction(page, 'ribbon-junction-1280-light');
+
+  // Start: no editing mode, no tool group, the review group stays.
+  await expect(start).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('structuring-context')).toHaveCount(0);
+  await expect(band.getByRole('group', { name: 'Prüfen' })).toBeVisible();
+
+  // Tabs sit in their own row above the band and are underlined, not filled.
+  await text.click();
+  await expect(text).toHaveAttribute('aria-pressed', 'true');
+  await expect(start).toHaveAttribute('aria-pressed', 'false');
+  const tabBox = await text.boundingBox();
+  const bandBox = await band.boundingBox();
+  if (!tabBox || !bandBox) throw new Error('ribbon rows have no box');
+  expect(tabBox.y + tabBox.height).toBeLessThanOrEqual(bandBox.y + 1);
+  const underline = await text.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { width: style.borderBottomWidth, color: style.borderBottomColor, bg: style.backgroundColor };
+  });
+  expect(Number.parseFloat(underline.width)).toBeGreaterThanOrEqual(2);
+  expect(underline.color).not.toBe('rgba(0, 0, 0, 0)');
+  expect(underline.bg).toBe('rgba(0, 0, 0, 0)');
+  expect(await tabs.locator('.ribbon-tabs-end').count()).toBe(1);
+
+  // The active tab's tools come first in the band, captioned underneath.
+  const firstGroup = band.locator('.ribbon-group').first();
+  await expect(firstGroup.getByTestId('structuring-context')).toHaveAttribute('data-primary', 'text');
+  await expect(firstGroup.locator('.ribbon-group-label')).toHaveText('Text');
+  await shootRibbon(page, 'ribbon-tabs-text-1280-light');
 
   await page.getByTestId('structuring-primary-labels').click();
-  await expect(context).toBeHidden();
-  expect(await bottomRadius(page.getByTestId('structuring-primary-labels'))).not.toBe('0px');
+  await expect(page.getByTestId('app-ribbon-context')).toBeHidden();
+  await start.click();
+  await expect(start).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.layout-text-stage')).toHaveCount(0);
 
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await openViewer(page, 1280, 'dark');
@@ -248,11 +221,9 @@ test('a selected parent flows into the next band', async ({ page }) => {
   });
   expect(Number.parseFloat(motion)).toBeLessThan(0.05);
   await expect(page.getByTestId('app-ribbon-context')).toBeVisible();
-  await shootJunction(page, 'ribbon-junction-1280-dark');
+  await shootRibbon(page, 'ribbon-tabs-layout-1280-dark');
   await page.setViewportSize({ width: 390, height: 800 });
   await expect(page.getByTestId('app-ribbon-context').getByRole('radio')).toHaveCount(3);
-  await shootJunction(page, 'ribbon-junction-390-dark');
-  await openViewer(page, 390, 'light');
-  await page.getByTestId('structuring-primary-ocr').click();
-  await shootJunction(page, 'ribbon-junction-390-light');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await shootRibbon(page, 'ribbon-tabs-390-dark');
 });
