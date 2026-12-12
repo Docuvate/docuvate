@@ -18855,6 +18855,12 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 }
 
 @media (max-width: 820px) {
+  .library-cmdbar-controls .segmented-control__option {
+    min-width: var(--dv-touch-target-min);
+  }
+}
+
+@media (max-width: 820px) {
   .library-content-pane {
     padding: var(--dv-space-sm);
   }
