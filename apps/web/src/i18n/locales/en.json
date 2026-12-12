@@ -2726,7 +2726,10 @@
     "jobRunning": "analysing",
     "jobQueued": "waiting",
     "recent": "Recent",
-    "noDocuments": "No documents yet."
+    "noDocuments": "No documents yet.",
+    "onboardingTitle": "Welcome to Docuvate",
+    "onboardingLead": "Import your first documents. Docuvate recognises text, fields and labels; you only confirm what is uncertain.",
+    "onboardingAction": "Choose files"
   },
   "importDrawer": {
     "title": "Import",
@@ -2739,5 +2742,10 @@
     "running": "analysing",
     "queued": "waiting",
     "empty": "Nothing running or failed."
+  },
+  "reviewWorkspace": {
+    "queueAria": "Review queue",
+    "openCount_one": "{{count}} document open",
+    "openCount_other": "{{count}} documents open"
   }
 }

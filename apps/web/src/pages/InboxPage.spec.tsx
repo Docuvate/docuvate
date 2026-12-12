@@ -97,7 +97,7 @@ describe('InboxPage', () => {
     expect(within(rows[0]).getByRole('button', { name: 'Erneut erkennen' })).toBeTruthy();
     expect(within(rows[2]).getByText('2 Werte prüfen')).toBeTruthy();
     expect(within(rows[2]).getByRole('link', { name: 'Prüfen' }).getAttribute('href')).toBe(
-      '/documents/a?review=1'
+      '/review/a?review=1'
     );
   });
 

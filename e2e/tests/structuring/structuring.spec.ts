@@ -206,7 +206,7 @@ test.describe('structuring journey', () => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await installStructuringMocks(page, { theme });
         for (const [route, ready] of [
-          ['/', '.structuring-hero'],
+          ['/', '.overview-stats'],
           ['/documents', '.library-stage-tabs'],
           ['/documents/synthetic-doc-0001', '.review-workbench'],
           ['/documents/synthetic-doc-0006', '.pipeline-doc-header'],

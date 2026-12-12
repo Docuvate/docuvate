@@ -69,7 +69,8 @@ export const SIDEBAR_GROUPS: readonly SidebarGroup[] = [
         to: routes.reviewQueue,
         labelKey: 'nav.review',
         icon: 'review',
-        isActive: (pathname) => pathname === routes.reviewQueue,
+        isActive: (pathname) =>
+          pathname === routes.reviewQueue || pathname.startsWith(`${routes.reviewQueue}/`),
         count: 'review',
       },
       {

@@ -38,6 +38,7 @@ import { PaperlessConnectorSetupPage } from './pages/PaperlessConnectorSetupPage
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ReviewQueuePage } from './pages/ReviewQueuePage';
+import { ReviewWorkspacePage } from './pages/ReviewWorkspacePage';
 import { SavedViewsPage } from './pages/SavedViewsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { LabelsPage } from './pages/structure/LabelsPage';
@@ -287,6 +288,14 @@ export function App() {
             <AdminRouteGuard>
               <AdminUsersPage />
             </AdminRouteGuard>
+          </ShellRoute>
+        }
+      />
+      <Route
+        path="/review/:id"
+        element={
+          <ShellRoute>
+            <ReviewWorkspacePage />
           </ShellRoute>
         }
       />

@@ -83,7 +83,7 @@ export function InboxTaskRow({ task }: { task: InboxTask }) {
     action = (
       <Link
         className="btn btn-secondary btn-sm"
-        to={`${routes.document(task.item.documentId)}?review=1`}
+        to={routes.reviewDocument(task.item.documentId)}
       >
         {t('inbox.review')}
       </Link>

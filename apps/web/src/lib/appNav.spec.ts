@@ -17,6 +17,7 @@ describe('sidebar navigation', () => {
     expect(activeIds('/documents')).toEqual(['documents']);
     expect(activeIds('/documents/abc')).toEqual(['documents']);
     expect(activeIds('/review')).toEqual(['review']);
+    expect(activeIds('/review/abc')).toEqual(['review']);
     expect(activeIds('/documents/duplicates')).toEqual(['duplicates']);
     expect(activeIds('/documents/views')).toEqual(['views']);
     expect(activeIds('/filesystem/folders/1')).toEqual(['documents']);

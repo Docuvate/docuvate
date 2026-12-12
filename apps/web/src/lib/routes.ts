@@ -16,6 +16,8 @@ export const routes = {
   duplicates: '/documents/duplicates',
   savedViews: '/documents/views',
   document: (id: string) => `/documents/${id}`,
+  /** One document inside the review workspace (queue beside the editor). */
+  reviewDocument: (id: string) => `/review/${id}?review=1`,
   filesystem: '/filesystem',
   filesystemUnassigned: '/filesystem/unassigned',
   filesystemFolder: (folderId: string) => `/filesystem/folders/${folderId}`,

@@ -97,6 +97,21 @@ export function OverviewPage() {
         </div>
       ) : null}
 
+      {stats.data?.documentsTotal === 0 ? (
+        <div className="dashboard-onboarding overview-onboarding">
+          <MascotEmptyState
+            title={t('overview.onboardingTitle')}
+            description={t('overview.onboardingLead')}
+            actions={
+              <Button type="button" onClick={importDrawer.open}>
+                <Upload size={16} strokeWidth={2} aria-hidden />
+                {t('overview.onboardingAction')}
+              </Button>
+            }
+          />
+        </div>
+      ) : null}
+
       <div className="overview-stats">
         <Link className="overview-stat" to={routes.documents}>
           <span className="overview-stat-value">
