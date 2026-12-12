@@ -126,8 +126,16 @@ def test_schema_fields_route_uses_confirmed_values() -> None:
             {"key": "total", "label": "Gesamtbetrag", "fieldType": "currency"},
         ],
         "confirmed": [
-            {"fieldKey": "invoice_number", "value": "RE-77-0042", "blocks": blocks("RE-77-0042", "1,00 EUR")},
-            {"fieldKey": "total", "value": "99,00 EUR", "blocks": blocks("RE-77-0043", "99,00 EUR")},
+            {
+                "fieldKey": "invoice_number",
+                "value": "RE-77-0042",
+                "blocks": blocks("RE-77-0042", "1,00 EUR"),
+            },
+            {
+                "fieldKey": "total",
+                "value": "99,00 EUR",
+                "blocks": blocks("RE-77-0043", "99,00 EUR"),
+            },
         ],
     }
     client = TestClient(app)
