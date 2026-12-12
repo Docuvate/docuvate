@@ -37,6 +37,10 @@ export type AcceptUserInvitationRequestDto = {
     password: string;
 };
 
+export type ActivateExtractionSchemaVersionRequestDto = {
+    version: number;
+};
+
 export type AddLabelRecommendationBlocklistRequestDto = {
     phrase: string;
 };
@@ -211,6 +215,13 @@ export type CreateConnectorInstallationRequestDto = {
     sourceScope?: {
         [key: string]: unknown;
     };
+};
+
+export type CreateExtractionSchemaRequestDto = {
+    name: string;
+    description?: string;
+    icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text';
+    draft?: ExtractionSchemaDefinitionDto;
 };
 
 export type CreateFolderRequestDto = {
@@ -643,6 +654,22 @@ export type ExtractionEngineListResponseDto = {
     }>;
 };
 
+export type ExtractionSchemaDefinitionDto = {
+    fields: Array<ExtractionSchemaFieldDto>;
+    labelIds: Array<string>;
+};
+
+export type ExtractionSchemaFieldDto = {
+    key: string;
+    label: string;
+    fieldType: 'text' | 'date' | 'number' | 'currency';
+    required: boolean;
+    description: string;
+    positiveExamples: Array<string>;
+    negativeExamples: Array<string>;
+    showInFilter: boolean;
+};
+
 export type FeatureFlagsResponseDto = {
     layoutReconstructionCompare: boolean;
     sourceConnectors: boolean;
@@ -985,6 +1012,14 @@ export type ProblemDetailsDto = {
     invalidParams?: Array<string>;
 };
 
+export type PublishDataRowsRequestDto = {
+    documentIds: Array<string>;
+};
+
+export type PublishExtractionSchemaRequestDto = {
+    note?: string;
+};
+
 export type RecognizedFieldFilterValuesResponseDto = {
     items: Array<string>;
     nextCursor: string;
@@ -1183,6 +1218,13 @@ export type UpdateDocumentRequestDto = {
     tagIds?: Array<string>;
     extractionFields?: Array<ExtractedFieldDto>;
     extractionBlocks?: Array<ExtractionBlockDto>;
+};
+
+export type UpdateExtractionSchemaRequestDto = {
+    name?: string;
+    description?: string;
+    icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text';
+    draft?: ExtractionSchemaDefinitionDto;
 };
 
 export type UpdateFolderRequestDto = {
@@ -3700,6 +3742,281 @@ export type ListFieldCorrectionsError = ListFieldCorrectionsErrors[keyof ListFie
 export type ListFieldCorrectionsResponses = {
     200: unknown;
 };
+
+export type ListExtractionSchemasData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/extraction-schemas';
+};
+
+export type ListExtractionSchemasErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListExtractionSchemasError = ListExtractionSchemasErrors[keyof ListExtractionSchemasErrors];
+
+export type ListExtractionSchemasResponses = {
+    200: unknown;
+};
+
+export type CreateExtractionSchemaData = {
+    body: CreateExtractionSchemaRequestDto;
+    path?: never;
+    query?: never;
+    url: '/extraction-schemas';
+};
+
+export type CreateExtractionSchemaErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type CreateExtractionSchemaError = CreateExtractionSchemaErrors[keyof CreateExtractionSchemaErrors];
+
+export type CreateExtractionSchemaResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type CreateExtractionSchemaResponse = CreateExtractionSchemaResponses[keyof CreateExtractionSchemaResponses];
+
+export type DeleteExtractionSchemaData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}';
+};
+
+export type DeleteExtractionSchemaErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type DeleteExtractionSchemaError = DeleteExtractionSchemaErrors[keyof DeleteExtractionSchemaErrors];
+
+export type DeleteExtractionSchemaResponses = {
+    204: void;
+};
+
+export type DeleteExtractionSchemaResponse = DeleteExtractionSchemaResponses[keyof DeleteExtractionSchemaResponses];
+
+export type GetExtractionSchemaData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}';
+};
+
+export type GetExtractionSchemaErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetExtractionSchemaError = GetExtractionSchemaErrors[keyof GetExtractionSchemaErrors];
+
+export type GetExtractionSchemaResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetExtractionSchemaResponse = GetExtractionSchemaResponses[keyof GetExtractionSchemaResponses];
+
+export type UpdateExtractionSchemaData = {
+    body: UpdateExtractionSchemaRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}';
+};
+
+export type UpdateExtractionSchemaErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type UpdateExtractionSchemaError = UpdateExtractionSchemaErrors[keyof UpdateExtractionSchemaErrors];
+
+export type UpdateExtractionSchemaResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type UpdateExtractionSchemaResponse = UpdateExtractionSchemaResponses[keyof UpdateExtractionSchemaResponses];
+
+export type ActivateExtractionSchemaVersionData = {
+    body: ActivateExtractionSchemaVersionRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}/activate';
+};
+
+export type ActivateExtractionSchemaVersionErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ActivateExtractionSchemaVersionError = ActivateExtractionSchemaVersionErrors[keyof ActivateExtractionSchemaVersionErrors];
+
+export type ActivateExtractionSchemaVersionResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type ActivateExtractionSchemaVersionResponse = ActivateExtractionSchemaVersionResponses[keyof ActivateExtractionSchemaVersionResponses];
+
+export type GetSchemaDataViewData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        layer?: 'current' | 'published';
+    };
+    url: '/extraction-schemas/{id}/data';
+};
+
+export type GetSchemaDataViewErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetSchemaDataViewError = GetSchemaDataViewErrors[keyof GetSchemaDataViewErrors];
+
+export type GetSchemaDataViewResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetSchemaDataViewResponse = GetSchemaDataViewResponses[keyof GetSchemaDataViewResponses];
+
+export type PublishSchemaDataData = {
+    body: PublishDataRowsRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}/data/publish';
+};
+
+export type PublishSchemaDataErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type PublishSchemaDataError = PublishSchemaDataErrors[keyof PublishSchemaDataErrors];
+
+export type PublishSchemaDataResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type PublishSchemaDataResponse = PublishSchemaDataResponses[keyof PublishSchemaDataResponses];
+
+export type ListSchemaDataRevisionsData = {
+    body?: never;
+    path: {
+        id: string;
+        documentId: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}/data/{documentId}/revisions';
+};
+
+export type ListSchemaDataRevisionsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListSchemaDataRevisionsError = ListSchemaDataRevisionsErrors[keyof ListSchemaDataRevisionsErrors];
+
+export type ListSchemaDataRevisionsResponses = {
+    200: unknown;
+};
+
+export type DeactivateExtractionSchemaData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}/deactivate';
+};
+
+export type DeactivateExtractionSchemaErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type DeactivateExtractionSchemaError = DeactivateExtractionSchemaErrors[keyof DeactivateExtractionSchemaErrors];
+
+export type DeactivateExtractionSchemaResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type DeactivateExtractionSchemaResponse = DeactivateExtractionSchemaResponses[keyof DeactivateExtractionSchemaResponses];
+
+export type PublishExtractionSchemaData = {
+    body: PublishExtractionSchemaRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}/publish';
+};
+
+export type PublishExtractionSchemaErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type PublishExtractionSchemaError = PublishExtractionSchemaErrors[keyof PublishExtractionSchemaErrors];
+
+export type PublishExtractionSchemaResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type PublishExtractionSchemaResponse = PublishExtractionSchemaResponses[keyof PublishExtractionSchemaResponses];
 
 export type ListFoldersData = {
     body?: never;
