@@ -2578,7 +2578,12 @@
       "reject": "{{field}} Vorschlag verwerfen",
       "rejectTooltip": "Vorschlag verwerfen",
       "rejectedSection": "Verworfene Vorschläge",
-      "rejectUndo": "Verwerfen rückgängig"
+      "rejectUndo": "Verwerfen rückgängig",
+      "missingSection_one": "{{count}} Feld fehlt",
+      "missingSection_other": "{{count}} Felder fehlen",
+      "enterValue": "Wert eingeben",
+      "enterValueAria": "Wert für {{field}} eingeben",
+      "markInDocument": "{{field}} im Dokument markieren"
     },
     "aspects": {
       "aria": "Stand der Strukturierung",

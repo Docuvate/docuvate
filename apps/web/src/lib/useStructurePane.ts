@@ -34,9 +34,9 @@ function initialWidth(): number {
   const stored = Number(read(WIDTH_KEY));
   if (Number.isFinite(stored) && stored > 0) return clampStructurePaneWidth(stored);
   // Until the person chooses, medium-wide screens leave more room for the document.
-  return window.matchMedia(WIDE_EDITOR_MEDIA_QUERY).matches
-    ? STRUCTURE_PANE_DEFAULT_PX
-    : STRUCTURE_PANE_MEDIUM_DEFAULT_PX;
+  const wide =
+    typeof window.matchMedia === 'function' && window.matchMedia(WIDE_EDITOR_MEDIA_QUERY).matches;
+  return wide ? STRUCTURE_PANE_DEFAULT_PX : STRUCTURE_PANE_MEDIUM_DEFAULT_PX;
 }
 
 export interface StructurePaneState {

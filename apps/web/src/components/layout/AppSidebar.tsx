@@ -7,6 +7,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 
 import { extensionNavItems, extensionPathActive } from '../../extensions';
 import { SIDEBAR_GROUPS } from '../../lib/appNav';
+import { routes } from '../../lib/routes';
 import { FoldersSidebar } from './FoldersSidebar';
 import { SavedViewsSidebar } from './SavedViewsSidebar';
 import { SidebarIcon } from './SidebarIcon';
@@ -48,7 +49,8 @@ function SidebarNav({ collapsed, onNavigate }: SidebarNavProps) {
                 {item.id === 'documents' && !collapsed ? (
                   <>
                     <SavedViewsSidebar />
-                    <FoldersSidebar />
+                    {/* The folder view shows the full tree with folder management itself. */}
+                    {location.pathname.startsWith(routes.filesystem) ? null : <FoldersSidebar />}
                   </>
                 ) : null}
               </div>

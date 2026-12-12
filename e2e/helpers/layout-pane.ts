@@ -33,3 +33,22 @@ export async function showLayoutPane(page: Page, pane: 'document' | 'panel'): Pr
     .click();
   await expect(page.locator('.layout-workspace')).toHaveAttribute('data-mobile-pane', pane);
 }
+
+/**
+ * Show the field overview in the structure pane. On wide screens fields under review live in the
+ * inspector; closing it brings the complete list (found and missing) back into the pane.
+ */
+export async function showFieldOverview(page: Page): Promise<void> {
+  await showLayoutPane(page, 'panel');
+  const tabs = page.locator('.layout-side-tabs');
+  await expect(tabs).toBeVisible({ timeout: 60_000 });
+  const overview = tabs.getByRole('tab', { name: /Übersicht|Overview/i });
+  if ((await overview.count()) === 0) {
+    await page.getByRole('button', { name: /^(Inspektor schließen|Close inspector)$/ }).click();
+    await expect(overview).toBeVisible();
+  }
+  await overview.evaluate((tab) => {
+    tab.scrollIntoView({ block: 'center', inline: 'nearest' });
+  });
+  await overview.click({ force: true });
+}

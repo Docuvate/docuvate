@@ -1308,3 +1308,40 @@ button.aspect-strip-btn:hover {
     min-block-size: var(--dv-control-touch-target);
   }
 }
+
+/* Expected fields without a value: enter it or mark it in the document. */
+.review-workbench-missing {
+  display: grid;
+  gap: var(--dv-space-2xs);
+  margin-top: var(--dv-space-sm);
+}
+
+.review-workbench-missing-list {
+  display: grid;
+  gap: var(--dv-space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-workbench-missing-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--dv-space-2xs);
+  padding-inline-start: var(--dv-space-xs);
+  border-inline-start: var(--dv-border-width-thick, 2px) dashed var(--dv-color-border);
+}
+
+.review-workbench-missing-row .review-workbench-row-label {
+  grid-row: 1;
+  grid-column: 1;
+  text-align: start;
+  color: var(--dv-color-text-muted);
+}
+
+.review-workbench-missing-row .review-workbench-row-tools {
+  grid-row: 1;
+  grid-column: 2;
+  align-items: center;
+}

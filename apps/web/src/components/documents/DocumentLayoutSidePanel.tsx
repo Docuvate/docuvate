@@ -84,6 +84,11 @@ interface DocumentLayoutSidePanelProps {
   /** When the correction bottom sheet is open, unmount the inline field list so each field has one source chip. */
   hideInlineFieldList?: boolean;
   hideInlineTableList?: boolean;
+  /**
+   * Fields are reviewed in the inspector beside the document: the pane then shows structure only
+   * (outline and tables), so values never appear twice.
+   */
+  fieldsInInspector?: boolean;
 }
 
 export function DocumentLayoutSidePanel({
@@ -91,7 +96,7 @@ export function DocumentLayoutSidePanel({
   fields,
   knownFieldKeys,
   fieldLabelForKey,
-  activeTab,
+  activeTab: requestedTab,
   onTabChange,
   activeOverlayId,
   onOverlaySelect,
@@ -112,8 +117,11 @@ export function DocumentLayoutSidePanel({
   onSelectField,
   hideInlineFieldList = false,
   hideInlineTableList = false,
+  fieldsInInspector = false,
 }: DocumentLayoutSidePanelProps) {
   const { t, i18n } = useTranslation();
+  const activeTab: LayoutSideTab =
+    fieldsInInspector && requestedTab === 'fields' ? 'outline' : requestedTab;
   const tabsBaseId = useId();
   const tabRefs = useRef<Partial<Record<LayoutSideTab, HTMLButtonElement | null>>>({});
   const panelBodyRef = useRef<HTMLDivElement>(null);
@@ -198,9 +206,8 @@ export function DocumentLayoutSidePanel({
     });
     return unique.filter(
       (s) =>
-        !dismissedSuggestions.has(
-          `${s.key}\0${normalizeSuggestionDecisionValue(s.value)}`
-        ) && !isDuplicateSuggestion(s.key, s.value)
+        !dismissedSuggestions.has(`${s.key}\0${normalizeSuggestionDecisionValue(s.value)}`) &&
+        !isDuplicateSuggestion(s.key, s.value)
     );
   }, [
     layoutIr,
@@ -216,7 +223,7 @@ export function DocumentLayoutSidePanel({
 
   const tabs = useMemo(
     () =>
-      LAYOUT_SIDE_TAB_ORDER.map((id) => ({
+      LAYOUT_SIDE_TAB_ORDER.filter((id) => !(fieldsInInspector && id === 'fields')).map((id) => ({
         id,
         label: t(
           id === 'fields'
@@ -226,7 +233,7 @@ export function DocumentLayoutSidePanel({
               : 'documents.layoutTabOutline'
         ),
       })),
-    [t]
+    [t, fieldsInInspector]
   );
 
   const activeTabMeta = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];

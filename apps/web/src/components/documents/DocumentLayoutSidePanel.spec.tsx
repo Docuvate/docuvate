@@ -84,6 +84,30 @@ function renderFieldsPanel(hideInlineFieldList = false) {
 }
 
 describe('DocumentLayoutSidePanel', () => {
+  it('shows structure only while fields are reviewed in the inspector', () => {
+    render(
+      <DocumentLayoutSidePanel
+        layoutIr={layoutIr}
+        fields={[{ key: 'datum', value: '01.01.2026' }]}
+        knownFieldKeys={new Set()}
+        fieldLabelForKey={(k) => k}
+        activeTab="fields"
+        onTabChange={() => undefined}
+        activeOverlayId={null}
+        onOverlaySelect={() => undefined}
+        onAcceptSuggestion={() => undefined}
+        onDismissSuggestion={() => undefined}
+        dismissedSuggestions={new Set()}
+        fieldsInInspector
+      />
+    );
+    expect(screen.queryByRole('tab', { name: 'documents.layoutTabOverview' })).toBeNull();
+    expect(
+      screen.getByRole('tab', { name: 'documents.layoutTabOutline' }).getAttribute('aria-selected')
+    ).toBe('true');
+    expect(screen.queryByTestId('layout-field-list-found')).toBeNull();
+  });
+
   it('renders layout tab labels', () => {
     render(
       <DocumentLayoutSidePanel
