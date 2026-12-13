@@ -66,6 +66,27 @@ function gateConfigForDefinition(
   };
 }
 
+/**
+ * Catalog keys whose gate is open for this document: the fields a person can be asked to fill.
+ * A field gated on a label (e.g. invoice fields on "Rechnung") is not missing on other documents.
+ */
+export function applicableCatalogFieldKeys(
+  catalog: readonly RecognizedFieldDefinitionDto[],
+  gateContext: CatalogFieldGateContext,
+  settings: CatalogFieldGateSettings
+): Set<string> {
+  const keys = new Set<string>();
+  for (const def of catalog) {
+    if (
+      def.extractForAllDocuments ||
+      evaluateFieldExtractionGate(gateContext, gateConfigForDefinition(def, settings))
+    ) {
+      keys.add(def.key);
+    }
+  }
+  return keys;
+}
+
 /** Catalog rows that should appear in Erkannte Felder (including empty gated slots). */
 export function mergeCatalogFieldsForDocument(
   persisted: readonly ExtractedField[],

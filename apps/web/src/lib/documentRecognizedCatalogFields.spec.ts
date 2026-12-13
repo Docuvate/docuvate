@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { describe, expect, it } from 'vitest';
 
-import { mergeCatalogFieldsForDocument } from './documentRecognizedCatalogFields';
+import {
+  applicableCatalogFieldKeys,
+  mergeCatalogFieldsForDocument,
+} from './documentRecognizedCatalogFields';
 
 describe('mergeCatalogFieldsForDocument', () => {
   it('adds empty gated field row when label gate is open', () => {
@@ -68,56 +71,108 @@ describe('mergeCatalogFieldsForDocument', () => {
   });
 });
 
-  it('does not add empty absender when global:vendor already fills that semantic slot', () => {
-    const merged = mergeCatalogFieldsForDocument(
-      [
-        { key: 'amount', value: '12,00', userConfirmed: true },
-        { key: 'global:vendor', value: 'Demo Absender GmbH', userConfirmed: true },
-      ],
-      [
-        {
-          id: 'f-datum',
-          key: 'datum',
-          label: 'Datum',
-          fieldType: 'date',
-          sortOrder: 0,
-          extractForAllDocuments: true,
-          gateLabelIds: [],
-          gateLabelMatch: 'any',
-          minLabelConfidence: null,
-          confidenceGateEnabled: null,
-          showInFilter: true,
-        },
-        {
-          id: 'f-absender',
-          key: 'absender',
-          label: 'Absender',
-          fieldType: 'text',
-          sortOrder: 1,
-          extractForAllDocuments: true,
-          gateLabelIds: [],
-          gateLabelMatch: 'any',
-          minLabelConfidence: null,
-          confidenceGateEnabled: null,
-          showInFilter: true,
-        },
-      ],
+it('does not add empty absender when global:vendor already fills that semantic slot', () => {
+  const merged = mergeCatalogFieldsForDocument(
+    [
+      { key: 'amount', value: '12,00', userConfirmed: true },
+      { key: 'global:vendor', value: 'Demo Absender GmbH', userConfirmed: true },
+    ],
+    [
       {
-        assignedTagIds: [],
-        assignedNonInboxTagIds: [],
-        suggestions: [],
+        id: 'f-datum',
+        key: 'datum',
+        label: 'Datum',
+        fieldType: 'date',
+        sortOrder: 0,
+        extractForAllDocuments: true,
+        gateLabelIds: [],
+        gateLabelMatch: 'any',
+        minLabelConfidence: null,
+        confidenceGateEnabled: null,
+        showInFilter: true,
       },
       {
-        fieldExtractionConfidenceGateEnabled: true,
-        labelFieldConfidenceThreshold: 0.62,
-        fieldExtractionRequiredLabelIds: [],
-      }
+        id: 'f-absender',
+        key: 'absender',
+        label: 'Absender',
+        fieldType: 'text',
+        sortOrder: 1,
+        extractForAllDocuments: true,
+        gateLabelIds: [],
+        gateLabelMatch: 'any',
+        minLabelConfidence: null,
+        confidenceGateEnabled: null,
+        showInFilter: true,
+      },
+    ],
+    {
+      assignedTagIds: [],
+      assignedNonInboxTagIds: [],
+      suggestions: [],
+    },
+    {
+      fieldExtractionConfidenceGateEnabled: true,
+      labelFieldConfidenceThreshold: 0.62,
+      fieldExtractionRequiredLabelIds: [],
+    }
+  );
+  const absenderLike = merged.filter(
+    (row) => row.key === 'absender' || row.key === 'global:vendor' || row.key === 'vendor'
+  );
+  expect(absenderLike).toHaveLength(1);
+  expect(absenderLike[0]?.key).toBe('global:vendor');
+  expect(absenderLike[0]?.value).toBe('Demo Absender GmbH');
+  expect(merged.some((row) => row.key === 'datum' && row.value === '')).toBe(true);
+});
+
+describe('applicableCatalogFieldKeys', () => {
+  const settings = {
+    fieldExtractionConfidenceGateEnabled: true,
+    labelFieldConfidenceThreshold: 0.72,
+    fieldExtractionRequiredLabelIds: [],
+  };
+  const catalog = [
+    {
+      id: 'f-total',
+      key: 'global:gesamtbetrag',
+      label: 'Gesamtbetrag',
+      fieldType: 'currency' as const,
+      sortOrder: 0,
+      extractForAllDocuments: false,
+      gateLabelIds: ['tag-invoice'],
+      gateLabelMatch: 'any' as const,
+      minLabelConfidence: null,
+      confidenceGateEnabled: true,
+    },
+    {
+      id: 'f-date',
+      key: 'global:datum',
+      label: 'Datum',
+      fieldType: 'date' as const,
+      sortOrder: 1,
+      extractForAllDocuments: true,
+      gateLabelIds: [],
+      gateLabelMatch: 'any' as const,
+      minLabelConfidence: null,
+      confidenceGateEnabled: null,
+    },
+  ];
+
+  it('does not ask for invoice fields on a document without the invoice label', () => {
+    const keys = applicableCatalogFieldKeys(
+      catalog,
+      { assignedTagIds: [], assignedNonInboxTagIds: [], suggestions: [] },
+      settings
     );
-    const absenderLike = merged.filter(
-      (row) => row.key === 'absender' || row.key === 'global:vendor' || row.key === 'vendor'
-    );
-    expect(absenderLike).toHaveLength(1);
-    expect(absenderLike[0]?.key).toBe('global:vendor');
-    expect(absenderLike[0]?.value).toBe('Demo Absender GmbH');
-    expect(merged.some((row) => row.key === 'datum' && row.value === '')).toBe(true);
+    expect([...keys]).toEqual(['global:datum']);
   });
+
+  it('asks for invoice fields once the invoice label is assigned', () => {
+    const keys = applicableCatalogFieldKeys(
+      catalog,
+      { assignedTagIds: ['tag-invoice'], assignedNonInboxTagIds: ['tag-invoice'], suggestions: [] },
+      settings
+    );
+    expect([...keys].sort()).toEqual(['global:datum', 'global:gesamtbetrag']);
+  });
+});
