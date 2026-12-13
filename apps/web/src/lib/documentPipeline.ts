@@ -73,6 +73,11 @@ export function documentStageState(doc: PipelineDocument): DocumentStageState {
   }
 }
 
+/** Processing finished: the document can be reviewed, labelled or used. */
+export function isReadyStageState(state: DocumentStageState): boolean {
+  return state === 'review' || state === 'unlabeled' || state === 'structured';
+}
+
 export function stageOfState(state: DocumentStageState): PipelineStage {
   switch (state) {
     case 'intake':
