@@ -32,3 +32,11 @@ def test_sigkill_detection_uses_the_typed_error_type() -> None:
     assert not _sigkill_envelope(
         {"ok": False, "error_type": "RuntimeError", "error": "killed by SIGKILL"}
     )
+
+
+def test_password_protected_pdf_is_permanent() -> None:
+    failure = permanent_failure_from_subprocess(
+        error_type="FileNotDecryptedError", reason="File has not been decrypted"
+    )
+    assert failure is not None
+    assert failure.error_type == "FileNotDecryptedError"

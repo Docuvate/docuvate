@@ -12,6 +12,7 @@ export type ExtractionFailureCode =
   | 'worker_deadline'
   | 'worker_timeout'
   | 'document_unprocessable'
+  | 'document_password_protected'
   | 'resource_exhausted'
   | 'worker_error'
   | 'claim_busy'
@@ -25,6 +26,7 @@ const RETRYABLE_BY_CODE: Readonly<Record<ExtractionFailureCode, boolean>> = {
   worker_deadline: true,
   worker_timeout: false,
   document_unprocessable: false,
+  document_password_protected: false,
   resource_exhausted: false,
   worker_error: false,
   claim_busy: true,
@@ -47,6 +49,7 @@ export function extractionFailureReasonKey(code: ExtractionFailureCode): string 
     case 'worker_unavailable':
     case 'worker_busy':
     case 'document_unprocessable':
+    case 'document_password_protected':
     case 'resource_exhausted':
     case 'worker_error':
     case 'claim_busy':

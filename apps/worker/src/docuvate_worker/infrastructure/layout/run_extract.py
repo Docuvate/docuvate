@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 
 from docuvate_worker.domain.layout_ir import LayoutIrBlock, TextAlign
 from docuvate_worker.infrastructure.layout.font_map import weight_from_fontname
 from docuvate_worker.infrastructure.layout.rotated_extract import (
+    _baseline_projection,
     _cluster_rotated_chars,
     _matrix_is_upright,
 )
@@ -119,13 +121,7 @@ def _upright_x0(char: dict) -> float:
 
 
 def _along_text_axis(char: dict) -> float:
-    matrix = _matrix_tuple(char)
-    a, b, _, _, e, f = matrix
-    cx, cy = _char_center(char)
-    norm = math.hypot(a, b)
-    if norm < 1e-9:  # noqa: PLR2004
-        return cx
-    return ((cx - e) * a + (cy - f) * b) / norm
+    return _baseline_projection(char)
 
 
 def _center_distance(a: dict, b: dict) -> float:
@@ -141,24 +137,47 @@ def _gap_along_reading(prev: dict, char: dict) -> float:
     return _center_distance(prev, char)
 
 
-def _join_cluster_text(cluster: list[dict]) -> str:
-    matrix = _matrix_tuple(cluster[0])
-    reverse_reading = (
-        not _matrix_is_upright(cluster[0].get("matrix")) and matrix[1] < -0.05  # noqa: PLR2004
+# Upright word gap without a space glyph, as a share of the font size. Runs join chars up to
+# 0.45 em apart, so a threshold above that (the old 1.15 em) never fired inside a run and words
+# placed without space glyphs ran together ("zum31.Dezember2025"). A word space is ~0.25 em;
+# kerning and tracking stay well below 0.15 em.
+_UPRIGHT_WORD_GAP_EM = 0.18
+_ROTATED_WORD_GAP_EM = 1.15
+
+
+def _typical_gap(ordered: list[dict]) -> float:
+    """Median gap between neighbouring glyphs: ~0 for normal text, larger for letter-spaced runs."""
+    gaps = sorted(
+        _gap_along_reading(prev, char)
+        for prev, char in itertools.pairwise(ordered)
+        if not str(prev.get("text") or "").isspace() and not str(char.get("text") or "").isspace()
     )
+    return gaps[len(gaps) // 2] if gaps else 0.0
+
+
+def _needs_space(prev: dict, char: dict, piece: str, typical_gap: float) -> bool:
+    if piece.isspace() or str(prev.get("text") or "").isspace():
+        return False
+    size = float(prev.get("size") or 10.0)
+    gap = _gap_along_reading(prev, char)
+    if _matrix_is_upright(prev.get("matrix")):
+        return gap - max(typical_gap, 0.0) > size * _UPRIGHT_WORD_GAP_EM
+    return gap > max(size * _ROTATED_WORD_GAP_EM, 6.5)
+
+
+def _join_cluster_text(cluster: list[dict]) -> str:
+    # The projection on the baseline direction already increases in reading order for every
+    # rotation, so no per-orientation reversal is needed.
     sort_key = _upright_x0 if _matrix_is_upright(cluster[0].get("matrix")) else _along_text_axis
-    ordered = sorted(cluster, key=sort_key, reverse=reverse_reading)
+    ordered = sorted(cluster, key=sort_key)
+    typical_gap = _typical_gap(ordered)
     parts: list[str] = []
     for idx, char in enumerate(ordered):
         piece = str(char.get("text") or "")
         if not piece:
             continue
-        if idx > 0:
-            prev = ordered[idx - 1]
-            gap = _gap_along_reading(prev, char)
-            size = float(prev.get("size") or 10.0)
-            if gap > max(size * 1.15, 6.5):
-                parts.append(" ")
+        if idx > 0 and _needs_space(ordered[idx - 1], char, piece, typical_gap):
+            parts.append(" ")
         parts.append(piece)
     return "".join(parts)
 

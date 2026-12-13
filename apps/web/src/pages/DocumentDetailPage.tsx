@@ -71,7 +71,7 @@ import {
 } from '../lib/documentDetailLocationState';
 import { isExtractionPending } from '../lib/documentExtractionState';
 import { withSavedFieldValue } from '../lib/documentFieldValueRowState';
-import { documentStageState } from '../lib/documentPipeline';
+import { documentStageState, isReadyStageState } from '../lib/documentPipeline';
 import {
   catalogFieldGateContextFromDocument,
   type CatalogFieldGateSettings,
@@ -756,7 +756,7 @@ export function DocumentDetailPage() {
   const previewUnavailable = previewFetchState === 'missing' && !isExtractionPending(doc.status);
   const layoutWorkspace = isPdf && doc.extraction?.layoutIrAvailable === true;
   const stageState = documentStageState(doc);
-  const reviewable = stageState === 'review' || stageState === 'structured';
+  const reviewable = isReadyStageState(stageState);
   const inspectorPanels: readonly InspectorPanel[] = [
     ...(reviewable ? (['fields', 'details', 'labels'] as const) : (['details', 'labels'] as const)),
     ...extensionDocumentPanels.map(extensionPanelTab),
@@ -801,7 +801,7 @@ export function DocumentDetailPage() {
         onShowTechnicalDetailsChange={layoutWorkspace ? setShowTechnicalDetails : undefined}
       />
 
-      {stageState === 'review' || stageState === 'structured' ? null : (
+      {isReadyStageState(stageState) ? null : (
         <DocumentPipelineHeader
           doc={doc}
           fields={recognizedFields}

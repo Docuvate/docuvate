@@ -25,12 +25,16 @@ describe('documentStageState', () => {
     expect(documentStageState({ status: 'failed', tags: [label] })).toBe('failed');
   });
 
-  it('keeps ready documents in review while they sit in the inbox, lack labels or have suggestions', () => {
+  it('keeps ready documents in review while they sit in the inbox or have suggestions', () => {
     expect(documentStageState({ status: 'ready', tags: [inbox] })).toBe('review');
-    expect(documentStageState({ status: 'ready', tags: [] })).toBe('review');
     expect(documentStageState({ status: 'ready', tags: [label], tagSuggestions: [{}] })).toBe(
       'review'
     );
+  });
+
+  it('marks ready documents without labels or suggestions as unlabeled, not as open review', () => {
+    expect(documentStageState({ status: 'ready', tags: [] })).toBe('unlabeled');
+    expect(stageOfState('unlabeled')).toBe('review');
   });
 
   it('marks labelled ready documents as structured', () => {

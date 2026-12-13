@@ -50,6 +50,9 @@ PERMANENT_SUBPROCESS_ERROR_TYPES: frozenset[str] = frozenset(
         "UnicodeDecodeError",
         "MemoryError",
         "RecursionError",
+        # pypdf: the PDF needs a user password (an empty owner password is tried automatically).
+        "FileNotDecryptedError",
+        "WrongPasswordError",
         RESOURCE_EXHAUSTED_ERROR_TYPE,
     }
 )
