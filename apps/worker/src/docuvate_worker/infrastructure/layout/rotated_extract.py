@@ -32,15 +32,22 @@ def _char_center(char: dict) -> tuple[float, float]:
 
 
 def _baseline_projection(char: dict) -> float:
+    """Position of the char along its writing direction, increasing in reading order.
+
+    The text matrix (a, b) gives the baseline direction in PDF space (y up). Char centers are in
+    pdfplumber's top-down space, so the y component flips sign. Projecting the char's own origin
+    (e, f) out, as before, cancelled the position and left rotated words in arbitrary order
+    (e.g. "noitalupoP" for a header written bottom to top).
+    """
     matrix = char.get("matrix")
     cx, cy = _char_center(char)
-    if not isinstance(matrix, (list, tuple)) or len(matrix) < 6:  # noqa: PLR2004
+    if not isinstance(matrix, (list, tuple)) or len(matrix) < 4:  # noqa: PLR2004
         return cx
-    a, b, _, _, e, f = (float(matrix[i]) for i in range(6))
+    a, b = float(matrix[0]), float(matrix[1])
     norm = math.hypot(a, b)
     if norm < 1e-9:  # noqa: PLR2004
         return cx
-    return ((cx - e) * a + (cy - f) * b) / norm
+    return (cx * a - cy * b) / norm
 
 
 def _axis_keys(char: dict) -> tuple[float, float, tuple[float, float, float, float]]:

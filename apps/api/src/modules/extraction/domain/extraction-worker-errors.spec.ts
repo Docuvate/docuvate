@@ -23,6 +23,12 @@ const CASES: Case[] = [
   [502, null, 'worker_unavailable', true],
   [422, body('extract_permanent_failure', 'ExtractResourceExhausted'), 'resource_exhausted', false],
   [422, body('extract_permanent_failure', 'ValueError'), 'document_unprocessable', false],
+  [
+    422,
+    body('extract_permanent_failure', 'FileNotDecryptedError'),
+    'document_password_protected',
+    false,
+  ],
   [500, null, 'worker_error', false],
 ];
 

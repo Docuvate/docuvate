@@ -24,7 +24,8 @@ export const PIPELINE_STAGES = ['upload', 'structure', 'review', 'record'] as co
 export type PipelineStage = (typeof PIPELINE_STAGES)[number];
 
 /** Where a single document currently is. */
-export type DocumentStageState = 'intake' | 'structuring' | 'failed' | 'review' | 'structured';
+export type DocumentStageState =
+  'intake' | 'structuring' | 'failed' | 'review' | 'unlabeled' | 'structured';
 
 /** What the user should do next with a document. */
 type DocumentNextAction = 'wait' | 'retry' | 'review' | 'none';
@@ -59,8 +60,13 @@ export function documentStageState(doc: PipelineDocument): DocumentStageState {
       return 'structuring';
     case 'ready': {
       const openSuggestions = (doc.tagSuggestions?.length ?? 0) > 0;
-      if (hasInboxTag(doc) || openSuggestions || !hasStructuringLabel(doc)) {
+      if (hasInboxTag(doc) || openSuggestions) {
         return 'review';
+      }
+      // No suggestion is waiting, so "open suggestions" would send people to an empty review
+      // queue; the document still needs a label.
+      if (!hasStructuringLabel(doc)) {
+        return 'unlabeled';
       }
       return 'structured';
     }
@@ -75,6 +81,7 @@ export function stageOfState(state: DocumentStageState): PipelineStage {
     case 'failed':
       return 'structure';
     case 'review':
+    case 'unlabeled':
       return 'review';
     case 'structured':
       return 'record';
@@ -89,6 +96,7 @@ export function nextDocumentAction(state: DocumentStageState): DocumentNextActio
     case 'failed':
       return 'retry';
     case 'review':
+    case 'unlabeled':
       return 'review';
     case 'structured':
       return 'none';

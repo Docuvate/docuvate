@@ -10,6 +10,7 @@ import math
 from docuvate_worker.domain.layout_ir import LayoutIrBlock, TextAlign
 from docuvate_worker.infrastructure.layout.font_map import weight_from_fontname
 from docuvate_worker.infrastructure.layout.rotated_extract import (
+    _baseline_projection,
     _cluster_rotated_chars,
     _matrix_is_upright,
 )
@@ -119,13 +120,7 @@ def _upright_x0(char: dict) -> float:
 
 
 def _along_text_axis(char: dict) -> float:
-    matrix = _matrix_tuple(char)
-    a, b, _, _, e, f = matrix
-    cx, cy = _char_center(char)
-    norm = math.hypot(a, b)
-    if norm < 1e-9:  # noqa: PLR2004
-        return cx
-    return ((cx - e) * a + (cy - f) * b) / norm
+    return _baseline_projection(char)
 
 
 def _center_distance(a: dict, b: dict) -> float:
@@ -142,12 +137,10 @@ def _gap_along_reading(prev: dict, char: dict) -> float:
 
 
 def _join_cluster_text(cluster: list[dict]) -> str:
-    matrix = _matrix_tuple(cluster[0])
-    reverse_reading = (
-        not _matrix_is_upright(cluster[0].get("matrix")) and matrix[1] < -0.05  # noqa: PLR2004
-    )
+    # The projection on the baseline direction already increases in reading order for every
+    # rotation, so no per-orientation reversal is needed.
     sort_key = _upright_x0 if _matrix_is_upright(cluster[0].get("matrix")) else _along_text_axis
-    ordered = sorted(cluster, key=sort_key, reverse=reverse_reading)
+    ordered = sorted(cluster, key=sort_key)
     parts: list[str] = []
     for idx, char in enumerate(ordered):
         piece = str(char.get("text") or "")

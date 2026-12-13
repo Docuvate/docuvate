@@ -1059,6 +1059,7 @@
       "worker_deadline": "Die Texterkennung hat das Zeitlimit überschritten.",
       "worker_timeout": "Die Texterkennung hat das Zeitlimit überschritten.",
       "document_unprocessable": "Dieses Dokument konnte nicht verarbeitet werden.",
+      "document_password_protected": "Diese PDF ist mit einem Passwort geschützt. Bitte ohne Passwortschutz speichern und erneut hochladen.",
       "resource_exhausted": "Dieses Dokument ist für den verfügbaren Speicher zu groß.",
       "worker_error": "Der Extraktionsdienst hat einen Fehler gemeldet.",
       "claim_busy": "Die Extraktion für dieses Dokument lief bereits.",
@@ -2164,7 +2165,7 @@
     "bulkLead": "Sichere Vorschläge lassen sich gesammelt übernehmen; den Rest prüfen Sie unten Schritt für Schritt.",
     "batchConfirmTitle": "Alle sicheren Vorschläge übernehmen?",
     "batchConfirmBody": "Gilt für alle wartenden Dokumente, nicht nur die angezeigten: Labels und Felder mit mindestens 90 % Sicherheit werden gespeichert. Alle anderen Vorschläge bleiben zur Prüfung.",
-    "nextWorkLead": "Öffne das nächste Dokument und strukturiere Werte direkt im Viewer  -  ohne zweiten Wizard.",
+    "nextWorkLead": "Offene Vorschläge für Labels und Felder, Dokument für Dokument.",
     "nextDocument": "Als Nächstes strukturieren",
     "openStructuring": "Dokument strukturieren",
     "openFieldsHint": "{{fields}} Felder · {{labels}} Labels offen",
@@ -2448,6 +2449,7 @@
       "structuring": "Wird erkannt",
       "failed": "Fehler",
       "review": "Vorschläge offen",
+      "unlabeled": "Ohne Label",
       "structured": "Erkannt"
     },
     "rail": {

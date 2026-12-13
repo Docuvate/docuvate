@@ -24,6 +24,12 @@ export function parseWorkerExtractErrorBody(raw: unknown): WorkerExtractErrorBod
   return { errorCode, errorType, reason };
 }
 
+/** pypdf exception types for a PDF that needs a user password. */
+const PASSWORD_ERROR_TYPES: ReadonlySet<string> = new Set([
+  'FileNotDecryptedError',
+  'WrongPasswordError',
+]);
+
 function codeForWorkerResponse(
   status: number,
   body: WorkerExtractErrorBody | null
@@ -42,6 +48,9 @@ function codeForWorkerResponse(
     return 'worker_unavailable';
   }
   if (status === 422 && body?.errorCode === 'extract_permanent_failure') {
+    if (PASSWORD_ERROR_TYPES.has(body.errorType)) {
+      return 'document_password_protected';
+    }
     return body.errorType === 'ExtractResourceExhausted'
       ? 'resource_exhausted'
       : 'document_unprocessable';
