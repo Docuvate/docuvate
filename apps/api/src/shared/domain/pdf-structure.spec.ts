@@ -34,8 +34,8 @@ startxref
     // (xref at the end, not linearized) were rejected as corrupt with HTTP 422.
     const filler = 'q 0 0 m 1 1 l S Q\n'.repeat(40_000);
     const pdf = Buffer.from(
-      `%PDF-1.6\n1 0 obj\n<< /Length ${filler.length} >>\nstream\n${filler}endstream\nendobj\n` +
-        `xref\n0 2\n0000000000 65535 f \n0000000009 00000 n \ntrailer\n<< /Size 2 >>\nstartxref\n${filler.length + 60}\n%%EOF\n`,
+      `%PDF-1.6\n1 0 obj\n<< /Length ${String(filler.length)} >>\nstream\n${filler}endstream\nendobj\n` +
+        `xref\n0 2\n0000000000 65535 f \n0000000009 00000 n \ntrailer\n<< /Size 2 >>\nstartxref\n${String(filler.length + 60)}\n%%EOF\n`,
       'latin1'
     );
     expect(pdf.length).toBeGreaterThan(512 * 1024);
