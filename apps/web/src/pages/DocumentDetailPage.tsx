@@ -73,6 +73,7 @@ import { isExtractionPending } from '../lib/documentExtractionState';
 import { withSavedFieldValue } from '../lib/documentFieldValueRowState';
 import { documentStageState, isReadyStageState } from '../lib/documentPipeline';
 import {
+  applicableCatalogFieldKeys,
   catalogFieldGateContextFromDocument,
   type CatalogFieldGateSettings,
   mergeCatalogFieldsForDocument,
@@ -549,14 +550,16 @@ export function DocumentDetailPage() {
   }, [doc, fieldGateContext, fieldGateSettings, fields, recognizedCatalog]);
 
   const knownFieldKeys = useMemo(() => {
-    const keys = new Set<string>(catalogFieldKeys);
+    const keys = fieldGateContext
+      ? applicableCatalogFieldKeys(recognizedCatalog, fieldGateContext, fieldGateSettings)
+      : new Set<string>();
     for (const tag of tags) {
       for (const def of tag.customFields ?? []) {
         keys.add(def.key);
       }
     }
     return keys;
-  }, [tags, catalogFieldKeys]);
+  }, [tags, recognizedCatalog, fieldGateContext, fieldGateSettings]);
 
   const { recognizedFields, heuristicSuggestions } = useMemo(
     () => splitRecognizedFieldsAndSuggestions(mergedFields, catalogFieldKeys),
