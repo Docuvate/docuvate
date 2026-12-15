@@ -4,6 +4,15 @@
 import { api } from './client.js';
 
 const FIELD_TYPE = { text: 'text', date: 'date', number: 'decimal', currency: 'currency' };
+const API_FIELD_TYPE = { text: 'text', date: 'date', decimal: 'number', integer: 'number', currency: 'currency' };
+
+/** Editor schema → API draft. */
+export function toDraft(s) {
+  return {
+    fields: s.fields.map((f) => ({ key: f.key, label: f.name, fieldType: API_FIELD_TYPE[f.type] ?? 'text', required: !!f.required, description: f.desc ?? '', positiveExamples: f.pos ?? [], negativeExamples: f.neg ?? [], showInFilter: !!f.showInFilter })),
+    labelIds: s.assign.labelIds,
+  };
+}
 const DETAIL_LIMIT = 60;
 
 function formatBytes(n) {
@@ -35,7 +44,7 @@ function currencyOf(text) {
   return null;
 }
 
-function mapSchema(dto, tagsById) {
+export function mapSchema(dto, tagsById) {
   const def = dto.draft;
   return {
     id: dto.id,
@@ -76,7 +85,7 @@ function mapSchema(dto, tagsById) {
       v: v.version,
       date: (v.createdAt ?? '').slice(0, 10),
       who: '',
-      note: '',
+      note: v.note ?? '',
       active: v.version === dto.activeVersion,
     })),
     dirty: dto.hasUnpublishedChanges,
@@ -147,7 +156,7 @@ function mapDocument(dto, detail, schemas) {
     state,
     note: dto.extractionFailureReason ?? undefined,
     date: (dto.documentDate ?? dto.createdAt ?? '').slice(0, 10),
-    pages: detail?.extraction?.layoutIrPages ?? null,
+    pages: detail?.extraction?.layoutIrPages?.length ?? null,
     size: formatBytes(dto.fileSizeBytes),
     from: vendor?.raw ?? dto.ownerLine ?? '—',
     total: total && typeof total.value === 'number' ? { v: total.value, cur: total.cur ?? 'EUR' } : undefined,

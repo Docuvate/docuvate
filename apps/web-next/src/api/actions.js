@@ -63,3 +63,19 @@ export function createLabel(name) {
 export function patchSettings(body) {
   return api('/settings', { method: 'PATCH', body });
 }
+
+export function createSchema(body) {
+  return api('/extraction-schemas', { method: 'POST', body });
+}
+
+export function patchSchema(id, body) {
+  return api(`/extraction-schemas/${id}`, { method: 'PATCH', body });
+}
+
+export function publishSchema(id, note) {
+  return api(`/extraction-schemas/${id}/publish`, { method: 'POST', body: note ? { note } : {} });
+}
+
+export function activateSchemaVersion(id, version) {
+  return api(`/extraction-schemas/${id}/activate`, { method: 'POST', body: { version } });
+}

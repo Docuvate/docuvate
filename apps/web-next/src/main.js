@@ -9,7 +9,6 @@ import { icons as lucideIcons } from 'lucide';
 import React, {
   createContext,
   Fragment,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -25,7 +24,7 @@ import { api, onUnauthorized } from './api/client.js';
 import { getSession, initials, signIn, signOut } from './api/session.js';
 import * as Api from './api/actions.js';
 import { downloadCsv } from './lib-csv.js';
-import { loadDocument, loadWorkspace, markDuplicates } from './api/workspace.js';
+import { loadDocument, loadWorkspace, mapSchema, markDuplicates, toDraft } from './api/workspace.js';
 
 const html = htm.bind(React.createElement);
 const BASE = import.meta.env.BASE_URL;
@@ -71,19 +70,6 @@ const fmtDate = (s) => { if (!s) return '—'; const [y, m, d] = s.split('-'); r
 const pct = (v) => `${Math.round(v * 100)} %`;
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-/* ---------- sample workspace (fictional) ---------- */
-let FOLDERS = [
-  { id: 'all', name: 'Alle Dokumente', icon: 'files' },
-  { id: 'fin', name: 'Finanzen', icon: 'folder', children: [{ id: 'fin-in', name: 'Eingangsrechnungen' }, { id: 'fin-bank', name: 'Kontoauszüge' }] },
-  { id: 'imm', name: 'Immobilien', icon: 'folder', children: [{ id: 'imm-ener', name: 'Energie' }, { id: 'imm-miet', name: 'Mietverträge' }] },
-  { id: 'vers', name: 'Versicherungen', icon: 'folder' },
-  { id: 'anl', name: 'Technische Anlagen', icon: 'folder' },
-];
-let SMART = [
-  { id: 's-due', name: 'Fällig in 14 Tagen', icon: 'alarm-clock' },
-  { id: 's-chf', name: 'Rechnungen in CHF', icon: 'sparkles' },
-];
-let LABELS = ['Rechnung', 'Energie', 'Vertrag', 'Versicherung', 'Wartung', 'Steuer', 'Kontoauszug'];
 
 /* States: uploaded → queued → processing → partial → review → ready → published | failed */
 const STATE = {
@@ -96,38 +82,14 @@ const STATE = {
   published: { label: 'Veröffentlicht', cls: 'b-ok', dot: 'var(--ok)' },
   failed: { label: 'Fehlgeschlagen', cls: 'b-err', dot: 'var(--err)' },
 };
+
 const STAGES = ['Upload', 'Text', 'Layout', 'Klassifikation', 'Felder', 'Tabellen'];
 
-function f(key, label, value, conf, st = 'extracted', extra = {}) {
-  return { key, label, value, conf, st, ...extra }; // st: extracted | suggested | confirmed | corrected | missing | rejected
-}
-let DOCS = [
-  { id: 'd1', title: 'Rechnung 2026-1187', file: 'RE_2026-1187_Moebelwerk.pdf', folder: 'fin-in', schema: 'invoice', labels: ['Rechnung'], state: 'review', date: '2026-11-28', pages: 2, size: '214 KB', from: 'Möbelwerk Lindtal GmbH',
-    fields: [f('number', 'Rechnungsnummer', '2026-1187', 0.99, 'confirmed'), f('date', 'Rechnungsdatum', '2026-11-28', 0.97), f('vendor', 'Lieferant', 'Möbelwerk Lindtal GmbH', 0.95), f('total', 'Gesamtbetrag', 4815.45, 0.64, 'extracted', { cur: 'EUR', alt: [{ v: 4046.6, why: 'Nettobetrag, Zeile „Summe netto“', c: 0.31 }] }), f('tax', 'Steuerbetrag', 768.85, 0.91, 'extracted', { cur: 'EUR' }), f('due', 'Fälligkeit', null, 0, 'missing'), f('iban', 'IBAN', 'DE21 3705 0198 0012 3456 78', 0.88)],
-    rows: [['Schreibtisch Eiche, 180 cm', 2, 'Stk', 1240, 19, 2480], ['Rollcontainer', 2, 'Stk', 389.3, 19, 778.6], ['Montage', 6, 'Std', 79, 19, 474], ['Lieferpauschale', 1, 'psch', 314, 19, 314]] },
-  { id: 'd2', title: 'Jahresabrechnung Strom 2026', file: 'Stadtwerke_Nordhafen_Abrechnung.pdf', folder: 'imm-ener', schema: 'energy', labels: ['Energie'], state: 'review', date: '2026-11-20', pages: 4, size: '688 KB', from: 'Stadtwerke Nordhafen',
-    fields: [f('meter', 'Zählernummer', '1ESY 1160 4473 21', 0.93), f('period', 'Abrechnungszeitraum', '01.11.2025 – 31.10.2026', 0.9), f('usage', 'Verbrauch', 3412, 0.58, 'extracted', { unit: 'kWh', alt: [{ v: 3142, why: 'Vorjahr, Spalte „2024/25“', c: 0.37 }] }), f('amount', 'Rechnungsbetrag', 1286.4, 0.94, 'extracted', { cur: 'EUR' }), f('advance', 'Neuer Abschlag', 112, 0.86, 'extracted', { cur: 'EUR' })] },
-  { id: 'd3', title: 'Honorarnote November', file: 'Berger_Roth_Honorarnote_11.pdf', folder: 'fin-in', schema: 'invoice', labels: ['Rechnung'], state: 'review', date: '2026-11-30', pages: 1, size: '96 KB', from: 'Kanzlei Berger & Roth',
-    fields: [f('number', 'Rechnungsnummer', 'HN-2611-044', 0.98), f('date', 'Rechnungsdatum', '2026-11-30', 0.6, 'extracted', { alt: [{ v: '2026-11-03', why: 'Leistungsdatum im Betreff', c: 0.35 }] }), f('vendor', 'Lieferant', 'Kanzlei Berger & Roth', 0.97), f('total', 'Gesamtbetrag', 1904, 0.95, 'confirmed', { cur: 'CHF' }), f('due', 'Fälligkeit', '2026-12-30', 0.82)] },
-  { id: 'd4', title: 'Police Betriebshaftpflicht', file: 'Hanse_Versicherung_Police_BH.pdf', folder: 'vers', schema: 'policy', labels: ['Versicherung'], state: 'ready', date: '2026-10-02', pages: 6, size: '1,1 MB', from: 'Hanse Versicherung AG',
-    fields: [f('policy', 'Policennummer', 'BH-88 214 097', 0.99, 'confirmed'), f('start', 'Beginn', '2026-11-01', 0.96, 'confirmed'), f('premium', 'Jahresprämie', 1480.2, 0.97, 'confirmed', { cur: 'EUR' })] },
-  { id: 'd5', title: 'Mietvertrag Gewerbeeinheit 3', file: 'Mietvertrag_GE3_Hafenstrasse.pdf', folder: 'imm-miet', schema: 'contract', labels: ['Vertrag'], state: 'published', date: '2026-03-15', pages: 14, size: '2,4 MB', from: 'Hafen Immobilien KG',
-    fields: [f('parties', 'Vertragspartner', 'Hafen Immobilien KG', 0.98, 'confirmed'), f('start', 'Vertragsbeginn', '2026-04-01', 0.99, 'confirmed'), f('rent', 'Monatsmiete', 2350, 0.99, 'confirmed', { cur: 'EUR' }), f('notice', 'Kündigungsfrist', '6 Monate', 0.9, 'confirmed')] },
-  { id: 'd6', title: 'Wartungsbericht Wärmepumpe', file: 'Wartung_WP_2026-11.pdf', folder: 'anl', schema: null, labels: ['Wartung'], state: 'partial', date: '2026-11-18', pages: 3, size: '540 KB', from: 'Kältetechnik Ostsee', fields: [] , note: 'Klassifikation unsicher: Wartungsbericht (0,52) oder Angebot (0,41).' },
-  { id: 'd7', title: 'Scan_20261209_0931', file: 'Scan_20261209_0931.pdf', folder: 'all', schema: null, labels: [], state: 'failed', date: '2026-12-09', pages: 2, size: '3,8 MB', from: '—', fields: [], note: 'Texterkennung abgebrochen: Seite 2 ist leer oder unlesbar (Kontrast zu gering).' },
-  { id: 'd8', title: 'Rechnung 88120', file: 'Elektro_Hansen_88120.pdf', folder: 'fin-in', schema: 'invoice', labels: ['Rechnung'], state: 'processing', date: '2026-12-10', pages: 1, size: '120 KB', from: 'Elektro Hansen', fields: [], stage: 4 },
-  { id: 'd9', title: 'Gasabrechnung 2026', file: 'Stadtwerke_Nordhafen_Gas.pdf', folder: 'imm-ener', schema: 'energy', labels: ['Energie'], state: 'ready', date: '2026-11-21', pages: 3, size: '602 KB', from: 'Stadtwerke Nordhafen',
-    fields: [f('meter', 'Zählernummer', 'G 7719 0032', 0.97, 'confirmed'), f('period', 'Abrechnungszeitraum', '01.11.2025 – 31.10.2026', 0.95, 'confirmed'), f('usage', 'Verbrauch', 1186, 0.96, 'confirmed', { unit: 'm³' }), f('amount', 'Rechnungsbetrag', 1742.9, 0.97, 'confirmed', { cur: 'EUR' })] },
-  { id: 'd10', title: 'Rechnung 2026-1153', file: 'RE_2026-1153_Moebelwerk.pdf', folder: 'fin-in', schema: 'invoice', labels: ['Rechnung'], state: 'published', date: '2026-10-29', pages: 1, size: '188 KB', from: 'Möbelwerk Lindtal GmbH',
-    fields: [f('number', 'Rechnungsnummer', '2026-1153', 0.99, 'confirmed'), f('date', 'Rechnungsdatum', '2026-10-29', 0.99, 'confirmed'), f('vendor', 'Lieferant', 'Möbelwerk Lindtal GmbH', 0.99, 'confirmed'), f('total', 'Gesamtbetrag', 1309, 0.98, 'corrected', { cur: 'EUR' }), f('due', 'Fälligkeit', '2026-11-28', 0.95, 'confirmed')] },
-  { id: 'd11', title: 'Kontoauszug 11/2026', file: 'Kontoauszug_2026_11.pdf', folder: 'fin-bank', schema: null, labels: ['Kontoauszug'], state: 'queued', date: '2026-12-01', pages: 5, size: '410 KB', from: 'Förde Sparkasse', fields: [] },
-  { id: 'd12', title: 'Rechnung 2026-1187 (Kopie)', file: 'RE_2026-1187_scan.pdf', folder: 'fin-in', schema: 'invoice', labels: ['Rechnung'], state: 'review', date: '2026-11-28', pages: 2, size: '1,9 MB', from: 'Möbelwerk Lindtal GmbH', dupOf: 'd1',
-    fields: [f('number', 'Rechnungsnummer', '2026-1187', 0.97), f('total', 'Gesamtbetrag', 4815.45, 0.9, 'extracted', { cur: 'EUR' })] },
-  { id: 'd13', title: 'Lieferschein LS-55102', file: 'Lieferschein_LS-55102.pdf', folder: 'fin-in', schema: null, labels: [], state: 'review', date: '2026-11-26', pages: 1, size: '84 KB', from: 'Möbelwerk Lindtal GmbH', fields: [], note: 'Nicht klassifiziert: kein Schema passt sicher.' },
-  { id: 'd14', title: 'Rechnung RE-40211', file: 'Druckerei_Wellen_RE-40211.pdf', folder: 'fin-in', schema: 'invoice', labels: ['Rechnung'], state: 'ready', date: '2026-11-12', pages: 1, size: '140 KB', from: 'Druckerei Wellen',
-    fields: [f('number', 'Rechnungsnummer', 'RE-40211', 0.99, 'confirmed'), f('date', 'Rechnungsdatum', '2026-11-12', 0.98, 'confirmed'), f('vendor', 'Lieferant', 'Druckerei Wellen', 0.99, 'confirmed'), f('total', 'Gesamtbetrag', 612.38, 0.97, 'confirmed', { cur: 'EUR' }), f('due', 'Fälligkeit', '2026-12-12', 0.96, 'confirmed')] },
-];
-
+/* ---------- workspace (filled from the API by applyWorkspace) ---------- */
+let FOLDERS = [];
+let SMART = [];
+let LABELS = [];
+let DOCS = [];
 const FIELD_TYPES = [
   { id: 'text', label: 'Text', icon: 'type' }, { id: 'integer', label: 'Ganzzahl', icon: 'hash' }, { id: 'decimal', label: 'Dezimalzahl', icon: 'sigma' },
   { id: 'date', label: 'Datum', icon: 'calendar' }, { id: 'daterange', label: 'Zeitraum', icon: 'calendar-range' }, { id: 'boolean', label: 'Ja/Nein', icon: 'toggle-left' },
@@ -137,20 +99,7 @@ const FIELD_TYPES = [
 ];
 const typeOf = (id) => FIELD_TYPES.find((t) => t.id === id) || FIELD_TYPES[0];
 const sf = (id, name, type, req = false, extra = {}) => ({ id, name, key: id, type, required: req, card: 'one', desc: '', pos: [], neg: [], norm: '', valid: '', policy: 'review-below', threshold: 0.85, evidence: true, ...extra });
-let SCHEMAS = [
-  { id: 'invoice', name: 'Eingangsrechnung', icon: 'receipt-text', desc: 'Rechnungen von Lieferanten mit Positionen und Zahlungsdaten.', version: 4, active: true, docs: 312, quality: 0.94,
-    fields: [sf('number', 'Rechnungsnummer', 'ref', true, { desc: 'Eindeutige Nummer, die der Lieferant der Rechnung gibt.', pos: ['2026-1187', 'RE-40211'], neg: ['Kundennummer 10042', 'Auftragsnummer'] }), sf('date', 'Rechnungsdatum', 'date', true, { desc: 'Ausstellungsdatum der Rechnung, nicht Leistungs- oder Lieferdatum.', norm: 'ISO 8601' }), sf('vendor', 'Lieferant', 'org', true), sf('total', 'Gesamtbetrag', 'currency', true, { desc: 'Bruttobetrag inklusive Steuer, den der Empfänger zahlen soll.', valid: 'Summe Positionen + Steuer ≈ Gesamtbetrag (±0,05)', threshold: 0.9 }), sf('tax', 'Steuerbetrag', 'currency'), sf('due', 'Fälligkeit', 'date', false, { desc: 'Datum, bis zu dem gezahlt werden muss. Fehlt oft; dann aus Zahlungsziel ableiten.' }), sf('iban', 'IBAN', 'bank')],
-    tables: [{ id: 'items', name: 'Positionen', desc: 'Eine Zeile pro berechneter Leistung oder Ware.', card: 'many', cols: [{ id: 'desc', name: 'Beschreibung', type: 'text', required: true }, { id: 'qty', name: 'Menge', type: 'decimal', required: true }, { id: 'unit', name: 'Einheit', type: 'enum', required: false }, { id: 'price', name: 'Einzelpreis', type: 'currency', required: true }, { id: 'taxrate', name: 'Steuersatz', type: 'decimal', required: false }, { id: 'line', name: 'Gesamt', type: 'currency', required: true }] }],
-    assign: { labels: ['Rechnung'], types: ['Rechnung'], learned: true, manual: true },
-    versions: [{ v: 4, date: '2026-11-02', who: 'Thomas F.', note: 'Fälligkeit optional, IBAN ergänzt', active: true }, { v: 3, date: '2026-09-14', who: 'Thomas F.', note: 'Positionen: Steuersatz-Spalte' }, { v: 2, date: '2026-06-01', who: 'Felix M.', note: 'Gesamtbetrag Pflicht' }] },
-  { id: 'energy', name: 'Energieabrechnung', icon: 'zap', desc: 'Strom-, Gas- und Wärmeabrechnungen mit Verbrauch und Abschlag.', version: 2, active: true, docs: 48, quality: 0.88,
-    fields: [sf('meter', 'Zählernummer', 'ref', true), sf('period', 'Abrechnungszeitraum', 'daterange', true), sf('usage', 'Verbrauch', 'quantity', true, { desc: 'Verbrauch im Abrechnungszeitraum, nicht Vorjahr.' }), sf('amount', 'Rechnungsbetrag', 'currency', true), sf('advance', 'Neuer Abschlag', 'currency')],
-    tables: [], assign: { labels: ['Energie'], types: ['Energieabrechnung'], learned: true, manual: true }, versions: [{ v: 2, date: '2026-10-20', who: 'Thomas F.', note: 'Verbrauch als Menge + Einheit', active: true }, { v: 1, date: '2026-05-03', who: 'Thomas F.', note: 'Erste Version' }] },
-  { id: 'contract', name: 'Mietvertrag', icon: 'file-signature', desc: 'Gewerbliche Mietverträge mit Fristen und Mietkonditionen.', version: 1, active: true, docs: 9, quality: 0.91,
-    fields: [sf('parties', 'Vertragspartner', 'org', true, { card: 'many' }), sf('start', 'Vertragsbeginn', 'date', true), sf('rent', 'Monatsmiete', 'currency', true), sf('notice', 'Kündigungsfrist', 'text')], tables: [], assign: { labels: ['Vertrag'], types: ['Mietvertrag'], learned: false, manual: true }, versions: [{ v: 1, date: '2026-03-20', who: 'Thomas F.', note: 'Erste Version', active: true }] },
-  { id: 'policy', name: 'Versicherungspolice', icon: 'shield', desc: 'Policen mit Beginn, Prämie und Deckung.', version: 1, active: false, docs: 6, quality: null,
-    fields: [sf('policy', 'Policennummer', 'ref', true), sf('start', 'Beginn', 'date', true), sf('premium', 'Jahresprämie', 'currency', true)], tables: [], assign: { labels: ['Versicherung'], types: [], learned: false, manual: true }, versions: [{ v: 1, date: '2026-10-05', who: 'Thomas F.', note: 'Entwurf' }] },
-];
+let SCHEMAS = [];
 const TEMPLATES = [{ id: 't-delivery', name: 'Lieferschein', icon: 'truck' }, { id: 't-payslip', name: 'Lohnabrechnung', icon: 'wallet' }, { id: 't-asset', name: 'Anlagenprotokoll', icon: 'wrench' }];
 
 
@@ -171,7 +120,7 @@ function openItems(docs) {
   for (const d of docs) {
     if (d.state === 'failed') items.push({ id: d.id + ':fail', doc: d, kind: 'error', title: 'Texterkennung erneut starten', detail: d.note, icon: 'triangle-alert', tone: 'err' });
     if (d.dupOf) items.push({ id: d.id + ':dup', doc: d, kind: 'duplicate', title: 'Mögliches Duplikat prüfen', detail: `Sehr ähnlich wie „${docs.find((x) => x.id === d.dupOf)?.title}“`, icon: 'copy', tone: 'warn' });
-    if (!d.schema && d.state !== 'failed' && d.state !== 'queued' && d.state !== 'processing') items.push({ id: d.id + ':cls', doc: d, kind: 'classify', title: 'Dokumenttyp bestimmen', detail: d.note || 'Kein Schema zugeordnet', icon: 'shapes', tone: 'info' });
+    if (!d.schema && d.state !== 'failed' && d.state !== 'queued' && d.state !== 'processing') items.push({ id: d.id + ':cls', doc: d, kind: 'classify', title: 'Dokumenttyp bestimmen', detail: `${d.title} · ${d.note || 'kein Schema zugeordnet'}`, icon: 'shapes', tone: 'info' });
     for (const fl of d.fields || []) {
       if (d.dupOf) continue;
       if (fl.st === 'missing') items.push({ id: d.id + ':' + fl.key, doc: d, field: fl, kind: 'missing', title: `${fl.label} fehlt`, detail: `${d.title} · Pflichtfeld laut Schema nicht gefunden`, icon: 'circle-dashed', tone: 'warn' });
@@ -183,7 +132,6 @@ function openItems(docs) {
 
 /* ---------- shared bits ---------- */
 const Badge = ({ state }) => { const s = STATE[state]; return html`<span class=${'badge ' + s.cls}><span class="state-dot" style=${{ background: s.dot }}></span>${s.label}</span>`; };
-const Sim = ({ t = 'simuliert' }) => html`<span class="sim" title="Im Prototyp nachgestellt, nicht die echte Analyse"><${Icon} n="flask-conical" s=${11} />${t}</span>`;
 const Toggle = ({ on, set, label }) => html`<button class="toggle" role="switch" aria-checked=${on} aria-label=${label} onClick=${() => set(!on)}></button>`;
 function confTone(c) { return c >= 0.9 ? 'b-ok' : c >= 0.75 ? 'b-warn' : 'b-acc'; }
 const ValState = ({ st, conf }) => {
@@ -236,7 +184,7 @@ function Topbar({ crumbs }) {
   return html`<header class="top">
     <button class="icon-btn mobile-only" aria-label="Navigation öffnen" onClick=${() => A.setCollapsed(false)}><${Icon} n="menu" /></button>
     <nav class="crumbs" aria-label="Pfad">${crumbs.map((c, i) => html`<${Fragment} key=${i}>${i > 0 && html`<span class="sep">/</span>`}${c.href ? html`<a href=${c.href}>${c.t}</a>` : html`<span>${c.t}</span>`}</${Fragment}>`)}</nav>
-    <button class="search-trigger" onClick=${() => A.setPalette(true)}><${Icon} n="search" s=${15} /><span>Suchen, fragen, springen …</span><kbd>Ctrl K</kbd></button>
+    <button class="search-trigger" onClick=${() => A.setPalette(true)}><${Icon} n="search" s=${15} /><span>Suchen, springen …</span><kbd>Ctrl K</kbd></button>
     <div style=${{ position: 'relative' }}>
       <button class="icon-btn" aria-label="Aktivität" aria-expanded=${actOpen} onClick=${() => setActOpen(!actOpen)}><${Icon} n="bell" />${S.jobs.some((j) => j.state === 'failed') && html`<span class="dot"></span>`}</button>
       ${actOpen && html`<div class="menu" style=${{ right: 0, top: '36px', width: '320px', padding: 0 }}>
@@ -261,7 +209,7 @@ function Overview() {
   const recent = [...docs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Übersicht' }]} />
   <div class="content"><div class="pad">
-    <div class="ph"><div><h1>${S.open.length} Entscheidungen offen</h1><p>Docuvate hat ${docs.filter((d) => ['ready', 'published'].includes(d.state)).length} Dokumente vollständig strukturiert. Hier ist nur, was Sie brauchen.</p></div>
+    <div class="ph"><div><h1>${S.open.length} Entscheidungen offen</h1><p>${docs.filter((d) => d.schema && ['ready', 'published'].includes(d.state)).length} von ${docs.length} Dokumenten sind vollständig strukturiert. Hier ist nur, was Sie brauchen.</p></div>
       <div class="act"><button class="btn" onClick=${() => nav('review')}><${Icon} n="list-checks" />Prüfen starten</button><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button></div></div>
     <div class="stats">
       <button class="stat" onClick=${() => nav('documents')}><div class="v num">${fmtNum(S.stats?.documentsTotal ?? S.docs.length, 0)}</div><div class="l">Dokumente im Bereich</div></button>
@@ -326,42 +274,36 @@ function Palette() {
   const { S, A } = useApp();
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
+  const [hits, setHits] = useState([]);
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
   const ql = q.trim().toLowerCase();
-  const cmds = [['Importieren', 'upload', () => A.setImportOpen(true)], ['Prüfen starten', 'list-checks', () => nav('review')], ['Neues Schema', 'blocks', () => nav('schemas/new')], ['Datenansicht Rechnungen', 'table-2', () => nav('data/invoices')], ['Thema wechseln', 'sun-moon', () => A.setTheme(S.theme === 'dark' ? 'light' : 'dark')], ['Einstellungen', 'settings', () => nav('settings')]];
+  const cmds = [['Importieren', 'upload', () => A.setImportOpen(true)], ['Prüfen starten', 'list-checks', () => nav('review')], ['Neues Schema', 'blocks', () => nav('schemas/new')], ['Datenansichten', 'table-2', () => nav('data')], ['Thema wechseln', 'sun-moon', () => A.setTheme(S.theme === 'dark' ? 'light' : 'dark')], ['Einstellungen', 'settings', () => nav('settings')]];
+  // Documents, values and labels come from the hybrid search of the API (full text, fields, semantics).
+  useEffect(() => {
+    if (ql.length < 2) { setHits([]); return undefined; }
+    let alive = true;
+    const t = setTimeout(() => { api(`/search?q=${encodeURIComponent(q.trim())}&limit=8`).then((r) => alive && setHits(r.groups ?? [])).catch(() => alive && setHits([])); }, 180);
+    return () => { alive = false; clearTimeout(t); };
+  }, [ql]);
   const res = [];
-  if (!ql) cmds.forEach(([t, ic, run]) => res.push({ t, ic, run, why: 'Befehl' }));
-  else {
-    cmds.filter(([t]) => t.toLowerCase().includes(ql)).forEach(([t, ic, run]) => res.push({ t, ic, run, why: 'Befehl' }));
-    for (const d of S.docs) {
-      if (d.title.toLowerCase().includes(ql) || d.file.toLowerCase().includes(ql)) res.push({ t: d.title, ic: 'file-text', run: () => nav('doc/' + d.id), why: html`Name enthält <b>${q}</b>` });
-      else if (d.from.toLowerCase().includes(ql)) res.push({ t: d.title, ic: 'file-text', run: () => nav('doc/' + d.id), why: html`Absender <b>${d.from}</b>` });
-      for (const fl of d.fields) if (fl.value != null && String(fmtVal(fl)).toLowerCase().includes(ql)) res.push({ t: d.title, ic: 'text-cursor-input', run: () => nav('doc/' + d.id + '/' + fl.key), why: html`Feld ${fl.label} = <b>${fmtVal(fl)}</b> · Seite 1` });
-      if (d.labels.some((l) => l.toLowerCase().includes(ql))) res.push({ t: d.title, ic: 'tag', run: () => nav('doc/' + d.id), why: html`Label <b>${d.labels.join(', ')}</b>` });
-    }
+  cmds.filter(([t]) => !ql || t.toLowerCase().includes(ql)).forEach(([t, ic, run]) => res.push({ t, ic, run, why: 'Befehl' }));
+  for (const g of hits) for (const h of g.items) {
+    if (h.type === 'document') res.push({ t: h.title || h.filename, ic: 'file-text', run: () => nav('doc/' + h.id), why: h.matchedFieldLabel ? html`${h.matchedFieldLabel}: <b>${h.snippet}</b>` : h.snippet });
+    else if (h.type === 'label') res.push({ t: h.name, ic: 'tag', run: () => nav('documents'), why: `Label · ${h.documentCount} Dokumente` });
+    else if (h.type === 'folder') res.push({ t: h.name, ic: 'folder', run: () => nav('documents'), why: h.path });
   }
-  const question = /\?$|^wie|^wann|^was|^welche/i.test(q.trim());
-  const answer = question ? answerFor(ql, S.docs) : null;
-  const shown = res.slice(0, 9);
+  const shown = res.slice(0, 12);
   function onKey(e) {
     if (e.key === 'ArrowDown') { setI(Math.min(i + 1, shown.length - 1)); e.preventDefault(); }
     if (e.key === 'ArrowUp') { setI(Math.max(i - 1, 0)); e.preventDefault(); }
     if (e.key === 'Enter' && shown[i]) { shown[i].run(); A.setPalette(false); }
   }
   return html`<div class="scrim" onMouseDown=${(e) => e.target === e.currentTarget && A.setPalette(false)}><div class="palette" role="dialog" aria-modal="true" aria-label="Suche und Befehle">
-    <div class="q"><${Icon} n="search" s=${18} /><input ref=${ref} value=${q} placeholder="Dokumente, Werte, Befehle – oder eine Frage mit „?“" onInput=${(e) => { setQ(e.target.value); setI(0); }} onKeyDown=${onKey} aria-label="Suchbegriff" /><kbd class="kbd">Esc</kbd></div>
-    ${answer && html`<div class="answer">${answer}</div>`}
-    <div class="res">${!shown.length && answer ? null : shown.length ? shown.map((r, k) => html`<button key=${k} class=${'pr' + (k === i ? ' on' : '')} onMouseEnter=${() => setI(k)} onClick=${() => { r.run(); A.setPalette(false); }}><${Icon} n=${r.ic} c="var(--muted)" /><span>${r.t}</span><span></span><span class="why">${r.why}</span></button>`) : html`<div class="empty" style=${{ padding: 24 }}><p>Keine Treffer für „${q}“. Versuchen Sie einen Absender, eine Rechnungsnummer oder einen Betrag.</p></div>`}</div>
-    <div class="status" style=${{ borderTop: '1px solid var(--border-soft)' }}><span class="muted">↑↓ wählen · Enter öffnen · Fragen enden mit „?“</span><span class="r"><${Sim} t="Volltext + Felder simuliert" /></span></div>
+    <div class="q"><${Icon} n="search" s=${18} /><input ref=${ref} value=${q} placeholder="Dokumente, Werte, Labels, Befehle" onInput=${(e) => { setQ(e.target.value); setI(0); }} onKeyDown=${onKey} aria-label="Suchbegriff" /><kbd class="kbd">Esc</kbd></div>
+    <div class="res">${shown.length ? shown.map((r, k) => html`<button key=${k} class=${'pr' + (k === i ? ' on' : '')} onMouseEnter=${() => setI(k)} onClick=${() => { r.run(); A.setPalette(false); }}><${Icon} n=${r.ic} c="var(--muted)" /><span>${r.t}</span><span></span><span class="why">${r.why}</span></button>`) : html`<div class="empty" style=${{ padding: 18 }}><p>Keine Treffer für „${q}“.</p></div>`}</div>
+    <div class="status" style=${{ borderTop: '1px solid var(--border-soft)' }}><span class="muted">↑↓ wählen · Enter öffnen</span></div>
   </div></div>`;
-}
-function answerFor(q, docs) {
-  if (q.includes('strom') || q.includes('verbrauch')) {
-    const d = docs.find((x) => x.id === 'd2'); const fl = d.fields.find((x) => x.key === 'usage');
-    return html`<div style=${{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><${Icon} n="quote" c="var(--accent-h)" /><div><div><b>3.412 kWh</b> im Zeitraum 01.11.2025 – 31.10.2026.</div><div class="muted" style=${{ fontSize: 12 }}>Beleg: „${d.title}“, Seite 2, Tabelle „Verbrauch“. Wert ist noch <b>unsicher (${pct(fl.conf)})</b> und nicht bestätigt.</div><div style=${{ marginTop: 6, display: 'flex', gap: 6 }}><button class="btn sm" onClick=${() => nav('doc/d2/usage')}>Quelle öffnen</button><${Sim} /></div></div></div>`;
-  }
-  return html`<div style=${{ display: 'flex', gap: 8 }}><${Icon} n="circle-slash" c="var(--muted)" /><div><b>Keine belastbare Antwort.</b><div class="muted" style=${{ fontSize: 12 }}>Kein bestätigter oder erkannter Wert beantwortet diese Frage. Docuvate rät nicht. Die Treffer unten enthalten passende Begriffe.</div></div></div>`;
 }
 
 function ImportDrawer() {
@@ -485,7 +427,7 @@ function DocInspector({ d, onClose }) {
     <div style=${{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}><b style=${{ flex: 1, fontSize: 14 }}>${d.title}</b><button class="icon-btn" onClick=${onClose} aria-label="Schließen"><${Icon} n="x" /></button></div>
     <div class="thumb" style=${{ marginBottom: 12, maxHeight: 220, aspectRatio: 'auto', height: 180 }}><i class="h"></i><i></i><i style=${{ width: '70%' }}></i><i></i><i></i><i style=${{ width: '40%' }}></i></div>
     <div style=${{ display: 'flex', gap: 6, marginBottom: 12 }}><a class="btn primary" href=${'#doc/' + d.id}><${Icon} n="square-pen" />Öffnen</a><${Badge} state=${d.state} /></div>
-    <dl class="kv"><dt>Absender</dt><dd>${d.from}</dd><dt>Schema</dt><dd>${d.schema ? SCHEMAS.find((s) => s.id === d.schema).name : '—'}</dd><dt>Datum</dt><dd>${fmtDate(d.date)}</dd><dt>Datei</dt><dd class="muted" style=${{ overflowWrap: 'anywhere' }}>${d.file} · ${d.pages} S. · ${d.size}</dd></dl>
+    <dl class="kv"><dt>Absender</dt><dd>${d.from}</dd><dt>Schema</dt><dd>${d.schema ? SCHEMAS.find((s) => s.id === d.schema)?.name ?? '—' : '—'}</dd><dt>Datum</dt><dd>${fmtDate(d.date)}</dd><dt>Datei</dt><dd class="muted" style=${{ overflowWrap: 'anywhere' }}>${d.file} · ${d.pages} S. · ${d.size}</dd></dl>
     ${d.fields.length ? html`<div class="section-t">Strukturierte Daten</div><dl class="kv">${d.fields.map((fl) => html`<${Fragment} key=${fl.key}><dt>${fl.label}</dt><dd><${ValState} st=${fl.st} conf=${fl.conf} />${fmtVal(fl)}</dd></${Fragment}>`)}</dl>` : null}
     ${d.note ? html`<div class="reason" style=${{ marginTop: 12 }}><${Icon} n="info" />${d.note}</div>` : null}
   </aside>`;
@@ -587,7 +529,6 @@ function LabelsScreen() {
 const PW = 600;
 const TYPE_COLOR = { field: 'var(--a-field)', table: 'var(--a-table)', image: 'var(--a-image)', heading: 'var(--a-heading)', text: 'var(--a-text)' };
 const TYPE_NAME = { field: 'Feld', table: 'Tabelle', image: 'Bild', heading: 'Überschrift', text: 'Textblock' };
-const tw = (s, size = 12) => Math.min(0.5, String(s).length * size * 0.001 + 0.012);
 
 /* The real original and its structure: pages rendered from the stored file, objects from the
  * layout IR plus located field values. One geometry (page-relative 0..1) for render, hit test and
@@ -626,7 +567,7 @@ function Editor({ docId, focusKey }) {
   const [manual, setManualState] = useState([]);
   const manualRef = useRef([]);
   const setManual = (fn) => setManualState((ms) => { const next = typeof fn === 'function' ? fn(ms) : fn; manualRef.current = next; return next; });
-  const [saving, setSaving] = useState(0);
+  const [saving, setSaving] = useState(0); // pending region writes; shown in the status bar
   const labelOf = (k) => doc.fields.find((f) => f.key === k)?.label || SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((f) => f.key === k)?.name || k;
   useEffect(() => { let alive = true; loadRegions(doc.id).then((rs) => alive && setManual(rs.map((r) => regionToObject(r, labelOf)).filter(Boolean))).catch(() => alive && A.toast('Manuelle Struktur konnte nicht geladen werden.')); return () => { alive = false; }; }, [doc.id]);
   const [hist, setHist] = useState({ past: [], future: [] });
@@ -867,7 +808,7 @@ function Editor({ docId, focusKey }) {
       <span class="sep"></span>
       <button class="icon-btn" aria-label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))}><${Icon} n="minus" s=${14} /></button><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><button class="icon-btn" aria-label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))}><${Icon} n="plus" s=${14} /></button>
       <button class="btn sm ghost" onClick=${() => fit('page')}>Ganze Seite</button><button class="btn sm ghost" onClick=${() => fit('width')}>Seitenbreite</button>
-      <span class="r muted">${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : 'V Auswahl · B Bereich · [ ] Bereiche'}</span>
+      <span class="r muted">${saving ? "Speichert … · " : ""}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : 'V Auswahl · B Bereich · [ ] Bereiche'}</span>
     </footer>
   </div></${Fragment}>`;
 }
@@ -928,24 +869,24 @@ function SchemaLibrary({ sub }) {
   const [newOpen, setNewOpen] = useState(sub === 'new');
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas' }]} />
   <div class="content"><div class="pad">
-    <div class="ph"><div><h1>Schemas</h1><p>Ein Schema beschreibt, was Docuvate über eine Dokumentart verstehen soll: Felder, Tabellen, Regeln und Belege.</p></div>
-      <div class="act"><button class="btn" onClick=${() => A.toast('Schema-Datei importiert: „Lieferschein.dvschema.json“ (Prototyp).')}><${Icon} n="file-input" />Importieren</button><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
+    <div class="ph"><div><h1>Schemas</h1><p>Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft.</p></div>
+      <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields)) throw new Error('Keine Docuvate-Schemadatei'); const labelIds = (j.labels || []).map((n) => S.tags.find((t) => t.name === n)?.id).filter(Boolean); const id = await A.newSchema(j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''), j.icon, { desc: j.description || '', fields: j.draft.fields.map((x) => ({ key: x.key, name: x.label, type: { number: 'decimal' }[x.fieldType] || x.fieldType, required: x.required, desc: x.description, pos: x.positiveExamples || [], neg: x.negativeExamples || [], showInFilter: x.showInFilter })), assign: { labelIds } }); if (id) nav('schema/' + id); } catch (err) { A.toast('Import fehlgeschlagen: ' + err.message); } }} /></label><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
     <div class="sch-list">${S.schemas.map((s) => html`<a key=${s.id} class="sch" href=${'#schema/' + s.id} style=${{ textDecoration: 'none' }}>
       <div class="top-row"><span class="ic"><${Icon} n=${s.icon} /></span><div style=${{ flex: 1 }}><div style=${{ fontWeight: 650 }}>${s.name}</div><div class="muted" style=${{ fontSize: 12 }}>Version ${s.version}</div></div><span class=${'badge ' + (s.active ? 'b-ok' : 'b-neutral')}>${s.active ? 'Aktiv' : 'Entwurf'}</span></div>
       <div class="t2" style=${{ fontSize: 12.5 }}>${s.desc}</div>
-      <div class="meta"><span><b class="num">${s.fields.length}</b> Felder</span><span><b class="num">${s.tables.length}</b> Tabellen</span><span><b class="num">${fmtNum(s.docs)}</b> Dokumente</span></div>
+      <div class="meta"><span><b class="num">${s.fields.length}</b> Felder</span><span><b class="num">${fmtNum(s.docs)}</b> Dokumente</span></div>
       ${s.quality != null ? html`<div><div style=${{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}><span class="muted">Feldgenauigkeit (bestätigte Werte)</span><b class="num">${pct(s.quality)}</b></div><div class="qbar"><span style=${{ width: pct(s.quality).replace(' ', '') }}></span></div></div>` : html`<div class="muted" style=${{ fontSize: 12 }}>Noch keine Qualitätsdaten: zu wenige bestätigte Dokumente.</div>`}
     </a>`)}</div>
   </div></div>
   ${newOpen && html`<div class="scrim" onMouseDown=${(e) => e.target === e.currentTarget && setNewOpen(false)}><div class="palette" role="dialog" aria-modal="true" aria-label="Neues Schema" style=${{ padding: 16 }}>
     <div style=${{ display: 'flex', alignItems: 'center', marginBottom: 12 }}><b style=${{ fontSize: 15 }}>Neues Schema</b><button class="icon-btn" style=${{ marginLeft: 'auto' }} onClick=${() => setNewOpen(false)} aria-label="Schließen"><${Icon} n="x" /></button></div>
     <div style=${{ display: 'grid', gap: 8 }}>
-      <button class="cand" onClick=${() => { setNewOpen(false); nav('schemas/wizard'); }}><${Icon} n="wand-sparkles" c="var(--accent-h)" /><div><b>Aus Beispieldokumenten</b><div class="muted" style=${{ fontSize: 12 }}>Docuvate schlägt Felder und Tabellen vor, Sie entscheiden.</div></div><${Sim} /></button>
-      <button class="cand" onClick=${() => { const id = A.newSchema('Neues Schema'); setNewOpen(false); nav('schema/' + id); }}><${Icon} n="square-plus" /><div><b>Leer beginnen</b><div class="muted" style=${{ fontSize: 12 }}>Felder selbst anlegen.</div></div></button>
+      <button class="cand" onClick=${() => { setNewOpen(false); nav('schemas/wizard'); }}><${Icon} n="wand-sparkles" c="var(--accent-h)" /><div><b>Aus Beispieldokumenten</b><div class="muted" style=${{ fontSize: 12 }}>Docuvate schlägt die Felder vor, die es darin findet. Sie entscheiden.</div></div></button>
+      <button class="cand" onClick=${async () => { const id = await A.newSchema('Neues Schema'); setNewOpen(false); if (id) nav('schema/' + id); }}><${Icon} n="square-plus" /><div><b>Leer beginnen</b><div class="muted" style=${{ fontSize: 12 }}>Felder selbst anlegen.</div></div></button>
       <div class="section-t">Aus Vorlage</div>
-      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>${TEMPLATES.map((t) => html`<button key=${t.id} class="cand" onClick=${() => { const id = A.newSchema(t.name, t.icon); setNewOpen(false); nav('schema/' + id); }}><${Icon} n=${t.icon} />${t.name}</button>`)}</div>
+      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>${TEMPLATES.map((t) => html`<button key=${t.id} class="cand" onClick=${async () => { const id = await A.newSchema(t.name, t.icon); setNewOpen(false); if (id) nav('schema/' + id); }}><${Icon} n=${t.icon} />${t.name}</button>`)}</div>
       <div class="section-t">Vorhandenes kopieren</div>
-      <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>${S.schemas.map((s) => html`<button key=${s.id} class="chip" onClick=${() => { const id = A.newSchema(s.name + ' (Kopie)', s.icon, s); setNewOpen(false); nav('schema/' + id); }}>${s.name}</button>`)}</div>
+      <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>${S.schemas.map((s) => html`<button key=${s.id} class="chip" onClick=${async () => { const id = await A.newSchema(s.name + ' (Kopie)', s.icon, s); setNewOpen(false); if (id) nav('schema/' + id); }}>${s.name}</button>`)}</div>
     </div></div></div>`}
   </${Fragment}>`;
 }
@@ -953,159 +894,143 @@ function SchemaLibrary({ sub }) {
 function SchemaEditor({ id, sub }) {
   const { S, A } = useApp();
   const s = S.schemas.find((x) => x.id === id);
-  const [tab, setTab] = useState(sub === 'test' ? 'test' : 'fields');
+  const [tab, setTab] = useState(['assign', 'versions'].includes(sub) ? sub : 'fields');
   const [selId, setSelId] = useState(s?.fields[0]?.id);
+  const [sample, setSample] = useState(null);
   if (!s) return html`<div class="empty"><h3>Schema nicht gefunden</h3><a class="btn" href="#schemas">Zur Übersicht</a></div>`;
-  const upd = (patch) => A.updateSchema(s.id, patch);
-  const sel = s.fields.find((x) => x.id === selId) || s.tables.find((x) => x.id === selId);
-  const isTable = sel && s.tables.includes(sel);
-  const updField = (patch) => upd({ fields: s.fields.map((x) => (x.id === sel.id ? { ...x, ...patch } : x)), dirty: true });
-  const updTable = (patch) => upd({ tables: s.tables.map((x) => (x.id === sel.id ? { ...x, ...patch } : x)), dirty: true });
-  const addField = () => { const nf = sf('f' + uid(), 'Neues Feld', 'text'); upd({ fields: [...s.fields, nf], dirty: true }); setSelId(nf.id); setTab('fields'); };
-  const addTable = () => { const nt = { id: 't' + uid(), name: 'Neue Tabelle', desc: '', card: 'many', cols: [{ id: 'c1', name: 'Spalte 1', type: 'text', required: true }] }; upd({ tables: [...s.tables, nt], dirty: true }); setSelId(nt.id); setTab('tables'); };
-  const TABS = [['fields', 'Felder'], ['tables', 'Tabellen'], ['assign', 'Zuordnung'], ['valid', 'Validierung'], ['quality', 'Qualität'], ['versions', 'Versionen'], ['test', 'Testen']];
+  const upd = (patch) => A.updateSchema(s.id, { ...patch, dirty: true });
+  const sel = s.fields.find((x) => x.id === selId);
+  const updField = (patch) => upd({ fields: s.fields.map((x) => (x.id === sel.id ? { ...x, ...patch, id: patch.key ?? x.id } : x)) });
+  const addField = () => { let k = 'feld_' + (s.fields.length + 1); while (s.fields.some((x) => x.key === k)) k += '_'; const nf = sf(k, 'Neues Feld', 'text'); upd({ fields: [...s.fields, nf] }); setSelId(nf.id); setTab('fields'); };
+  const docs = S.docs.filter((d) => d.schema === s.id);
+  const sampleDoc = docs.find((d) => d.id === sample) || docs.find((d) => sel && d.fields.some((x) => x.key === sel.key && x.raw)) || docs[0];
+  const sampleVal = sampleDoc && sel ? sampleDoc.fields.find((x) => x.key === sel.key) : null;
+  const TABS = [['fields', 'Felder'], ['assign', 'Zuordnung'], ['versions', 'Versionen']];
+  const exportJson = () => { const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 'docuvate-schema', version: 1, name: s.name, description: s.desc, icon: s.icon, draft: { ...toDraft(s), labelIds: [] }, labels: s.assign.labels }, null, 2)], { type: 'application/json' })); const el = Object.assign(document.createElement('a'), { href: url, download: s.name + '.dvschema.json' }); document.body.append(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: '#schemas' }, { t: s.name }]} />
   <div class="se-wrap">
     <div class="se-tabs" role="tablist">
       ${TABS.map(([k, l]) => html`<button key=${k} role="tab" aria-selected=${tab === k} class=${'rtab' + (tab === k ? ' on' : '')} onClick=${() => setTab(k)}>${l}</button>`)}
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-        ${s.dirty ? html`<span class="badge b-warn">Entwurf v${s.version + 1}</span>` : html`<span class="badge b-ok">v${s.version} ${s.active ? 'aktiv' : ''}</span>`}
-        <button class="btn sm" onClick=${() => A.toast(s.name + '.dvschema.json exportiert (Prototyp).')}><${Icon} n="download" s=${14} />Export</button>
-        <button class="btn sm primary" disabled=${!s.dirty} title=${s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}><${Icon} n="rocket" s=${14} />v${s.version + 1} aktivieren</button>
+        ${s.dirty ? html`<span class="badge b-warn">Entwurf v${s.versions.length + 1}</span>` : s.active ? html`<span class="badge b-ok">v${s.version} aktiv</span>` : html`<span class="badge b-neutral">nicht aktiv</span>`}
+        <button class="btn sm" onClick=${exportJson}><${Icon} n="download" s=${14} />Export</button>
+        <button class="btn sm primary" disabled=${!s.dirty || !s.fields.length} title=${!s.fields.length ? 'Mindestens ein Feld anlegen' : s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}><${Icon} n="rocket" s=${14} />v${s.versions.length + 1} aktivieren</button>
       </span>
     </div>
-    <div class="se-body">${tab === 'test' ? html`<${SchemaTest} s=${s} />` : tab === 'assign' ? html`<${SchemaAssign} s=${s} upd=${upd} />` : tab === 'versions' ? html`<${SchemaVersions} s=${s} />` : tab === 'quality' ? html`<${SchemaQuality} s=${s} />` : tab === 'valid' ? html`<${SchemaValid} s=${s} />`
+    <div class="se-body">${tab === 'assign' ? html`<${SchemaAssign} s=${s} upd=${upd} />` : tab === 'versions' ? html`<${SchemaVersions} s=${s} />`
     : html`<div class="se">
-      <aside class="pane l" style=${{ width: 'auto' }} aria-label="Gliederung">
+      <aside class="pane l" style=${{ width: 'auto' }} aria-label="Felder">
         <div class="pane-h">Felder<span class="r"><button class="icon-btn" style=${{ width: 24, height: 24 }} onClick=${addField} aria-label="Feld hinzufügen" title="Feld hinzufügen"><${Icon} n="plus" s=${15} /></button></span></div>
-        <div style=${{ padding: 6 }}>${s.fields.map((x) => html`<button key=${x.id} class=${'ol-item' + (selId === x.id ? ' on' : '')} onClick=${() => { setSelId(x.id); setTab('fields'); }}><${Icon} n=${typeOf(x.type).icon} s=${14} />${x.name}${x.required ? html`<span class="req" title="Pflicht">*</span>` : null}<span class="ty">${typeOf(x.type).label}</span></button>`)}</div>
-        <div class="pane-h">Tabellen<span class="r"><button class="icon-btn" style=${{ width: 24, height: 24 }} onClick=${addTable} aria-label="Tabelle hinzufügen" title="Tabelle hinzufügen"><${Icon} n="plus" s=${15} /></button></span></div>
-        <div style=${{ padding: 6 }}>${s.tables.length ? s.tables.map((t) => html`<button key=${t.id} class=${'ol-item' + (selId === t.id ? ' on' : '')} onClick=${() => { setSelId(t.id); setTab('tables'); }}><${Icon} n="table-2" s=${14} />${t.name}<span class="ty">${t.cols.length} Spalten</span></button>`) : html`<div class="muted" style=${{ padding: '4px 10px', fontSize: 12 }}>Keine Tabellen</div>`}</div>
+        <div style=${{ padding: 6 }}>${s.fields.map((x) => html`<button key=${x.id} class=${'ol-item' + (selId === x.id ? ' on' : '')} onClick=${() => setSelId(x.id)}><${Icon} n=${typeOf(x.type).icon} s=${14} />${x.name}${x.required ? html`<span class="req">*</span>` : null}</button>`)}</div>
       </aside>
       <section style=${{ overflow: 'auto', padding: '14px 18px' }}>
-        ${!sel ? html`<div class="empty"><p>Legen Sie links ein Feld oder eine Tabelle an.</p><button class="btn" onClick=${addField}>Feld hinzufügen</button></div>`
-        : isTable ? html`<${TableDef} t=${sel} upd=${updTable} onDelete=${() => { upd({ tables: s.tables.filter((x) => x !== sel), dirty: true }); setSelId(s.fields[0]?.id); }} />`
-        : html`<${FieldDef} fl=${sel} upd=${updField} onDelete=${() => { upd({ fields: s.fields.filter((x) => x !== sel), dirty: true }); setSelId(s.fields[0]?.id); }} />`}
+        ${!sel ? html`<div class="empty"><p>Legen Sie links ein Feld an.</p><button class="btn" onClick=${addField}>Feld hinzufügen</button></div>`
+        : html`<${FieldDef} key=${sel.id} fl=${sel} keys=${s.fields.filter((x) => x !== sel).map((x) => x.key)} upd=${updField} onDelete=${() => { upd({ fields: s.fields.filter((x) => x !== sel) }); setSelId(s.fields.find((x) => x !== sel)?.id); }} />`}
       </section>
-      <aside class="pane r" aria-label="Beispiel"><div class="pane-h">Beispiel und Beleg<span class="r"><${Sim} /></span></div>
+      <aside class="pane r" aria-label="Beispiel"><div class="pane-h">Beispiel und Beleg</div>
         <div style=${{ padding: 12, display: 'grid', gap: 10 }}>
-          <select class="input"><option>RE_2026-1187_Moebelwerk.pdf</option><option>RE_2026-1153_Moebelwerk.pdf</option><option>Druckerei_Wellen_RE-40211.pdf</option></select>
-          <div style=${{ transform: 'scale(.52)', transformOrigin: 'top left', height: 400, width: 560 }}><${MiniPage} doc=${S.docs.find((d) => d.schema === s.id && d.fields.length) || S.docs[0]} highlight=${isTable ? null : sel?.id} /></div>
-          ${sel && !isTable ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>Testergebnis für „${sel.name}“</div>${(() => { const v = (S.docs.find((d) => d.schema === s.id && d.fields.find((x) => x.key === sel.id)) || {}).fields?.find((x) => x.key === sel.id); return v ? html`<div class="cand"><b>${fmtVal(v)}</b><span class=${'badge ' + confTone(v.conf)}>${pct(v.conf)}</span></div>` : html`<div class="muted">Kein Wert gefunden. Ergänzen Sie positive Beispiele.</div>`; })()}</div>` : null}
+          ${docs.length ? html`<select class="input" aria-label="Beispieldokument" value=${sampleDoc?.id} onChange=${(e) => setSample(e.target.value)}>${docs.map((d) => html`<option key=${d.id} value=${d.id}>${d.title}</option>`)}</select>
+          <div style=${{ transform: 'scale(.52)', transformOrigin: 'top left', height: 400, width: 560 }}><${MiniPage} key=${sampleDoc.id} doc=${sampleDoc} highlight=${sel?.key} /></div>
+          ${sel ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>„${sel.name}“ in diesem Dokument</div>${sampleVal?.raw ? html`<div class="crop"><mark>${sampleVal.raw}</mark></div><span class=${'badge ' + confTone(sampleVal.conf)}>${pct(sampleVal.conf)}</span>` : html`<p class="muted" style=${{ fontSize: 12 }}>Nicht gefunden. Markieren Sie die Stelle im Editor; die Markierung wird zum Lernbeispiel.</p><a class="btn sm" href=${'#doc/' + sampleDoc.id}>Im Editor öffnen</a>`}</div>` : null}`
+          : html`<p class="muted" style=${{ fontSize: 12 }}>Noch kein Dokument mit diesem Schema. Weisen Sie unter „Zuordnung“ ein Label zu.</p>`}
         </div></aside>
     </div>`}</div>
   </div></${Fragment}>`;
 }
 
-function FieldDef({ fl, upd, onDelete }) {
+const SCHEMA_TYPES = ['text', 'date', 'decimal', 'currency'];
+function FieldDef({ fl, keys, upd, onDelete }) {
   const [pos, setPos] = useState(''); const [neg, setNeg] = useState('');
+  const keyTaken = keys.includes(fl.key);
   return html`<div style=${{ maxWidth: 640 }}>
-    <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><input class="input" style=${{ fontSize: 16, fontWeight: 650, height: 34 }} value=${fl.name} onInput=${(e) => upd({ name: e.target.value })} aria-label="Feldname" /><button class="icon-btn" onClick=${onDelete} aria-label="Feld löschen" title="Feld löschen"><${Icon} n="trash-2" /></button></div>
-    <div class="form-row"><label>Bedeutung</label><textarea class="input" rows="2" placeholder="Was genau ist gemeint – und was nicht?" value=${fl.desc} onInput=${(e) => upd({ desc: e.target.value })}></textarea></div>
-    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 6 }}>Datentyp</label><div class="typegrid">${FIELD_TYPES.map((t) => html`<button key=${t.id} class=${fl.type === t.id ? 'on' : ''} aria-pressed=${fl.type === t.id} onClick=${() => upd({ type: t.id })}><${Icon} n=${t.icon} s=${14} />${t.label}</button>`)}</div></div>
-    <div class="form-row"><label>Pflicht</label><span style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Toggle} on=${fl.required} set=${(v) => upd({ required: v })} label="Pflichtfeld" /><span class="muted" style=${{ fontSize: 12 }}>${fl.required ? 'Fehlt der Wert, erscheint eine Aufgabe im Eingang.' : 'Darf fehlen.'}</span></span></div>
-    <div class="form-row"><label>Anzahl</label><div class="seg">${[['one', 'Ein Wert'], ['many', 'Mehrere']].map(([k, l]) => html`<button key=${k} class=${fl.card === k ? 'on' : ''} onClick=${() => upd({ card: k })}>${l}</button>`)}</div></div>
-    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 4 }}>Positive Beispiele</label><div><div class="ex">${fl.pos.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" onClick=${() => upd({ pos: fl.pos.filter((x) => x !== p) })}><${Icon} n="x" s=${11} /></button></span>`)}</div><form onSubmit=${(e) => { e.preventDefault(); if (pos.trim()) { upd({ pos: [...fl.pos, pos.trim()] }); setPos(''); } }}><input class="input" style=${{ marginTop: 4 }} placeholder="Beispielwert, Enter" value=${pos} onInput=${(e) => setPos(e.target.value)} /></form></div></div>
-    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 4 }}>Negative Beispiele</label><div><div class="ex">${fl.neg.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" onClick=${() => upd({ neg: fl.neg.filter((x) => x !== p) })}><${Icon} n="x" s=${11} /></button></span>`)}</div><form onSubmit=${(e) => { e.preventDefault(); if (neg.trim()) { upd({ neg: [...fl.neg, neg.trim()] }); setNeg(''); } }}><input class="input" style=${{ marginTop: 4 }} placeholder="Leicht verwechselbar, aber falsch" value=${neg} onInput=${(e) => setNeg(e.target.value)} /></form></div></div>
+    <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><input class="input" style=${{ fontSize: 16, fontWeight: 650, height: 34 }} value=${fl.name} onInput=${(e) => upd({ name: e.target.value })} aria-label="Feldname" /><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Entfernen</button></div>
+    <div class="form-row"><label for="fd-desc">Bedeutung</label><textarea id="fd-desc" class="input" rows="2" placeholder="Was genau ist gemeint – und was nicht?" value=${fl.desc} onInput=${(e) => upd({ desc: e.target.value })}></textarea></div>
+    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 6 }}>Datentyp</label><div class="typegrid">${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => html`<button key=${t.id} class=${fl.type === t.id ? 'on' : ''} aria-pressed=${fl.type === t.id} onClick=${() => upd({ type: t.id })}><${Icon} n=${t.icon} s=${14} />${t.id === 'decimal' ? 'Zahl' : t.label}</button>`)}</div></div>
+    <div class="form-row"><label>Pflicht</label><span style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Toggle} on=${fl.required} set=${(v) => upd({ required: v })} label="Pflichtfeld" /><span class="muted" style=${{ fontSize: 12 }}>${fl.required ? 'Fehlt der Wert, landet das Dokument in „Prüfen“.' : 'Optional.'}</span></span></div>
+    <div class="form-row"><label>Als Filter</label><${Toggle} on=${!!fl.showInFilter} set=${(v) => upd({ showInFilter: v })} label="In Filtern anbieten" /></div>
+    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 4 }}>Positive Beispiele</label><div><div class="ex">${fl.pos.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ pos: fl.pos.filter((x) => x !== p) })}>×</button></span>`)}</div><input class="input" placeholder="Beispielwert, Enter" value=${pos} onInput=${(e) => setPos(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && pos.trim()) { upd({ pos: [...new Set([...fl.pos, pos.trim()])] }); setPos(''); } }} /></div></div>
+    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 4 }}>Negative Beispiele</label><div><div class="ex">${fl.neg.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ neg: fl.neg.filter((x) => x !== p) })}>×</button></span>`)}</div><input class="input" placeholder="Ähnlich, aber nicht gemeint, Enter" value=${neg} onInput=${(e) => setNeg(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && neg.trim()) { upd({ neg: [...new Set([...fl.neg, neg.trim()])] }); setNeg(''); } }} /></div></div>
     <p class="muted" style=${{ fontSize: 12 }}>Beispiele trainieren die semantische Erkennung. Schlüsselwörter oder reguläre Ausdrücke sind nicht nötig.</p>
-    <details class="adv"><summary>Erweitert: Normalisierung, Validierung, Erkennungsrichtlinie</summary>
-      <div class="form-row"><label>Technischer Name</label><input class="input" value=${fl.key} onInput=${(e) => upd({ key: e.target.value.replace(/\W/g, '_') })} /></div>
-      <div class="form-row"><label>Normalisierung</label><select class="input" value=${fl.norm} onChange=${(e) => upd({ norm: e.target.value })}><option value="">Standard für ${typeOf(fl.type).label}</option><option>ISO 8601</option><option>Leerzeichen entfernen</option><option>Großbuchstaben</option></select></div>
-      <div class="form-row"><label>Validierung</label><input class="input" placeholder="z. B. Datum ≤ heute" value=${fl.valid} onInput=${(e) => upd({ valid: e.target.value })} /></div>
-      <div class="form-row"><label>Unsicher unter</label><span style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="range" min="0.5" max="0.99" step="0.01" value=${fl.threshold} onInput=${(e) => upd({ threshold: Number(e.target.value) })} style=${{ accentColor: 'var(--accent)' }} aria-label="Konfidenzschwelle" /><b class="num">${pct(fl.threshold)}</b></span></div>
-      <div class="form-row"><label>Richtlinie</label><select class="input" value=${fl.policy} onChange=${(e) => upd({ policy: e.target.value })}><option value="review-below">Unter Schwelle prüfen lassen</option><option value="always">Immer prüfen</option><option value="auto">Kalibriert automatisch bestätigen</option><option value="abstain">Unter Schwelle leer lassen</option></select></div>
-      <div class="form-row"><label>Beleg nötig</label><${Toggle} on=${fl.evidence} set=${(v) => upd({ evidence: v })} label="Beleg nötig" /></div>
-      <p class="muted" style=${{ fontSize: 12 }}>Klassifikations-Konfidenz (gehört das Dokument zu diesem Schema?) und Extraktions-Konfidenz (ist dieser Wert richtig?) werden getrennt bewertet.</p>
+    <details class="adv"><summary>Erweitert</summary>
+      <div class="form-row"><label for="fd-key">Technischer Name</label><input id="fd-key" class="input" value=${fl.key} onInput=${(e) => upd({ key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })} />${keyTaken ? html`<span class="muted" style=${{ color: 'var(--err)', fontSize: 12 }}>Name schon vergeben</span>` : null}</div>
+      <p class="muted" style=${{ fontSize: 12 }}>Ändern Sie den technischen Namen nicht mehr, wenn Daten schon veröffentlicht sind: Revisionen verweisen darauf.</p>
     </details></div>`;
 }
-function TableDef({ t, upd, onDelete }) {
-  const setCol = (i, patch) => upd({ cols: t.cols.map((c, k) => (k === i ? { ...c, ...patch } : c)) });
-  return html`<div style=${{ maxWidth: 760 }}>
-    <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><input class="input" style=${{ fontSize: 16, fontWeight: 650, height: 34 }} value=${t.name} onInput=${(e) => upd({ name: e.target.value })} aria-label="Tabellenname" /><button class="icon-btn" onClick=${onDelete} aria-label="Tabelle löschen"><${Icon} n="trash-2" /></button></div>
-    <div class="form-row"><label>Bedeutung</label><input class="input" value=${t.desc} onInput=${(e) => upd({ desc: e.target.value })} /></div>
-    <div class="form-row"><label>Datensätze</label><div class="seg">${[['many', 'Wiederholend (eine Zeile = ein Datensatz)'], ['one', 'Einzelne Matrix']].map(([k, l]) => html`<button key=${k} class=${t.card === k ? 'on' : ''} onClick=${() => upd({ card: k })}>${l}</button>`)}</div></div>
-    <div class="section-t">Spalten</div>
-    <div class="panel"><table class="grid"><thead><tr><th>Spalte</th><th>Typ</th><th>Pflicht</th><th></th></tr></thead><tbody>
-      ${t.cols.map((c, i) => html`<tr key=${c.id}><td style=${{ padding: '0 4px' }}><input class="input" value=${c.name} onInput=${(e) => setCol(i, { name: e.target.value })} aria-label="Spaltenname" /></td><td style=${{ padding: '0 4px', width: 170 }}><select class="input" value=${c.type} onChange=${(e) => setCol(i, { type: e.target.value })}>${FIELD_TYPES.map((x) => html`<option key=${x.id} value=${x.id}>${x.label}</option>`)}</select></td><td><${Toggle} on=${c.required} set=${(v) => setCol(i, { required: v })} label=${'Pflicht: ' + c.name} /></td><td class="r"><button class="icon-btn" aria-label="Spalte entfernen" onClick=${() => upd({ cols: t.cols.filter((_, k) => k !== i) })}><${Icon} n="x" s=${14} /></button></td></tr>`)}
-    </tbody></table><div style=${{ padding: 8 }}><button class="btn sm" onClick=${() => upd({ cols: [...t.cols, { id: 'c' + uid(), name: 'Neue Spalte', type: 'text', required: false }] })}><${Icon} n="plus" s=${14} />Spalte</button></div></div>
-    <p class="muted" style=${{ fontSize: 12, marginTop: 10 }}>Die semantische Tabelle ist unabhängig von der Geometrie im PDF: verbundene Zellen, mehrere Abschnitte oder Zwischensummen werden auf diese Datensätze abgebildet.</p>
-    <div class="section-t">Beziehung</div><div class="form-row"><label>Gehört zu</label><span>Dokument (1:n) · Summe „Gesamt“ ↔ Feld „Gesamtbetrag“ minus Steuer</span></div></div>`;
-}
 function SchemaAssign({ s, upd }) {
+  const { S } = useApp();
+  const [add, setAdd] = useState('');
+  const tags = S.tags.filter((t) => !t.isInbox);
   return html`<div class="pad" style=${{ maxWidth: 780 }}>
-    <h2 style=${{ fontSize: 16, margin: '0 0 6px' }}>Wann gilt dieses Schema?</h2><p class="muted" style=${{ marginTop: 0 }}>Jedes Dokument zeigt im Inspektor, über welchen Weg sein Schema zugeordnet wurde.</p>
-    <div class="srow"><div><div class="n">Labels</div><div class="d">Dokumente mit diesen Labels erhalten das Schema.</div></div><div>${s.assign.labels.map((l) => html`<span key=${l} class="chip on" style=${{ marginRight: 4 }}>${l}</span>`)}<button class="btn sm ghost">+ Label</button></div></div>
-    <div class="srow"><div><div class="n">Dokumenttyp</div><div class="d">Ergebnis der Klassifikation.</div></div><div>${s.assign.types.length ? s.assign.types.map((l) => html`<span key=${l} class="chip" style=${{ marginRight: 4 }}>${l}</span>`) : html`<span class="muted">keiner</span>`}</div></div>
-    <div class="srow"><div><div class="n">Gelernte Vorschläge</div><div class="d">Docuvate schlägt das Schema vor, wenn ein Dokument ähnlich zu bestätigten ist. Zuordnung bleibt ein Vorschlag, bis jemand sie bestätigt.</div></div><div><${Toggle} on=${s.assign.learned} set=${(v) => upd({ assign: { ...s.assign, learned: v }, dirty: true })} label="Gelernte Vorschläge" /></div></div>
-    <div class="srow"><div><div class="n">Manuell</div><div class="d">Im Dokument über „Schema zuordnen“.</div></div><div><${Toggle} on=${s.assign.manual} set=${(v) => upd({ assign: { ...s.assign, manual: v }, dirty: true })} label="Manuelle Zuordnung" /></div></div></div>`;
-}
-function SchemaValid({ s }) {
-  const rules = s.fields.filter((x) => x.valid).map((x) => [x.name, x.valid]);
-  return html`<div class="pad" style=${{ maxWidth: 780 }}><h2 style=${{ fontSize: 16, margin: '0 0 6px' }}>Validierung</h2><p class="muted" style=${{ marginTop: 0 }}>Geschäftsregeln prüfen bestätigte Werte. Sie erkennen nichts; sie melden Widersprüche.</p>
-    <section class="panel">${rules.length ? rules.map(([n, r]) => html`<div key=${n} class="task"><div class="ti" style=${{ background: 'var(--ok-soft)', color: 'var(--ok)' }}><${Icon} n="shield-check" /></div><div><div class="tt">${n}</div><div class="td">${r}</div></div><span class="badge b-ok">2 Verstöße in 312</span></div>`) : html`<div class="empty"><p>Keine Regeln. Legen Sie sie im Feld unter „Erweitert“ an.</p></div>`}
-      <div class="task"><div class="ti" style=${{ background: 'var(--elev)' }}><${Icon} n="coins" /></div><div><div class="tt">Währungen nie mischen</div><div class="td">Summen und Vergleiche nur innerhalb einer Währung · immer aktiv</div></div><span class="badge b-neutral">System</span></div></section></div>`;
-}
-function SchemaQuality({ s }) {
-  const rows = s.fields.map((x, i) => ({ n: x.name, p: [0.99, 0.97, 0.96, 0.9, 0.93, 0.71, 0.88][i % 7], cov: [1, 0.99, 1, 0.97, 0.94, 0.62, 0.8][i % 7] }));
-  return html`<div class="pad" style=${{ maxWidth: 860 }}><div class="ph"><div><h1 style=${{ fontSize: 17 }}>Qualität</h1><p>Gemessen an ${fmtNum(s.docs)} Dokumenten mit bestätigten Werten. Getrennt vom Trainingsbestand.</p></div><div class="act"><${Sim} t="Kennzahlen simuliert" /></div></div>
-    <section class="panel"><table class="grid"><thead><tr><th>Feld</th><th>Genauigkeit</th><th class="r">Abdeckung</th><th class="r">Automatisch bestätigt</th></tr></thead><tbody>
-      ${rows.map((r) => html`<tr key=${r.n}><td>${r.n}</td><td><div style=${{ display: 'flex', alignItems: 'center', gap: 8 }}><div class="qbar" style=${{ width: 140 }}><span style=${{ width: r.p * 100 + '%', background: r.p < 0.85 ? 'var(--warn)' : 'var(--ok)' }}></span></div><span class="num">${pct(r.p)}</span></div></td><td class="r num">${pct(r.cov)}</td><td class="r num">${pct(Math.max(0, r.cov - 0.25))}</td></tr>`)}
-    </tbody></table></section><p class="muted" style=${{ fontSize: 12 }}>Abdeckung: Anteil der Dokumente, bei denen Docuvate einen Wert vorschlägt statt sich zu enthalten. Höhere Schwellen tauschen Abdeckung gegen Genauigkeit.</p></div>`;
+    <h2 style=${{ fontSize: 16, margin: '0 0 6px' }}>Wann gilt dieses Schema?</h2><p class="muted" style=${{ marginTop: 0 }}>Dokumente mit einem dieser Labels erhalten das Schema. Ohne Label gilt es für alle Dokumente.</p>
+    <div class="srow"><div><div class="n">Labels</div><div class="d">Labels vergeben Sie selbst oder bestätigen die Vorschläge im Eingang.</div></div>
+      <div style=${{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>${s.assign.labelIds.map((id) => { const t = tags.find((x) => x.id === id); return html`<span key=${id} class="chip on">${t?.name ?? id}<button aria-label=${'Label entfernen: ' + (t?.name ?? '')} style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ assign: { ...s.assign, labelIds: s.assign.labelIds.filter((x) => x !== id), labels: s.assign.labels.filter((n) => n !== t?.name) } })}>×</button></span>`; })}
+        <select class="input" style=${{ width: 180 }} aria-label="Label hinzufügen" value=${add} onChange=${(e) => { const t = tags.find((x) => x.id === e.target.value); if (t) upd({ assign: { ...s.assign, labelIds: [...s.assign.labelIds, t.id], labels: [...s.assign.labels, t.name] } }); setAdd(''); }}><option value="">Label hinzufügen …</option>${tags.filter((t) => !s.assign.labelIds.includes(t.id)).map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></div></div>
+    <p class="muted" style=${{ fontSize: 12 }}>Die Zuordnung gilt ab der nächsten aktivierten Version.</p></div>`;
 }
 function SchemaVersions({ s }) {
+  const { A } = useApp();
   return html`<div class="pad" style=${{ maxWidth: 780 }}><h2 style=${{ fontSize: 16, margin: '0 0 10px' }}>Versionen</h2><section class="panel">
-    ${s.dirty ? html`<div class="task"><div class="ti" style=${{ background: 'var(--warn-soft)', color: 'var(--warn)' }}><${Icon} n="pencil" /></div><div><div class="tt">v${s.version + 1} · Entwurf</div><div class="td">Ungespeicherte Änderungen gegenüber v${s.version}. Erst nach dem Aktivieren wird neu analysiert; bestätigte Werte bleiben.</div></div><span></span></div>` : null}
-    ${s.versions.map((v) => html`<div key=${v.v} class="task"><div class="ti" style=${{ background: v.active ? 'var(--ok-soft)' : 'var(--elev)', color: v.active ? 'var(--ok)' : 'var(--muted)' }}><${Icon} n=${v.active ? 'circle-check' : 'history'} /></div><div><div class="tt">v${v.v}${v.active ? ' · aktiv' : ''}</div><div class="td">${fmtDate(v.date)} · ${v.who} · ${v.note}</div></div><span>${v.active ? null : html`<button class="btn sm ghost">Vergleichen</button>`}</span></div>`)}</section></div>`;
-}
-function SchemaTest({ s }) {
-  const { S } = useApp();
-  const [ran, setRan] = useState(false);
-  const docs = S.docs.filter((d) => d.schema === s.id && d.fields.length);
-  return html`<div class="pad"><div class="ph"><div><h1 style=${{ fontSize: 17 }}>Schema testen</h1><p>Der Entwurf läuft gegen ausgewählte Dokumente. Nichts wird gespeichert, bestätigte Werte bleiben unberührt.</p></div><div class="act"><${Sim} /><button class="btn primary" onClick=${() => setRan(true)}><${Icon} n="play" />${ran ? 'Erneut testen' : 'Test starten'}</button></div></div>
-    ${!ran ? html`<div class="panel"><div class="empty"><div class="ico"><${Icon} n="flask-conical" s=${22} /></div><h3>${docs.length} Testdokumente ausgewählt</h3><p>${docs.map((d) => d.title).join(' · ')}</p></div></div>`
-    : html`<section class="panel scroll-x"><table class="grid"><thead><tr><th>Dokument</th>${s.fields.map((x) => html`<th key=${x.id}>${x.name}${x.required ? html`<span class="req">*</span>` : null}</th>`)}</tr></thead><tbody>
-      ${docs.map((d) => html`<tr key=${d.id}><td><a href=${'#doc/' + d.id}>${d.title}</a></td>${s.fields.map((x) => { const v = d.fields.find((y) => y.key === x.id); if (!v || v.value == null) return html`<td key=${x.id} class="miss" style=${{ color: x.required ? 'var(--err)' : 'var(--muted)', fontStyle: 'italic' }}>${x.required ? 'fehlt' : 'leer'}</td>`; const ok = ['confirmed', 'corrected'].includes(v.st); return html`<td key=${x.id} title=${ok ? 'stimmt mit bestätigtem Wert überein' : 'nicht bestätigt'}><${ValState} st=${ok ? 'confirmed' : v.conf < x.threshold ? 'suggested' : 'extracted'} conf=${v.conf} /><span class="num">${fmtVal(v)}</span> <span class="muted num" style=${{ fontSize: 11 }}>${pct(v.conf)}</span></td>`; })}</tr>`)}
-    </tbody></table></section>
-    <div style=${{ display: 'flex', gap: 16, marginTop: 10 }} class="muted"><span><span class="val-state" style=${{ background: 'var(--ok)' }}></span>gleich bestätigtem Wert</span><span><span class="val-state" style=${{ background: 'var(--text-2)' }}></span>erkannt</span><span><span class="val-state" style=${{ background: 'var(--warn)' }}></span>unter Schwelle</span><span style=${{ color: 'var(--err)' }}>fehlt = Pflichtfeld ohne Wert</span></div>`}
-  </div>`;
+    ${s.dirty ? html`<div class="task"><div class="ti" style=${{ background: 'var(--warn-soft)', color: 'var(--warn)' }}><${Icon} n="pencil" /></div><div><div class="tt">v${s.versions.length + 1} · Entwurf</div><div class="td">Änderungen gegenüber der aktiven Version; erst „aktivieren“ wirkt auf Dokumente.</div></div></div>` : null}
+    ${s.versions.length ? s.versions.map((v) => html`<div key=${v.v} class="task"><div class="ti" style=${{ background: v.active ? 'var(--ok-soft)' : 'var(--elev)', color: v.active ? 'var(--ok)' : 'var(--muted)' }}><${Icon} n=${v.active ? 'circle-check' : 'history'} /></div><div><div class="tt">Version ${v.v}${v.active ? ' · aktiv' : ''}</div><div class="td">${fmtDate(v.date)}${v.note ? ' · ' + v.note : ''}</div></div>${v.active ? null : html`<button class="btn sm" onClick=${() => A.activateVersion(s.id, v.v)}>Diese Version aktivieren</button>`}</div>`)
+      : html`<p class="muted" style=${{ padding: 12 }}>Noch keine Version. Aktivieren Sie den Entwurf, damit Docuvate danach sucht.</p>`}
+  </section></div>`;
 }
 
+/* Schema from example documents: proposes the fields Docuvate already finds in the chosen
+ * documents (with how often and example values); the person picks, names and activates. */
 function SchemaWizard() {
   const { S, A } = useApp();
   const [step, setStep] = useState(0);
-  const [picked, setPicked] = useState(['d13']);
-  const [props, setProps] = useState([
-    { id: 'p1', name: 'Lieferscheinnummer', type: 'ref', seen: 5, conf: 0.94, st: 'open' }, { id: 'p2', name: 'Lieferdatum', type: 'date', seen: 5, conf: 0.91, st: 'open' }, { id: 'p3', name: 'Lieferant', type: 'org', seen: 5, conf: 0.97, st: 'open' },
-    { id: 'p4', name: 'Bestellnummer', type: 'ref', seen: 4, conf: 0.78, st: 'open' }, { id: 'p5', name: 'Gewicht', type: 'quantity', seen: 2, conf: 0.55, st: 'open' }, { id: 'p6', name: 'Positionen (Tabelle)', type: 'table', seen: 5, conf: 0.88, st: 'open' },
-  ]);
-  const STEPS = ['Beispiele wählen', 'Analysieren', 'Vorschläge prüfen', 'Testen', 'Qualität', 'Aktivieren'];
-  const cands = S.docs.filter((d) => !d.schema || d.id === 'd13').concat(S.docs.filter((d) => d.schema === 'invoice').slice(0, 3));
+  const [picked, setPicked] = useState([]);
+  const [name, setName] = useState('');
+  const [props, setProps] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const cands = S.docs.filter((d) => !['failed', 'queued', 'processing', 'uploaded'].includes(d.state));
+  const analyse = () => {
+    const by = new Map();
+    for (const d of S.docs.filter((x) => picked.includes(x.id))) {
+      for (const f of d.api?.extraction?.fields ?? []) {
+        const key = f.key.replace(/^(global|suggestion):/, ''); const v = String(f.value ?? '').trim(); if (!v) continue;
+        const e = by.get(key) ?? { key, seen: new Set(), values: [], conf: [] };
+        e.seen.add(d.id); if (e.values.length < 5 && !e.values.includes(v)) e.values.push(v); if (f.confidence != null) e.conf.push(f.confidence);
+        by.set(key, e);
+      }
+    }
+    const known = new Map(S.schemas.flatMap((x) => x.fields).map((f) => [f.key, f]));
+    setProps([...by.values()].sort((x, y) => y.seen.size - x.seen.size).map((e) => {
+      const k = known.get(e.key); const num = e.values.every((v) => /\d/.test(v) && /^[^A-Za-z]*$/.test(v.replace(/EUR|CHF|USD|GBP/g, '')));
+      return { id: e.key, key: e.key, name: k?.name ?? e.key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), type: k?.type ?? (num ? (e.values.some((v) => /€|EUR|CHF|\$|£/.test(v)) ? 'currency' : 'decimal') : 'text'), seen: e.seen.size, conf: e.conf.length ? e.conf.reduce((p, c) => p + c, 0) / e.conf.length : null, values: e.values, st: e.seen.size * 2 >= picked.length ? 'ok' : 'open' };
+    }));
+    setStep(1);
+  };
+  const create = async () => {
+    setBusy(true);
+    const fields = props.filter((p) => p.st === 'ok').map((p) => ({ ...sf(p.key, p.name, p.type), pos: p.values.slice(0, 3) }));
+    const id = await A.newSchema(name.trim() || 'Neues Schema', 'file-text', { desc: `Aus ${picked.length} Beispieldokumenten.`, fields, assign: { labelIds: [] } });
+    setBusy(false); if (id) nav('schema/' + id + '/assign');
+  };
+  const STEPS = ['Beispiele wählen', 'Felder prüfen'];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: '#schemas' }, { t: 'Aus Beispielen' }]} /><div class="content"><div class="pad" style=${{ maxWidth: 980 }}>
-    <div class="steps">${STEPS.map((l, i) => html`<span key=${l} class=${i === step ? 'on' : i < step ? 'done' : ''}>${i < step ? html`<${Icon} n="check" s=${12} />` : html`<b class="num">${i + 1}</b>`} ${l}</span>`)}<${Sim} t="Analyse simuliert" /></div>
-    ${step === 0 ? html`<div class="ph"><div><h1 style=${{ fontSize: 17 }}>Wählen Sie 3–10 typische Dokumente</h1><p>Je unterschiedlicher die Layouts, desto besser verallgemeinert das Schema.</p></div></div>
-      <section class="panel">${cands.map((d) => html`<label key=${d.id} class="task" style=${{ cursor: 'pointer' }}><input type="checkbox" class="cb" checked=${picked.includes(d.id)} onChange=${() => setPicked(picked.includes(d.id) ? picked.filter((x) => x !== d.id) : [...picked, d.id])} /><div><div class="tt">${d.title}</div><div class="td">${d.from} · ${d.pages} S.</div></div><${Badge} state=${d.state} /></label>`)}</section>
-      <div style=${{ marginTop: 12 }}><button class="btn primary" disabled=${picked.length < 1} onClick=${() => setStep(1)}>Mit ${picked.length} Dokumenten analysieren</button></div>`
-    : step === 1 ? html`<div class="panel" style=${{ padding: 16 }}><b>Wiederkehrende Angaben werden gesucht …</b>${['Text und Layout lesen', 'Gleiche Stellen über Dokumente abgleichen', 'Typen bestimmen', 'Tabellen erkennen'].map((l, i) => html`<div key=${l} class="task" style=${{ padding: '6px 0' }}><${Icon} n="circle-check" c="var(--ok)" /><span>${l}</span><span></span></div>`)}<button class="btn primary" style=${{ marginTop: 8 }} onClick=${() => setStep(2)}>Vorschläge ansehen</button></div>`
-    : step === 2 ? html`<div class="ph"><div><h1 style=${{ fontSize: 17 }}>${props.length} Vorschläge</h1><p>Übernehmen, umbenennen oder verwerfen. Nichts wird angelegt, bevor Sie aktivieren.</p></div><div class="act"><button class="btn" onClick=${() => setProps(props.map((x) => ({ ...x, st: x.conf >= 0.85 ? 'ok' : x.st })))}>Alle ab 85 % übernehmen</button></div></div>
-      <section class="panel">${props.map((p) => html`<div key=${p.id} class="task" style=${{ opacity: p.st === 'rejected' ? 0.5 : 1 }}><div class="ti" style=${{ background: 'var(--elev)' }}><${Icon} n=${p.type === 'table' ? 'table-2' : typeOf(p.type).icon} /></div>
-        <div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><input class="input" style=${{ maxWidth: 240 }} value=${p.name} onInput=${(e) => setProps(props.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)))} aria-label="Name" /><span class="muted" style=${{ fontSize: 12, whiteSpace: 'nowrap' }}>in ${p.seen} von 5 · ${p.type === 'table' ? 'Tabelle' : typeOf(p.type).label}</span><span class=${'badge ' + confTone(p.conf)}>${pct(p.conf)}</span></div>
-        <span style=${{ display: 'flex', gap: 4 }}><button class="btn sm" aria-pressed=${p.st === 'ok'} onClick=${() => setProps(props.map((x) => (x.id === p.id ? { ...x, st: 'ok' } : x)))}>Übernehmen</button><button class="btn sm ghost" aria-pressed=${p.st === 'rejected'} onClick=${() => setProps(props.map((x) => (x.id === p.id ? { ...x, st: 'rejected' } : x)))}>Verwerfen</button></span></div>`)}</section>
-      <div style=${{ marginTop: 12, display: 'flex', gap: 6 }}><button class="btn" onClick=${() => setStep(1)}>Zurück</button><button class="btn primary" disabled=${!props.some((p) => p.st === 'ok')} onClick=${() => setStep(3)}>Mit ${props.filter((p) => p.st === 'ok').length} Feldern testen</button></div>`
-    : step === 3 ? html`<section class="panel scroll-x"><table class="grid"><thead><tr><th>Weiteres Beispiel</th>${props.filter((p) => p.st === 'ok').map((p) => html`<th key=${p.id}>${p.name}</th>`)}</tr></thead><tbody>${['LS-55102', 'LS-55140', 'LS-55188'].map((n, i) => html`<tr key=${n}><td>Lieferschein ${n}</td>${props.filter((p) => p.st === 'ok').map((p, k) => html`<td key=${p.id} class=${(i + k) % 4 === 3 ? 'unc' : ''}>${(i + k) % 4 === 3 ? 'unsicher' : p.type === 'date' ? '2' + (6 + i) + '.11.2026' : p.type === 'org' ? 'Möbelwerk Lindtal GmbH' : p.type === 'table' ? (3 + i) + ' Zeilen' : n}</td>`)}</tr>`)}</tbody></table></section><div style=${{ marginTop: 12, display: 'flex', gap: 6 }}><button class="btn" onClick=${() => setStep(2)}>Zurück</button><button class="btn primary" onClick=${() => setStep(4)}>Qualität ansehen</button></div>`
-    : step === 4 ? html`<div class="panel" style=${{ padding: 16 }}><b>Erwartete Qualität</b><p class="muted">Auf 3 nicht gesehenen Dokumenten: ${props.filter((p) => p.st === 'ok').length * 3 - 2} von ${props.filter((p) => p.st === 'ok').length * 3} Werten richtig, 2 als unsicher markiert, 0 falsch bestätigt.</p><div class="qbar" style=${{ width: 300 }}><span style=${{ width: '88%' }}></span></div><div style=${{ marginTop: 12, display: 'flex', gap: 6 }}><button class="btn" onClick=${() => setStep(3)}>Zurück</button><button class="btn primary" onClick=${() => setStep(5)}>Weiter</button></div></div>`
-    : html`<div class="panel" style=${{ padding: 16 }}><b>Schema „Lieferschein“ v1</b><p class="muted">Nach dem Aktivieren analysiert Docuvate passende Dokumente im Hintergrund. Vorhandene Bestätigungen bleiben unberührt.</p><button class="btn primary" onClick=${() => { const id = A.newSchema('Lieferschein', 'truck', { fields: props.filter((p) => p.st === 'ok' && p.type !== 'table').map((p) => sf('w' + uid(), p.name, p.type, p.conf > 0.9)), tables: props.some((p) => p.st === 'ok' && p.type === 'table') ? [{ id: 'items', name: 'Positionen', desc: '', card: 'many', cols: [{ id: 'd', name: 'Artikel', type: 'text', required: true }, { id: 'q', name: 'Menge', type: 'decimal', required: true }] }] : [] }); A.activateSchema(id); nav('schema/' + id); }}><${Icon} n="rocket" />Version 1 aktivieren</button></div>`}
+    <div class="steps">${STEPS.map((l, i) => html`<span key=${l} class=${i === step ? 'on' : i < step ? 'done' : ''}>${i < step ? html`<${Icon} n="check" s=${12} />` : html`<b class="num">${i + 1}</b>`} ${l}</span>`)}</div>
+    ${step === 0 ? html`<div class="ph"><div><h1 style=${{ fontSize: 17 }}>Wählen Sie 3–10 typische Dokumente</h1><p>Docuvate schlägt die Felder vor, die es in diesen Dokumenten bereits findet. Je unterschiedlicher die Layouts, desto besser.</p></div><div class="act"><button class="btn primary" disabled=${picked.length < 1} onClick=${analyse}>Weiter (${picked.length})</button></div></div>
+      ${cands.length ? html`<section class="panel">${cands.map((d) => html`<label key=${d.id} class="task" style=${{ cursor: 'pointer' }}><input type="checkbox" checked=${picked.includes(d.id)} onChange=${() => setPicked(picked.includes(d.id) ? picked.filter((x) => x !== d.id) : [...picked, d.id])} /><div><div class="tt">${d.title}</div><div class="td">${d.from} · ${fmtDate(d.date)}${d.schema ? ' · Schema ' + (SCHEMAS.find((x) => x.id === d.schema)?.name ?? '') : ''}</div></div></label>`)}</section>` : html`<div class="empty"><h3>Noch keine analysierten Dokumente</h3><p>Importieren Sie zuerst Beispiele.</p></div>`}`
+    : html`<div class="ph"><div><h1 style=${{ fontSize: 17 }}>Vorgeschlagene Felder</h1><p>Übernehmen Sie, was zur Dokumentart gehört. Fehlende Felder legen Sie danach im Schema an und markieren sie im Editor.</p></div><div class="act"><button class="btn" onClick=${() => setStep(0)}>Zurück</button></div></div>
+      <div class="form-row"><label for="wz-name">Name</label><input id="wz-name" class="input" placeholder="z. B. Lieferschein" value=${name} onInput=${(e) => setName(e.target.value)} /></div>
+      ${props.length ? html`<section class="panel"><table class="grid"><thead><tr><th></th><th>Feld</th><th>Typ</th><th class="r">Gefunden</th><th>Beispiele</th></tr></thead><tbody>
+        ${props.map((p) => html`<tr key=${p.id}><td><input type="checkbox" aria-label=${'Übernehmen: ' + p.name} checked=${p.st === 'ok'} onChange=${() => setProps(props.map((x) => (x.id === p.id ? { ...x, st: x.st === 'ok' ? 'open' : 'ok' } : x)))} /></td>
+          <td><input class="input" aria-label="Feldname" value=${p.name} onInput=${(e) => setProps(props.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)))} /></td>
+          <td><select class="input" aria-label="Typ" value=${p.type} onChange=${(e) => setProps(props.map((x) => (x.id === p.id ? { ...x, type: e.target.value } : x)))}>${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => html`<option key=${t.id} value=${t.id}>${t.id === 'decimal' ? 'Zahl' : t.label}</option>`)}</select></td>
+          <td class="r num">${p.seen} / ${picked.length}</td><td class="muted" style=${{ fontSize: 12 }}>${p.values.join(' · ')}</td></tr>`)}
+      </tbody></table></section>` : html`<div class="empty"><h3>Keine Felder gefunden</h3><p>In diesen Dokumenten erkennt Docuvate noch keine Werte. Legen Sie ein leeres Schema an und markieren Sie die Felder im Editor.</p></div>`}
+      <div style=${{ marginTop: 12 }}><button class="btn primary" disabled=${busy} onClick=${create}>${busy ? 'Wird angelegt …' : 'Schema anlegen'}</button></div>`}
   </div></div></${Fragment}>`;
 }
 
 /* ---------- data views ---------- */
-let VIEWS = {
-  invoices: { name: 'Rechnungen', schema: 'invoice', icon: 'receipt-text', cols: ['number', 'vendor', 'date', 'due', 'total', 'tax'] },
-  energy: { name: 'Energieverbrauch', schema: 'energy', icon: 'zap', cols: ['meter', 'period', 'usage', 'amount', 'advance'] },
-  contracts: { name: 'Mietverträge', schema: 'contract', icon: 'file-signature', cols: ['parties', 'start', 'rent', 'notice'] },
-};
+let VIEWS = {};
 const curOf = (text) => { const m = String(text).match(/€|EUR|CHF|USD|\$|£|GBP/); return m ? { '€': 'EUR', $: 'USD', '£': 'GBP' }[m[0]] || m[0] : null; };
 function DataViews({ sub }) {
-  const { S, A } = useApp();
+  const { A } = useApp();
   const vid = VIEWS[sub] ? sub : Object.keys(VIEWS)[0];
   const [layer, setLayer] = useState('current');
   const [data, setData] = useState(null);
@@ -1204,40 +1129,6 @@ function Settings({ sub }) {
 }
 
 /* ---------- concept & migration ---------- */
-function Concept() {
-  const map = [
-    ['Dashboard', 'Übersicht + Eingang', 'Entscheidungen statt Kennzahlen; Eingang als eigene Aufgabenliste', 'vorhanden → umgebaut'],
-    ['Bibliothek, Posteingang, Prüfen, Duplikate (Ribbon-Links)', 'Seitenleiste: Dokumente, Eingang, Prüfen, Duplikate', 'Eine Navigationsebene statt Hauptnavigation + Ribbon-Links', 'vorhanden'],
-    ['Ordner (eigene Seite)', 'Ordnerbaum in der Bibliothek', 'Ordner, intelligente Ordner und gespeicherte Ansichten in einem Bereich', 'vorhanden → zusammengeführt'],
-    ['Dokument-Detail mit Prüf-Panel, Tabellen unten', 'Editor: Ribbon, Struktur links, Inspektor rechts, Statusleiste', 'Inspektor folgt der Auswahl; Tabs ändern die Auswahl nicht', 'vorhanden → neu komponiert'],
-    ['Feldprüfung im Seitenpanel', 'Prüfen-Arbeitsplatz', 'Ein Wert, Beleg, Kandidaten, Tasten; weiter zum nächsten offenen', 'vorhanden → erweitert'],
-    ['Erkannte Felder (globale Liste)', 'Schema Studio', 'Schemas mit Typen, Tabellen, Beispielen, Versionen, Tests', 'teilweise; Schemas neu'],
-    ['—', 'Datenansichten', 'Strukturierte Daten je Schema, Summen je Währung, Inline-Korrektur', 'neu (Export vorhanden)'],
-    ['—', 'Revisionen veröffentlichen', 'Unveränderliche Revisionen, Diff, „unveröffentlichte Änderungen“', 'Datenmodell vorhanden, UI neu'],
-    ['Globale Suche', 'Suche + Befehle (Ctrl K)', 'Begründung je Treffer, Fragen mit Beleg oder Enthaltung', 'Suche vorhanden, Antworten neu'],
-    ['Einstellungen › Connectoren', 'Connectoren (System)', 'Meine Verbindungen getrennt vom Katalog; Voraussetzungen sichtbar', 'vorhanden'],
-    ['Einstellungen (Tabs)', 'Einstellungen mit Kategorien und Geltungsbereich', 'Persönlich / Arbeitsbereich / Administrator gekennzeichnet', 'vorhanden'],
-    ['—', 'Automationen', 'Regeln nach der Analyse', 'neu'],
-  ];
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Konzept & Migration' }]} /><div class="content"><div class="pad doc-txt">
-    <div class="ph"><div><h1>Docuvate Next: Konzept</h1><p>Ziel: so wenig menschlicher Aufwand wie möglich pro verlässlich strukturiertem Dokument.</p></div></div>
-    <h2>Drei Tätigkeiten, eine Navigation</h2><p><b>Sammeln</b> (Importieren, Connectoren) → <b>Verstehen</b> (Eingang, Prüfen, Editor, Schemas) → <b>Nutzen</b> (Datenansichten, veröffentlichte Revisionen, Export). Die Seitenleiste ordnet das in Arbeitsbereich, Wissen und System; Fachanwendungen kommen als weitere Gruppe dazu, ohne die Shell zu ändern.</p>
-    <h2>Wer besitzt welche Information</h2><ul><li>Eingang: alles, was eine Entscheidung braucht. Sonst nirgends Warnhinweise.</li><li>Editor-Ribbon: Befehle. Linker Bereich: Navigation und Struktur. Inspektor: Eigenschaften des ausgewählten Objekts. Statusleiste: nur Ansicht (Darstellung, Seite, Zoom).</li><li>Schema Studio: alles Feldspezifische. Einstellungen: nur Standardwerte.</li><li>Datenansichten: strukturierte Daten. Bibliothek: Dateien.</li></ul>
-    <h2>Zustandsmodell</h2><p>Hochgeladen → In Warteschlange → Wird analysiert (echte Stufen: Text, Layout, Klassifikation, Felder, Tabellen) → Teilweise analysiert / Prüfung nötig → Bereit → Veröffentlicht; jederzeit Fehlgeschlagen mit genau einer Wiederholaktion. Derselbe Editor für alle Zustände; laufende Analyse sperrt „Neu analysieren“ mit Begründung, nie die Bearbeitung.</p>
-    <h2>Annotationen</h2><p>Farbe = Objekttyp (Feld, Tabelle, Bild, Überschrift, Text). Linienart = Zustand (durchgezogen bestätigt/erkannt, gestrichelt unsicher oder Vorschlag, schraffiert fehlt). Konfidenz steht als Zahl im Etikett, nie als Farbe. Rahmen verdecken keinen Text.</p>
-    <h2>Zuordnung alter Bildschirme</h2>
-    <div class="panel scroll-x"><table class="grid map"><thead><tr><th>Heute</th><th>Neu</th><th>Was sich ändert</th><th>Stand</th></tr></thead><tbody>${map.map((r) => html`<tr key=${r[1]}><td>${r[0]}</td><td><b>${r[1]}</b></td><td class="t2">${r[2]}</td><td><span class=${'badge ' + (r[3].startsWith('neu') ? 'b-info' : r[3].startsWith('vorhanden') ? 'b-ok' : 'b-warn')}>${r[3]}</span></td></tr>`)}</tbody></table></div>
-    <h2>Was im Prototyp simuliert ist</h2><p>Alles mit dem Kennzeichen <${Sim} />: Erkennung im Bereich, Schema aus Beispielen, Testläufe, Qualitätszahlen, Fragen mit Antwort, Bildklassifikation, Verbindungstests. Die Daten sind erfunden.</p>
-    <h2>Migration in Docuvate (empfohlene Reihenfolge)</h2><ol>
-      <li><b>Shell:</b> Seitenleiste mit Gruppen ersetzt Hauptnavigation + Ribbon-Links; Ordner in die Bibliothek. Kein Datenmodell nötig.</li>
-      <li><b>Editor-Rahmen:</b> Ribbon-Tabs Start/Seite/Text/Felder/Tabellen/Bilder/Struktur, Struktur- und Inspektor-Bereich (einklappbar, Breite gespeichert), Statusleiste. Vorhandene Werkzeuge (Zeiger, Text markieren, Bereich, Tabellen-Layout) wandern in die Tabs.</li>
-      <li><b>Prüfen-Arbeitsplatz</b> aus der vorhandenen Tastatur-Prüfung; Eingang aus den vorhandenen „offen“-Zählern.</li>
-      <li><b>Schema Studio:</b> „Erkannte Felder“ wird Schema v1 je Dokumenttyp; Felder erhalten Typ, Pflicht, Beispiele. Danach Tabellen-Schemas.</li>
-      <li><b>Datenansichten + Revisionen:</b> auf den vorhandenen versionierten Daten; Veröffentlichen als bewusste Aktion.</li>
-      <li><b>Automationen, Fragen mit Beleg, Schema aus Beispielen</b> zuletzt; sie brauchen neue ML-Bausteine und Messungen.</li></ol>
-    <p>Jeder Schritt wird im Browser abgenommen (keine verlorenen Korrekturen, kein Neuladen des Viewers, keine toten Befehle).</p>
-  </div></div></${Fragment}>`;
-}
 
 /* ---------- app root ---------- */
 /* ---------- session ---------- */
@@ -1268,6 +1159,8 @@ function SignIn({ onSignedIn }) {
   </main>`;
 }
 
+const SCHEMA_ICONS = ['receipt', 'zap', 'file-signature', 'shield', 'truck', 'wallet', 'wrench', 'file-text'];
+const viewsOf = (list) => Object.fromEntries(list.filter((x) => x.active).map((x) => [x.id, { name: x.name, schema: x.id, icon: x.icon, cols: x.fields.map((f) => f.key) }]));
 /** Replaces the prototype's sample workspace with the user's data from the API. */
 function applyWorkspace(ws) {
   DOCS = ws.docs;
@@ -1275,7 +1168,7 @@ function applyWorkspace(ws) {
   FOLDERS = ws.folders;
   LABELS = ws.labels;
   SMART = [];
-  VIEWS = Object.fromEntries(ws.schemas.filter((x) => x.active).map((x) => [x.id, { name: x.name, schema: x.id, icon: x.icon, cols: x.fields.map((f) => f.key) }]));
+  VIEWS = viewsOf(ws.schemas);
 }
 
 function Root() {
@@ -1304,6 +1197,10 @@ function App({ session, workspace, onSignedOut }) {
   const [schemas, setSchemas] = useState(SCHEMAS);
   const [palette, setPalette] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const schemasRef = useRef(schemas);
+  const draftTimers = useRef({});
+  const tagsById = useMemo(() => new Map(workspace.tags.map((t) => [t.id, t])), [workspace.tags.length]);
+  const syncSchemas = (list) => { schemasRef.current = list; SCHEMAS = list; VIEWS = viewsOf(list); setSchemas(list); };
   const [dupSets, setDupSets] = useState(workspace.dupSets);
   const [, setFolderRev] = useState(0);
   const [toast, setToast] = useState(null);
@@ -1315,7 +1212,6 @@ function App({ session, workspace, onSignedOut }) {
   const jobs = useMemo(() => docs.filter((d) => ['uploaded', 'queued', 'processing', 'failed'].includes(d.state)).slice(0, 8).map((d) => ({ id: d.id, title: d.state === 'failed' ? `${d.title}: Analyse fehlgeschlagen` : `${d.title} wird analysiert`, when: d.state === 'failed' ? (d.note || '') : 'läuft', state: d.state === 'failed' ? 'failed' : undefined })), [docs]);
   const showToast = (text, undo) => { setToast({ text, undo, id: uid() }); };
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4500); return () => clearTimeout(t); }, [toast]);
-  const patchDoc = (id, fn) => setDocs((ds) => ds.map((d) => (d.id === id ? fn(d) : d)));
   const reload = async (id) => { const fresh = await loadDocument(id, schemas); setDocs((ds) => ds.map((d) => (d.id === id ? fresh : d))); return fresh; };
   const guard = async (fn) => { try { await fn(); } catch (e) { showToast(`Nicht gespeichert: ${e.message || 'Fehler'}`); } };
   // Documents in analysis are refreshed in the background until they settle.
@@ -1398,12 +1294,37 @@ function App({ session, workspace, onSignedOut }) {
         showToast(action === 'archive' ? 'Ältere Exemplare archiviert.' : 'Als eigenständige Dokumente behalten.');
       });
     },
-    newSchema(name, icon = 'blocks', from) { const id = 's' + uid(); setSchemas((ss) => [...ss, { id, name, icon, desc: from?.desc || 'Neues Schema', version: 0, active: false, docs: 0, quality: null, fields: from ? from.fields.map((x) => ({ ...x })) : [sf('f1', 'Neues Feld', 'text')], tables: from ? from.tables.map((x) => ({ ...x })) : [], assign: { labels: [], types: [], learned: true, manual: true }, versions: [], dirty: true }]); return id; },
-    updateSchema(id, patch) { setSchemas((ss) => ss.map((s) => (s.id === id ? { ...s, ...patch } : s))); },
-    activateSchema(id) { setSchemas((ss) => ss.map((s) => (s.id === id ? { ...s, version: s.version + 1, active: true, dirty: false, versions: [{ v: s.version + 1, date: '2026-12-11', who: 'Thomas F.', note: 'Aktiviert im Prototyp', active: true }, ...s.versions.map((v) => ({ ...v, active: false }))] } : s))); showToast('Neue Version aktiviert. Passende Dokumente werden im Hintergrund neu bewertet; Bestätigungen bleiben.'); },
+    async newSchema(name, icon = 'file-text', from) {
+      try {
+        const dto = await Api.createSchema({ name, icon: SCHEMA_ICONS.includes(icon) ? icon : 'file-text', description: from?.desc ?? '', draft: from ? toDraft(from) : { fields: [], labelIds: [] } });
+        syncSchemas([...schemasRef.current, mapSchema(dto, tagsById)]); return dto.id;
+      } catch (e) { showToast('Schema nicht angelegt: ' + e.message); return null; }
+    },
+    updateSchema(id, patch) {
+      const next = schemasRef.current.map((x) => (x.id === id ? { ...x, ...patch } : x));
+      syncSchemas(next);
+      clearTimeout(draftTimers.current[id]);
+      draftTimers.current[id] = setTimeout(async () => {
+        const sc = schemasRef.current.find((x) => x.id === id); if (!sc) return;
+        try { const dto = await Api.patchSchema(id, { name: sc.name, description: sc.desc, icon: SCHEMA_ICONS.includes(sc.icon) ? sc.icon : undefined, draft: toDraft(sc) }); const fresh = mapSchema(dto, tagsById); syncSchemas(schemasRef.current.map((x) => (x.id === id ? { ...fresh, fields: x.fields } : x))); }
+        catch (e) { showToast('Entwurf nicht gespeichert: ' + e.message); }
+      }, 600);
+    },
+    async activateSchema(id, note) {
+      clearTimeout(draftTimers.current[id]);
+      const sc = schemasRef.current.find((x) => x.id === id);
+      await guard(async () => {
+        await Api.patchSchema(id, { name: sc.name, description: sc.desc, draft: toDraft(sc) });
+        const dto = await Api.publishSchema(id, note); syncSchemas(schemasRef.current.map((x) => (x.id === id ? mapSchema(dto, tagsById) : x)));
+        showToast('Neue Version aktiviert. Passende Dokumente werden im Hintergrund neu bewertet; Bestätigungen bleiben.');
+      });
+    },
+    async activateVersion(id, version) {
+      await guard(async () => { const dto = await Api.activateSchemaVersion(id, version); syncSchemas(schemasRef.current.map((x) => (x.id === id ? mapSchema(dto, tagsById) : x))); showToast(`Version ${version} ist aktiv.`); });
+    },
   };
   const user = session.user;
-  const S = { theme, collapsed, docs, schemas, open, reviewQueue, jobs, user, dupSets, stats: workspace.stats };
+  const S = { theme, collapsed, docs, schemas, open, reviewQueue, jobs, user, dupSets, stats: workspace.stats, tags: workspace.tags };
   useEffect(() => {
     function onKey(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p); }
@@ -1426,7 +1347,6 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'labels') screen = html`<${LabelsScreen} />`;
   else if (r0 === 'connectors') screen = html`<${Connectors} />`;
   else if (r0 === 'settings') screen = html`<${Settings} key=${r1} sub=${r1} />`;
-  else if (r0 === 'concept') screen = html`<${Concept} />`;
   else screen = html`<${Overview} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}</main></div>
     ${palette && html`<${Palette} />`}${importOpen && html`<${ImportDrawer} />`}
@@ -1436,7 +1356,7 @@ function App({ session, workspace, onSignedOut }) {
 {
   const boot = document.getElementById('boot');
   try { createRoot(document.getElementById('root')).render(html`<${Root} />`); if (boot) boot.remove(); }
-  catch (err) { if (boot) boot.textContent = 'Prototyp konnte nicht starten: ' + err.message; }
+  catch (err) { if (boot) boot.textContent = 'Docuvate konnte nicht starten: ' + err.message; }
 }
 
 
