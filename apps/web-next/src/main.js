@@ -1056,66 +1056,58 @@ let VIEWS = {
   energy: { name: 'Energieverbrauch', schema: 'energy', icon: 'zap', cols: ['meter', 'period', 'usage', 'amount', 'advance'] },
   contracts: { name: 'Mietverträge', schema: 'contract', icon: 'file-signature', cols: ['parties', 'start', 'rent', 'notice'] },
 };
-function DataViews({ sub, mode }) {
+const curOf = (text) => { const m = String(text).match(/€|EUR|CHF|USD|\$|£|GBP/); return m ? { '€': 'EUR', $: 'USD', '£': 'GBP' }[m[0]] || m[0] : null; };
+function DataViews({ sub }) {
   const { S, A } = useApp();
   const vid = VIEWS[sub] ? sub : Object.keys(VIEWS)[0];
+  const [layer, setLayer] = useState('current');
+  const [data, setData] = useState(null);
+  const [onlyConf, setOnlyConf] = useState(false);
+  const [group, setGroup] = useState('');
+  const [sel, setSel] = useState([]);
+  const [revOf, setRevOf] = useState(null);
+  const [revs, setRevs] = useState(null);
+  const load = () => { if (!vid) return; setData(null); api(`/extraction-schemas/${vid}/data?layer=${layer}`).then(setData).catch((e) => setData({ error: e.message })); };
+  useEffect(() => { setSel([]); load(); }, [vid, layer]);
+  useEffect(() => { if (!revOf) return; setRevs(null); api(`/extraction-schemas/${vid}/data/${revOf}/revisions`).then((r) => setRevs(r.items)).catch(() => setRevs([])); }, [revOf]);
   if (!vid) return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>Noch keine Datenansicht</h3><p>Jedes aktive Schema bekommt automatisch eine Datenansicht.</p><a class="btn primary" href="#schemas">Schema anlegen</a></div></div></${Fragment}>`;
   const v = VIEWS[vid];
-  const schema = S.schemas.find((s) => s.id === v.schema);
-  const [layer, setLayer] = useState('current');
-  const [group, setGroup] = useState('');
-  const [onlyConf, setOnlyConf] = useState(false);
-  const [edit, setEdit] = useState(null);
-  const [rev, setRev] = useState(mode === 'rev');
-  const docs = S.docs.filter((d) => d.schema === v.schema && d.fields.length && !d.dupOf);
-  const rows = docs.filter((d) => layer === 'published' ? d.state === 'published' : true).filter((d) => !onlyConf || d.fields.every((x) => ['confirmed', 'corrected'].includes(x.st)));
-  const colDef = (k) => schema.fields.find((x) => x.id === k) || { name: k };
-  const groups = group ? [...new Set(rows.map((d) => String(d.fields.find((x) => x.key === group)?.value ?? '—')))] : [null];
-  const aggKey = v.cols.find((k) => ['currency', 'quantity'].includes(colDef(k).type));
-  const aggs = (list) => { const m = {}; for (const d of list) { const fl = d.fields.find((x) => x.key === aggKey); if (!fl || fl.value == null) continue; const unit = fl.cur || fl.unit; m[unit] = (m[unit] || 0) + fl.value; } return m; };
-  const fmtAgg = (m) => Object.entries(m).map(([u, s]) => (['EUR', 'CHF'].includes(u) ? fmtMoney(s, u) : fmtNum(s) + ' ' + u)).join(' · ') || '—';
+  const cols = data?.columns ?? [];
+  const rows = (data?.rows ?? []).filter((r) => !onlyConf || cols.every((c) => !r.values[c.key] || r.values[c.key].confirmed));
+  const groupCols = cols.filter((c) => c.fieldType === 'text');
+  const groups = group ? [...new Set(rows.map((r) => r.values[group]?.text || '—'))] : [null];
+  const moneyCols = cols.filter((c) => c.fieldType === 'currency' || c.fieldType === 'decimal');
+  const sums = (list, key) => { const m = {}; for (const r of list) { const c = r.values[key]; if (c?.numeric == null) continue; const u = curOf(c.text) || '?'; m[u] = (m[u] || 0) + c.numeric; } return Object.entries(m).map(([u, x]) => (u === '?' ? fmtNum(x, 2) : fmtMoney(x, u))).join(' · ') || '—'; };
+  const exportCsv = () => downloadCsv(`${v.name}.csv`, ['Dokument', ...cols.map((c) => c.label), 'Revision', 'Beleg'], rows.map((r) => [r.title, ...cols.map((c) => r.values[c.key]?.text ?? ''), r.publishedRevision ?? '', location.origin + BASE + '#doc/' + r.documentId]));
+  const publish = async () => { const ids = sel.length ? sel : rows.map((r) => r.documentId); if (!ids.length) return; try { await Api.publishRows(vid, ids); A.toast(`${ids.length} ${ids.length === 1 ? 'Revision' : 'Revisionen'} veröffentlicht.`); setSel([]); load(); } catch (e) { A.toast('Nicht veröffentlicht: ' + e.message); } };
+  const cell = (r, c) => { const x = r.values[c.key]; if (!x) return html`<span class="muted">—</span>`; return html`<span class=${'num' + (x.confirmed ? '' : x.confidence != null && x.confidence < 0.85 ? ' unsure' : '')} title=${x.confirmed ? 'bestätigt' : x.confidence != null ? 'Konfidenz ' + pct(x.confidence) : ''}>${x.text}${x.confirmed ? html` <${Icon} n="check" s=${11} c="var(--ok)" />` : null}</span>`; };
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten', href: '#data' }, { t: v.name }]} />
   <div class="content" style=${{ overflow: 'hidden' }}><div class="lib">
-    <aside class="tree" aria-label="Ansichten">${Object.entries(VIEWS).map(([k, x]) => html`<button key=${k} class=${'node' + (k === vid ? ' on' : '')} onClick=${() => nav('data/' + k)}><${Icon} n=${x.icon} s=${15} />${x.name}<span class="cnt num">${S.docs.filter((d) => d.schema === x.schema && d.fields.length && !d.dupOf).length}</span></button>`)}
-      <div class="section-t" style=${{ padding: '0 8px' }}>Gespeichert</div><button class="node" onClick=${() => { nav('data/invoices'); setGroup('vendor'); }}><${Icon} n="bookmark" s=${15} />Rechnungen nach Lieferant</button>
-      <button class="node" style=${{ color: 'var(--muted)' }} onClick=${() => A.toast('Neue Datenansicht: Schema wählen (Prototyp).')}><${Icon} n="plus" s=${15} />Neue Ansicht</button></aside>
+    <aside class="tree" aria-label="Ansichten">${Object.entries(VIEWS).map(([k, x]) => html`<button key=${k} class=${'node' + (k === vid ? ' on' : '')} onClick=${() => nav('data/' + k)}><${Icon} n=${x.icon} s=${15} />${x.name}</button>`)}
+      <p class="muted" style=${{ fontSize: 12, padding: '6px 8px' }}>Jedes aktive Schema hat eine Ansicht.</p></aside>
     <div class="libmain">
       <div class="cmdbar">
         <div class="seg" role="group" aria-label="Datenstand">${[['current', 'Aktuell'], ['published', 'Veröffentlicht']].map(([k, l]) => html`<button key=${k} class=${layer === k ? 'on' : ''} onClick=${() => setLayer(k)}>${l}</button>`)}</div>
         <label style=${{ display: 'flex', alignItems: 'center', gap: 6 }}><${Toggle} on=${onlyConf} set=${setOnlyConf} label="Nur vollständig bestätigte" /><span>Nur bestätigt</span></label>
-        <select class="input" style=${{ width: 180 }} value=${group} onChange=${(e) => setGroup(e.target.value)} aria-label="Gruppieren"><option value="">Nicht gruppiert</option>${v.cols.filter((k) => ['org', 'enum', 'ref'].includes(colDef(k).type)).map((k) => html`<option key=${k} value=${k}>Nach ${colDef(k).name}</option>`)}</select>
+        <select class="input" style=${{ width: 180 }} value=${group} onChange=${(e) => setGroup(e.target.value)} aria-label="Gruppieren"><option value="">Nicht gruppiert</option>${groupCols.map((c) => html`<option key=${c.key} value=${c.key}>Nach ${c.label}</option>`)}</select>
         <span class="grow"></span>
-        <span class="muted">Schema ${schema.name} v${schema.version}</span>
-        <button class="btn" onClick=${() => setRev(!rev)} aria-pressed=${rev}><${Icon} n="git-compare" />Revisionen</button>
-        <button class="btn" onClick=${() => A.toast(v.name + ': CSV mit Belegverweisen exportiert (Prototyp).')}><${Icon} n="download" />Export</button>
+        ${data && !data.error ? html`<span class="muted">Schema ${data.schemaName} v${data.schemaVersion}</span>` : null}
+        ${layer === 'current' ? html`<button class="btn" onClick=${publish} disabled=${!rows.length}><${Icon} n="send" />${sel.length ? `${sel.length} veröffentlichen` : 'Alle veröffentlichen'}</button>` : null}
+        <button class="btn" onClick=${exportCsv} disabled=${!rows.length}><${Icon} n="download" />Export</button>
       </div>
       <div class="libbody">
-        ${rows.length === 0 ? html`<div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>Noch keine ${layer === 'published' ? 'veröffentlichten ' : ''}Daten</h3><p>${layer === 'published' ? 'Veröffentlichen Sie Dokumente, damit Anwendungen diese Daten nutzen können.' : 'Ordnen Sie Dokumente dem Schema zu.'}</p><button class="btn" onClick=${() => setLayer('current')}>Aktuellen Stand zeigen</button></div>` : html`
-        <table class="grid"><thead><tr><th>Quelle</th>${v.cols.map((k) => html`<th key=${k} class=${['currency', 'quantity'].includes(colDef(k).type) ? 'r' : ''}>${colDef(k).name}</th>`)}<th>Stand</th></tr></thead>
-        <tbody>${groups.map((g) => { const list = g === null ? rows : rows.filter((d) => String(d.fields.find((x) => x.key === group)?.value ?? '—') === g); return html`<${Fragment} key=${g ?? 'all'}>
-          ${g !== null ? html`<tr><td colspan=${v.cols.length + 2} style=${{ fontWeight: 650, background: 'var(--raised)' }}>${g} <span class="muted num">${list.length}</span></td></tr>` : null}
-          ${list.map((d) => html`<tr key=${d.id}><td><a href=${'#doc/' + d.id} title="Quelldokument öffnen" style=${{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><${Icon} n="file-text" s=${13} />${d.title}</a></td>
-            ${v.cols.map((k) => { const fl = d.fields.find((x) => x.key === k); const isNum = ['currency', 'quantity'].includes(colDef(k).type);
-              if (!fl || fl.value == null) return html`<td key=${k} class=${'miss' + (isNum ? ' r' : '')} title="Kein Wert: nicht als 0 gezählt">fehlt</td>`;
-              if (edit === d.id + ':' + k) return html`<td key=${k} class="cell-edit"><form onSubmit=${(e) => { e.preventDefault(); A.decide(d.id, k, 'correct', isNum ? Number(e.target.v.value.replace(/\./g, '').replace(',', '.')) : e.target.v.value); setEdit(null); }}><input name="v" class="input" autoFocus defaultValue=${fl.value} onBlur=${() => setEdit(null)} onKeyDown=${(e) => e.key === 'Escape' && setEdit(null)} /></form></td>`;
-              const unc = fl.st === 'extracted' && fl.conf < 0.85;
-              return html`<td key=${k} class=${(isNum ? 'r num ' : '') + (unc ? 'unc' : '')} onDblClick=${() => setEdit(d.id + ':' + k)} title=${unc ? 'Unsicher · Doppelklick korrigiert' : 'Doppelklick korrigiert'}><${ValState} st=${fl.st} conf=${fl.conf} />${fmtVal(fl)}</td>`; })}
-            <td><${Badge} state=${d.state} /></td></tr>`)}
-          ${aggKey ? html`<tr class="agg"><td>Summe${g ? ' ' + g : ''}</td>${v.cols.map((k) => html`<td key=${k} class="r num">${k === aggKey ? fmtAgg(aggs(list)) : ''}</td>`)}<td></td></tr>` : null}</${Fragment}>`; })}</tbody></table>
-        <div class="muted" style=${{ padding: '8px 12px', display: 'flex', gap: 14, flexWrap: 'wrap' }}><span><span class="val-state" style=${{ background: 'var(--ok)' }}></span>bestätigt</span><span><span class="val-state" style=${{ background: 'var(--text-2)' }}></span>erkannt</span><span><span class="val-state" style=${{ background: 'var(--warn)' }}></span>unsicher</span><span><i>fehlt</i> = kein Wert, zählt nicht als 0</span><span>Summen nur je Währung bzw. Einheit</span></div>`}
+        ${!data ? html`<p class="muted" style=${{ padding: 16 }}>Wird geladen …</p>` : data.error ? html`<div class="reason" style=${{ margin: 16 }}><${Icon} n="triangle-alert" c="var(--err)" /><span>Daten konnten nicht geladen werden: ${data.error}</span></div>`
+        : !rows.length ? html`<div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>${layer === 'published' ? 'Noch nichts veröffentlicht' : 'Noch keine Daten'}</h3><p>${layer === 'published' ? 'Veröffentlichte Revisionen sind unveränderlich und erscheinen hier.' : `Dokumente mit dem Schema „${v.name}“ erscheinen hier, sobald sie analysiert sind.`}</p></div>`
+        : html`<table class="grid"><thead><tr>${layer === 'current' ? html`<th style=${{ width: 32 }}><input type="checkbox" aria-label="Alle auswählen" checked=${sel.length === rows.length} onChange=${(e) => setSel(e.target.checked ? rows.map((r) => r.documentId) : [])} /></th>` : null}<th>Dokument</th>${cols.map((c) => html`<th key=${c.key} class=${moneyCols.includes(c) ? 'r' : ''}>${c.label}</th>`)}<th>Revision</th></tr></thead>
+          <tbody>${groups.map((g) => { const list = g == null ? rows : rows.filter((r) => (r.values[group]?.text || '—') === g); return html`<${Fragment} key=${g ?? 'all'}>${g != null ? html`<tr class="grp-h"><td colSpan=${cols.length + 3}><b>${g}</b> <span class="muted">${list.length}</span></td></tr>` : null}
+            ${list.map((r) => html`<tr key=${r.documentId}>${layer === 'current' ? html`<td><input type="checkbox" aria-label=${'Auswählen: ' + r.title} checked=${sel.includes(r.documentId)} onChange=${() => setSel(sel.includes(r.documentId) ? sel.filter((x) => x !== r.documentId) : [...sel, r.documentId])} /></td>` : null}<td><a href=${'#doc/' + r.documentId}>${r.title}</a></td>${cols.map((c) => html`<td key=${c.key} class=${moneyCols.includes(c) ? 'r' : ''}>${cell(r, c)}</td>`)}<td><button class="btn sm ghost" onClick=${() => setRevOf(r.documentId)}>${r.publishedRevision ? 'v' + r.publishedRevision : '—'}${r.changedSincePublished ? html` <span class="badge b-warn">geändert</span>` : null}</button></td></tr>`)}
+            ${moneyCols.length ? html`<tr class="sum"><td colSpan=${layer === 'current' ? 2 : 1}><span class="muted">Summe${g != null ? ' ' + g : ''}</span></td>${cols.map((c) => html`<td key=${c.key} class="r num">${moneyCols.includes(c) ? sums(list, c.key) : ''}</td>`)}<td></td></tr>` : null}</${Fragment}>`; })}</tbody></table>`}
       </div>
     </div>
-    ${rev ? html`<aside class="insp" style=${{ width: 340 }} aria-label="Revisionen"><div style=${{ display: 'flex', alignItems: 'center', marginBottom: 8 }}><b style=${{ flex: 1 }}>Revisionen</b><button class="icon-btn" onClick=${() => setRev(false)} aria-label="Schließen"><${Icon} n="x" /></button></div>
-      <p class="muted" style=${{ fontSize: 12, marginTop: 0 }}>Veröffentlichte Revisionen sind unveränderlich. Anwendungen lesen nur sie; erneute Analyse ändert sie nie.</p>
-      <div class="section-t">Rechnung 2026-1153</div>
-      <div class="task" style=${{ padding: '6px 0' }}><${Icon} n="lock" c="var(--ok)" /><div><div class="tt" style=${{ fontWeight: 500 }}>Revision 2 · veröffentlicht</div><div class="td">02.11.2026 · Thomas F.</div></div><span></span></div>
-      <div class="task" style=${{ padding: '6px 0' }}><${Icon} n="lock" c="var(--muted)" /><div><div class="tt" style=${{ fontWeight: 500 }}>Revision 1</div><div class="td">30.10.2026 · automatisch nach Bestätigung</div></div><span></span></div>
-      <div class="section-t">Unterschied Rev. 1 → Rev. 2</div>
-      <table class="grid"><thead><tr><th>Feld</th><th>Rev. 1</th><th>Rev. 2</th></tr></thead><tbody>
-        <tr><td>Gesamtbetrag</td><td class="diff-del num">1.390,00 €</td><td class="diff-add num">1.309,00 €</td></tr><tr><td>Fälligkeit</td><td class="diff-del">—</td><td class="diff-add num">28.11.2026</td></tr><tr><td>Lieferant</td><td colspan="2" class="muted">unverändert</td></tr></tbody></table>
-      <div class="reason" style=${{ marginTop: 12 }}><${Icon} n="git-pull-request-arrow" c="var(--warn)" /><div><b>Mietvertrag GE3</b>: 1 Korrektur seit Revision 1 noch nicht veröffentlicht.<div style=${{ marginTop: 6 }}><button class="btn sm" onClick=${() => A.publish('d5')}>Revision 2 veröffentlichen</button></div></div></div>
-    </aside>` : html`<span></span>`}
-  </div></div></${Fragment}>`;
+  </div></div>
+  ${revOf && html`<div class="drawer" role="dialog" aria-label="Revisionen"><div class="dh"><${Icon} n="git-commit-horizontal" />Revisionen<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${() => setRevOf(null)}><${Icon} n="x" /></button></div>
+    <div class="db">${!revs ? html`<p class="muted">Wird geladen …</p>` : !revs.length ? html`<p class="muted">Noch keine veröffentlichte Revision. Veröffentlichen ist ein bewusster Schritt; danach ist die Revision unveränderlich.</p>` : revs.map((x) => html`<div key=${x.revision} class="task" style=${{ padding: '8px 0' }}><div><div class="tt">Revision ${x.revision} · Schema v${x.schemaVersion}</div><div class="td">${x.publishedAt ? new Date(x.publishedAt).toLocaleString('de-DE') : ''}</div></div></div>`)}</div></div>`}
+  </${Fragment}>`;
 }
 
 /* ---------- connectors ---------- */
@@ -1380,7 +1372,7 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'documents') screen = html`<${Library} sub=${r1} />`;
   else if (r0 === 'review') screen = html`<${Review} sub=${r1} />`;
   else if (r0 === 'duplicates') screen = html`<${Duplicates} />`;
-  else if (r0 === 'data') screen = html`<${DataViews} key=${r1} sub=${r1} mode=${r2} />`;
+  else if (r0 === 'data') screen = html`<${DataViews} key=${r1} sub=${r1} />`;
   else if (r0 === 'schemas' && r1 === 'wizard') screen = html`<${SchemaWizard} />`;
   else if (r0 === 'schemas') screen = html`<${SchemaLibrary} sub=${r1} />`;
   else if (r0 === 'schema') screen = html`<${SchemaEditor} key=${r1} id=${r1} sub=${r2} />`;
