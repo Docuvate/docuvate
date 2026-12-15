@@ -7698,7 +7698,7 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 
 .library-table-wrap {
   --library-table-date-col-min: 6.25rem;
-  --library-table-labels-col-min: 6rem;
+  --library-table-labels-col-min: 0;
   --library-table-labels-col-max: 7.5rem;
   width: 100%;
   min-width: 0;
@@ -8117,7 +8117,7 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 .library-table.library-table-virtualized th.library-col-labels,
 .library-table.library-table-virtualized td.library-col-labels {
   width: auto;
-  min-width: var(--library-table-labels-col-min, 6rem);
+  min-width: var(--library-table-labels-col-min, 0);
   max-width: var(--library-table-labels-col-max, 7.5rem);
   overflow: hidden;
 }
