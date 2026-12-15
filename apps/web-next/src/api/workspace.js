@@ -124,7 +124,7 @@ function mapFields(detail, schema) {
 
 const STATUS = { uploaded: 'uploaded', queued: 'queued', extracting: 'processing', failed: 'failed' };
 
-export function mapDocument(dto, detail, schemas) {
+function mapDocument(dto, detail, schemas) {
   const schema = schemaForDoc(dto, schemas);
   const fields = mapFields(detail, schema);
   const labels = dto.tags.filter((t) => !t.isInbox).map((t) => t.name);

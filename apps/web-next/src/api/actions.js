@@ -44,10 +44,6 @@ export function removeLabel(docId, tagId) {
   return api(`/documents/${docId}/tags/${tagId}`, { method: 'DELETE' });
 }
 
-export function deleteDocument(docId) {
-  return api(`/documents/${docId}`, { method: 'DELETE' });
-}
-
 export function moveDocuments(documentIds, folderId) {
   return api('/documents/move', { method: 'POST', body: { documentIds, folderId: folderId === 'all' ? null : folderId } });
 }
