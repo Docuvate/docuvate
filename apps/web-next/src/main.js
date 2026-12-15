@@ -18,6 +18,9 @@ import React, {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { onUnauthorized } from './api/client.js';
+import { getSession, initials, signIn, signOut } from './api/session.js';
+
 const html = htm.bind(React.createElement);
 
 
@@ -237,6 +240,7 @@ function Sidebar() {
 function Topbar({ crumbs }) {
   const { S, A } = useApp();
   const [actOpen, setActOpen] = useState(false);
+  const [accOpen, setAccOpen] = useState(false);
   return html`<header class="top">
     <button class="icon-btn mobile-only" aria-label="Navigation öffnen" onClick=${() => A.setCollapsed(false)}><${Icon} n="menu" /></button>
     <nav class="crumbs" aria-label="Pfad">${crumbs.map((c, i) => html`<${Fragment} key=${i}>${i > 0 && html`<span class="sep">/</span>`}${c.href ? html`<a href=${c.href}>${c.t}</a>` : html`<span>${c.t}</span>`}</${Fragment}>`)}</nav>
@@ -247,7 +251,13 @@ function Topbar({ crumbs }) {
         <div class="panel-h">Aktivität</div>
         ${S.jobs.map((j) => html`<div key=${j.id} class="job"><span>${j.title}</span><span class="muted">${j.when}</span></div>`)}</div>`}
     </div>
-    <button class="avatar" style=${{ cursor: 'pointer' }} aria-label="Konto: Thomas F." onClick=${() => nav('settings/account')}>TF</button>
+    <div style=${{ position: 'relative' }}>
+      <button class="avatar" style=${{ cursor: 'pointer' }} aria-label=${'Konto: ' + (S.user.name || S.user.email)} aria-expanded=${accOpen} onClick=${() => setAccOpen(!accOpen)}>${initials(S.user.name, S.user.email)}</button>
+      ${accOpen && html`<div class="menu" style=${{ right: 0, top: '36px', width: '240px' }} onMouseLeave=${() => setAccOpen(false)}>
+        <div class="panel-h" style=${{ display: 'grid' }}><b>${S.user.name || S.user.email}</b><span class="muted" style=${{ fontWeight: 400, fontSize: 12 }}>${S.user.email}</span></div>
+        <button onClick=${() => { setAccOpen(false); nav('settings/account'); }}><${Icon} n="user" s=${14} />Konto und Sicherheit</button>
+        <button onClick=${() => { setAccOpen(false); A.signOut(); }}><${Icon} n="log-out" s=${14} />Abmelden</button></div>`}
+    </div>
   </header>`;
 }
 
@@ -1211,7 +1221,44 @@ function Concept() {
 }
 
 /* ---------- app root ---------- */
-function App() {
+/* ---------- session ---------- */
+function SignIn({ onSignedIn }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    const problem = await signIn(email.trim(), password);
+    setBusy(false);
+    if (problem) { setError(problem); return; }
+    const session = await getSession();
+    if (session) onSignedIn(session); else setError('Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen.');
+  }
+  return html`<main class="signin">
+    <form class="signin-card" onSubmit=${submit} aria-labelledby="signin-title">
+      <div class="signin-brand"><img src="/favicon.svg" alt="" class="logo logo-img" /><b>Docuvate</b></div>
+      <img class="signin-mascot" src="/mascot/mascot-base/mascot-base-480.webp" alt="" />
+      <h1 id="signin-title">Anmelden</h1>
+      <div class="form-row"><label for="signin-email">E-Mail</label><input id="signin-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
+      <div class="form-row"><label for="signin-password">Passwort</label><input id="signin-password" class="input" type="password" autocomplete="current-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
+      ${error && html`<p class="signin-error" role="alert">${error}</p>`}
+      <button class="btn primary" type="submit" disabled=${busy} style=${{ justifyContent: 'center' }}>${busy ? 'Wird angemeldet …' : 'Anmelden'}</button>
+    </form>
+  </main>`;
+}
+
+function Root() {
+  const [session, setSession] = useState(undefined);
+  useEffect(() => { getSession().then(setSession).catch(() => setSession(null)); }, []);
+  useEffect(() => onUnauthorized(() => setSession(null)), []);
+  if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
+  if (!session) return html`<${SignIn} onSignedIn=${setSession} />`;
+  return html`<${App} session=${session} onSignedOut=${() => setSession(null)} />`;
+}
+
+function App({ session, onSignedOut }) {
   const route = useRoute();
   const [theme, setTheme] = usePersisted('theme', 'dark');
   const [collapsed, setCollapsed] = usePersisted('collapsed', false);
@@ -1231,6 +1278,7 @@ function App() {
   const patchDoc = (id, fn) => setDocs((ds) => ds.map((d) => (d.id === id ? fn(d) : d)));
   const A = {
     setTheme, setCollapsed, setPalette, setImportOpen, toast: showToast,
+    async signOut() { await signOut(); onSignedOut(); },
     decide(docId, key, kind, value) {
       let before;
       patchDoc(docId, (d) => ({ ...d, fields: d.fields.map((x) => { if (x.key !== key) return x; before = x;
@@ -1255,7 +1303,8 @@ function App() {
     updateSchema(id, patch) { setSchemas((ss) => ss.map((s) => (s.id === id ? { ...s, ...patch } : s))); },
     activateSchema(id) { setSchemas((ss) => ss.map((s) => (s.id === id ? { ...s, version: s.version + 1, active: true, dirty: false, versions: [{ v: s.version + 1, date: '2026-12-11', who: 'Thomas F.', note: 'Aktiviert im Prototyp', active: true }, ...s.versions.map((v) => ({ ...v, active: false }))] } : s))); showToast('Neue Version aktiviert. Passende Dokumente werden im Hintergrund neu bewertet; Bestätigungen bleiben.'); },
   };
-  const S = { theme, collapsed, docs, schemas, open, reviewQueue, jobs };
+  const user = session.user;
+  const S = { theme, collapsed, docs, schemas, open, reviewQueue, jobs, user };
   useEffect(() => {
     function onKey(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p); }
@@ -1288,7 +1337,7 @@ function App() {
 }
 {
   const boot = document.getElementById('boot');
-  try { createRoot(document.getElementById('root')).render(html`<${App} />`); if (boot) boot.remove(); }
+  try { createRoot(document.getElementById('root')).render(html`<${Root} />`); if (boot) boot.remove(); }
   catch (err) { if (boot) boot.textContent = 'Prototyp konnte nicht starten: ' + err.message; }
 }
 

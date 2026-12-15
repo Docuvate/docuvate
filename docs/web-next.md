@@ -11,6 +11,11 @@ when the prototype is implemented; then `apps/web` is deleted and `apps/web-next
   (`src/main.js`, `src/styles.css`), lucide icons from npm, Docuvate logo, mascot in empty states.
   Renders identical to the prototype (screenshots compared). All data is still the prototype's
   sample workspace.
+- Step 1 (partly): sign-in screen with logo and mascot (Better Auth email/password), session gate,
+  401 from any API call returns to sign-in, account menu with sign-out, initials from the user.
+  `src/api/client.js` (same-origin `/api/v1`, cookie) and `src/api/session.js`. Tested against a
+  mocked auth API (wrong password message, sign-in, sign-out). Open: passkey sign-in, workspace
+  switcher with the user's tenants.
 
 ## Plan: replace sample data with the API, screen by screen
 Each step: API adapter (`src/api/*`) that maps DTOs to the prototype's shapes, then remove the
