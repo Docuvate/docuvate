@@ -18,6 +18,8 @@ import React, {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { buildObjects, loadLayout, loadPages, pageText } from './editor/documentLayout.js';
+
 import { onUnauthorized } from './api/client.js';
 import { getSession, initials, signIn, signOut } from './api/session.js';
 import { loadWorkspace } from './api/workspace.js';
@@ -590,59 +592,48 @@ function Automations() {
 }
 
 /* ---------- document editor ---------- */
-const PW = 600, PH = 848;
+const PW = 600;
 const TYPE_COLOR = { field: 'var(--a-field)', table: 'var(--a-table)', image: 'var(--a-image)', heading: 'var(--a-heading)', text: 'var(--a-text)' };
 const TYPE_NAME = { field: 'Feld', table: 'Tabelle', image: 'Bild', heading: 'Überschrift', text: 'Textblock' };
 const tw = (s, size = 12) => Math.min(0.5, String(s).length * size * 0.001 + 0.012);
 
-/* One geometry for render, hit test and editing: every object is page-relative (0..1). */
-function buildLayout(doc) {
-  const items = []; const objs = [];
-  const put = (txt, x, y, o = {}) => items.push({ txt, x, y, size: o.size || 12, bold: o.bold, muted: o.muted, right: o.right });
-  objs.push({ id: 'img-logo', type: 'image', page: 1, x: 0.08, y: 0.048, w: 0.09, h: 0.064, label: 'Logo', meta: { kind: 'Logo', px: '240 × 170', cls: 'Firmenlogo', conf: 0.93 } });
-  put(doc.from, 0.2, 0.05, { size: 17, bold: true });
-  objs.push({ id: 'h-vendor', type: 'heading', page: 1, x: 0.195, y: 0.045, w: tw(doc.from, 17) + 0.01, h: 0.032, label: doc.from, level: 1 });
-  put('Industriestraße 4 · 24159 Kiel · USt-IdNr. DE 287 114 902', 0.2, 0.083, { size: 10, muted: true });
-  const title = doc.schema === 'energy' ? 'Jahresabrechnung' : doc.schema === 'contract' ? 'Mietvertrag' : doc.schema === 'policy' ? 'Versicherungsschein' : 'Rechnung';
-  put(title, 0.64, 0.13, { size: 17, bold: true });
-  objs.push({ id: 'h-title', type: 'heading', page: 1, x: 0.635, y: 0.125, w: tw(title, 17) + 0.01, h: 0.032, label: title, level: 1 });
-  put('Hafenwerk GmbH · Kai 12 · 24103 Kiel', 0.08, 0.16, { size: 11 });
-  objs.push({ id: 't-recipient', type: 'text', page: 1, x: 0.075, y: 0.155, w: 0.36, h: 0.024, label: 'Empfänger', text: 'Hafenwerk GmbH · Kai 12 · 24103 Kiel' });
-  let y = 0.175;
-  const fieldAt = (fl, lx, vx, yy, label) => {
-    put(label + ':', lx, yy, { size: 11, muted: true });
-    const shown = fl.value == null ? '' : fmtVal(fl);
-    if (shown) put(shown, vx, yy, { size: 11.5 });
-    objs.push({ id: 'f-' + fl.key, type: 'field', page: 1, x: vx - 0.006, y: yy - 0.006, w: Math.max(0.06, tw(shown || '—', 11.5)), h: 0.024, label: fl.label, key: fl.key });
-  };
-  const right = ['number', 'date', 'meter', 'policy', 'start', 'parties'];
-  const SHORT = { number: 'Nr.', date: 'Datum', meter: 'Zähler', policy: 'Police', start: 'Beginn', parties: 'Partner' };
-  doc.fields.filter((fl) => right.includes(fl.key)).forEach((fl) => { fieldAt(fl, 0.64, 0.74, y, SHORT[fl.key]); y += 0.028; });
-  let ty = 0.3;
-  if (doc.rows) {
-    const rowH = 0.032, cols = [0, 0.46, 0.57, 0.66, 0.82, 1];
-    const head = ['Beschreibung', 'Menge', 'Einh.', 'Einzelpreis', 'Gesamt'];
-    head.forEach((h, i) => put(h, 0.08 + cols[i] * 0.84 + 0.006, ty + 0.008, { size: 10.5, bold: true }));
-    doc.rows.forEach((r, ri) => { const yy = ty + rowH * (ri + 1) + 0.008; [r[0], fmtNum(r[1], 0), r[2], fmtNum(r[3], 2), fmtNum(r[5], 2)].forEach((v, i) => put(v, 0.08 + cols[i] * 0.84 + 0.006, yy, { size: 10.5 })); });
-    const h = rowH * (doc.rows.length + 1);
-    objs.push({ id: 'tbl-items', type: 'table', page: 1, x: 0.08, y: ty, w: 0.84, h, label: 'Positionen', semantic: 'Positionen (Eingangsrechnung)', cols: cols.slice(1, -1), rows: doc.rows.map((_, i) => (i + 1) / (doc.rows.length + 1)), roles: { 0: 'header' }, cells: doc.rows, head, borders: 'teilweise' });
-    ty += h + 0.03;
-  } else ty = 0.27;
-  const rest = doc.fields.filter((fl) => !right.includes(fl.key));
-  rest.forEach((fl) => { fieldAt(fl, 0.46, 0.64, ty, fl.label); ty += 0.03; });
-  put('Bitte überweisen Sie den Betrag unter Angabe der Rechnungsnummer. Bei Fragen erreichen Sie uns werktags von 8 bis 16 Uhr.', 0.08, Math.max(ty + 0.04, 0.7), { size: 10, muted: true });
-  objs.push({ id: 't-foot', type: 'text', page: 1, x: 0.075, y: Math.max(ty + 0.035, 0.695), w: 0.85, h: 0.042, label: 'Zahlungshinweis', text: 'Bitte überweisen Sie den Betrag …' });
-  return { items, objs };
+/* The real original and its structure: pages rendered from the stored file, objects from the
+ * layout IR plus located field values. One geometry (page-relative 0..1) for render, hit test and
+ * editing. */
+function useDocumentSource(doc, page) {
+  const [src, setSrc] = useState({ status: 'loading', count: doc.pages || 1, ir: null, objs: [] });
+  const [img, setImg] = useState(null);
+  const pagesRef = useRef(null);
+  useEffect(() => {
+    let alive = true;
+    pagesRef.current = null;
+    setSrc((s) => ({ ...s, status: 'loading' }));
+    Promise.all([loadPages(doc), loadLayout(doc.id)])
+      .then(([pages, ir]) => { if (!alive) return; pagesRef.current = pages; setSrc({ status: 'ready', count: pages.count, ir, objs: buildObjects(ir, doc) }); })
+      .catch(() => alive && setSrc((s) => ({ ...s, status: 'error' })));
+    return () => { alive = false; };
+  }, [doc.id]);
+  useEffect(() => {
+    let alive = true;
+    const pages = pagesRef.current;
+    if (!pages) return undefined;
+    pages.page(page).then((p) => alive && setImg(p)).catch(() => alive && setImg(null));
+    return () => { alive = false; };
+  }, [src.status, page, doc.id]);
+  return { ...src, img };
 }
 
 function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
   const doc = S.docs.find((d) => d.id === docId);
-  const base = useMemo(() => buildLayout(doc), [doc.id, doc.fields.length]);
+  const [pg, setPg] = useState(1);
+  const source = useDocumentSource(doc, pg);
+  const PH = PW * (source.img?.ratio || 1.414);
+  const base = { objs: source.objs.filter((o) => o.page === pg), items: pageText(source.ir, pg) };
   const [extra, setExtra] = useState([]);           // manual objects (never overwritten by analysis)
   const [tableEdits, setTableEdits] = useState({});  // per table: { cols, rows, merges }
   const [hist, setHist] = useState({ past: [], future: [] });
-  const objs = [...base.objs, ...extra].map((o) => (o.type === 'table' && tableEdits[o.id] ? { ...o, ...tableEdits[o.id] } : o));
+  const objs = [...base.objs, ...extra.filter((o) => o.page === pg)].map((o) => (o.type === 'table' && tableEdits[o.id] ? { ...o, ...tableEdits[o.id] } : o));
   const [tab, setTab] = usePersisted('ed.tab', 'home');
   const [ribbonOpen, setRibbonOpen] = usePersisted('ed.ribbon', true);
   const [leftOpen, setLeftOpen] = usePersisted('ed.left', true);
@@ -810,7 +801,7 @@ function Editor({ docId, focusKey }) {
     <div class="edbody">
       ${leftOpen ? html`<aside class="pane l" style=${{ width: lw }} aria-label="Struktur">
         <div class="ptabs">${[['pages', 'Seiten'], ['outline', 'Gliederung'], ['fields', 'Felder']].map(([id, l]) => html`<button key=${id} class=${'chip' + (leftTab === id ? ' on' : '')} onClick=${() => setLeftTab(id)}>${l}</button>`)}</div>
-        ${leftTab === 'pages' ? html`<div style=${{ padding: 10, display: 'grid', gap: 10 }}>${Array.from({ length: doc.pages }, (_, i) => html`<button key=${i} class="card" style=${{ padding: 6 }}><div class="thumb" style=${{ aspectRatio: '1/1.41' }}><i class="h"></i><i></i><i></i><i style=${{ width: '60%' }}></i></div><span class="muted num" style=${{ textAlign: 'center' }}>Seite ${i + 1}</span></button>`)}</div>`
+        ${leftTab === 'pages' ? html`<div style=${{ padding: 10, display: 'grid', gap: 10 }}>${Array.from({ length: source.count }, (_, i) => html`<button key=${i} class=${'card' + (pg === i + 1 ? ' on' : '')} aria-current=${pg === i + 1 ? 'page' : undefined} style=${{ padding: 6, outline: pg === i + 1 ? '2px solid var(--accent)' : undefined }} onClick=${() => { setPg(i + 1); setSel(null); }}><div class="thumb" style=${{ aspectRatio: '1/1.41' }}><i class="h"></i><i></i><i></i><i style=${{ width: '60%' }}></i></div><span class="muted num" style=${{ textAlign: 'center' }}>Seite ${i + 1}</span></button>`)}</div>`
         : leftTab === 'fields' ? html`<div class="outline" style=${{ padding: 6 }}>${doc.fields.length ? doc.fields.map((fl) => html`<button key=${fl.key} class=${sel === 'f-' + fl.key ? 'on' : ''} onClick=${() => { setSel('f-' + fl.key); setTab('fields'); }}><${ValState} st=${fl.st} conf=${fl.conf} /><span style=${{ flex: 1 }}>${fl.label}</span><span class="muted num" style=${{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>${fmtVal(fl)}</span></button>`) : html`<div class="empty" style=${{ padding: 20 }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><button class="btn sm" onClick=${() => { setDrawType('field'); setTool('draw'); }}>Feld markieren</button></div>`}</div>`
         : html`<div class="outline" style=${{ padding: 6 }}>
             ${['heading', 'text', 'table', 'image', 'field'].map((t) => { const list = objs.filter((o) => o.type === t); return html`<${Fragment} key=${t}><div class="section-t" style=${{ padding: '0 10px', display: 'flex', alignItems: 'center' }}>${TYPE_NAME[t]}${t === 'table' ? 'n' : t === 'heading' ? 'en' : t === 'image' ? 'er' : t === 'text' ? 'e' : 'er'}<button class="icon-btn" style=${{ marginLeft: 'auto', width: 22, height: 22 }} aria-label=${TYPE_NAME[t] + ' anlegen'} title=${TYPE_NAME[t] + ' zeichnen'} onClick=${() => { setDrawType(t); setTool('draw'); }}><${Icon} n="plus" s=${13} /></button></div>
@@ -819,7 +810,7 @@ function Editor({ docId, focusKey }) {
       <div class="viewer" ref=${viewerRef} style=${{ cursor: tool === 'draw' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default' }}>
         ${rep === 'text' ? html`<div class="sheet" style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'Inter, sans-serif', minHeight: PH * scale }}>${base.items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 6px', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}</div>`
         : html`<div class="sheet" ref=${sheetRef} style=${{ width: PW * scale, height: PH * scale }} onMouseDown=${onDown}>
-          ${base.items.map((it, i) => html`<span key=${i} class="pg-txt" style=${{ position: 'absolute', left: it.x * 100 + '%', top: it.y * 100 + '%', fontSize: it.size * scale, fontWeight: it.bold ? 700 : 400, color: it.muted ? 'var(--page-muted)' : 'var(--page-ink)', whiteSpace: it.txt.length > 60 ? 'normal' : 'nowrap', width: it.txt.length > 60 ? '84%' : undefined, fontFamily: 'Helvetica Neue, Arial, sans-serif', lineHeight: 1.3, pointerEvents: 'none' }}>${it.txt}</span>`)}
+          ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<div class="pg-wait">${source.status === 'error' ? 'Original konnte nicht geladen werden.' : 'Seite wird geladen …'}</div>`}
           ${showAnn && objs.map((o) => { const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null; const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok'; const color = TYPE_COLOR[o.type];
             return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && fl.st === 'extracted' && fl.conf < 0.85) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,rgba(225,140,137,.12) 4px 8px)' : undefined }}
               onMouseDown=${(e) => { if (tool === 'select') { e.stopPropagation(); setSel(o.id); if (o.type !== 'table') setCell(null); if (o.type === 'field') setTab((t) => (t === 'home' || t === 'structure' ? 'fields' : t)); } }} title=${TYPE_NAME[o.type] + ': ' + o.label}>
@@ -836,7 +827,7 @@ function Editor({ docId, focusKey }) {
     <footer class="status" aria-label="Ansicht">
       <select aria-label="Darstellung" value=${rep} onChange=${(e) => setRep(e.target.value)}><option value="original">Original</option><option value="text">Erkannter Text</option></select>
       <span class="sep"></span>
-      <button class="icon-btn" aria-label="Vorherige Seite" disabled><${Icon} n="chevron-left" s=${14} /></button><span class="num">Seite 1 von ${doc.pages}</span><button class="icon-btn" aria-label="Nächste Seite" disabled=${doc.pages < 2} onClick=${() => A.toast('Folgeseiten sind im Prototyp nicht gezeichnet.')}><${Icon} n="chevron-right" s=${14} /></button>
+      <button class="icon-btn" aria-label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => { setPg(pg - 1); setSel(null); }}><${Icon} n="chevron-left" s=${14} /></button><span class="num">Seite ${pg} von ${source.count}</span><button class="icon-btn" aria-label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => { setPg(pg + 1); setSel(null); }}><${Icon} n="chevron-right" s=${14} /></button>
       <span class="sep"></span>
       <button class="icon-btn" aria-label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))}><${Icon} n="minus" s=${14} /></button><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><button class="icon-btn" aria-label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))}><${Icon} n="plus" s=${14} /></button>
       <button class="btn sm ghost" onClick=${() => fit('page')}>Ganze Seite</button><button class="btn sm ghost" onClick=${() => fit('width')}>Seitenbreite</button>
@@ -1071,14 +1062,15 @@ function SchemaWizard() {
 }
 
 /* ---------- data views ---------- */
-const VIEWS = {
+let VIEWS = {
   invoices: { name: 'Rechnungen', schema: 'invoice', icon: 'receipt-text', cols: ['number', 'vendor', 'date', 'due', 'total', 'tax'] },
   energy: { name: 'Energieverbrauch', schema: 'energy', icon: 'zap', cols: ['meter', 'period', 'usage', 'amount', 'advance'] },
   contracts: { name: 'Mietverträge', schema: 'contract', icon: 'file-signature', cols: ['parties', 'start', 'rent', 'notice'] },
 };
 function DataViews({ sub, mode }) {
   const { S, A } = useApp();
-  const vid = VIEWS[sub] ? sub : 'invoices';
+  const vid = VIEWS[sub] ? sub : Object.keys(VIEWS)[0];
+  if (!vid) return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>Noch keine Datenansicht</h3><p>Jedes aktive Schema bekommt automatisch eine Datenansicht.</p><a class="btn primary" href="#schemas">Schema anlegen</a></div></div></${Fragment}>`;
   const v = VIEWS[vid];
   const schema = S.schemas.find((s) => s.id === v.schema);
   const [layer, setLayer] = useState('current');
@@ -1258,6 +1250,7 @@ function applyWorkspace(ws) {
   FOLDERS = ws.folders;
   LABELS = ws.labels;
   SMART = [];
+  VIEWS = Object.fromEntries(ws.schemas.filter((x) => x.active).map((x) => [x.id, { name: x.name, schema: x.id, icon: x.icon, cols: x.fields.map((f) => f.key) }]));
 }
 
 function Root() {
