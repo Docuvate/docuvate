@@ -177,6 +177,19 @@ function mapFolders(items) {
   return [{ id: 'all', name: 'Alle Dokumente', icon: 'files' }, ...(byParent.get(null) ?? []).map(node)];
 }
 
+/** The oldest member of a duplicate set is the original; the others point at it. */
+export function markDuplicates(docs, sets) {
+  const byId = new Map(docs.map((d) => [d.id, d]));
+  for (const d of docs) delete d.dupOf;
+  for (const set of sets) {
+    const members = [...set.documents].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    for (const m of members.slice(1)) {
+      const d = byId.get(m.documentId);
+      if (d) Object.assign(d, { dupOf: members[0].documentId, dupSet: set.setId });
+    }
+  }
+}
+
 /** Fresh state of one document (after an action, or while it is being processed). */
 export async function loadDocument(id, schemas) {
   const detail = await api(`/documents/${id}`);
@@ -185,12 +198,13 @@ export async function loadDocument(id, schemas) {
 
 /** Everything the screens need right after sign-in. */
 export async function loadWorkspace() {
-  const [docsRes, foldersRes, tagsRes, schemasRes, stats] = await Promise.all([
+  const [docsRes, foldersRes, tagsRes, schemasRes, stats, dupRes] = await Promise.all([
     api('/documents?limit=200&sort=createdAt&order=desc'),
     api('/folders'),
     api('/tags'),
     api('/extraction-schemas'),
     api('/dashboard/statistics'),
+    api('/duplicate-sets?limit=100').catch(() => ({ items: [] })),
   ]);
   const tags = tagsRes.items ?? [];
   const tagsById = new Map(tags.map((t) => [t.id, t]));
@@ -200,7 +214,10 @@ export async function loadWorkspace() {
     api(`/documents/${d.id}`).catch(() => null)
   );
   const docs = list.map((d, i) => mapDocument(d, details[i] ?? null, schemas));
+  const dupSets = dupRes.items ?? [];
+  markDuplicates(docs, dupSets);
   return {
+    dupSets,
     docs,
     schemas,
     folders: mapFolders(foldersRes.items ?? []),

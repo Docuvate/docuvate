@@ -51,3 +51,15 @@ export function moveDocuments(documentIds, folderId) {
 export function createFolder(name, parentId) {
   return api('/folders', { method: 'POST', body: { name, parentId: parentId && parentId !== 'all' ? parentId : null } });
 }
+
+export function decideDuplicateSet(setId, action) {
+  return api(`/duplicate-sets/${setId}/${action === 'archive' ? 'archive' : 'dismiss'}`, { method: 'POST' });
+}
+
+export function createLabel(name) {
+  return api('/tags', { method: 'POST', body: { name } });
+}
+
+export function patchSettings(body) {
+  return api('/settings', { method: 'PATCH', body });
+}

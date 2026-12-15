@@ -20,11 +20,11 @@ import { createRoot } from 'react-dom/client';
 
 import { buildObjects, loadLayout, loadPages, pageText } from './editor/documentLayout.js';
 
-import { onUnauthorized } from './api/client.js';
+import { api, onUnauthorized } from './api/client.js';
 import { getSession, initials, signIn, signOut } from './api/session.js';
 import * as Api from './api/actions.js';
 import { downloadCsv } from './lib-csv.js';
-import { loadDocument, loadWorkspace } from './api/workspace.js';
+import { loadDocument, loadWorkspace, markDuplicates } from './api/workspace.js';
 
 const html = htm.bind(React.createElement);
 const BASE = import.meta.env.BASE_URL;
@@ -152,20 +152,6 @@ let SCHEMAS = [
 ];
 const TEMPLATES = [{ id: 't-delivery', name: 'Lieferschein', icon: 'truck' }, { id: 't-payslip', name: 'Lohnabrechnung', icon: 'wallet' }, { id: 't-asset', name: 'Anlagenprotokoll', icon: 'wrench' }];
 
-const CONNECTIONS = [
-  { id: 'c1', type: 'sftp-in', name: 'Scanner Büro (SFTP)', status: 'ok', last: 'vor 12 Min.', info: '38 Dokumente diese Woche', dir: 'Import' },
-  { id: 'c2', type: 'paperless', name: 'Paperless-ngx (Altbestand)', status: 'ok', last: 'gestern, 22:10', info: '4.112 von 4.112 übernommen', dir: 'Import' },
-  { id: 'c3', type: 'gmail', name: 'rechnungen@hafenwerk.example', status: 'err', last: 'vor 3 Tagen', info: 'Anmeldung abgelaufen. Neu verbinden, um weiter zu importieren.', dir: 'Import' },
-];
-const CATALOG = [
-  { type: 'sftp-in', name: 'Scanner-SFTP-Eingang', icon: 'scan-line', desc: 'Scanner legen Dateien per SFTP ab; Docuvate importiert sie sofort.', caps: ['Import'], req: [] },
-  { type: 'sftp-poll', name: 'Externes SFTP abrufen', icon: 'server', desc: 'Holt Dateien regelmäßig von einem fremden SFTP-Server.', caps: ['Import'], req: ['Host, Benutzer und Schlüssel des Servers'] },
-  { type: 'paperless', name: 'Paperless-ngx', icon: 'archive', desc: 'Übernimmt Dokumente, Tags und Korrespondenten.', caps: ['Import', 'Export'], req: ['API-Token aus Paperless'] },
-  { type: 'ha', name: 'Home Assistant', icon: 'house', desc: 'Stellt Verbrauchswerte aus Energieabrechnungen als Sensoren bereit.', caps: ['Export'], req: ['Lang lebender Zugriffstoken', 'Veröffentlichte Datenansicht „Energieverbrauch“'] },
-  { type: 'gmail', name: 'Google Mail', icon: 'mail', desc: 'Importiert Anhänge aus einem Label oder Postfach.', caps: ['Import'], req: ['Google-Konto, Freigabe „Gmail lesen“'] },
-  { type: 'outlook', name: 'Microsoft Outlook', icon: 'mail', desc: 'Importiert Anhänge aus einem Ordner.', caps: ['Import'], req: ['OAuth-App der Organisation (vom Administrator)'], blocked: 'Ihr Administrator hat noch keine Microsoft-App hinterlegt. Einstellungen → Administration → Anmeldung.' },
-  { type: 's3', name: 'Amazon S3', icon: 'database', desc: 'Liest neue Objekte aus einem Bucket, exportiert veröffentlichte Daten.', caps: ['Import', 'Export'], req: ['Bucket, Region, Zugriffsschlüssel'] },
-];
 
 /* ---------- app context ---------- */
 const Ctx = createContext(null);
@@ -183,7 +169,7 @@ function openItems(docs) {
   const items = [];
   for (const d of docs) {
     if (d.state === 'failed') items.push({ id: d.id + ':fail', doc: d, kind: 'error', title: 'Texterkennung erneut starten', detail: d.note, icon: 'triangle-alert', tone: 'err' });
-    if (d.dupOf && d.state === 'review') items.push({ id: d.id + ':dup', doc: d, kind: 'duplicate', title: 'Mögliches Duplikat prüfen', detail: `Gleiche Nummer und Summe wie „${docs.find((x) => x.id === d.dupOf)?.title}“`, icon: 'copy', tone: 'warn' });
+    if (d.dupOf) items.push({ id: d.id + ':dup', doc: d, kind: 'duplicate', title: 'Mögliches Duplikat prüfen', detail: `Sehr ähnlich wie „${docs.find((x) => x.id === d.dupOf)?.title}“`, icon: 'copy', tone: 'warn' });
     if (!d.schema && d.state !== 'failed' && d.state !== 'queued' && d.state !== 'processing') items.push({ id: d.id + ':cls', doc: d, kind: 'classify', title: 'Dokumenttyp bestimmen', detail: d.note || 'Kein Schema zugeordnet', icon: 'shapes', tone: 'info' });
     for (const fl of d.fields || []) {
       if (d.dupOf) continue;
@@ -216,11 +202,11 @@ function fmtVal(fl) {
 const NAV = [
   { h: 'Arbeitsbereich', items: [['overview', 'Übersicht', 'layout-dashboard'], ['inbox', 'Eingang', 'inbox', 'open'], ['documents', 'Dokumente', 'files'], ['review', 'Prüfen', 'list-checks', 'review'], ['duplicates', 'Duplikate', 'copy', 'dup']] },
   { h: 'Wissen', items: [['data', 'Datenansichten', 'table-2'], ['schemas', 'Schemas', 'blocks'], ['labels', 'Labels', 'tags']] },
-  { h: 'System', items: [['automations', 'Automationen', 'workflow'], ['connectors', 'Connectoren', 'plug'], ['settings', 'Einstellungen', 'settings']] },
+  { h: 'System', items: [['connectors', 'Connectoren', 'plug'], ['settings', 'Einstellungen', 'settings']] },
 ];
 function Sidebar() {
   const { S, A, route } = useApp();
-  const counts = { open: S.open.length, review: S.open.filter((i) => i.field).length, dup: S.docs.filter((d) => d.dupOf && d.state === 'review').length };
+  const counts = { open: S.open.length, review: S.open.filter((i) => i.field).length, dup: S.dupSets.length };
   const [wsOpen, setWsOpen] = useState(false);
   return html`<aside class=${'side' + (S.collapsed ? ' collapsed' : '')} aria-label="Hauptnavigation">
     <div class="ws" style=${{ position: 'relative' }}>
@@ -277,7 +263,7 @@ function Overview() {
     <div class="ph"><div><h1>${S.open.length} Entscheidungen offen</h1><p>Docuvate hat ${docs.filter((d) => ['ready', 'published'].includes(d.state)).length} Dokumente vollständig strukturiert. Hier ist nur, was Sie brauchen.</p></div>
       <div class="act"><button class="btn" onClick=${() => nav('review')}><${Icon} n="list-checks" />Prüfen starten</button><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button></div></div>
     <div class="stats">
-      <button class="stat" onClick=${() => nav('documents')}><div class="v num">4.426</div><div class="l">Dokumente im Bereich</div></button>
+      <button class="stat" onClick=${() => nav('documents')}><div class="v num">${fmtNum(S.stats?.documentsTotal ?? S.docs.length, 0)}</div><div class="l">Dokumente im Bereich</div></button>
       <button class="stat" onClick=${() => nav('inbox')}><div class="v num" style=${{ color: 'var(--accent-h)' }}>${S.open.length}</div><div class="l">brauchen eine Entscheidung</div></button>
       <button class="stat" onClick=${() => nav('documents/processing')}><div class="v num">${n('processing') + n('queued')}</div><div class="l">werden gerade analysiert</div></button>
       <button class="stat" onClick=${() => nav('inbox/error')}><div class="v num" style=${{ color: n('failed') ? 'var(--err)' : undefined }}>${n('failed')}</div><div class="l">fehlgeschlagen</div></button>
@@ -575,30 +561,25 @@ function MiniPage({ doc, highlight }) {
 
 function Duplicates() {
   const { S, A } = useApp();
-  const pairs = S.docs.filter((d) => d.dupOf && d.state === 'review').map((d) => [S.docs.find((x) => x.id === d.dupOf), d]);
+  const [busy, setBusy] = useState(null);
+  const run = async (setId, action) => { setBusy(setId); await A.resolveDup(setId, action); setBusy(null); };
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Duplikate' }]} /><div class="content"><div class="pad">
-    <div class="ph"><div><h1>Duplikate</h1><p>Dokumente mit gleicher Nummer, gleichem Betrag oder nahezu gleichem Inhalt.</p></div></div>
-    ${pairs.length ? pairs.map(([a, b]) => html`<section key=${b.id} class="panel" style=${{ marginBottom: 12 }}><div class="panel-h"><${Icon} n="copy" />${a.title}<span class="r"><${Sim} t="Ähnlichkeit 0,97 simuliert" /></span></div>
-      <div style=${{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, background: 'var(--border-soft)' }}>${[a, b].map((d) => html`<div key=${d.id} style=${{ background: 'var(--surface)', padding: 12 }}><b>${d.file}</b><div class="muted">${d.pages} Seiten · ${d.size} · ${fmtDate(d.date)}</div><dl class="kv" style=${{ marginTop: 8 }}>${d.fields.slice(0, 3).map((fl) => html`<${Fragment} key=${fl.key}><dt>${fl.label}</dt><dd>${fmtVal(fl)}</dd></${Fragment}>`)}</dl></div>`)}</div>
-      <div style=${{ display: 'flex', gap: 6, padding: 10 }}><button class="btn primary" onClick=${() => A.resolveDup(b.id, 'keep-a')}>Original behalten, Kopie archivieren</button><button class="btn" onClick=${() => A.resolveDup(b.id, 'both')}>Kein Duplikat</button><a class="btn ghost" href=${'#doc/' + b.id}>Kopie öffnen</a></div></section>`)
+    <div class="ph"><div><h1>Duplikate</h1><p>Dokumente mit nahezu gleichem Inhalt oder gleicher Datei. Archivieren behält das neueste Dokument; nichts wird gelöscht.</p></div></div>
+    ${S.dupSets.length ? S.dupSets.map((set) => html`<section key=${set.setId} class="panel" style=${{ marginBottom: 12 }}><div class="panel-h"><${Icon} n="copy" />${set.documents.length} Dokumente<span class="r"><span class="badge b-neutral">Ähnlichkeit ${set.similarityPercent} %</span></span></div>
+      <div style=${{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(set.documents.length, 3)}, 1fr)`, gap: 1, background: 'var(--border-soft)' }}>${set.documents.map((m) => { const d = S.docs.find((x) => x.id === m.documentId); return html`<div key=${m.documentId} style=${{ background: 'var(--surface)', padding: 12 }}><a href=${'#doc/' + m.documentId} style=${{ fontWeight: 600, color: 'var(--text)' }}>${m.title || m.filename}</a><div class="muted">${m.filename}</div><div class="muted num" style=${{ fontSize: 12 }}>Importiert ${fmtDate(m.createdAt.slice(0, 10))}${d?.size ? ' · ' + d.size : ''}</div></div>`; })}</div>
+      <div style=${{ display: 'flex', gap: 6, padding: 10 }}><button class="btn primary" disabled=${busy === set.setId} onClick=${() => run(set.setId, 'archive')}>Neuestes behalten, andere archivieren</button><button class="btn" disabled=${busy === set.setId} onClick=${() => run(set.setId, 'dismiss')}>Kein Duplikat</button></div></section>`)
     : html`<div class="empty"><div class="ico"><${Icon} n="copy-check" s=${22} /></div><h3>Keine offenen Duplikate</h3><p>Neue Verdachtsfälle erscheinen hier und im Eingang.</p></div>`}
   </div></div></${Fragment}>`;
 }
 
 function LabelsScreen() {
-  const { S } = useApp();
+  const { S, A } = useApp();
+  const [name, setName] = useState(null);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Labels' }]} /><div class="content"><div class="pad">
-    <div class="ph"><div><h1>Labels</h1><p>Labels ordnen Dokumente und können Schemas zuweisen. Vorschläge lernt Docuvate aus Ihren Bestätigungen.</p></div><div class="act"><button class="btn"><${Icon} n="plus" />Label</button></div></div>
-    <section class="panel"><table class="grid"><thead><tr><th>Label</th><th class="r">Dokumente</th><th>Weist Schema zu</th><th>Vorschläge</th></tr></thead><tbody>
-      ${LABELS.map((l) => { const sch = SCHEMAS.find((s) => s.assign.labels.includes(l)); return html`<tr key=${l}><td><span class="chip">${l}</span></td><td class="r num">${S.docs.filter((d) => d.labels.includes(l)).length}</td><td>${sch ? html`<a href=${'#schema/' + sch.id}>${sch.name}</a>` : html`<span class="muted">—</span>`}</td><td><span class="muted">gelernt aus Bestätigungen</span></td></tr>`; })}
-    </tbody></table></section></div></div></${Fragment}>`;
-}
-function Automations() {
-  const rows = [['Neue Rechnung aus Gmail', 'Label „Rechnung“, Ordner Eingangsrechnungen', true], ['Energieabrechnung bestätigt', 'Revision veröffentlichen → Home Assistant', true], ['Fälligkeit < 7 Tage', 'Hinweis im Eingang', false]];
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Automationen' }]} /><div class="content"><div class="pad">
-    <div class="ph"><div><h1>Automationen</h1><p>Regeln laufen nach der Analyse. Sie ändern nie bestätigte Werte.</p></div><div class="act"><button class="btn"><${Icon} n="plus" />Regel</button></div></div>
-    <section class="panel">${rows.map(([t, d, on]) => html`<div key=${t} class="task"><div class="ti" style=${{ background: 'var(--elev)' }}><${Icon} n="workflow" /></div><div><div class="tt">${t}</div><div class="td">${d}</div></div><span class=${'badge ' + (on ? 'b-ok' : 'b-neutral')}>${on ? 'Aktiv' : 'Pausiert'}</span></div>`)}</section>
-    <p class="muted" style=${{ marginTop: 10 }}>Vorgeschlagene Funktion. Heute gibt es Import-Regeln in den Connectoren, aber keine allgemeinen Automationen.</p></div></div></${Fragment}>`;
+    <div class="ph"><div><h1>Labels</h1><p>Labels ordnen Dokumente und können Schemas zuweisen. Vorschläge lernt Docuvate aus Ihren Bestätigungen.</p></div><div class="act">${name === null ? html`<button class="btn" onClick=${() => setName('')}><${Icon} n="plus" />Label</button>` : html`<form style=${{ display: 'flex', gap: 6 }} onSubmit=${async (e) => { e.preventDefault(); if (name.trim()) await A.createLabel(name.trim()); setName(null); }}><input class="input" autoFocus aria-label="Name des neuen Labels" placeholder="Name" value=${name} onInput=${(e) => setName(e.target.value)} onKeyDown=${(e) => e.key === 'Escape' && setName(null)} /><button class="btn primary">Anlegen</button></form>`}</div></div>
+    ${LABELS.length ? html`<section class="panel"><table class="grid"><thead><tr><th>Label</th><th class="r">Dokumente</th><th>Weist Schema zu</th></tr></thead><tbody>
+      ${LABELS.map((l) => { const sch = S.schemas.find((x) => x.assign.labels.includes(l)); return html`<tr key=${l}><td><span class="chip">${l}</span></td><td class="r num">${S.docs.filter((d) => d.labels.includes(l)).length}</td><td>${sch ? html`<a href=${'#schema/' + sch.id}>${sch.name}</a>` : html`<span class="muted">—</span>`}</td></tr>`; })}
+    </tbody></table></section>` : html`<div class="empty"><div class="ico"><${Icon} n="tags" s=${22} /></div><h3>Noch keine Labels</h3><p>Legen Sie ein Label an oder bestätigen Sie Vorschläge im Eingang.</p></div>`}</div></div></${Fragment}>`;
 }
 
 /* ---------- document editor ---------- */
@@ -1138,51 +1119,48 @@ function DataViews({ sub, mode }) {
 }
 
 /* ---------- connectors ---------- */
+const PLUGIN_DE = { gmail: ['Google Mail', 'Anhänge aus Ihrem Postfach importieren.', 'mail'], outlook: ['Microsoft Outlook', 'Anhänge aus Ihrem Microsoft-Postfach importieren.', 'mail'], paperless: ['Paperless-ngx', 'Dokumente und Metadaten aus Paperless-ngx importieren.', 'archive'], home_assistant: ['Home Assistant', 'Veröffentlichte Daten an Ihren Smart-Home-Hub senden.', 'house'], amazon_s3: ['Amazon S3', 'Dateien aus einem Bucket importieren oder dorthin ablegen.', 'cloud'], sftp_fetch: ['SFTP-Server abholen', 'Dateien periodisch von einem SFTP-Server oder NAS importieren.', 'server'] };
 function Connectors() {
-  const { A } = useApp();
-  const [conns, setConns] = useState(CONNECTIONS);
-  const [cfg, setCfg] = useState(null);
+  const [data, setData] = useState(null);
+  useEffect(() => { Promise.all([api('/connectors/catalog'), api('/connectors/installations')]).then(([c, i]) => setData({ plugins: c.plugins, installs: i.installations ?? [] })).catch((e) => setData({ error: e.message })); }, []);
+  const meta = (id) => PLUGIN_DE[id] || [id, '', 'plug'];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Connectoren' }]} /><div class="content"><div class="pad">
     <div class="ph"><div><h1>Connectoren</h1><p>Woher Dokumente kommen und wohin veröffentlichte Daten gehen.</p></div></div>
+    ${!data ? html`<p class="muted">Wird geladen …</p>` : data.error ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>Connectoren konnten nicht geladen werden: ${data.error}</span></div>` : html`
     <div class="section-t" style=${{ marginTop: 0 }}>Meine Verbindungen</div>
-    <section class="panel" style=${{ marginBottom: 18 }}>${conns.map((c) => { const k = CATALOG.find((x) => x.type === c.type); return html`<div key=${c.id} class="conn"><div class="ic"><${Icon} n=${k.icon} /></div><div><div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><b>${c.name}</b><span class=${'badge ' + (c.status === 'ok' ? 'b-ok' : 'b-err')}>${c.status === 'ok' ? 'Verbunden' : 'Fehler'}</span><span class="badge b-neutral">${c.dir}</span></div><div class="muted" style=${{ fontSize: 12 }}>Zuletzt erfolgreich: ${c.last} · ${c.info}</div></div>
-      <span style=${{ display: 'flex', gap: 6 }}>${c.status === 'err' ? html`<button class="btn sm primary" onClick=${() => { setConns(conns.map((x) => (x.id === c.id ? { ...x, status: 'ok', last: 'gerade eben', info: 'Neu verbunden, 6 Anhänge gefunden' } : x))); A.toast('Neu verbunden (simuliert).'); }}>Neu verbinden</button>` : html`<button class="btn sm" onClick=${() => A.toast('Synchronisierung gestartet.')}>Jetzt abrufen</button>`}<button class="btn sm ghost" onClick=${() => setCfg(k)}>Einstellungen</button></span></div>`; })}</section>
+    ${data.installs.length ? html`<section class="panel" style=${{ marginBottom: 18 }}>${data.installs.map((c) => { const [n, , ic] = meta(c.pluginId); return html`<div key=${c.id} class="conn"><div class="ic"><${Icon} n=${ic} /></div><div><div style=${{ fontWeight: 600 }}>${c.displayName || c.name || n}</div><div class="muted" style=${{ fontSize: 12 }}>${n}${c.status ? ' · ' + c.status : ''}</div></div><a class="btn sm" href=${'/settings/connectors/' + encodeURIComponent(c.pluginId) + '/' + encodeURIComponent(c.id)}>Verwalten</a></div>`; })}</section>`
+      : html`<p class="muted" style=${{ marginBottom: 18 }}>Noch keine Verbindung eingerichtet.</p>`}
     <div class="section-t">Verfügbar</div>
-    <div class="cat">${CATALOG.map((k) => html`<div key=${k.type} class="item"><div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><div class="conn" style=${{ padding: 0, border: 0, display: 'contents' }}><span class="ic" style=${{ width: 30, height: 30, borderRadius: 7, background: 'var(--elev)', display: 'grid', placeItems: 'center' }}><${Icon} n=${k.icon} /></span></div><b>${k.name}</b><span style=${{ marginLeft: 'auto', display: 'flex', gap: 4 }}>${k.caps.map((c) => html`<span key=${c} class="badge b-neutral">${c}</span>`)}</span></div>
-      <div class="t2" style=${{ fontSize: 12.5 }}>${k.desc}</div>
-      ${k.req.length ? html`<div class="muted" style=${{ fontSize: 12 }}>Benötigt: ${k.req.join(' · ')}</div>` : html`<div class="muted" style=${{ fontSize: 12 }}>Keine Voraussetzungen.</div>`}
-      ${k.blocked ? html`<div class="reason"><${Icon} n="lock" c="var(--warn)" /><span style=${{ fontSize: 12 }}>${k.blocked}</span></div><a class="btn sm" href="#settings/admin" style=${{ justifySelf: 'start' }}>Zur Administration</a>` : html`<button class="btn sm" style=${{ justifySelf: 'start' }} onClick=${() => setCfg(k)}>Einrichten</button>`}</div>`)}</div>
-  </div></div>
-  ${cfg && html`<div class="drawer" role="dialog" aria-label=${cfg.name + ' einrichten'}><div class="dh"><${Icon} n=${cfg.icon} />${cfg.name}<button class="icon-btn" style=${{ marginLeft: 'auto' }} onClick=${() => setCfg(null)} aria-label="Schließen"><${Icon} n="x" /></button></div>
-    <div class="db"><div class="kv">${cfg.type === 'sftp-in' ? html`<dt>Benutzer</dt><dd><input class="input" defaultValue="scanner-buero" /></dd><dt>Ordner</dt><dd><select class="input"><option>Automatisch (nach Schema)</option><option>Finanzen / Eingangsrechnungen</option></select></dd><dt>Labels</dt><dd><input class="input" placeholder="optional" /></dd><dt>Anmeldung</dt><dd><select class="input"><option>SSH-Schlüssel</option><option>Passwort</option></select></dd>`
-      : cfg.type === 'ha' ? html`<dt>Adresse</dt><dd><input class="input" placeholder="https://homeassistant.local:8123" /></dd><dt>Token</dt><dd><input class="input" type="password" placeholder="Lang lebender Zugriffstoken" /></dd><dt>Datenansicht</dt><dd><select class="input"><option>Energieverbrauch (veröffentlicht)</option></select></dd>`
-      : html`<dt>Name</dt><dd><input class="input" defaultValue=${cfg.name} /></dd>${cfg.req.map((r) => html`<${Fragment} key=${r}><dt>${r.split(' ')[0]}</dt><dd><input class="input" placeholder=${r} /></dd></${Fragment}>`)}`}</div>
-      <div class="section-t">Netzwerk</div><p class="muted" style=${{ fontSize: 12 }}>Ziele in privaten Netzen sind in der Cloud gesperrt; auf eigenen Servern erlaubt.</p></div>
-    <div class="df"><button class="btn ghost" onClick=${() => setCfg(null)}>Abbrechen</button><button class="btn" onClick=${() => A.toast('Verbindung getestet: erreichbar (simuliert).')}>Testen</button><button class="btn primary" onClick=${() => { setCfg(null); A.toast(cfg.name + ' gespeichert.'); }}>Speichern</button></div></div>`}
-  </${Fragment}>`;
+    <div class="cat">${data.plugins.map((k) => { const [n, d, ic] = meta(k.id); return html`<div key=${k.id} class="item"><div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Icon} n=${ic} /><b>${n}</b><span class="muted" style=${{ marginLeft: 'auto', fontSize: 12 }}>${(k.capabilities || []).map((x) => (x === 'source' ? 'Import' : 'Export')).join(' · ')}</span></div>
+      <div class="t2" style=${{ fontSize: 12.5 }}>${d}</div><a class="btn sm" style=${{ justifySelf: 'start' }} href="/settings/connectors">Einrichten</a></div>`; })}</div>`}
+  </div></div></${Fragment}>`;
 }
 
 /* ---------- settings ---------- */
 function Settings({ sub }) {
   const { S, A } = useApp();
   const [cat, setCat] = useState(sub || 'general');
-  const [v, setV] = usePersisted('settings', { lang: 'de', density: 'compact', autoConfirm: false, threshold: 0.85, ocr: 'auto', retention: '10', signup: false, mfa: true, learn: true });
-  const set = (k) => (x) => setV({ ...v, [k]: x });
-  const CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['appearance', 'Darstellung', 'palette'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['models', 'Modelle und Lernen', 'brain'], ['storage', 'Speicher', 'hard-drive'], ['account', 'Konto', 'user'], ['security', 'Sicherheit', 'shield'], ['admin', 'Administration', 'users']];
-  const Row = ({ n, d, scope, children }) => html`<div class="srow"><div><div class="n">${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}>${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administrator' }[scope]}</span></div><div class="d">${d}</div></div><div>${children}</div></div>`;
-  const body = {
-    general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${v.lang} onChange=${(e) => set('lang')(e.target.value)}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}><${Row} n="Startseite" d="Was nach der Anmeldung erscheint." scope="me"><select class="input"><option>Übersicht</option><option>Eingang</option></select></${Row}>`,
-    appearance: html`<${Row} n="Thema" d="Hell, dunkel oder wie das System." scope="me"><div class="seg">${[['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => html`<button key=${k} class=${S.theme === k ? 'on' : ''} onClick=${() => A.setTheme(k)}>${l}</button>`)}</div></${Row}><${Row} n="Dichte" d="Zeilenhöhe in Listen und Tabellen." scope="me"><div class="seg">${[['compact', 'Kompakt'], ['comfortable', 'Bequem']].map(([k, l]) => html`<button key=${k} class=${v.density === k ? 'on' : ''} onClick=${() => set('density')(k)}>${l}</button>`)}</div></${Row}>`,
-    analysis: html`<${Row} n="Texterkennung" d="Native PDF-Texte werden immer bevorzugt; OCR nur für Scans." scope="ws"><select class="input" value=${v.ocr} onChange=${(e) => set('ocr')(e.target.value)}><option value="auto">Automatisch</option><option value="always">Immer OCR</option></select></${Row}><${Row} n="Standard-Schwelle für Prüfung" d="Gilt, wenn ein Schema-Feld keine eigene Schwelle hat. Feldspezifische Regeln gehören ins Schema Studio." scope="ws"><span style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="range" min="0.5" max="0.99" step="0.01" value=${v.threshold} onInput=${(e) => set('threshold')(Number(e.target.value))} style=${{ accentColor: 'var(--accent)', flex: 1 }} aria-label="Schwelle" /><b class="num">${pct(v.threshold)}</b></span></${Row}><${Row} n="Kalibriert automatisch bestätigen" d="Nur Felder, deren Schema das erlaubt und deren Genauigkeit gemessen ist." scope="ws"><${Toggle} on=${v.autoConfirm} set=${set('autoConfirm')} label="Automatisch bestätigen" /></${Row}>`,
-    models: html`<${Row} n="Aus Korrekturen lernen" d="Bestätigungen und Korrekturen werden zu Trainingsbeispielen; neue Modelle werden erst nach Messung aktiviert." scope="ws"><${Toggle} on=${v.learn} set=${set('learn')} label="Lernen" /></${Row}><details class="adv"><summary>Erweitert: Modellversionen</summary><table class="grid"><thead><tr><th>Modell</th><th>Version</th><th>Zustand</th></tr></thead><tbody><tr><td>Dokument-Encoder</td><td class="num">e5-small r3</td><td><span class="badge b-ok">aktiv</span></td></tr><tr><td>Feld-Ranking</td><td class="num">2026.11.2</td><td><span class="badge b-ok">aktiv</span></td></tr><tr><td>Feld-Ranking</td><td class="num">2026.12.0</td><td><span class="badge b-neutral">Kandidat · +1,4 F1</span></td></tr></tbody></table></details>`,
-    storage: html`<${Row} n="Belegung" d="Originale, Vorschaubilder und Analyse-Daten." scope="ws"><span class="num">38,2 GB von 100 GB</span></${Row}><${Row} n="Aufbewahrung" d="Gelöschte Dokumente endgültig entfernen nach." scope="admin"><select class="input" value=${v.retention} onChange=${(e) => set('retention')(e.target.value)}><option value="10">10 Tagen</option><option value="30">30 Tagen</option></select></${Row}><${Row} n="Sicherung" d="Letzte vollständige Sicherung mit Prüfsumme." scope="admin"><span>heute 03:40 · <a href="#settings/storage">Wiederherstellung testen</a></span></${Row}>`,
-    account: html`<${Row} n="Name" d="" scope="me"><input class="input" defaultValue="Thomas F." /></${Row}><${Row} n="E-Mail" d="" scope="me"><input class="input" defaultValue="thomas@hafenwerk.example" /></${Row}>`,
-    security: html`<${Row} n="Zwei-Faktor-Anmeldung" d="Für Ihr Konto." scope="me"><${Toggle} on=${v.mfa} set=${set('mfa')} label="Zwei-Faktor" /></${Row}><${Row} n="Passkeys" d="Anmeldung ohne Passwort." scope="me"><button class="btn sm">Passkey hinzufügen</button></${Row}>`,
-    admin: html`<${Row} n="Mitglieder" d="3 Mitglieder, 1 Einladung offen." scope="admin"><button class="btn sm">Einladen</button></${Row}><${Row} n="Selbstregistrierung" d="Während der geschlossenen Beta aus." scope="admin"><${Toggle} on=${v.signup} set=${set('signup')} label="Selbstregistrierung" /></${Row}><${Row} n="Microsoft-Anmeldung" d="Nötig für den Outlook-Connector." scope="admin"><button class="btn sm">App hinterlegen</button></${Row}>`,
-  };
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Einstellungen' }, { t: CATS.find((c) => c[0] === cat)[1] }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
+  const [cfg, setCfg] = useState(null);
+  const [hw, setHw] = useState(null);
+  const [admin, setAdmin] = useState(null);
+  useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); api('/admin/access').then((a) => (a.isAdministrator ? api('/admin/users').then((u) => setAdmin(u.users)) : null)).catch(() => {}); }, []);
+  const save = async (patch) => { const prev = cfg; setCfg({ ...cfg, ...patch }); try { setCfg(await Api.patchSettings(patch)); A.toast('Gespeichert.'); } catch (e) { setCfg(prev); A.toast('Nicht gespeichert: ' + e.message); } };
+  const CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ...(admin ? [['admin', 'Administration', 'shield']] : [])];
+  const Row = ({ n, d, scope, children }) => html`<div class="srow"><div><div class="n">${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}>${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span></div><div class="d">${d}</div></div><div>${children}</div></div>`;
+  const body = !cfg ? html`<p class="muted">Wird geladen …</p>` : {
+    general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
+      <${Row} n="Thema" d="Hell oder dunkel." scope="me"><div class="seg">${[['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => html`<button key=${k} class=${S.theme === k ? 'on' : ''} onClick=${() => { A.setTheme(k); save({ themePreference: k }); }}>${l}</button>`)}</div></${Row}>`,
+    analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle landen in „Prüfen“ statt direkt in den Daten." scope="ws"><${Toggle} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
+      <${Row} n="Hardware" d="Docuvate rechnet lokal; eine GPU ist nicht nötig." scope="ws"><span class="num">${hw ? (hw.gpuAvailable ? 'GPU verfügbar' : 'CPU') : '—'}</span></${Row}>`,
+    account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
+      <${Row} n="Passwort, Passkeys, Zwei-Faktor" d="Anmeldemethoden Ihres Kontos." scope="me"><a class="btn sm" href="/settings/account-security">Verwalten</a></${Row}>`,
+    admin: html`<${Row} n="Mitglieder" d=${(admin?.length ?? 0) + ' Konten'} scope="admin"><a class="btn sm" href="/settings/admin/users">Verwalten</a></${Row}>
+      ${(admin || []).map((u) => html`<div key=${u.id} class="srow"><div><div class="n">${u.name}</div><div class="d">${u.email}</div></div><div class="muted">${u.role === 'admin' ? 'Administration' : 'Mitglied'}${u.banned ? ' · gesperrt' : ''}</div></div>`)}`,
+  }[cat];
+  const title = (CATS.find((c) => c[0] === cat) || CATS[0])[1];
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Einstellungen' }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
     <nav aria-label="Einstellungen">${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>
-    <div style=${{ overflow: 'auto' }}><div class="pad" style=${{ maxWidth: 820 }}><h1 style=${{ fontSize: 18, margin: '0 0 4px' }}>${CATS.find((c) => c[0] === cat)[1]}</h1><p class="muted" style=${{ marginTop: 0 }}>Änderungen gelten sofort. Der Bereich jeder Einstellung steht daneben.</p>${body[cat]}</div></div>
+    <div style=${{ overflow: 'auto' }}><div class="pad" style=${{ maxWidth: 820 }}><h1 style=${{ fontSize: 18, margin: '0 0 12px' }}>${title}</h1>${body}</div></div>
   </div></div></${Fragment}>`;
 }
 
@@ -1287,6 +1265,7 @@ function App({ session, workspace, onSignedOut }) {
   const [schemas, setSchemas] = useState(SCHEMAS);
   const [palette, setPalette] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [dupSets, setDupSets] = useState(workspace.dupSets);
   const [, setFolderRev] = useState(0);
   const [toast, setToast] = useState(null);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
@@ -1354,6 +1333,10 @@ function App({ session, workspace, onSignedOut }) {
       try { const f = await Api.createFolder(name, parentId); const node = { id: f.id, name: f.name, icon: 'folder' }; const parent = parentId && FOLDERS.find((x) => x.id === parentId); if (parent) parent.children = [...(parent.children || []), node]; else FOLDERS.push(node); setFolderRev((r) => r + 1); showToast(`Ordner „${f.name}“ angelegt.`); return f.id; }
       catch (e) { showToast(`Ordner nicht angelegt: ${e.message}`); return null; }
     },
+    async createLabel(name) {
+      try { const t = await Api.createLabel(name); workspace.tags.push(t); LABELS.push(t.name); setFolderRev((r) => r + 1); showToast(`Label „${t.name}“ angelegt.`); }
+      catch (e) { showToast('Label nicht angelegt: ' + e.message); }
+    },
     async moveDocs(ids, folderId) { await guard(async () => { await Api.moveDocuments(ids, folderId); await Promise.all(ids.map(reload)); showToast(`${ids.length} verschoben.`); }); },
     async updateDoc(id, patch) { await guard(async () => { await Api.patchDocument(id, patch); await reload(id); }); },
     async importFiles(files, folderId) {
@@ -1365,13 +1348,23 @@ function App({ session, workspace, onSignedOut }) {
       }
       showToast(failed.length ? `${ok} importiert, ${failed.length} abgelehnt – ${failed[0]}` : `${ok} ${ok === 1 ? 'Datei' : 'Dateien'} importiert. Die Analyse läuft im Hintergrund.`);
     },
-    resolveDup(id, how) { patchDoc(id, (d) => ({ ...d, state: how === 'keep-a' ? 'ready' : 'review', dupOf: undefined, title: how === 'keep-a' ? d.title + ' (archiviert)' : d.title })); showToast(how === 'keep-a' ? 'Kopie archiviert.' : 'Als eigenständiges Dokument behalten.'); },
+    async resolveDup(setId, action) {
+      const set = dupSets.find((x) => x.setId === setId); if (!set) return;
+      await guard(async () => {
+        await Api.decideDuplicateSet(setId, action);
+        const rest = dupSets.filter((x) => x.setId !== setId); setDupSets(rest);
+        const ids = set.documents.map((m) => m.documentId);
+        const fresh = await Promise.all(ids.map((id) => loadDocument(id, schemas).catch(() => null)));
+        setDocs((ds) => { const next = ds.map((d) => fresh.find((f) => f && f.id === d.id) || d); markDuplicates(next, rest); return [...next]; });
+        showToast(action === 'archive' ? 'Ältere Exemplare archiviert.' : 'Als eigenständige Dokumente behalten.');
+      });
+    },
     newSchema(name, icon = 'blocks', from) { const id = 's' + uid(); setSchemas((ss) => [...ss, { id, name, icon, desc: from?.desc || 'Neues Schema', version: 0, active: false, docs: 0, quality: null, fields: from ? from.fields.map((x) => ({ ...x })) : [sf('f1', 'Neues Feld', 'text')], tables: from ? from.tables.map((x) => ({ ...x })) : [], assign: { labels: [], types: [], learned: true, manual: true }, versions: [], dirty: true }]); return id; },
     updateSchema(id, patch) { setSchemas((ss) => ss.map((s) => (s.id === id ? { ...s, ...patch } : s))); },
     activateSchema(id) { setSchemas((ss) => ss.map((s) => (s.id === id ? { ...s, version: s.version + 1, active: true, dirty: false, versions: [{ v: s.version + 1, date: '2026-12-11', who: 'Thomas F.', note: 'Aktiviert im Prototyp', active: true }, ...s.versions.map((v) => ({ ...v, active: false }))] } : s))); showToast('Neue Version aktiviert. Passende Dokumente werden im Hintergrund neu bewertet; Bestätigungen bleiben.'); },
   };
   const user = session.user;
-  const S = { theme, collapsed, docs, schemas, open, reviewQueue, jobs, user };
+  const S = { theme, collapsed, docs, schemas, open, reviewQueue, jobs, user, dupSets, stats: workspace.stats };
   useEffect(() => {
     function onKey(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p); }
@@ -1392,7 +1385,6 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'schemas') screen = html`<${SchemaLibrary} sub=${r1} />`;
   else if (r0 === 'schema') screen = html`<${SchemaEditor} key=${r1} id=${r1} sub=${r2} />`;
   else if (r0 === 'labels') screen = html`<${LabelsScreen} />`;
-  else if (r0 === 'automations') screen = html`<${Automations} />`;
   else if (r0 === 'connectors') screen = html`<${Connectors} />`;
   else if (r0 === 'settings') screen = html`<${Settings} key=${r1} sub=${r1} />`;
   else if (r0 === 'concept') screen = html`<${Concept} />`;
