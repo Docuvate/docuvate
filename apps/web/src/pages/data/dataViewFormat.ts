@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DataViewCellDto, DataViewDto, DataViewRowDto } from '@docuvate/contracts';
 
+import { CURRENCY_FIELD_KEY } from '../schemas/schemaTemplates';
+
 const CURRENCY_MARKERS: [RegExp, string][] = [
   [/€|\bEUR\b/i, 'EUR'],
   [/\bCHF\b|\bFr\./i, 'CHF'],
@@ -15,6 +17,12 @@ export function currencyOf(text: string): string | null {
     if (pattern.test(text)) return code;
   }
   return null;
+}
+
+/** A currency field value as an ISO code: a 3-letter code or a known symbol. */
+export function currencyCode(text: string): string | null {
+  const trimmed = text.trim();
+  return /^[A-Za-z]{3}$/.test(trimmed) ? trimmed.toUpperCase() : currencyOf(trimmed);
 }
 
 interface CurrencyTotals {
@@ -32,7 +40,11 @@ export function currencyTotals(rows: readonly DataViewRowDto[], key: string): Cu
       ? row.values[key]
       : undefined;
     if (!cell) continue;
-    const currency = currencyOf(cell.text);
+    const documentCurrency = Object.hasOwn(row.values, CURRENCY_FIELD_KEY)
+      ? row.values[CURRENCY_FIELD_KEY]
+      : undefined;
+    const currency =
+      currencyOf(cell.text) ?? (documentCurrency ? currencyCode(documentCurrency.text) : null);
     if (cell.numeric === null || currency === null) {
       uncounted += 1;
       continue;

@@ -7,6 +7,25 @@ import { fetchDocumentPreviewBuffer } from '../lib/documentPreviewCache';
 
 type DocumentPreviewFetchState = 'idle' | 'loading' | 'ready' | 'missing';
 
+/** Waits between attempts; a single dropped request (e.g. during a deploy) must not end in "not available". */
+const RETRY_DELAYS_MS = [800, 2500];
+
+async function fetchWithRetry(
+  load: () => Promise<ArrayBuffer>,
+  isCancelled: () => boolean
+): Promise<ArrayBuffer> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const buffer = await load();
+      if (buffer.byteLength > 0 || attempt >= RETRY_DELAYS_MS.length) return buffer;
+    } catch (err) {
+      if (attempt >= RETRY_DELAYS_MS.length || isCancelled()) throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+    if (isCancelled()) throw new Error('cancelled');
+  }
+}
+
 /** Fetch PDF/image preview bytes for the document detail viewer. */
 export function useDocumentDetailPreviewBuffer(
   documentId: string | undefined,
@@ -33,10 +52,11 @@ export function useDocumentDetailPreviewBuffer(
     setPreviewFetchState('loading');
     setPreviewData(null);
     const fetchBlob = () =>
-      wantsStoredPdf
-        ? fetchDocumentPreviewBlob(documentId)
-        : fetchDocumentContentBlob(documentId);
-    void fetchDocumentPreviewBuffer(documentId, fetchBlob)
+      wantsStoredPdf ? fetchDocumentPreviewBlob(documentId) : fetchDocumentContentBlob(documentId);
+    void fetchWithRetry(
+      () => fetchDocumentPreviewBuffer(documentId, fetchBlob),
+      () => cancelled
+    )
       .then((buffer) => {
         if (cancelled) return;
         if (buffer.byteLength > 0) {

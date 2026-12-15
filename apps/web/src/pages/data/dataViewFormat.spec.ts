@@ -43,6 +43,22 @@ describe('data view format', () => {
     expect(result.uncounted).toBe(1);
   });
 
+  it('uses the document currency field for amounts printed without a symbol', () => {
+    const withCurrency = (id: string, amount: number, code: string): DataViewRowDto => ({
+      ...row(id, cell(String(amount), amount)),
+      values: { total: cell(String(amount), amount), currency: cell(code, null) },
+    });
+    const result = currencyTotals(
+      [withCurrency('a', 100, 'EUR'), withCurrency('b', 20, 'chf'), row('c', cell('5', 5))],
+      'total'
+    );
+    expect([...result.totals]).toEqual([
+      ['EUR', 100],
+      ['CHF', 20],
+    ]);
+    expect(result.uncounted).toBe(1);
+  });
+
   it('writes semicolon CSV with quoting and the source document', () => {
     const view: DataViewDto = {
       schemaId: 's',
