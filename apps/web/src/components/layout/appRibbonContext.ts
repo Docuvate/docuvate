@@ -22,3 +22,10 @@ export function useAppRibbonContextSlot(): HTMLElement | null {
 export function useAppRibbonTabsSlot(): HTMLElement | null {
   return useContext(AppRibbonTabsSlotContext);
 }
+
+/** Row above the tabs: the open document's title, like an editor's title bar. */
+export const AppRibbonTitleSlotContext = createContext<HTMLElement | null>(null);
+
+export function useAppRibbonTitleSlot(): HTMLElement | null {
+  return useContext(AppRibbonTitleSlotContext);
+}

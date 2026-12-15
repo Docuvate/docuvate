@@ -19302,3 +19302,117 @@ html[data-docuvate-theme='dark'] .connector-plugin-icon {
 .app-shell--docked .app-sidebar--docked {
   border-inline-end: var(--dv-border-width-hairline) solid var(--dv-color-border);
 }
+
+/* ---------- Docuvate Next editor frame (desktop) ----------
+ * Like a desktop editor: title bar above the ribbon tabs, then three flush panes
+ * (navigation | document | inspector) separated by hairlines, a status bar under the document.
+ */
+.app-ribbon-title:empty {
+  display: none;
+}
+
+.app-ribbon-title {
+  padding: var(--dv-space-2xs) var(--dv-space-lg);
+  border-bottom: var(--dv-border-width-hairline) solid var(--dv-color-border);
+}
+
+.app-ribbon-title .document-detail-meta {
+  margin: 0;
+}
+
+.app-ribbon-title .document-detail-meta-top {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.app-ribbon-title .document-detail-title {
+  font-size: var(--dv-font-size-md);
+}
+
+@media (min-width: 1200px) {
+  .app-main .document-detail-page[data-frame='editor'] {
+    padding: 0;
+    gap: 0;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .document-workbench[data-inspector] {
+    gap: 0;
+    padding: 0;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .document-inspector-card {
+    border: 0;
+    border-inline-start: var(--dv-border-width-hairline) solid var(--dv-color-border);
+    border-radius: 0;
+    background: var(--dv-color-bg-raised);
+    box-shadow: none;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .layout-side-panel {
+    border: 0;
+    border-inline-end: var(--dv-border-width-hairline) solid var(--dv-color-border);
+    border-radius: 0;
+    background: var(--dv-color-bg-raised);
+    box-shadow: none;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .structure-pane-resize::after {
+    background: transparent;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .preview-card {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: var(--dv-color-bg);
+    box-shadow: none;
+  }
+
+  /* Status bar under the document: zoom, rotation, original/structure view. */
+  .app-main .document-detail-page[data-frame='editor'] .layout-viewer-toolbar {
+    border-block-start: var(--dv-border-width-hairline) solid var(--dv-color-border);
+    border-radius: 0;
+    background: var(--dv-color-bg-raised);
+  }
+
+  /* Navigation pane: underline tabs and compact outline rows. */
+  .app-main .document-detail-page[data-frame='editor'] .layout-side-tabs {
+    margin: 0;
+    padding: 0 var(--dv-space-sm);
+    gap: var(--dv-space-xs);
+    border-radius: 0;
+    border-block-end: var(--dv-border-width-hairline) solid var(--dv-color-border);
+    background: transparent;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .layout-side-tab {
+    flex: 0 0 auto;
+    border-radius: 0;
+    border-block-end: 2px solid transparent;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .layout-side-tab-active {
+    border-block-end-color: var(--dv-color-accent);
+    color: var(--dv-color-text);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .pdf-viewer {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .review-workbench-title {
+    font-size: var(--dv-font-size-md);
+  }
+
+  .app-main .document-detail-page[data-frame='editor'] .layout-outline-item {
+    min-height: 1.75rem;
+    padding-block: var(--dv-space-3xs);
+    font-size: var(--dv-font-size-sm);
+    line-height: 1.35;
+  }
+}
