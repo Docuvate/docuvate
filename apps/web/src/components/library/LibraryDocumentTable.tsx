@@ -300,13 +300,14 @@ export function LibraryDocumentTable({
   const showStatusCol = showColumn(visibleColumns, 'status');
   const showDateCol = showColumn(visibleColumns, 'date');
   const virtualGridStyle = useMemo((): CSSProperties => {
-    const columns = ['2rem', '2.5rem', 'minmax(0, 1fr)'];
+    // The title is the row's identity: it keeps a readable minimum; labels give way first.
+    const columns = ['2rem', '2.5rem', 'minmax(10rem, 1fr)'];
     if (showFolderCol) {
       columns.push('7.5rem');
     }
     if (showLabelsCol) {
       columns.push(
-        'minmax(var(--library-table-labels-col-min, 6rem), var(--library-table-labels-col-max, 7.5rem))'
+        'minmax(var(--library-table-labels-col-min, 0), var(--library-table-labels-col-max, 7.5rem))'
       );
     }
     if (showStatusCol) {

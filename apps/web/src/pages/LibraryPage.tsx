@@ -23,6 +23,7 @@ import { dateisystemSidebarWidthStyle } from '../lib/cssCustomProperties';
 import { resolveLibraryDropTarget } from '../lib/documentUploadAssignment';
 import { countLibraryActiveFilters } from '../lib/libraryActiveFilterCount';
 import { librarySortSelectOptions, parseLibrarySortSelectValue } from '../lib/librarySortOptions';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { useNarrowTopbar } from '../lib/useNarrowTopbar';
 import { LibraryPageDocumentSection } from './library/LibraryPageDocumentSection';
 import { LibraryTreePane } from './library/LibraryTreePane';
@@ -31,6 +32,9 @@ import { useLibraryDocumentContextMenu } from './library/useLibraryDocumentConte
 import { useLibraryPageData } from './library/useLibraryPageData';
 import { useTreePaneOpen } from './library/useTreePaneOpen';
 import { useTreePaneWidth } from './library/useTreePaneWidth';
+
+/** Sidebar + folder pane + table columns no longer fit side by side below this width. */
+const COMPACT_LIBRARY_MEDIA_QUERY = '(max-width: 1280px)';
 
 export function LibraryPage() {
   const mode = 'all' as const;
@@ -79,11 +83,13 @@ function LibraryWorkspace({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const narrow = useNarrowTopbar();
+  // Below this width the folder pane would squeeze the document titles away.
+  const compact = useMediaQuery(COMPACT_LIBRARY_MEDIA_QUERY);
   const [storedTreeOpen, setStoredTreeOpen] = useTreePaneOpen();
   const [narrowTreeOpen, setNarrowTreeOpen] = useState(false);
-  // Phones start with the documents; the folder pane opens on demand above them.
-  const treeOpen = narrow ? narrowTreeOpen : storedTreeOpen;
-  const setTreeOpen = narrow ? setNarrowTreeOpen : setStoredTreeOpen;
+  // Phones and small windows start with the documents; the folder pane opens on demand.
+  const treeOpen = compact ? narrowTreeOpen : storedTreeOpen;
+  const setTreeOpen = compact ? setNarrowTreeOpen : setStoredTreeOpen;
   const [addExistingTarget, setAddExistingTarget] = useState<{
     folderId: string;
     label: string;
