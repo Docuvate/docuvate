@@ -7,6 +7,7 @@ import {
   DOCUMENT_REGION_REPOSITORY,
 } from '../../shared/domain/ports.js';
 import { ExtractionFeedbackModule } from '../extraction-feedback/extraction-feedback.module.js';
+import { ApplyBlockCorrectionUseCase } from './application/apply-block-correction.use-case.js';
 import { ApplyFieldCorrectionUseCase } from './application/apply-field-correction.use-case.js';
 import { ApplyPageTransformUseCase } from './application/apply-page-transform.use-case.js';
 import { ApplyTableCorrectionUseCase } from './application/apply-table-correction.use-case.js';
@@ -35,6 +36,7 @@ import { DocumentRegionsController } from './presentation/document-regions.contr
     ApplyFieldCorrectionUseCase,
     WithdrawFieldCorrectionUseCase,
     ApplyTableCorrectionUseCase,
+    ApplyBlockCorrectionUseCase,
     WithdrawTableCorrectionUseCase,
     ConfirmDocumentFieldUseCase,
   ],

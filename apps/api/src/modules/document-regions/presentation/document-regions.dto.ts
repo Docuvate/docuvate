@@ -210,6 +210,14 @@ class DocumentRegionTableDto {
   cells!: DocumentRegionTableCellDto[];
 }
 
+class DocumentRegionBlockDto {
+  @ApiProperty({ enum: ['heading', 'text', 'image'] })
+  blockType!: 'heading' | 'text' | 'image';
+
+  @ApiProperty({ nullable: true, type: Number })
+  headingLevel!: number | null;
+}
+
 class DocumentRegionDto {
   @ApiProperty()
   id!: string;
@@ -252,6 +260,9 @@ class DocumentRegionDto {
 
   @ApiPropertyOptional({ type: DocumentRegionTableDto })
   table?: DocumentRegionTableDto;
+
+  @ApiPropertyOptional({ type: DocumentRegionBlockDto })
+  block?: DocumentRegionBlockDto;
 
   @ApiProperty()
   createdAt!: string;
@@ -439,14 +450,27 @@ export class DocumentRegionsQueryDto {
   role?: 'field' | 'table' | 'block' | 'ignore';
 }
 
+class TableGridLineInputDto {
+  @ApiProperty({ enum: ['row', 'col'] })
+  @IsIn(['row', 'col'])
+  axis!: 'row' | 'col';
+
+  @ApiProperty()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  pos!: number;
+}
+
 export class ApplyTableCorrectionRequestDto {
   @ApiProperty()
   @IsUUID()
   id!: string;
 
-  @ApiProperty({ enum: ['create', 'set_headers', 'edit_cell', 'remove'] })
-  @IsIn(['create', 'set_headers', 'edit_cell', 'remove'])
-  op!: 'create' | 'set_headers' | 'edit_cell' | 'remove';
+  @ApiProperty({ enum: ['create', 'set_headers', 'set_grid', 'edit_cell', 'remove'] })
+  @IsIn(['create', 'set_headers', 'set_grid', 'edit_cell', 'remove'])
+  op!: 'create' | 'set_headers' | 'set_grid' | 'edit_cell' | 'remove';
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -580,6 +604,96 @@ export class ApplyTableCorrectionRequestDto {
   @ValidateNested()
   @Type(() => DocumentRegionTableCellDto)
   cell?: DocumentRegionTableCellDto;
+
+  @ApiPropertyOptional({
+    type: [TableGridLineInputDto],
+    description:
+      'Every row and column boundary (page-relative, outer edges included). Required for set_grid.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @ValidateNested({ each: true })
+  @Type(() => TableGridLineInputDto)
+  gridLines?: TableGridLineInputDto[];
+}
+
+export class ApplyBlockCorrectionRequestDto {
+  @ApiProperty()
+  @IsUUID()
+  id!: string;
+
+  @ApiProperty({ enum: ['create', 'reanchor', 'remove'] })
+  @IsIn(['create', 'reanchor', 'remove'])
+  op!: 'create' | 'reanchor' | 'remove';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  x0?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  y0?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  x1?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  y1?: number;
+
+  @ApiPropertyOptional({ enum: ['heading', 'text', 'image'] })
+  @IsOptional()
+  @IsIn(['heading', 'text', 'image'])
+  blockType?: 'heading' | 'text' | 'image';
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(6)
+  headingLevel?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, type: String })
+  @IsOptional()
+  @IsUUID()
+  beforeRegionId?: string | null;
+}
+
+export class ApplyBlockCorrectionResponseDto {
+  @ApiProperty()
+  noChange!: boolean;
+
+  @ApiProperty({ nullable: true, type: DocumentCorrectionDto })
+  correction!: DocumentCorrectionDto | null;
+
+  @ApiProperty({ nullable: true, type: DocumentRegionDto })
+  region!: DocumentRegionDto | null;
 }
 
 export class ApplyTableCorrectionResponseDto {

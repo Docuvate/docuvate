@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type {
+  BlockCorrectionOp,
   CustomFieldType,
   DocumentListQuery,
+  DocumentRegionBlockDto,
   DocumentRegionDto,
   DocumentRegionRole,
   DocumentRegionTableDto,
@@ -873,6 +875,18 @@ export interface InsertDocumentRegionInput {
   fieldKey?: string;
   valueOverride?: string | null;
   table?: DocumentRegionTableDto;
+  block?: DocumentRegionBlockDto;
+}
+
+export interface InsertBlockCorrectionInput {
+  id: string;
+  userId: string;
+  documentId: string;
+  op: BlockCorrectionOp;
+  beforeRegionId: string | null;
+  afterRegionId: string | null;
+  oldValue: string | null;
+  newValue: string | null;
 }
 
 export interface DocumentRegionRepository {
@@ -887,6 +901,7 @@ export interface DocumentRegionRepository {
   supersedeRegion(regionId: string, successorId: string | null): Promise<void>;
   insertFieldCorrection(input: InsertFieldCorrectionInput): Promise<boolean>;
   insertTableCorrection(input: InsertTableCorrectionInput): Promise<boolean>;
+  insertBlockCorrection(input: InsertBlockCorrectionInput): Promise<boolean>;
   findFieldCorrection(
     documentId: string,
     correctionId: string

@@ -34,6 +34,7 @@ import {
 } from '../../../shared/domain/ports.js';
 import { layoutTokensFromIr, uniqueBlockIndexes } from '../domain/layout-tokens.js';
 import { isUuid } from '../domain/parse-uuid.js';
+import { gridRect, parseGridLines, tableWithGrid } from '../domain/table-grid.js';
 import {
   serializeTableMerges,
   serializeTableStructure,
@@ -42,7 +43,13 @@ import {
 
 const UNKNOWN_LINE: TableRuleLine = 'unknown';
 
-const TABLE_OPS = new Set<TableCorrectionOp>(['create', 'set_headers', 'edit_cell', 'remove']);
+const TABLE_OPS = new Set<TableCorrectionOp>([
+  'create',
+  'set_headers',
+  'set_grid',
+  'edit_cell',
+  'remove',
+]);
 
 function toCorrectionDto(
   input: {
@@ -174,7 +181,7 @@ export class ApplyTableCorrectionUseCase {
     }
 
     const resolved = this.resolveSelection(body, existing, tokens);
-    if (body.op === 'create' && resolved.tokens.length === 0) {
+    if (body.op === 'create' && resolved.tokens.length === 0 && !body.gridLines) {
       throw new ValidationError('documents.tableRegionEmpty');
     }
     const nextTable = this.nextTable(body, existing, resolved.tokens, resolved.rect);
@@ -322,6 +329,11 @@ export class ApplyTableCorrectionUseCase {
   } {
     const page = body.page ?? existing?.page ?? 1;
     const pageTokens = tokens.filter((token) => token.page === page);
+    if (body.gridLines && (body.op === 'create' || body.op === 'set_grid')) {
+      // Explicit boundaries are authoritative: the rectangle is their outer frame, not a hull.
+      const rect = gridRect(parseGridLines(body.gridLines));
+      return { page, rect, tokens: tokensInsideRect(pageTokens, rect) };
+    }
     // Prefer the drawn rectangle so word-level tokens that share a blockIndex are not
     // expanded back to the whole IR run (e.g. selecting "Provadis" must not re-include "©").
     const drawn = normalizeRect({
@@ -361,8 +373,14 @@ export class ApplyTableCorrectionUseCase {
     tokens: LayoutToken[],
     rect: { x0: number; y0: number; x1: number; y1: number }
   ): DocumentRegionTableDto {
-    const table = this.nextTableStructure(body, existing, tokens, rect);
-    const structural = body.op === 'create' || body.op === 'set_headers';
+    if (body.op === 'set_grid' && !body.gridLines) {
+      throw new ValidationError('documents.tableStructureInvalid');
+    }
+    const inferred = this.nextTableStructure(body, existing, tokens, rect);
+    const table = body.gridLines
+      ? tableWithGrid(inferred, parseGridLines(body.gridLines), tokens)
+      : inferred;
+    const structural = body.op === 'create' || body.op === 'set_headers' || body.op === 'set_grid';
     return structural ? withTableStructure(table, body) : table;
   }
 

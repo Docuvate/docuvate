@@ -1,0 +1,136 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import type {
+  DocumentRegionTableDto,
+  DocumentRegionTableGridLineDto,
+  LayoutToken,
+} from '@docuvate/contracts';
+import { validTableMerges } from '@docuvate/contracts';
+
+import { ValidationError } from '../../../shared/domain/errors.js';
+
+const MIN_GAP = 0.002;
+
+export interface TableGrid {
+  rows: number[];
+  cols: number[];
+}
+
+/** Sorted, de-duplicated boundaries per axis; at least the two outer edges each. */
+export function parseGridLines(lines: readonly DocumentRegionTableGridLineDto[]): TableGrid {
+  const axis = (name: 'row' | 'col') => {
+    const values = lines
+      .filter((line) => line.axis === name)
+      .map((line) => line.pos)
+      .sort((a, b) => a - b);
+    if (values.some((pos) => !Number.isFinite(pos) || pos < 0 || pos > 1)) {
+      throw new ValidationError('documents.tableStructureInvalid');
+    }
+    const unique: number[] = [];
+    for (const pos of values) {
+      if (unique.length === 0 || pos - (unique.at(-1) ?? 0) >= MIN_GAP) {
+        unique.push(pos);
+      }
+    }
+    if (unique.length < 2) {
+      throw new ValidationError('documents.tableStructureInvalid');
+    }
+    return unique;
+  };
+  return { rows: axis('row'), cols: axis('col') };
+}
+
+export function gridRect(grid: TableGrid): { x0: number; y0: number; x1: number; y1: number } {
+  return {
+    x0: grid.cols[0] ?? 0,
+    y0: grid.rows[0] ?? 0,
+    x1: grid.cols.at(-1) ?? 1,
+    y1: grid.rows.at(-1) ?? 1,
+  };
+}
+
+function binOf(edges: readonly number[], pos: number): number {
+  for (let index = 0; index < edges.length - 1; index += 1) {
+    if (pos < (edges[index + 1] ?? 1)) {
+      return index;
+    }
+  }
+  return Math.max(0, edges.length - 2);
+}
+
+/** Cell texts from the tokens whose centres fall into each cell, in reading order. */
+function cellTexts(grid: TableGrid, tokens: readonly LayoutToken[]) {
+  const rows = grid.rows.length - 1;
+  const cols = grid.cols.length - 1;
+  const buckets = new Map<string, LayoutToken[]>();
+  for (const token of tokens) {
+    const row = binOf(grid.rows, (token.y0 + token.y1) / 2);
+    const col = binOf(grid.cols, (token.x0 + token.x1) / 2);
+    const key = `${String(row)}:${String(col)}`;
+    buckets.set(key, [...(buckets.get(key) ?? []), token]);
+  }
+  const cells: { row: number; col: number; text: string }[] = [];
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const list = [...(buckets.get(`${String(row)}:${String(col)}`) ?? [])].sort(
+        (a, b) => a.y0 - b.y0 || a.x0 - b.x0
+      );
+      cells.push({
+        row,
+        col,
+        text: list
+          .map((token) => token.text)
+          .join(' ')
+          .trim(),
+      });
+    }
+  }
+  return cells;
+}
+
+/**
+ * Applies explicit boundaries to a table. Line evidence of a boundary that keeps its ordinal is
+ * kept; cell texts stay as they are while the grid size is unchanged (they may hold manual
+ * edits) and are re-read from the tokens otherwise. Spans and row roles that no longer fit are
+ * dropped.
+ */
+export function tableWithGrid(
+  base: DocumentRegionTableDto,
+  grid: TableGrid,
+  tokens: readonly LayoutToken[]
+): DocumentRegionTableDto {
+  const rows = grid.rows.length - 1;
+  const cols = grid.cols.length - 1;
+  const oldRows = Math.max(0, base.rules.filter((rule) => rule.axis === 'row').length - 1);
+  const oldCols = Math.max(0, base.rules.filter((rule) => rule.axis === 'col').length - 1);
+  const sameSize = oldRows === rows && oldCols === cols && base.cells.length > 0;
+  const lineOf = (axis: 'row' | 'col', ord: number) =>
+    base.rules.find((rule) => rule.axis === axis && rule.ord === ord)?.line ?? 'unknown';
+  const merges = base.merges.filter(
+    (merge) => merge.row0 + merge.rowSpan <= rows && merge.col0 + merge.colSpan <= cols
+  );
+  return {
+    ...base,
+    headerRows: Math.min(base.headerRows, rows),
+    footerRows: Math.min(base.footerRows, Math.max(0, rows - Math.min(base.headerRows, rows))),
+    headerCols: Math.min(base.headerCols, cols),
+    trailingHeaderCols: Math.min(base.trailingHeaderCols, cols),
+    rowRoles: base.rowRoles.filter((entry) => entry.row < rows),
+    rules: [
+      ...grid.rows.map((pos, ord) => ({
+        axis: 'row' as const,
+        ord,
+        pos,
+        line: lineOf('row', ord),
+      })),
+      ...grid.cols.map((pos, ord) => ({
+        axis: 'col' as const,
+        ord,
+        pos,
+        line: lineOf('col', ord),
+      })),
+    ],
+    merges: validTableMerges(merges, rows, cols) ? merges : [],
+    cells: sameSize ? base.cells.map((cell) => ({ ...cell })) : cellTexts(grid, tokens),
+  };
+}

@@ -33,7 +33,12 @@ describe('withdrawSuggestionRejectsForValue', () => {
         return Promise.resolve(true);
       },
     };
-    const result = await withdrawSuggestionRejectsForValue(regions, 'doc-1', 'vendor', '  ACME   GmbH ');
+    const result = await withdrawSuggestionRejectsForValue(
+      regions,
+      'doc-1',
+      'vendor',
+      '  ACME   GmbH '
+    );
     expect(withdrawn).toEqual(['correction-1']);
     expect(result).toEqual([globalPrefixDecision]);
   });

@@ -4,9 +4,18 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { INSTALLATION_TENANT_ID } from '../../src/modules/auth/domain/installation.constants.js';
+import { ApplyBlockCorrectionUseCase } from '../../src/modules/document-regions/application/apply-block-correction.use-case.js';
+import { ApplyTableCorrectionUseCase } from '../../src/modules/document-regions/application/apply-table-correction.use-case.js';
 import { hashLayoutIrHex } from '../../src/modules/document-regions/domain/ir-hash.js';
 import { layoutTokensFromIr } from '../../src/modules/document-regions/domain/layout-tokens.js';
 import { PgDocumentRegionRepository } from '../../src/modules/document-regions/infrastructure/pg-document-region.repository.js';
+import { PgDocumentRepository } from '../../src/modules/documents/infrastructure/pg-document.repository.js';
+import { DocumentAuthorizationService } from '../../src/shared/application/document-authorization.service.js';
+import type {
+  AuthorizationPort,
+  AuthorizationSubject,
+} from '../../src/shared/domain/authorization.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 import {
   deleteSyntheticUser,
@@ -211,5 +220,119 @@ describe('document regions (Testcontainers Postgres)', () => {
     expect(
       stored?.rules.filter((rule) => rule.axis === 'col').every((rule) => rule.line === 'none')
     ).toBe(true);
+  });
+
+  describe('editor corrections (manual structure)', () => {
+    const subject = (): AuthorizationSubject => ({
+      kind: 'user',
+      id: userId,
+      tenantId: INSTALLATION_TENANT_ID,
+      roles: [],
+      claims: ['document:read', 'document:write'],
+    });
+    const documents = new PgDocumentRepository(pool);
+    const authorization = new DocumentAuthorizationService({
+      authorize: () => Promise.resolve('allow'),
+    } satisfies AuthorizationPort);
+
+    it('creates, moves and removes a heading block; each change supersedes the last', async () => {
+      const blocks = new ApplyBlockCorrectionUseCase(documents, regions, authorization);
+      const created = await blocks.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'create',
+        page: 1,
+        x0: 0.1,
+        y0: 0.1,
+        x1: 0.5,
+        y1: 0.14,
+        blockType: 'heading',
+        headingLevel: 1,
+      });
+      expect(created.region?.role).toBe('block');
+      expect(created.region?.block).toEqual({ blockType: 'heading', headingLevel: 1 });
+      expect(created.correction?.kind).toBe('block');
+
+      const moved = await blocks.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'reanchor',
+        beforeRegionId: created.region?.id ?? null,
+        x0: 0.1,
+        y0: 0.2,
+        x1: 0.5,
+        y1: 0.24,
+      });
+      expect(moved.region?.y0).toBeCloseTo(0.2, 5);
+      expect(moved.region?.block?.headingLevel).toBe(1);
+      const active = await regions.listActiveRegions(documentId, 'block');
+      expect(active.map((r) => r.id)).toEqual([moved.region?.id]);
+
+      const same = await blocks.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'reanchor',
+        beforeRegionId: moved.region?.id ?? null,
+      });
+      expect(same.noChange).toBe(true);
+
+      await expect(
+        blocks.execute(documentId, userId, subject(), {
+          id: randomUUID(),
+          op: 'reanchor',
+          beforeRegionId: created.region?.id ?? null,
+          y0: 0.5,
+          y1: 0.6,
+        })
+      ).rejects.toThrow();
+
+      const removed = await blocks.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'remove',
+        beforeRegionId: moved.region?.id ?? null,
+      });
+      expect(removed.region).toBeNull();
+      expect(await regions.listActiveRegions(documentId, 'block')).toEqual([]);
+    });
+
+    it('sets explicit table boundaries without rescaling the others', async () => {
+      const tables = new ApplyTableCorrectionUseCase(documents, regions, authorization);
+      const gridLines = [
+        { axis: 'row' as const, pos: 0.28 },
+        { axis: 'row' as const, pos: 0.32 },
+        { axis: 'row' as const, pos: 0.36 },
+        { axis: 'col' as const, pos: 0.15 },
+        { axis: 'col' as const, pos: 0.4 },
+        { axis: 'col' as const, pos: 0.85 },
+      ];
+      const created = await tables.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'create',
+        page: 1,
+        gridLines,
+      });
+      const table = created.region?.table;
+      expect(created.region?.x0).toBeCloseTo(0.15, 5);
+      expect(created.region?.x1).toBeCloseTo(0.85, 5);
+      expect(table?.rules.filter((r) => r.axis === 'col').map((r) => r.pos)).toEqual([
+        0.15, 0.4, 0.85,
+      ]);
+      expect(table?.cells.find((c) => c.row === 0 && c.col === 0)?.text).toBe('208,82 €');
+
+      const moved = await tables.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'set_grid',
+        beforeRegionId: created.region?.id ?? null,
+        gridLines: [...gridLines.slice(0, 5), { axis: 'col', pos: 0.95 }],
+      });
+      const cols = moved.region?.table?.rules.filter((r) => r.axis === 'col').map((r) => r.pos);
+      expect(cols).toEqual([0.15, 0.4, 0.95]);
+      expect(moved.region?.x1).toBeCloseTo(0.95, 5);
+      expect(moved.region?.table?.rules.filter((r) => r.axis === 'row').map((r) => r.pos)).toEqual([
+        0.28, 0.32, 0.36,
+      ]);
+      await tables.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'remove',
+        beforeRegionId: moved.region?.id ?? null,
+      });
+    });
   });
 });

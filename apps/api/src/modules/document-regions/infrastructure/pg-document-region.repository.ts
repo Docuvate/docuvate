@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type {
+  DocumentRegionBlockDto,
   DocumentRegionRole,
   DocumentRegionShape,
   DocumentRegionTableDto,
@@ -19,6 +20,7 @@ import type {
   DocumentRegionRecord,
   DocumentRegionRepository,
   FieldSuggestionRejectRecord,
+  InsertBlockCorrectionInput,
   InsertDocumentRegionInput,
   InsertFieldCorrectionInput,
   InsertTableCorrectionInput,
@@ -89,6 +91,7 @@ function parseTableOp(value: unknown): TableCorrectionOp {
   switch (op) {
     case 'create':
     case 'set_headers':
+    case 'set_grid':
     case 'edit_cell':
     case 'remove':
       return op;
@@ -298,6 +301,43 @@ async function loadTableSatellites(
   return map;
 }
 
+async function loadBlockSatellites(
+  client: Pool | PoolClient,
+  regionIds: string[]
+): Promise<Map<string, DocumentRegionBlockDto>> {
+  const map = new Map<string, DocumentRegionBlockDto>();
+  if (regionIds.length === 0) {
+    return map;
+  }
+  const result = await client.query(
+    `SELECT region_id, block_type, heading_level
+     FROM document_region_blocks
+     WHERE region_id = ANY($1::uuid[])`,
+    [regionIds]
+  );
+  for (const raw of result.rows) {
+    const row = recordFromUnknown(raw);
+    if (!row) {
+      continue;
+    }
+    const type = parseString(row.block_type);
+    const blockType = type === 'heading' || type === 'image' ? type : 'text';
+    map.set(parseString(row.region_id), {
+      blockType,
+      headingLevel: row.heading_level == null ? null : parseNumber(row.heading_level, 1),
+    });
+  }
+  return map;
+}
+
+function attachBlock(
+  region: DocumentRegionRecord,
+  blocks: Map<string, DocumentRegionBlockDto>
+): DocumentRegionRecord {
+  const block = blocks.get(region.id);
+  return block ? { ...region, block } : region;
+}
+
 function attachTable(
   region: DocumentRegionRecord,
   tables: Map<string, DocumentRegionTableDto>
@@ -443,8 +483,12 @@ export class PgDocumentRegionRepository implements DocumentRegionRepository {
     }
     const tokens = await loadBlockIndexes(this.pool, ids);
     const tables = await loadTableSatellites(this.pool, ids);
+    const blocks = await loadBlockSatellites(this.pool, ids);
     return rows.map((row) =>
-      attachTable(parseRegionRow(row, tokens.get(parseString(row.id)) ?? []), tables)
+      attachBlock(
+        attachTable(parseRegionRow(row, tokens.get(parseString(row.id)) ?? []), tables),
+        blocks
+      )
     );
   }
 
@@ -464,7 +508,11 @@ export class PgDocumentRegionRepository implements DocumentRegionRepository {
     }
     const tokens = await loadBlockIndexes(this.pool, [regionId]);
     const tables = await loadTableSatellites(this.pool, [regionId]);
-    return attachTable(parseRegionRow(row, tokens.get(regionId) ?? []), tables);
+    const blocks = await loadBlockSatellites(this.pool, [regionId]);
+    return attachBlock(
+      attachTable(parseRegionRow(row, tokens.get(regionId) ?? []), tables),
+      blocks
+    );
   }
 
   async findActiveFieldRegion(
@@ -527,6 +575,13 @@ export class PgDocumentRegionRepository implements DocumentRegionRepository {
           [input.id, input.fieldKey, input.valueOverride ?? null]
         );
       }
+      if (input.block) {
+        await client.query(
+          `INSERT INTO document_region_blocks (region_id, block_type, heading_level)
+           VALUES ($1, $2, $3)`,
+          [input.id, input.block.blockType, input.block.headingLevel]
+        );
+      }
       if (input.table) {
         await client.query(
           `INSERT INTO document_region_tables
@@ -586,11 +641,12 @@ export class PgDocumentRegionRepository implements DocumentRegionRepository {
     return created;
   }
 
+  /** Replaces a region by its successor; without one the region is removed (self-reference). */
   async supersedeRegion(regionId: string, successorId: string | null): Promise<void> {
-    await this.pool.query(`UPDATE document_regions SET superseded_by = $2 WHERE id = $1`, [
-      regionId,
-      successorId,
-    ]);
+    await this.pool.query(
+      `UPDATE document_regions SET superseded_by = COALESCE($2::uuid, id) WHERE id = $1`,
+      [regionId, successorId]
+    );
   }
 
   async insertFieldCorrection(input: InsertFieldCorrectionInput): Promise<boolean> {
@@ -736,6 +792,42 @@ export class PgDocumentRegionRepository implements DocumentRegionRepository {
       const inserted = await client.query(
         `INSERT INTO corrections (id, user_id, document_id, kind, created_by, status)
          VALUES ($1, $2, $3, 'table', $2, 'active')
+         ON CONFLICT (id) DO NOTHING`,
+        [input.id, input.userId, input.documentId]
+      );
+      if (inserted.rowCount === 0) {
+        await client.query('COMMIT');
+        return false;
+      }
+      await client.query(
+        `INSERT INTO correction_region_changes (correction_id, op, before_region_id, after_region_id)
+         VALUES ($1, $2, $3, $4)`,
+        [input.id, input.op, input.beforeRegionId, input.afterRegionId]
+      );
+      if (input.oldValue != null || input.newValue != null) {
+        await client.query(
+          `INSERT INTO correction_field_values (correction_id, old_value, new_value)
+           VALUES ($1, $2, $3)`,
+          [input.id, input.oldValue, input.newValue]
+        );
+      }
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async insertBlockCorrection(input: InsertBlockCorrectionInput): Promise<boolean> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const inserted = await client.query(
+        `INSERT INTO corrections (id, user_id, document_id, kind, created_by, status)
+         VALUES ($1, $2, $3, 'block', $2, 'active')
          ON CONFLICT (id) DO NOTHING`,
         [input.id, input.userId, input.documentId]
       );

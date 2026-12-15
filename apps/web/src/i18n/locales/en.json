@@ -1089,7 +1089,9 @@
     "fieldBboxHandle": "Handle {{handle}}",
     "pageRotationSaved": "Page rotation saved",
     "layoutSuggestionDismissTitle": "Dismiss suggestion",
-    "rejectedSuggestionsTitle": "Rejected suggestions"
+    "rejectedSuggestionsTitle": "Rejected suggestions",
+    "blockRegionRequired": "Select a structure block first.",
+    "regionSuperseded": "This region has changed in the meantime. Please reload."
   },
   "settings": {
     "title": "Settings",

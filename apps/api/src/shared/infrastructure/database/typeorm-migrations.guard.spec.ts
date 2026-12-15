@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { readdirSync,readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -21,10 +21,9 @@ describe('TypeORM migrations guard', () => {
     expect(registered.length).toBe(migrationFiles.length);
     for (const file of migrationFiles) {
       const modulePath = `./migrations/${file.replace(/\.ts$/, '')}.js`;
-      expect(
-        typeormOptionsSource,
-        `typeorm-options.ts must import ${modulePath}`
-      ).toContain(modulePath);
+      expect(typeormOptionsSource, `typeorm-options.ts must import ${modulePath}`).toContain(
+        modulePath
+      );
     }
   });
 });

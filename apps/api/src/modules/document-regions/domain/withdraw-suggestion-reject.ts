@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 
-import { normalizeSuggestionDecisionValue, suggestionRejectIdentityKeys } from '@docuvate/contracts';
+import {
+  normalizeSuggestionDecisionValue,
+  suggestionRejectIdentityKeys,
+} from '@docuvate/contracts';
 
 import type {
   DocumentRegionRepository,
@@ -30,11 +33,7 @@ export async function withdrawSuggestionRejectsForValue(
   }
   const withdrawn: FieldSuggestionRejectRecord[] = [];
   for (const key of suggestionRejectIdentityKeys(fieldKey)) {
-    const existing = await regions.findActiveFieldSuggestionReject(
-      documentId,
-      key,
-      normalized
-    );
+    const existing = await regions.findActiveFieldSuggestionReject(documentId, key, normalized);
     if (!existing) {
       continue;
     }

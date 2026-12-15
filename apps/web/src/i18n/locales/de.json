@@ -1089,7 +1089,9 @@
     "fieldBboxHandle": "Griff {{handle}}",
     "pageRotationSaved": "Seitendrehung gespeichert",
     "layoutSuggestionDismissTitle": "Vorschlag verwerfen",
-    "rejectedSuggestionsTitle": "Verworfene Vorschläge"
+    "rejectedSuggestionsTitle": "Verworfene Vorschläge",
+    "blockRegionRequired": "Zuerst einen Strukturblock wählen.",
+    "regionSuperseded": "Dieser Bereich wurde inzwischen geändert. Bitte neu laden."
   },
   "settings": {
     "title": "Einstellungen",

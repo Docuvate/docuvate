@@ -5415,6 +5415,95 @@
         ]
       }
     },
+    "/documents/{id}/block-corrections": {
+      "post": {
+        "operationId": "applyDocumentBlockCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyBlockCorrectionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyBlockCorrectionResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create, move or remove a manual structure block (heading, text, image)",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
     "/documents/{id}/content": {
       "get": {
         "operationId": "content",
@@ -14052,6 +14141,101 @@
           "createdAt"
         ]
       },
+      "ApplyBlockCorrectionRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "op": {
+            "enum": [
+              "create",
+              "reanchor",
+              "remove"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "number",
+            "minimum": 1
+          },
+          "x0": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y0": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "x1": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y1": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "blockType": {
+            "enum": [
+              "heading",
+              "text",
+              "image"
+            ],
+            "type": "string"
+          },
+          "headingLevel": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 6
+          },
+          "beforeRegionId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "op"
+        ]
+      },
+      "ApplyBlockCorrectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "noChange": {
+            "type": "boolean"
+          },
+          "correction": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentCorrectionDto"
+              }
+            ]
+          },
+          "region": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRegionDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "noChange",
+          "correction",
+          "region"
+        ]
+      },
       "ApplyFieldCorrectionRequestDto": {
         "type": "object",
         "properties": {
@@ -14212,6 +14396,7 @@
             "enum": [
               "create",
               "set_headers",
+              "set_grid",
               "edit_cell",
               "remove"
             ],
@@ -14312,6 +14497,14 @@
           },
           "cell": {
             "$ref": "#/components/schemas/DocumentRegionTableCellDto"
+          },
+          "gridLines": {
+            "maxItems": 1000,
+            "description": "Every row and column boundary (page-relative, outer edges included). Required for set_grid.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableGridLineInputDto"
+            }
           }
         },
         "required": [
@@ -15257,6 +15450,27 @@
           "modules"
         ]
       },
+      "DocumentRegionBlockDto": {
+        "type": "object",
+        "properties": {
+          "blockType": {
+            "enum": [
+              "heading",
+              "text",
+              "image"
+            ],
+            "type": "string"
+          },
+          "headingLevel": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "blockType",
+          "headingLevel"
+        ]
+      },
       "DocumentRegionDto": {
         "type": "object",
         "properties": {
@@ -15314,6 +15528,9 @@
           },
           "table": {
             "$ref": "#/components/schemas/DocumentRegionTableDto"
+          },
+          "block": {
+            "$ref": "#/components/schemas/DocumentRegionBlockDto"
           },
           "createdAt": {
             "type": "string"
@@ -17762,6 +17979,27 @@
         },
         "required": [
           "displayName"
+        ]
+      },
+      "TableGridLineInputDto": {
+        "type": "object",
+        "properties": {
+          "axis": {
+            "enum": [
+              "row",
+              "col"
+            ],
+            "type": "string"
+          },
+          "pos": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "axis",
+          "pos"
         ]
       },
       "TableMergeInputDto": {

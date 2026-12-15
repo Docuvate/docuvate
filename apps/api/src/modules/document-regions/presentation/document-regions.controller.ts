@@ -1,6 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
 
@@ -16,6 +26,7 @@ import {
   ApiDocuvateController,
   ApiDocuvateRoute,
 } from '../../../shared/presentation/swagger/openapi-decorators.js';
+import { ApplyBlockCorrectionUseCase } from '../application/apply-block-correction.use-case.js';
 import { ApplyFieldCorrectionUseCase } from '../application/apply-field-correction.use-case.js';
 import { ApplyPageTransformUseCase } from '../application/apply-page-transform.use-case.js';
 import { ApplyTableCorrectionUseCase } from '../application/apply-table-correction.use-case.js';
@@ -27,6 +38,8 @@ import { ListPageTransformsUseCase } from '../application/list-page-transforms.u
 import { WithdrawFieldCorrectionUseCase } from '../application/withdraw-field-correction.use-case.js';
 import { WithdrawTableCorrectionUseCase } from '../application/withdraw-table-correction.use-case.js';
 import {
+  ApplyBlockCorrectionRequestDto,
+  ApplyBlockCorrectionResponseDto,
   ApplyFieldCorrectionRequestDto,
   ApplyFieldCorrectionResponseDto,
   ApplyTableCorrectionRequestDto,
@@ -51,6 +64,7 @@ export class DocumentRegionsController {
     private readonly applyFieldCorrection: ApplyFieldCorrectionUseCase,
     private readonly withdrawFieldCorrection: WithdrawFieldCorrectionUseCase,
     private readonly applyTableCorrection: ApplyTableCorrectionUseCase,
+    private readonly applyBlockCorrection: ApplyBlockCorrectionUseCase,
     private readonly withdrawTableCorrection: WithdrawTableCorrectionUseCase,
     private readonly confirmField: ConfirmDocumentFieldUseCase,
     private readonly listFieldSuggestionDecisions: ListFieldSuggestionDecisionsUseCase
@@ -144,6 +158,27 @@ export class DocumentRegionsController {
     return result;
   }
 
+  @Post(':id/block-corrections')
+  @ApiDocuvateRoute({
+    operationId: 'applyDocumentBlockCorrection',
+    summary: 'Create, move or remove a manual structure block (heading, text, image)',
+  })
+  @ApiOkResponse({ type: ApplyBlockCorrectionResponseDto })
+  async applyBlock(
+    @Session() session: AuthSession,
+    @AuthSubject() subject: AuthorizationSubject,
+    @Param('id') id: string,
+    @Body() body: ApplyBlockCorrectionRequestDto,
+    @Res({ passthrough: true }) reply: FastifyReply
+  ): Promise<ApplyBlockCorrectionResponseDto | undefined> {
+    const result = await this.applyBlockCorrection.execute(id, session.user.id, subject, body);
+    if (result.noChange) {
+      reply.code(204);
+      return undefined;
+    }
+    return result;
+  }
+
   @Post(':id/table-corrections/:correctionId/withdraw')
   @HttpCode(200)
   @ApiDocuvateRoute({
@@ -174,7 +209,6 @@ export class DocumentRegionsController {
   ): Promise<ConfirmDocumentFieldResponseDto> {
     return this.confirmField.execute(id, session.user.id, subject, body.fieldKey, body.value);
   }
-
 
   @Get(':id/field-suggestion-decisions')
   @ApiDocuvateRoute({

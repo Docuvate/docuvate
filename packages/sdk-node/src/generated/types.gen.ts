@@ -89,6 +89,25 @@ export type AdminUserResponseDto = {
     lastLoginAt?: string;
 };
 
+export type ApplyBlockCorrectionRequestDto = {
+    id: string;
+    op: 'create' | 'reanchor' | 'remove';
+    page?: number;
+    x0?: number;
+    y0?: number;
+    x1?: number;
+    y1?: number;
+    blockType?: 'heading' | 'text' | 'image';
+    headingLevel?: number;
+    beforeRegionId?: string;
+};
+
+export type ApplyBlockCorrectionResponseDto = {
+    noChange: boolean;
+    correction: DocumentCorrectionDto;
+    region: DocumentRegionDto;
+};
+
 export type ApplyFieldCorrectionRequestDto = {
     id: string;
     op: 'create' | 'reanchor' | 'edit_value' | 'remove' | 'reject_suggestion';
@@ -124,7 +143,7 @@ export type ApplyLabelCorrectionResponseDto = {
 
 export type ApplyTableCorrectionRequestDto = {
     id: string;
-    op: 'create' | 'set_headers' | 'edit_cell' | 'remove';
+    op: 'create' | 'set_headers' | 'set_grid' | 'edit_cell' | 'remove';
     page?: number;
     shape?: 'rect' | 'polygon';
     x0?: number;
@@ -152,6 +171,10 @@ export type ApplyTableCorrectionRequestDto = {
      */
     merges?: Array<TableMergeInputDto>;
     cell?: DocumentRegionTableCellDto;
+    /**
+     * Every row and column boundary (page-relative, outer edges included). Required for set_grid.
+     */
+    gridLines?: Array<TableGridLineInputDto>;
 };
 
 export type ApplyTableCorrectionResponseDto = {
@@ -414,6 +437,11 @@ export type DocumentPipelineModulesResponseDto = {
     modules: Array<DocumentPipelineModuleDescriptorDto>;
 };
 
+export type DocumentRegionBlockDto = {
+    blockType: 'heading' | 'text' | 'image';
+    headingLevel: number;
+};
+
 export type DocumentRegionDto = {
     id: string;
     documentId: string;
@@ -429,6 +457,7 @@ export type DocumentRegionDto = {
     blockIndexes: Array<number>;
     field?: DocumentRegionFieldDto;
     table?: DocumentRegionTableDto;
+    block?: DocumentRegionBlockDto;
     createdAt: string;
 };
 
@@ -1134,6 +1163,11 @@ export type SftpIngressCreateAccountBodyDto = {
 export type StartMailOAuthRequestDto = {
     displayName: string;
     accountHint?: string;
+};
+
+export type TableGridLineInputDto = {
+    axis: 'row' | 'col';
+    pos: number;
 };
 
 export type TableMergeInputDto = {
@@ -2886,6 +2920,30 @@ export type PatchError = PatchErrors[keyof PatchErrors];
 export type PatchResponses = {
     200: unknown;
 };
+
+export type ApplyDocumentBlockCorrectionData = {
+    body: ApplyBlockCorrectionRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/documents/{id}/block-corrections';
+};
+
+export type ApplyDocumentBlockCorrectionErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ApplyDocumentBlockCorrectionError = ApplyDocumentBlockCorrectionErrors[keyof ApplyDocumentBlockCorrectionErrors];
+
+export type ApplyDocumentBlockCorrectionResponses = {
+    200: ApplyBlockCorrectionResponseDto;
+};
+
+export type ApplyDocumentBlockCorrectionResponse = ApplyDocumentBlockCorrectionResponses[keyof ApplyDocumentBlockCorrectionResponses];
 
 export type ContentData = {
     body?: never;

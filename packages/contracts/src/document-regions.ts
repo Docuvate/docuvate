@@ -10,7 +10,9 @@ export type DocumentCorrectionKind = 'label' | 'field' | 'table' | 'block' | 'pa
 export type DocumentCorrectionStatus = 'active' | 'withdrawn';
 export type FieldCorrectionOp = 'create' | 'reanchor' | 'edit_value' | 'remove' | 'reject_suggestion';
 export type FieldCorrectionScope = 'document' | 'label' | 'always';
-export type TableCorrectionOp = 'create' | 'set_headers' | 'edit_cell' | 'remove';
+export type TableCorrectionOp = 'create' | 'set_headers' | 'set_grid' | 'edit_cell' | 'remove';
+export type BlockCorrectionOp = 'create' | 'reanchor' | 'remove';
+export type DocumentRegionBlockType = 'heading' | 'text' | 'image';
 export type DocumentRegionTableType = 'line_items' | 'key_value' | 'other';
 
 export type LayoutTokenDto = LayoutToken;
@@ -77,6 +79,13 @@ export interface DocumentRegionTableDto {
   cells: DocumentRegionTableCellDto[];
 }
 
+/** Kind of a manual structure block (role 'block'). */
+export interface DocumentRegionBlockDto {
+  blockType: DocumentRegionBlockType;
+  /** Heading level 1-6; null for text and image blocks. */
+  headingLevel: number | null;
+}
+
 export interface DocumentRegionDto {
   id: string;
   documentId: string;
@@ -92,6 +101,7 @@ export interface DocumentRegionDto {
   blockIndexes: number[];
   field?: DocumentRegionFieldDto;
   table?: DocumentRegionTableDto;
+  block?: DocumentRegionBlockDto;
   createdAt: string;
 }
 
@@ -122,7 +132,7 @@ export interface DocumentCorrectionDto {
   documentId: string;
   kind: DocumentCorrectionKind;
   status: DocumentCorrectionStatus;
-  op: FieldCorrectionOp | TableCorrectionOp;
+  op: FieldCorrectionOp | TableCorrectionOp | BlockCorrectionOp;
   fieldKey: string;
   beforeRegionId: string | null;
   afterRegionId: string | null;
@@ -183,6 +193,36 @@ export interface ApplyTableCorrectionRequest {
   /** Merged cells (rowSpan/colSpan); replaces all merges on `create` and `set_headers`. */
   merges?: DocumentRegionTableMergeDto[];
   cell?: DocumentRegionTableCellDto;
+  /**
+   * For `set_grid` (and optionally `create`): every column and row boundary, page-relative
+   * (0..1), including the outer edges. The region rectangle follows the outer boundaries, so
+   * moving one boundary never rescales the others.
+   */
+  gridLines?: DocumentRegionTableGridLineDto[];
+}
+
+export interface DocumentRegionTableGridLineDto {
+  axis: 'row' | 'col';
+  pos: number;
+}
+
+export interface ApplyBlockCorrectionRequest {
+  id: string;
+  op: BlockCorrectionOp;
+  page?: number;
+  x0?: number;
+  y0?: number;
+  x1?: number;
+  y1?: number;
+  blockType?: DocumentRegionBlockType;
+  headingLevel?: number | null;
+  beforeRegionId?: string | null;
+}
+
+export interface ApplyBlockCorrectionResponse {
+  noChange: boolean;
+  correction: DocumentCorrectionDto | null;
+  region: DocumentRegionDto | null;
 }
 
 export interface ApplyTableCorrectionResponse {

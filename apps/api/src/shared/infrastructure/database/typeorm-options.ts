@@ -73,6 +73,7 @@ import { FieldSuggestionReject20261106190000 } from './migrations/20261106190000
 import { FieldSuggestionDecisionUserText20261107120000 } from './migrations/20261107120000-field-suggestion-decision-user-text.js';
 import { ExtractionSchemas20261212120000 } from './migrations/20261212120000-extraction-schemas.js';
 import { DocumentDataRevisions20261212130000 } from './migrations/20261212130000-document-data-revisions.js';
+import { DocumentRegionBlocks20261215120000 } from './migrations/20261215120000-document-region-blocks.js';
 
 /** Set only by `scripts/export-openapi.mts` to skip TypeORM during OpenAPI export; `main.ts` refuses to boot when this is set. */
 export function isOpenApiHeadlessMode(): boolean {
@@ -165,6 +166,7 @@ export function buildTypeOrmOptions(): DataSourceOptions {
       FieldSuggestionDecisionUserText20261107120000,
       ExtractionSchemas20261212120000,
       DocumentDataRevisions20261212130000,
+      DocumentRegionBlocks20261215120000,
     ],
     migrationsTableName: 'migrations',
     synchronize: false,
