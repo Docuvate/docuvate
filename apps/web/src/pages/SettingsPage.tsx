@@ -1,17 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type {
-  ExtractionEngineInfo,
-  UserSettingsDto,
-} from '@docuvate/contracts';
-import {
-  Ban,
-  Cable,
-  ScanText,
-  SlidersHorizontal,
-  UserRound,
-  Wand2,
-} from 'lucide-react';
+import type { ExtractionEngineInfo, UserSettingsDto } from '@docuvate/contracts';
+import { Ban, Cable, ScanText, SlidersHorizontal, UserRound, Wand2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -36,6 +26,7 @@ import { formatUserFacingError } from '../lib/apiErrors';
 import { authClient, authSessionUserEmail } from '../lib/auth-client';
 import { performSignOut } from '../lib/authSignOut';
 import { extractionEngineDescription } from '../lib/extractionEngineI18n';
+import { useFeatureFlags } from '../lib/remoteConfig';
 import { readLocationStateBoolean } from '../lib/routerLocationState';
 import { routes } from '../lib/routes';
 import {
@@ -57,6 +48,7 @@ export function SettingsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { advancedFeaturesEnabled, setAdvancedFeaturesEnabled } = useAdvancedFeaturesEnabled();
+  const researchModelsAvailable = useFeatureFlags().experimentalResearchModels;
   const { data } = authClient.useSession();
   const accountEmail = authSessionUserEmail(data);
   const [settings, setSettings] = useState<UserSettingsDto | null>(null);
@@ -74,10 +66,7 @@ export function SettingsPage() {
   }, [location.pathname, location.state, navigate, t, toast]);
 
   useEffect(() => {
-    void Promise.all([
-      getUserSettings(),
-      listLabelRecommendationBlocklist(),
-    ])
+    void Promise.all([getUserSettings(), listLabelRecommendationBlocklist()])
       .then(([s, blocklist]) => {
         setSettings(s);
         setBlockedLabelCount(blocklist.items.length);
@@ -158,18 +147,24 @@ export function SettingsPage() {
   );
   const engineOptions =
     advancedFeaturesEnabled || engines.length === 0
-      ? buildExtractionEngineSelectOptions(t, engines, { hideUnavailableSuffix: showExtractionOfflineCallout })
+      ? buildExtractionEngineSelectOptions(t, engines, {
+          hideUnavailableSuffix: showExtractionOfflineCallout,
+        })
       : [{ value: 'pipeline', label: t('settings.engineDefaultAutomatic') }];
 
   return (
     <SettingsSectionLayout
       headerAside={
-        <Switch
-          label={t('settings.advancedOptionsSwitch')}
-          checked={advancedFeaturesEnabled}
-          disabled={saving || !settings}
-          onCheckedChange={(checked) => void toggleAdvancedFeatures(checked)}
-        />
+        // The server refuses advanced options unless research models are enabled for this
+        // deployment; a switch that can only fail is a dead control.
+        researchModelsAvailable ? (
+          <Switch
+            label={t('settings.advancedOptionsSwitch')}
+            checked={advancedFeaturesEnabled}
+            disabled={saving || !settings}
+            onCheckedChange={(checked) => void toggleAdvancedFeatures(checked)}
+          />
+        ) : undefined
       }
     >
       {error ? (

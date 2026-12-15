@@ -8,6 +8,12 @@ import type {
   RecognizedFieldDefinitionDto,
 } from '@docuvate/contracts';
 
+/**
+ * Document currency (ISO 4217, e.g. EUR). Amounts printed without a symbol take it in data views,
+ * so they can be summed per currency instead of being left out.
+ */
+export const CURRENCY_FIELD_KEY = 'currency';
+
 interface SchemaTemplate {
   id: string;
   icon: ExtractionSchemaIcon;
@@ -45,6 +51,7 @@ export const SCHEMA_TEMPLATES: readonly SchemaTemplate[] = [
       ['vendor', 'schemas.templateField.vendor', 'text', true],
       ['total_amount', 'schemas.templateField.totalAmount', 'currency', true],
       ['tax_amount', 'schemas.templateField.taxAmount', 'currency', false],
+      [CURRENCY_FIELD_KEY, 'schemas.templateField.currency', 'text', false],
       ['due_date', 'schemas.templateField.dueDate', 'date', false],
     ],
   },
@@ -59,6 +66,7 @@ export const SCHEMA_TEMPLATES: readonly SchemaTemplate[] = [
       ['consumption', 'schemas.templateField.consumption', 'number', true],
       ['invoice_amount', 'schemas.templateField.invoiceAmount', 'currency', true],
       ['new_installment', 'schemas.templateField.newInstallment', 'currency', false],
+      [CURRENCY_FIELD_KEY, 'schemas.templateField.currency', 'text', false],
     ],
   },
   {
@@ -69,6 +77,7 @@ export const SCHEMA_TEMPLATES: readonly SchemaTemplate[] = [
       ['contract_party', 'schemas.templateField.contractParty', 'text', true],
       ['contract_start', 'schemas.templateField.contractStart', 'date', true],
       ['monthly_amount', 'schemas.templateField.monthlyAmount', 'currency', false],
+      [CURRENCY_FIELD_KEY, 'schemas.templateField.currency', 'text', false],
       ['notice_period', 'schemas.templateField.noticePeriod', 'text', false],
     ],
   },

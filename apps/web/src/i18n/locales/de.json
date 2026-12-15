@@ -2792,6 +2792,7 @@
       "contract": "Vertrag"
     },
     "templateField": {
+      "currency": "Währung",
       "invoiceNumber": "Rechnungsnummer",
       "invoiceDate": "Rechnungsdatum",
       "vendor": "Lieferant",
