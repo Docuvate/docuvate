@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentDto, FolderDto } from '@docuvate/contracts';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { formatDocumentMetadataFileSummary } from '../../lib/documentMetadataFileLine';
@@ -31,6 +32,8 @@ export function DocumentMetadataForm(props: DocumentMetadataFormProps) {
     ...props.folders.map((f) => ({ value: f.id, label: f.name })),
   ];
   const fileSummary = formatDocumentMetadataFileSummary(props.doc, t, i18n.language);
+  const titleId = useId();
+  const notesId = useId();
 
   return (
     <section className="detail-tab-section" aria-labelledby="document-metadata-heading">
@@ -39,9 +42,12 @@ export function DocumentMetadataForm(props: DocumentMetadataFormProps) {
       </h2>
       <div className="stack document-metadata-fields document-metadata-form">
         <div className="document-metadata-form-row">
-          <span className="document-metadata-form-label">{t('documents.metadataTitle')}</span>
+          <label className="document-metadata-form-label" htmlFor={titleId}>
+            {t('documents.metadataTitle')}
+          </label>
           <div className="document-metadata-form-control">
             <Input
+              id={titleId}
               value={props.title}
               onChange={(e) => { props.onTitleChange(e.target.value); }}
               required
@@ -80,9 +86,12 @@ export function DocumentMetadataForm(props: DocumentMetadataFormProps) {
           </div>
         </div>
         <div className="document-metadata-form-row document-metadata-form-row-notes">
-          <span className="document-metadata-form-label">{t('documents.metadataNotes')}</span>
+          <label className="document-metadata-form-label" htmlFor={notesId}>
+            {t('documents.metadataNotes')}
+          </label>
           <div className="document-metadata-form-control">
             <textarea
+              id={notesId}
               className="textarea"
               rows={3}
               value={props.notes}

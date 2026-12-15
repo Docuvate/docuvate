@@ -122,6 +122,12 @@ interface DocumentMetadataBaseline {
   folderId: string;
 }
 
+/** Start: leave every structuring mode and show the document in the inspector. */
+function openStart(clear: () => void, setInspector: (panel: InspectorPanel) => void): void {
+  clear();
+  setInspector('details');
+}
+
 function applyStructuringChrome(
   command: StructuringCommand,
   setLayoutSideTab: (tab: LayoutSideTab) => void,
@@ -764,13 +770,12 @@ export function DocumentDetailPage() {
     ...(reviewable ? (['fields', 'details', 'labels'] as const) : (['details', 'labels'] as const)),
     ...extensionDocumentPanels.map(extensionPanelTab),
   ];
+  // Open work opens the field review; otherwise (and on Start) the inspector shows the document.
   const inspector: InspectorPanel | null =
     inspectorChoice === undefined
-      ? reviewable
-        ? 'fields'
-        : null
+      ? reviewable ? 'fields' : 'details'
       : inspectorChoice === 'fields' && !reviewable
-        ? null
+        ? 'details'
         : inspectorChoice;
   const extensionPanel = inspector === null ? undefined : findExtensionPanel(inspector);
   const openInspector = (panel: InspectorPanel) => {
@@ -1013,7 +1018,7 @@ export function DocumentDetailPage() {
                   }}
                   onLabelsUpdated={refreshDocumentLabels}
                   activeAspect={structuring.activeAspect}
-                  onOpenStart={structuring.clear}
+                  onOpenStart={() => { openStart(structuring.clear, setInspectorChoice); }}
                   onOpenAspect={(aspect) => {
                     applyStructuringChrome(
                       structuring.select(primaryForAspect(aspect)),
