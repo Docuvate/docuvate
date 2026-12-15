@@ -20,6 +20,7 @@ import { createRoot } from 'react-dom/client';
 
 import { onUnauthorized } from './api/client.js';
 import { getSession, initials, signIn, signOut } from './api/session.js';
+import { loadWorkspace } from './api/workspace.js';
 
 const html = htm.bind(React.createElement);
 const BASE = import.meta.env.BASE_URL;
@@ -66,18 +67,18 @@ const pct = (v) => `${Math.round(v * 100)} %`;
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 /* ---------- sample workspace (fictional) ---------- */
-const FOLDERS = [
+let FOLDERS = [
   { id: 'all', name: 'Alle Dokumente', icon: 'files' },
   { id: 'fin', name: 'Finanzen', icon: 'folder', children: [{ id: 'fin-in', name: 'Eingangsrechnungen' }, { id: 'fin-bank', name: 'Kontoauszüge' }] },
   { id: 'imm', name: 'Immobilien', icon: 'folder', children: [{ id: 'imm-ener', name: 'Energie' }, { id: 'imm-miet', name: 'Mietverträge' }] },
   { id: 'vers', name: 'Versicherungen', icon: 'folder' },
   { id: 'anl', name: 'Technische Anlagen', icon: 'folder' },
 ];
-const SMART = [
+let SMART = [
   { id: 's-due', name: 'Fällig in 14 Tagen', icon: 'alarm-clock' },
   { id: 's-chf', name: 'Rechnungen in CHF', icon: 'sparkles' },
 ];
-const LABELS = ['Rechnung', 'Energie', 'Vertrag', 'Versicherung', 'Wartung', 'Steuer', 'Kontoauszug'];
+let LABELS = ['Rechnung', 'Energie', 'Vertrag', 'Versicherung', 'Wartung', 'Steuer', 'Kontoauszug'];
 
 /* States: uploaded → queued → processing → partial → review → ready → published | failed */
 const STATE = {
@@ -95,7 +96,7 @@ const STAGES = ['Upload', 'Text', 'Layout', 'Klassifikation', 'Felder', 'Tabelle
 function f(key, label, value, conf, st = 'extracted', extra = {}) {
   return { key, label, value, conf, st, ...extra }; // st: extracted | suggested | confirmed | corrected | missing | rejected
 }
-const DOCS = [
+let DOCS = [
   { id: 'd1', title: 'Rechnung 2026-1187', file: 'RE_2026-1187_Moebelwerk.pdf', folder: 'fin-in', schema: 'invoice', labels: ['Rechnung'], state: 'review', date: '2026-11-28', pages: 2, size: '214 KB', from: 'Möbelwerk Lindtal GmbH',
     fields: [f('number', 'Rechnungsnummer', '2026-1187', 0.99, 'confirmed'), f('date', 'Rechnungsdatum', '2026-11-28', 0.97), f('vendor', 'Lieferant', 'Möbelwerk Lindtal GmbH', 0.95), f('total', 'Gesamtbetrag', 4815.45, 0.64, 'extracted', { cur: 'EUR', alt: [{ v: 4046.6, why: 'Nettobetrag, Zeile „Summe netto“', c: 0.31 }] }), f('tax', 'Steuerbetrag', 768.85, 0.91, 'extracted', { cur: 'EUR' }), f('due', 'Fälligkeit', null, 0, 'missing'), f('iban', 'IBAN', 'DE21 3705 0198 0012 3456 78', 0.88)],
     rows: [['Schreibtisch Eiche, 180 cm', 2, 'Stk', 1240, 19, 2480], ['Rollcontainer', 2, 'Stk', 389.3, 19, 778.6], ['Montage', 6, 'Std', 79, 19, 474], ['Lieferpauschale', 1, 'psch', 314, 19, 314]] },
@@ -131,7 +132,7 @@ const FIELD_TYPES = [
 ];
 const typeOf = (id) => FIELD_TYPES.find((t) => t.id === id) || FIELD_TYPES[0];
 const sf = (id, name, type, req = false, extra = {}) => ({ id, name, key: id, type, required: req, card: 'one', desc: '', pos: [], neg: [], norm: '', valid: '', policy: 'review-below', threshold: 0.85, evidence: true, ...extra });
-const SCHEMAS = [
+let SCHEMAS = [
   { id: 'invoice', name: 'Eingangsrechnung', icon: 'receipt-text', desc: 'Rechnungen von Lieferanten mit Positionen und Zahlungsdaten.', version: 4, active: true, docs: 312, quality: 0.94,
     fields: [sf('number', 'Rechnungsnummer', 'ref', true, { desc: 'Eindeutige Nummer, die der Lieferant der Rechnung gibt.', pos: ['2026-1187', 'RE-40211'], neg: ['Kundennummer 10042', 'Auftragsnummer'] }), sf('date', 'Rechnungsdatum', 'date', true, { desc: 'Ausstellungsdatum der Rechnung, nicht Leistungs- oder Lieferdatum.', norm: 'ISO 8601' }), sf('vendor', 'Lieferant', 'org', true), sf('total', 'Gesamtbetrag', 'currency', true, { desc: 'Bruttobetrag inklusive Steuer, den der Empfänger zahlen soll.', valid: 'Summe Positionen + Steuer ≈ Gesamtbetrag (±0,05)', threshold: 0.9 }), sf('tax', 'Steuerbetrag', 'currency'), sf('due', 'Fälligkeit', 'date', false, { desc: 'Datum, bis zu dem gezahlt werden muss. Fehlt oft; dann aus Zahlungsziel ableiten.' }), sf('iban', 'IBAN', 'bank')],
     tables: [{ id: 'items', name: 'Positionen', desc: 'Eine Zeile pro berechneter Leistung oder Ware.', card: 'many', cols: [{ id: 'desc', name: 'Beschreibung', type: 'text', required: true }, { id: 'qty', name: 'Menge', type: 'decimal', required: true }, { id: 'unit', name: 'Einheit', type: 'enum', required: false }, { id: 'price', name: 'Einzelpreis', type: 'currency', required: true }, { id: 'taxrate', name: 'Steuersatz', type: 'decimal', required: false }, { id: 'line', name: 'Gesamt', type: 'currency', required: true }] }],
@@ -1250,13 +1251,31 @@ function SignIn({ onSignedIn }) {
   </main>`;
 }
 
+/** Replaces the prototype's sample workspace with the user's data from the API. */
+function applyWorkspace(ws) {
+  DOCS = ws.docs;
+  SCHEMAS = ws.schemas;
+  FOLDERS = ws.folders;
+  LABELS = ws.labels;
+  SMART = [];
+}
+
 function Root() {
   const [session, setSession] = useState(undefined);
+  const [ws, setWs] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   useEffect(() => { getSession().then(setSession).catch(() => setSession(null)); }, []);
-  useEffect(() => onUnauthorized(() => setSession(null)), []);
+  useEffect(() => onUnauthorized(() => { setSession(null); setWs(null); }), []);
+  useEffect(() => {
+    if (!session) return;
+    setLoadError(null);
+    loadWorkspace().then((w) => { applyWorkspace(w); setWs(w); }).catch((e) => setLoadError(e.message || 'Laden fehlgeschlagen'));
+  }, [session]);
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
   if (!session) return html`<${SignIn} onSignedIn=${setSession} />`;
-  return html`<${App} session=${session} onSignedOut=${() => setSession(null)} />`;
+  if (loadError) return html`<div class="boot">Arbeitsbereich konnte nicht geladen werden: ${loadError} <button class="btn sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</button></div>`;
+  if (!ws) return html`<div class="boot">Arbeitsbereich wird geladen …</div>`;
+  return html`<${App} session=${session} workspace=${ws} onSignedOut=${() => { setSession(null); setWs(null); }} />`;
 }
 
 function App({ session, onSignedOut }) {

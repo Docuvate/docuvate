@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Same-origin Docuvate API (nginx proxies /api to the API). The session is the Better Auth cookie. */
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(status, body) {
     super((body && (body.detail || body.title || body.message)) || `HTTP ${status}`);
     this.status = status;
