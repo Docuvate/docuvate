@@ -9,9 +9,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { installStructuringMocks } from './structuringMocks';
 
-const SCREENS = [
-  { slug: 'viewer', path: '/documents/synthetic-doc-0001' },
-] as const;
+const SCREENS = [{ slug: 'viewer', path: '/documents/synthetic-doc-0001' }] as const;
 
 async function groupTops(ribbon: Locator): Promise<number[]> {
   return ribbon.locator('.ribbon-group').evaluateAll((groups) =>
@@ -68,12 +66,15 @@ test.describe('ribbon system', () => {
         expect(name.length, 'every ribbon control has a name').toBeGreaterThan(0);
       }
       // Menus (and only menus) end in a chevron.
-      const menus = ribbon.locator('[aria-haspopup]');
+      // The title row above the tabs (document name, its "…" menu) is not part of the ribbon's commands.
+      const menus = ribbon.locator(':is(.app-ribbon-tabs, .app-ribbon-band) [aria-haspopup]');
       for (const menu of await menus.all()) {
         await expect(menu.locator('svg.lucide-chevron-down')).toHaveCount(1);
       }
       await expect(
-        ribbon.locator(':is(a, button):not([aria-haspopup]) svg.lucide-chevron-down')
+        ribbon.locator(
+          ':is(.app-ribbon-tabs, .app-ribbon-band) :is(a, button):not([aria-haspopup]) svg.lucide-chevron-down'
+        )
       ).toHaveCount(0);
     });
   }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentDto } from '@docuvate/contracts';
 import { ArrowLeft, MoreHorizontal } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -9,6 +10,7 @@ import { type ExtensionPanelTab, findExtensionPanel, isExtensionPanelTab } from 
 import { documentContentUrl } from '../../lib/api';
 import { documentStageState } from '../../lib/documentPipeline';
 import { routes } from '../../lib/routes';
+import { useAppRibbonTitleSlot } from '../layout/appRibbonContext';
 import { StagePill, useDocumentFieldExport } from '../pipeline';
 import { Menu, MenuContent, MenuTrigger } from '../ui/overlay/Menu';
 
@@ -117,7 +119,8 @@ export function DocumentDetailMetaBar({
   const fieldExport = useDocumentFieldExport(doc.id);
   const title = doc.title.trim() || doc.filename;
 
-  return (
+  const titleSlot = useAppRibbonTitleSlot();
+  const header = (
     <header className="document-detail-meta">
       <div className="document-detail-meta-top">
         <div className="document-detail-meta-primary">
@@ -146,10 +149,7 @@ export function DocumentDetailMetaBar({
             >
               <MoreHorizontal size={18} strokeWidth={2} aria-hidden />
             </MenuTrigger>
-            <MenuContent
-              className="document-detail-overflow-panel popover-surface"
-              align="end"
-            >
+            <MenuContent className="document-detail-overflow-panel popover-surface" align="end">
               <a
                 className="document-detail-overflow-item"
                 role="menuitem"
@@ -198,7 +198,9 @@ export function DocumentDetailMetaBar({
                   className="document-detail-overflow-item"
                   role="menuitemcheckbox"
                   aria-checked={showTechnicalDetails}
-                  onClick={() => { onShowTechnicalDetailsChange(!showTechnicalDetails); }}
+                  onClick={() => {
+                    onShowTechnicalDetailsChange(!showTechnicalDetails);
+                  }}
                 >
                   {showTechnicalDetails
                     ? t('documents.technicalDetailsHide')
@@ -219,4 +221,6 @@ export function DocumentDetailMetaBar({
       </div>
     </header>
   );
+  // In the shell the title sits above the ribbon tabs, as in a desktop editor; elsewhere inline.
+  return titleSlot ? createPortal(header, titleSlot) : header;
 }
