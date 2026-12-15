@@ -19,6 +19,7 @@ import React, {
 import { createRoot } from 'react-dom/client';
 
 import { buildObjects, loadLayout, loadPages, pageText } from './editor/documentLayout.js';
+import { editCell, loadRegions, overlap, regionToObject, removeObject, saveObject } from './editor/regions.js';
 
 import { api, onUnauthorized } from './api/client.js';
 import { getSession, initials, signIn, signOut } from './api/session.js';
@@ -621,10 +622,40 @@ function Editor({ docId, focusKey }) {
   const source = useDocumentSource(doc, pg);
   const PH = PW * (source.img?.ratio || 1.414);
   const base = { objs: source.objs.filter((o) => o.page === pg), items: pageText(source.ir, pg) };
-  const [extra, setExtra] = useState([]);           // manual objects (never overwritten by analysis)
-  const [tableEdits, setTableEdits] = useState({});  // per table: { cols, rows, merges }
+  // Manual structure: persisted as regions (corrections), never overwritten by analysis.
+  const [manual, setManualState] = useState([]);
+  const manualRef = useRef([]);
+  const setManual = (fn) => setManualState((ms) => { const next = typeof fn === 'function' ? fn(ms) : fn; manualRef.current = next; return next; });
+  const [saving, setSaving] = useState(0);
+  const labelOf = (k) => doc.fields.find((f) => f.key === k)?.label || SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((f) => f.key === k)?.name || k;
+  useEffect(() => { let alive = true; loadRegions(doc.id).then((rs) => alive && setManual(rs.map((r) => regionToObject(r, labelOf)).filter(Boolean))).catch(() => alive && A.toast('Manuelle Struktur konnte nicht geladen werden.')); return () => { alive = false; }; }, [doc.id]);
   const [hist, setHist] = useState({ past: [], future: [] });
-  const objs = [...base.objs, ...extra.filter((o) => o.page === pg)].map((o) => (o.type === 'table' && tableEdits[o.id] ? { ...o, ...tableEdits[o.id] } : o));
+  // A manual object replaces the recognized one it covers (same field, or the same area).
+  const autoObjs = base.objs.filter((a) => !manual.some((m) => (a.type === 'field' ? m.type === 'field' && m.key === a.key : overlap(a, m) > 0.6)));
+  const objs = [...autoObjs, ...manual.filter((o) => o.page === pg)];
+  const current = (id) => manualRef.current.find((m) => m.id === id);
+  async function persist(o) {
+    setSaving((n) => n + 1);
+    try {
+      const r = await saveObject(doc.id, o);
+      const next = r ? { ...regionToObject(r, labelOf), id: o.id } : o;
+      setManual((ms) => (ms.some((m) => m.id === o.id) ? ms.map((m) => (m.id === o.id ? next : m)) : [...ms, next]));
+      if (o.type === 'field') A.reload(doc.id).catch(() => {});
+      return next;
+    } catch (e) { A.toast('Nicht gespeichert: ' + e.message); throw e; }
+    finally { setSaving((n) => n - 1); }
+  }
+  async function unpersist(o) {
+    if (!o) return;
+    setSaving((n) => n + 1);
+    try { await removeObject(doc.id, o); setManual((ms) => ms.filter((m) => m.id !== o.id)); if (o.type === 'field') A.reload(doc.id).catch(() => {}); }
+    catch (e) { A.toast('Nicht gelöscht: ' + e.message); throw e; }
+    finally { setSaving((n) => n - 1); }
+  }
+  // One change of a manual object, undoable; `after` and `before` are full object states.
+  const change = (label, before, after) => commit(label, () => persist({ ...after, regionId: current(after.id)?.regionId }), () => persist({ ...before, regionId: current(before.id)?.regionId }));
+  // A recognized object becomes manual on its first edit.
+  const adopt = (o) => (o.manual ? o : { ...o, id: 'm-' + uid(), manual: true, regionId: undefined });
   const [tab, setTab] = usePersisted('ed.tab', 'home');
   const [ribbonOpen, setRibbonOpen] = usePersisted('ed.ribbon', true);
   const [leftOpen, setLeftOpen] = usePersisted('ed.left', true);
@@ -669,12 +700,12 @@ function Editor({ docId, focusKey }) {
       else if (k === '+' || k === '=') setZoom((z) => Math.min(300, z + 10));
       else if (k === '-') setZoom((z) => Math.max(40, z - 10));
       else if (field && (k === 'enter' || k === 'a')) { A.decide(doc.id, field.key, 'confirm'); e.preventDefault(); }
-      else if (k === 'delete' && selObj && extra.find((o) => o.id === selObj.id)) removeObj(selObj);
+      else if (k === 'delete' && selObj && manual.find((o) => o.id === selObj.id)) removeObj(selObj);
     }
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   });
 
-  function removeObj(o) { commit('Bereich löschen', () => setExtra((x) => x.filter((y) => y.id !== o.id)), () => setExtra((x) => [...x, o])); setSel(null); }
+  function removeObj(o) { commit('Bereich löschen', () => unpersist(current(o.id)), () => persist({ ...o, regionId: undefined })); setSel(null); }
   const pt = (e) => { const r = sheetRef.current.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; };
   function onDown(e) {
     if (e.button !== 0) return;
@@ -688,8 +719,9 @@ function Editor({ docId, focusKey }) {
       setDraft(null);
       if (r.w < 0.02 || r.h < 0.012) return;
       const snap = (v) => Math.round(v * 200) / 200; // snaps to a 0.5 % grid (text-hull snapping in the product)
-      const o = { id: 'm-' + uid(), type: drawType, page: 1, x: snap(r.x), y: snap(r.y), w: snap(r.w), h: snap(r.h), label: TYPE_NAME[drawType] + ' (manuell)', manual: true, ...(drawType === 'table' ? { cols: [0.5], rows: [0.5], roles: { 0: 'header' }, cells: [], head: [], semantic: 'Nicht zugeordnet', borders: 'keine' } : {}), ...(drawType === 'heading' ? { level: 2 } : {}), ...(drawType === 'image' ? { meta: { kind: 'Bild', px: '—', cls: 'nicht klassifiziert', conf: null } } : {}) };
-      commit('Bereich anlegen', () => setExtra((x) => [...x, o]), () => setExtra((x) => x.filter((y) => y.id !== o.id)));
+      const o = { id: 'm-' + uid(), type: drawType, page: pg, x: snap(r.x), y: snap(r.y), w: snap(r.w), h: snap(r.h), label: TYPE_NAME[drawType] + ' (manuell)', manual: true, ...(drawType === 'table' ? { cols: [0.5], rows: [0.5], roles: { 0: 'header' }, cells: [], head: [], semantic: 'Nicht zugeordnet', borders: 'keine' } : {}), ...(drawType === 'heading' ? { level: 2 } : {}), ...(drawType === 'image' ? { meta: { kind: 'Bild', px: '—', cls: 'nicht klassifiziert', conf: null } } : {}) };
+      if (o.type === 'field') setManual((ms) => [...ms, { ...o, pending: true }]); // persisted once a field is chosen
+      else commit('Bereich anlegen', () => persist({ ...o, regionId: undefined }), () => unpersist(current(o.id)));
       setSel(o.id); setTool('select');
     };
     window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
@@ -697,8 +729,9 @@ function Editor({ docId, focusKey }) {
   // resize a manual object from its corner handle; internal table boundaries stay in table-relative units
   function startResize(e, o) {
     e.stopPropagation(); e.preventDefault(); const before = { ...o };
-    const mv = (ev) => { const p = pt(ev); setExtra((x) => x.map((y) => (y.id === o.id ? { ...y, w: Math.max(0.03, p.x - y.x), h: Math.max(0.015, p.y - y.y) } : y))); };
-    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); setExtra((x) => { const after = x.find((y) => y.id === o.id); setHist((h) => ({ past: [...h.past, { label: 'Größe ändern', apply: () => setExtra((z) => z.map((y) => (y.id === o.id ? after : y))), revert: () => setExtra((z) => z.map((y) => (y.id === o.id ? before : y))) }], future: [] })); return x; }); };
+    let last = o;
+    const mv = (ev) => { const p = pt(ev); last = { ...o, w: Math.max(0.03, p.x - o.x), h: Math.max(0.015, p.y - o.y) }; setManual((x) => x.map((y) => (y.id === o.id ? { ...y, w: last.w, h: last.h } : y))); };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); if (last !== o && !o.pending) change('Größe ändern', before, last); };
     window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
   }
   function tableOp(op) {
@@ -712,18 +745,31 @@ function Editor({ docId, focusKey }) {
     if (op === 'merge' && cell) next.merges = [...cur.merges, { r: cell.r, c: cell.c, cs: 2 }];
     if (op === 'split' && cell) next.merges = cur.merges.filter((m) => !(m.r === cell.r && m.c === cell.c));
     if (op.startsWith('role:') && cell) next.roles = { ...cur.roles, [cell.r]: op.slice(5) };
-    const id = t.id;
-    commit({ addcol: 'Spaltengrenze', addrow: 'Zeilengrenze', delcol: 'Spaltengrenze löschen', delrow: 'Zeilengrenze löschen', merge: 'Zellen verbinden', split: 'Zelle teilen' }[op] || 'Zellrolle', () => apply(next), () => apply(cur));
-    function apply(v) { if (t.manual) setExtra((x) => x.map((y) => (y.id === id ? { ...y, ...v } : y))); else setTableEdits((m) => ({ ...m, [id]: v })); }
+    const label = { addcol: 'Spaltengrenze', addrow: 'Zeilengrenze', delcol: 'Spaltengrenze löschen', delrow: 'Zeilengrenze löschen', merge: 'Zellen verbinden', split: 'Zelle teilen' }[op] || 'Zellrolle';
+    const m = adopt(t);
+    if (!t.manual) { setSel(m.id); commit(label, () => persist({ ...m, ...next, regionId: undefined }), () => unpersist(current(m.id))); }
+    else change(label, { ...t, ...cur }, { ...t, ...next });
   }
-  function recognizeInRegion() {
+  async function recognizeInRegion() {
     const t = selObj; if (!t || t.type !== 'table') return;
-    if (!t.manual) { A.toast('Erkannte Tabelle: Struktur stammt bereits aus der Erkennung.'); return; }
-    const cur = { cols: t.cols, rows: t.rows }; const next = { cols: [0.45, 0.6, 0.78], rows: [0.25, 0.5, 0.75], semantic: 'Vorschlag: Positionen' };
-    commit('Tabelle im Bereich erkennen', () => setExtra((x) => x.map((y) => (y.id === t.id ? { ...y, ...next, proposal: true } : y))), () => setExtra((x) => x.map((y) => (y.id === t.id ? { ...y, ...cur, proposal: false } : y))));
-    A.toast('Vorschlag für Zeilen und Spalten angelegt (simuliert). Ihre Grenzen bleiben bearbeitbar.');
+    if (!t.manual) { A.toast('Diese Tabelle stammt bereits aus der Erkennung.'); return; }
+    try {
+      const r = await api(`/documents/${doc.id}/table-corrections`, { method: 'POST', body: { id: crypto.randomUUID(), op: 'create', beforeRegionId: t.regionId ?? null, page: t.page, x0: t.x, y0: t.y, x1: t.x + t.w, y1: t.y + t.h } });
+      if (r?.region) { const next = { ...regionToObject(r.region, labelOf), id: t.id }; setManual((ms) => ms.map((m) => (m.id === t.id ? next : m))); A.toast('Zeilen und Spalten aus dem Text im Bereich vorgeschlagen. Sie bleiben bearbeitbar.'); }
+    } catch (e) { A.toast('Erkennung im Bereich fehlgeschlagen: ' + e.message); }
   }
 
+
+  function exportJson() {
+    const data = {
+      document: { id: doc.id, title: doc.title, file: doc.file, date: doc.date, labels: doc.labels, schema: SCHEMAS.find((x) => x.id === doc.schema)?.name ?? null },
+      fields: doc.fields.map((f) => ({ key: f.key, label: f.label, value: f.raw ?? f.value, confirmed: f.st === 'confirmed' || f.st === 'corrected', confidence: f.conf })),
+      structure: objs.concat(manual.filter((o) => o.page !== pg)).map((o) => ({ type: o.type, page: o.page, box: [o.x, o.y, o.x + o.w, o.y + o.h], manual: !!o.manual, label: o.label, ...(o.type === 'table' ? { rows: o.grid ?? [o.head ?? [], ...(o.cells ?? [])] } : {}) })),
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: (doc.title || 'dokument') + '.json' });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   /* ---- ribbon content ---- */
   const RB = ({ ic, l, on, dis, why, run, k }) => html`<button class="rb" aria-pressed=${on} disabled=${dis} title=${dis ? why : k ? `${l} (${k})` : l} onClick=${run}><${Icon} n=${ic} s=${18} />${l}</button>`;
   const RS = ({ ic, l, dis, why, run, on }) => html`<button class="rb small" aria-pressed=${on} disabled=${dis} title=${dis ? why : l} onClick=${run}><${Icon} n=${ic} s=${14} />${l}</button>`;
@@ -735,9 +781,8 @@ function Editor({ docId, focusKey }) {
   const fieldOpen = field && !['confirmed', 'corrected'].includes(field.st);
   const bands = {
     home: html`${history}${tools}<${G} cap="Anzeigen"><${RB} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${G}>
-      <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready'} why=${doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Revision.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${() => A.toast('JSON mit Belegen exportiert (Prototyp).')} /></${G}>`,
-    page: html`${history}<${G} cap="Seite"><${RB} ic="rotate-cw" l="Drehen" run=${() => A.toast('Seite 90° gedreht. Koordinaten bleiben unverändert gespeichert.')} /><${RB} ic="scan" l="Begradigen" run=${() => A.toast('Begradigung −0,8° vorgeschlagen (simuliert).')} /></${G}>
-      <${G} cap="Erkennung"><${RB} ic="scan-text" l="Seite neu lesen" dis=${busy} why="Analyse läuft bereits." run=${() => A.toast('OCR für Seite 1 eingereiht. Ihre Korrekturen bleiben erhalten.')} /></${G}>`,
+      <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready'} why=${doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Revision.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
+    page: html`${history}<${G} cap="Erkennung"><${RB} ic="scan-text" l="Neu lesen" dis=${busy} why="Analyse läuft bereits." run=${() => A.retry(doc.id)} /></${G}>`,
     text: html`${history}<${G} cap="Text"><${RB} ic="text-cursor" l="Textblock" on=${tool === 'draw' && drawType === 'text'} run=${() => { setDrawType('text'); setTool('draw'); }} /><${RB} ic="list-ordered" l="Lesereihenfolge" run=${() => { setLeftOpen(true); setLeftTab('outline'); }} /></${G}><${G} cap="Darstellung"><${RB} ic="file-type" l="Erkannter Text" on=${rep === 'text'} run=${() => setRep(rep === 'text' ? 'original' : 'text')} /></${G}>`,
     fields: html`${history}<${G} cap="Wert"><${RB} ic="check" l="Bestätigen" k="Enter" dis=${!fieldOpen} why=${field ? 'Wert ist bereits bestätigt.' : 'Wählen Sie ein Feld im Dokument oder links.'} run=${() => A.decide(doc.id, field.key, 'confirm')} /><${RB} ic="pencil" l="Korrigieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => { setRightOpen(true); document.getElementById('insp-value')?.focus(); }} /><${RB} ic="circle-slash" l="Verwerfen" dis=${!fieldOpen || field?.value == null} why="Kein offener Vorschlag ausgewählt." run=${() => A.decide(doc.id, field.key, 'reject')} /><${RB} ic="circle-off" l="Nicht vorhanden" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => A.decide(doc.id, field.key, 'absent')} /></${G}>
       <${G} cap="Position"><${RB} ic="crosshair" l="Neu markieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => { setDrawType('field'); setTool('draw'); }} /></${G}>
@@ -745,7 +790,7 @@ function Editor({ docId, focusKey }) {
     tables: html`${history}<${G} cap="Anlegen"><${RB} ic="table-2" l="Tabelle zeichnen" on=${tool === 'draw' && drawType === 'table'} run=${() => { setDrawType('table'); setTool('draw'); }} /><${RB} ic="wand-sparkles" l="Im Bereich erkennen" dis=${!isTable} why="Zeichnen oder wählen Sie zuerst eine Tabelle." run=${recognizeInRegion} /></${G}>
       <${G} cap="Grenzen"><div class="rcol"><${RS} ic="between-vertical-start" l="Spalte teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addcol')} /><${RS} ic="between-horizontal-start" l="Zeile teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addrow')} /></div><div class="rcol"><${RS} ic="eraser" l="Spaltengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delcol')} /><${RS} ic="eraser" l="Zeilengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delrow')} /></div></${G}>
       <${G} cap="Zellen"><div class="rcol"><${RS} ic="merge" l="Verbinden" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('merge')} /><${RS} ic="split" l="Teilen" dis=${!cell} why="Wählen Sie eine verbundene Zelle." run=${() => tableOp('split')} /></div><div class="rcol"><${RS} ic="heading" l="Kopfzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:header')} /><${RS} ic="sigma" l="Summenzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:total')} /></div></${G}>`,
-    images: html`${history}<${G} cap="Bild"><${RB} ic="image-plus" l="Bild markieren" on=${tool === 'draw' && drawType === 'image'} run=${() => { setDrawType('image'); setTool('draw'); }} /><${RB} ic="scan-eye" l="Klassifizieren" dis=${selObj?.type !== 'image'} why="Wählen Sie ein Bild." run=${() => A.toast('Bild als „Firmenlogo“ klassifiziert (simuliert, 0,93).')} /></${G}>`,
+    images: html`${history}<${G} cap="Bild"><${RB} ic="image-plus" l="Bild markieren" on=${tool === 'draw' && drawType === 'image'} run=${() => { setDrawType('image'); setTool('draw'); }} /></${G}>`,
     structure: html`${history}${tools}${drawAs}<${G} cap="Gliederung"><${RB} ic="list-tree" l="Gliederung" on=${leftOpen && leftTab === 'outline'} run=${() => { setLeftOpen(true); setLeftTab('outline'); }} /></${G}>`,
   };
   const openN = doc.fields.filter((x) => x.st === 'missing' || (x.st === 'extracted' && x.conf < 0.85)).length;
@@ -811,7 +856,9 @@ function Editor({ docId, focusKey }) {
           ${draft ? html`<div class="draw" style=${{ left: draft.x * 100 + '%', top: draft.y * 100 + '%', width: draft.w * 100 + '%', height: draft.h * 100 + '%' }}></div>` : null}
         </div>`}
       </div>
-      ${rightOpen ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor"><${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} onRename=${(name) => setExtra((x) => x.map((y) => (y.id === selObj.id ? { ...y, label: name } : y)))} onDelete=${() => removeObj(selObj)} /></aside>` : null}
+      ${rightOpen ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor"><${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} onChange=${(patch) => { const o = selObj; if (o.pending) { const next = { ...o, ...patch, pending: false }; setManual((ms) => ms.filter((m) => m.id !== o.id)); commit('Feld markieren', () => persist({ ...next, regionId: undefined }), () => unpersist(current(next.id))); } else { const m = adopt(o); if (!o.manual) { setSel(m.id); commit('Ändern', () => persist({ ...m, ...patch, regionId: undefined }), () => unpersist(current(m.id))); } else change('Ändern', o, { ...o, ...patch }); } }}
+              onCell=${async (r, c, text) => { const o = selObj; if (!o.manual || !o.regionId) { A.toast('Erst die Tabelle übernehmen: eine Grenze verschieben oder „Im Bereich erkennen“.'); return; } try { const reg = await editCell(doc.id, o, r, c, text); if (reg) setManual((ms) => ms.map((m) => (m.id === o.id ? { ...regionToObject(reg, labelOf), id: o.id } : m))); } catch (e) { A.toast('Nicht gespeichert: ' + e.message); } }}
+              onDelete=${() => removeObj(selObj)} /></aside>` : null}
     </div>
     <footer class="status" aria-label="Ansicht">
       <select aria-label="Darstellung" value=${rep} onChange=${(e) => setRep(e.target.value)}><option value="original">Original</option><option value="text">Erkannter Text</option></select>
@@ -825,20 +872,27 @@ function Editor({ docId, focusKey }) {
   </div></${Fragment}>`;
 }
 
-function Inspector({ doc, o, field, cell, onRename, onDelete }) {
+function Inspector({ doc, o, field, cell, onChange, onCell, onDelete }) {
   const { A } = useApp();
   const [val, setVal] = useState(field?.value ?? '');
   useEffect(() => setVal(field?.value ?? ''), [field?.key, field?.value]);
+  const schema = SCHEMAS.find((x) => x.id === doc.schema);
+  const flatFolders = [...FOLDERS, ...FOLDERS.flatMap((x) => x.children || [])];
   if (!o) return html`<div class="pane-h">Dokument</div><div style=${{ padding: 12 }}>
-    <dl class="kv"><dt>Titel</dt><dd><input class="input" defaultValue=${doc.title} /></dd><dt>Datum</dt><dd><input class="input" type="date" defaultValue=${doc.date} /></dd><dt>Ordner</dt><dd><select class="input"><option>${[...FOLDERS, ...FOLDERS.flatMap((x) => x.children || [])].find((x) => x.id === doc.folder)?.name}</option></select></dd><dt>Labels</dt><dd>${doc.labels.map((l) => html`<span key=${l} class="chip" style=${{ marginRight: 4 }}>${l}</span>`)}<button class="btn sm ghost">+</button></dd>
-      <dt>Schema</dt><dd>${doc.schema ? html`<a href=${'#schema/' + doc.schema}>${SCHEMAS.find((s) => s.id === doc.schema)?.name ?? 'Schema'}</a> <span class="muted" style=${{ fontSize: 12 }}>über Label „${doc.labels[0]}“</span>` : html`<select class="input" onChange=${(e) => e.target.value && A.setSchema(doc.id, e.target.value)}><option value="">Schema zuordnen …</option>${SCHEMAS.map((s) => html`<option key=${s.id} value=${s.id}>${s.name}</option>`)}</select>`}</dd></dl>
+    <dl class="kv"><dt>Titel</dt><dd><input key=${'t' + doc.title} class="input" aria-label="Titel" defaultValue=${doc.title} onBlur=${(e) => e.target.value.trim() && e.target.value !== doc.title && A.updateDoc(doc.id, { title: e.target.value.trim() })} /></dd>
+      <dt>Datum</dt><dd><input key=${'d' + doc.date} class="input" type="date" aria-label="Datum" defaultValue=${doc.date} onChange=${(e) => A.updateDoc(doc.id, { documentDate: e.target.value || null })} /></dd>
+      <dt>Ordner</dt><dd><select class="input" aria-label="Ordner" value=${doc.folder} onChange=${(e) => A.moveDocs([doc.id], e.target.value)}>${flatFolders.map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select></dd>
+      <dt>Labels</dt><dd>${doc.labels.map((l) => html`<span key=${l} class="chip" style=${{ marginRight: 4 }}>${l}<button aria-label=${'Label entfernen: ' + l} style=${{ border: 0, background: 'none', color: 'inherit', padding: 0, marginLeft: 2 }} onClick=${() => A.setLabels(doc.id, doc.labels.filter((x) => x !== l))}>×</button></span>`)}
+        <select class="input" style=${{ width: 'auto', height: 24 }} aria-label="Label hinzufügen" value="" onChange=${(e) => e.target.value && A.setLabels(doc.id, [...doc.labels, e.target.value])}><option value="">+</option>${LABELS.filter((l) => !doc.labels.includes(l)).map((l) => html`<option key=${l} value=${l}>${l}</option>`)}</select></dd>
+      <dt>Schema</dt><dd>${schema ? html`<a href=${'#schema/' + schema.id}>${schema.name}</a>${schema.assign.labels.length ? html` <span class="muted" style=${{ fontSize: 12 }}>über Label „${schema.assign.labels[0]}“</span>` : null}` : html`<select class="input" onChange=${(e) => e.target.value && A.setSchema(doc.id, e.target.value)}><option value="">Schema zuordnen …</option>${SCHEMAS.filter((x) => x.active).map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select>`}</dd></dl>
     <div class="section-t">Revisionen</div>
-    ${doc.state === 'published' ? html`<div class="task" style=${{ padding: '4px 0' }}><${Icon} n="lock" c="var(--ok)" /><div><div class="tt" style=${{ fontWeight: 500 }}>Revision 1 · unveränderlich</div><div class="td">veröffentlicht 16.03.2026 · Thomas F.</div></div><a class="btn sm ghost" href="#data/contracts/rev">Vergleichen</a></div>` : html`<p class="muted" style=${{ fontSize: 12 }}>Noch keine veröffentlichte Revision. Veröffentlichen ist ein bewusster Schritt im Reiter Start.</p>`}
+    ${schema ? html`<a class="btn sm" href=${'#data/' + schema.id}>Daten und Revisionen ansehen</a>` : html`<p class="muted" style=${{ fontSize: 12 }}>Revisionen gibt es für Dokumente mit Schema.</p>`}
     <p class="muted" style=${{ fontSize: 12, marginTop: 14 }}>Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.</p></div>`;
-  const head = html`<div class="pane-h"><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 2 }}></span>${TYPE_NAME[o.type]}<span class="r muted" style=${{ fontWeight: 400, fontSize: 12 }}>${o.manual ? 'manuell angelegt' : 'erkannt'}</span></div>`;
-  const geom = html`<div class="section-t">Geometrie</div><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${o.manual ? html`<div style=${{ display: 'flex', gap: 6, marginTop: 8 }}><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Löschen</button><span class="muted" style=${{ fontSize: 12 }}>Erneute Analyse überschreibt manuelle Bereiche nie.</span></div>` : null}`;
+  const head = html`<div class="pane-h"><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 2 }}></span>${TYPE_NAME[o.type]}<span class="r muted" style=${{ fontWeight: 400, fontSize: 12 }}>${o.pending ? 'noch nicht gespeichert' : o.manual ? 'manuell' : 'erkannt'}</span></div>`;
+  const geom = html`<div class="section-t">Geometrie</div><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${o.manual ? html`<div style=${{ display: 'flex', gap: 6, marginTop: 8 }}><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Löschen</button></div>` : null}`;
   if (o.type === 'field') {
-    if (!field) return html`${head}<div style=${{ padding: 12 }}><div class="form-row"><label>Feld</label><select class="input" onChange=${(e) => onRename(e.target.value)}><option>Feld wählen …</option>${(SCHEMAS.find((s) => s.id === doc.schema)?.fields || []).map((x) => html`<option key=${x.id}>${x.name}</option>`)}</select></div>${geom}</div>`;
+    if (!field) return html`${head}<div style=${{ padding: 12 }}><div class="form-row"><label for="insp-fieldkey">Feld</label><select id="insp-fieldkey" class="input" value="" onChange=${(e) => e.target.value && onChange({ key: e.target.value, apiKey: undefined, label: schema?.fields.find((x) => x.key === e.target.value)?.name })}><option value="">Feld wählen …</option>${(schema?.fields || []).map((x) => html`<option key=${x.key} value=${x.key}>${x.name}</option>`)}</select></div>
+      ${schema ? html`<p class="muted" style=${{ fontSize: 12 }}>Der Text im Bereich wird zum Wert des Feldes; die Markierung lernt Docuvate als Beispiel.</p>` : html`<p class="muted" style=${{ fontSize: 12 }}>Ordnen Sie zuerst ein Schema zu.</p>`}${geom}</div>`;
     const done = ['confirmed', 'corrected'].includes(field.st);
     return html`${head}<div style=${{ padding: 12, display: 'grid', gap: 10 }}>
       <div><div class="muted" style=${{ fontSize: 12 }}>${field.label}</div><div style=${{ display: 'flex', alignItems: 'center', gap: 6 }}><${ValState} st=${field.st} conf=${field.conf} /><b>${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: 'Nicht gefunden', rejected: 'Verworfen', extracted: field.conf >= 0.85 ? 'Erkannt' : 'Unsicher' }[field.st]}</b>${field.st === 'extracted' ? html`<span class=${'badge ' + confTone(field.conf)}>${pct(field.conf)}</span>` : null}</div></div>
@@ -846,33 +900,26 @@ function Inspector({ doc, o, field, cell, onRename, onDelete }) {
         ${field.st === 'corrected' ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>Erkannt war: ${fmtVal({ ...field, value: field.orig ?? field.value })} · Ihre Korrektur gilt.</div>` : null}</form>
       <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button class="btn primary sm" disabled=${done || field.value == null} onClick=${() => A.decide(doc.id, field.key, 'confirm')}><${Icon} n="check" s=${14} />Bestätigen</button><button class="btn sm" disabled=${done} onClick=${() => A.decide(doc.id, field.key, 'reject')}>Verwerfen</button><button class="btn sm" onClick=${() => A.decide(doc.id, field.key, 'absent')}>Nicht vorhanden</button>${done ? html`<button class="btn sm ghost" onClick=${() => A.decide(doc.id, field.key, 'reopen')}>Wieder öffnen</button>` : null}</div>
       ${field.alt ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>Kandidaten</div>${[{ v: field.value, why: 'aktueller Vorschlag', c: field.conf }, ...field.alt].map((a) => html`<button key=${a.v} class="cand" style=${{ marginBottom: 4 }} onClick=${() => A.decide(doc.id, field.key, 'correct', a.v)}><b class="num">${fmtVal({ ...field, value: a.v })}</b><span class="muted" style=${{ fontSize: 12 }}>${a.why}</span><span class="c num">${pct(a.c)}</span></button>`)}</div>` : null}
-      <div><div class="section-t" style=${{ marginTop: 0 }}>Beleg</div><div class="crop">${field.value == null ? html`<span style=${{ color: 'var(--page-muted)' }}>Keine Fundstelle. Markieren Sie die Stelle mit „Neu markieren“.</span>` : html`… <mark>${fmtVal(field)}</mark> …`}</div><div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>Seite 1 · Klassifikation ${pct(0.96)} · Extraktion ${field.st === 'missing' ? '—' : pct(field.conf)}</div></div>
+      <div><div class="section-t" style=${{ marginTop: 0 }}>Beleg</div><div class="crop">${field.value == null ? html`<span style=${{ color: 'var(--page-muted)' }}>Keine Fundstelle. Markieren Sie die Stelle mit „Neu markieren“.</span>` : html`<mark>${field.raw ?? fmtVal(field)}</mark>`}</div><div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>Seite ${o.page} · Extraktion ${field.st === 'missing' ? '—' : pct(field.conf)}</div></div>
       ${geom}</div>`;
   }
   if (o.type === 'table') {
     const ncols = o.cols.length + 1, nrows = o.rows.length + 1;
-    if (cell) { const txt = o.cells?.[cell.r - 1]?.[[0, 1, 2, 3, 5][cell.c]] ?? (cell.r === 0 ? o.head?.[cell.c] : ''); const role = (o.roles || {})[cell.r] || 'data';
+    const grid = o.grid ?? [o.head ?? [], ...(o.cells ?? [])];
+    if (cell) { const txt = grid[cell.r]?.[cell.c] ?? ''; const role = (o.roles || {})[cell.r] || 'data';
       return html`${head}<div style=${{ padding: 12, display: 'grid', gap: 8 }}><b>Zelle Zeile ${cell.r + 1}, Spalte ${cell.c + 1}</b>
-        <div class="form-row"><label>Quelltext</label><span class="t2">${txt === '' || txt == null ? '—' : String(txt)}</span></div>
-        <div class="form-row"><label>Korrigierter Wert</label><input class="input" defaultValue=${txt ?? ''} /></div>
-        <div class="form-row"><label>Rolle</label><select class="input" value=${role} onChange=${() => {}}><option value="header">Kopf</option><option value="data">Daten</option><option value="total">Summe</option><option value="section">Abschnitt</option></select></div>
-        <div class="form-row"><label>Spalte (semantisch)</label><select class="input">${(SCHEMAS[0].tables[0].cols).map((c, i) => html`<option key=${c.id} selected=${i === [0, 1, 2, 3, 5].indexOf([0, 1, 2, 3, 5][cell.c])}>${c.name}</option>`)}</select></div>
-        <div class="form-row"><label>Datentyp</label><span>${typeOf(SCHEMAS[0].tables[0].cols[Math.min(cell.c, 5)]?.type).label}</span></div>
-        <div class="form-row"><label>Zustand</label><span><${ValState} st="extracted" conf=${0.9} />Erkannt, nicht bestätigt</span></div>
-        <button class="btn sm" style=${{ justifySelf: 'start' }} onClick=${() => A.toast('Zelle bestätigt.')}><${Icon} n="check" s=${14} />Zelle bestätigen</button></div>`; }
+        <div class="form-row"><label for="insp-cell">Inhalt</label><input id="insp-cell" key=${o.id + cell.r + ':' + cell.c + txt} class="input" defaultValue=${txt} onBlur=${(e) => e.target.value !== txt && onCell(cell.r, cell.c, e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} /></div>
+        <div class="form-row"><label for="insp-role">Zeilenrolle</label><select id="insp-role" class="input" value=${role} onChange=${(e) => onChange({ roles: { ...(o.roles || {}), [cell.r]: e.target.value } })}><option value="header">Kopf</option><option value="data">Daten</option><option value="section">Abschnitt</option><option value="total">Summe</option></select></div></div>`; }
     return html`${head}<div style=${{ padding: 12 }}>
-      <div class="form-row"><label>Name</label><input class="input" value=${o.label} onInput=${(e) => o.manual && onRename(e.target.value)} readOnly=${!o.manual} /></div>
-      <div class="form-row"><label>Tabellentyp</label><select class="input"><option>${o.semantic}</option><option>Positionen (Eingangsrechnung)</option><option>Nicht zugeordnet</option></select></div>
+      <div class="form-row"><label>Art</label><span>${o.semantic ?? 'Tabelle'}</span></div>
       <div class="form-row"><label>Struktur</label><span class="num">${nrows} Zeilen × ${ncols} Spalten${(o.merges || []).length ? ` · ${o.merges.length} verbunden` : ''}</span></div>
-      <div class="form-row"><label>Linien</label><span>${o.borders}</span></div>
-      <div class="section-t">Prüfung</div>
-      ${o.cells?.length ? html`<div class="reason" style=${{ background: 'var(--ok-soft)' }}><${Icon} n="circle-check" c="var(--ok)" />Summe der Positionen ${fmtMoney(o.cells.reduce((a, r) => a + r[5], 0))} = netto laut Dokument.</div>` : html`<p class="muted" style=${{ fontSize: 12 }}>Noch keine Zellinhalte. „Im Bereich erkennen“ schlägt Grenzen vor; Sie können sie auch selbst ziehen.</p>`}
-      <p class="muted" style=${{ fontSize: 12 }}>Klicken Sie in eine Zelle, um sie zu bearbeiten. Grenzen sind lokal: jede Zeile und Spalte gehört nur zu dieser Tabelle.</p>
+      ${grid.some((r) => r.some((c) => c)) ? null : html`<p class="muted" style=${{ fontSize: 12 }}>Noch keine Zellinhalte. „Im Bereich erkennen“ schlägt Grenzen aus dem Text vor; Sie können sie auch selbst setzen.</p>`}
+      <p class="muted" style=${{ fontSize: 12 }}>Klicken Sie in eine Zelle, um sie zu bearbeiten. Grenzen gehören nur zu dieser Tabelle.</p>
       ${geom}</div>`;
   }
-  if (o.type === 'image') return html`${head}<div style=${{ padding: 12 }}><dl class="kv"><dt>Art</dt><dd>${o.meta.kind}</dd><dt>Klassifikation</dt><dd>${o.meta.cls} ${o.meta.conf ? html`<span class="badge b-ok">${pct(o.meta.conf)}</span>` : null}</dd><dt>Auflösung</dt><dd class="num">${o.meta.px}</dd></dl>${geom}</div>`;
-  if (o.type === 'heading') return html`${head}<div style=${{ padding: 12 }}><div class="form-row"><label>Text</label><input class="input" value=${o.label} onInput=${(e) => o.manual && onRename(e.target.value)} /></div><div class="form-row"><label>Ebene</label><div class="seg">${[1, 2, 3].map((l) => html`<button key=${l} class=${o.level === l ? 'on' : ''}>H${l}</button>`)}</div></div>${geom}</div>`;
-  return html`${head}<div style=${{ padding: 12 }}><div class="form-row"><label>Text</label><textarea class="input" rows="3" defaultValue=${o.text || ''}></textarea></div><div class="form-row"><label>Rolle</label><select class="input"><option>Absatz</option><option>Kopfzeile</option><option>Fußzeile</option><option>Ignorieren</option></select></div>${geom}</div>`;
+  if (o.type === 'image') return html`${head}<div style=${{ padding: 12 }}><dl class="kv"><dt>Art</dt><dd>${o.meta?.kind ?? 'Bild'}</dd></dl>${geom}</div>`;
+  if (o.type === 'heading') return html`${head}<div style=${{ padding: 12 }}><div class="form-row"><label>Text</label><span>${o.label}</span></div><div class="form-row"><label>Ebene</label><div class="seg">${[1, 2, 3].map((l) => html`<button key=${l} class=${(o.level ?? 2) === l ? 'on' : ''} onClick=${() => onChange({ level: l })}>H${l}</button>`)}</div></div>${geom}</div>`;
+  return html`${head}<div style=${{ padding: 12 }}><div class="form-row"><label>Text</label><div class="crop" style=${{ whiteSpace: 'pre-wrap' }}>${o.text || '—'}</div></div>${geom}</div>`;
 }
 
 /* ---------- schema studio ---------- */

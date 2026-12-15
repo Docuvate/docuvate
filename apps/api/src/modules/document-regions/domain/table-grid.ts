@@ -11,7 +11,7 @@ import { ValidationError } from '../../../shared/domain/errors.js';
 
 const MIN_GAP = 0.002;
 
-export interface TableGrid {
+interface TableGrid {
   rows: number[];
   cols: number[];
 }
