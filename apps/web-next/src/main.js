@@ -696,7 +696,13 @@ function Editor({ docId, focusKey }) {
     if (!t.manual) { A.toast('Diese Tabelle stammt bereits aus der Erkennung.'); return; }
     try {
       const r = await api(`/documents/${doc.id}/table-corrections`, { method: 'POST', body: { id: crypto.randomUUID(), op: 'create', beforeRegionId: t.regionId ?? null, page: t.page, x0: t.x, y0: t.y, x1: t.x + t.w, y1: t.y + t.h } });
-      if (r?.region) { const next = { ...regionToObject(r.region, labelOf), id: t.id }; setManual((ms) => ms.map((m) => (m.id === t.id ? next : m))); A.toast('Zeilen und Spalten aus dem Text im Bereich vorgeschlagen. Sie bleiben bearbeitbar.'); }
+      if (r?.region) {
+        const next = { ...regionToObject(r.region, labelOf), id: t.id };
+        setManual((ms) => ms.map((m) => (m.id === t.id ? next : m)));
+        // Undoable like any other change: undo restores the boundaries drawn before.
+        setHist((h) => ({ past: [...h.past, { label: 'Im Bereich erkennen', apply: () => persist({ ...next, regionId: current(t.id)?.regionId }), revert: () => persist({ ...t, regionId: current(t.id)?.regionId }) }], future: [] }));
+        A.toast('Zeilen und Spalten aus dem Text im Bereich vorgeschlagen. Sie bleiben bearbeitbar.');
+      }
     } catch (e) { A.toast('Erkennung im Bereich fehlgeschlagen: ' + e.message); }
   }
 

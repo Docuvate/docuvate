@@ -6,16 +6,35 @@ app is rebuilt; API, worker/ML, database, auth and tenant isolation stay. app.do
 when the prototype is implemented; then `apps/web` is deleted and `apps/web-next` takes its place
 (image, nginx config, homelab manifests).
 
-## State
-- `apps/web-next`: Vite + React 18 + htm, the prototype's code and CSS ported verbatim
-  (`src/main.js`, `src/styles.css`), lucide icons from npm, Docuvate logo, mascot in empty states.
-  Renders identical to the prototype (screenshots compared). All data is still the prototype's
-  sample workspace.
-- Step 1 (partly): sign-in screen with logo and mascot (Better Auth email/password), session gate,
-  401 from any API call returns to sign-in, account menu with sign-out, initials from the user.
-  `src/api/client.js` (same-origin `/api/v1`, cookie) and `src/api/session.js`. Tested against a
-  mocked auth API (wrong password message, sign-in, sign-out). Open: passkey sign-in, workspace
-  switcher with the user's tenants.
+## State (15.12.2026, live at app.docuvate.de/next/, verified against the real backend)
+No mocked API anywhere; where the UI needed something the API lacked, the API was extended.
+
+| Screen | Backed by | Status |
+|---|---|---|
+| Sign-in, session, sign-out | Better Auth | done; passkey sign-in open |
+| Übersicht, Eingang | documents, dashboard statistics, duplicate sets | done |
+| Dokumente (library) | documents, folders (create), move, labels, CSV export | done |
+| Import | `POST /documents` (multi-file), background refresh while processing | done |
+| Editor | original via pdf.js, layout IR objects, regions API (field, table, **block** corrections, **set_grid**), undo/redo over API mutations, document metadata | done; recognition quality is the limit |
+| Prüfen | field confirmations, corrections via extraction fields, real page with value outlined | done |
+| Duplikate | duplicate sets archive/dismiss | done |
+| Schemas | extraction-schemas (create, draft autosave, labels, publish, versions), JSON import/export, from examples (fields found in chosen docs) | done; schema test runs and quality metrics need an API |
+| Datenansichten | schema data (current/published), publish rows, revisions, CSV | done |
+| Labels, Connectoren, Einstellungen | tags, connectors catalog/installations, settings, admin users | done; connector setup and account security still link to the old app |
+| Automationen | — | removed until a rules backend exists |
+| Suche (Ctrl K) | hybrid search API | done; question answering removed until an extractive QA API exists |
+
+API extensions in this rebuild: block corrections (headings, text blocks, images as versioned
+regions, migration `DocumentRegionBlocks20261215120000`), explicit table grid lines (`set_grid`),
+and a fix: removing a field/table region left it active.
+
+Open before the switch: connector setup forms, account security (password, passkeys, 2FA),
+schema test runs + quality metrics (API), extractive QA (API), page rotation applied by the
+worker, e2e suite against web-next, then swap the image and delete `apps/web`.
+
+Recognition gaps seen live (ML work, not UI): few fields extracted (vendor often wrong), invoice
+line items not detected as a table in the layout IR, grid inference over-segments columns
+(3×10 instead of 3×5 on a simple invoice), a dash lost between two dates in cell text.
 
 ## Plan: replace sample data with the API, screen by screen
 Each step: API adapter (`src/api/*`) that maps DTOs to the prototype's shapes, then remove the
