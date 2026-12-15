@@ -22,6 +22,7 @@ import { onUnauthorized } from './api/client.js';
 import { getSession, initials, signIn, signOut } from './api/session.js';
 
 const html = htm.bind(React.createElement);
+const BASE = import.meta.env.BASE_URL;
 
 
 
@@ -218,7 +219,7 @@ function Sidebar() {
   const [wsOpen, setWsOpen] = useState(false);
   return html`<aside class=${'side' + (S.collapsed ? ' collapsed' : '')} aria-label="Hauptnavigation">
     <div class="ws" style=${{ position: 'relative' }}>
-      <img class="logo logo-img" src="/favicon.svg" alt="" aria-hidden="true" />
+      <img class="logo logo-img" src=${BASE + 'favicon.svg'} alt="" aria-hidden="true" />
       <button class="ws-btn" aria-expanded=${wsOpen} onClick=${() => setWsOpen(!wsOpen)}><span><div class="ws-name">Hafenwerk GmbH</div><div class="ws-sub">3 Mitglieder</div></span><${Icon} n="chevrons-up-down" s=${14} /></button>
       ${wsOpen && html`<div class="menu" style=${{ top: '44px', left: '8px', right: '8px' }} onMouseLeave=${() => setWsOpen(false)}>
         <button onClick=${() => setWsOpen(false)}><${Icon} n="check" s=${14} />Hafenwerk GmbH</button>
@@ -1238,8 +1239,8 @@ function SignIn({ onSignedIn }) {
   }
   return html`<main class="signin">
     <form class="signin-card" onSubmit=${submit} aria-labelledby="signin-title">
-      <div class="signin-brand"><img src="/favicon.svg" alt="" class="logo logo-img" /><b>Docuvate</b></div>
-      <img class="signin-mascot" src="/mascot/mascot-base/mascot-base-480.webp" alt="" />
+      <div class="signin-brand"><img src=${BASE + 'favicon.svg'} alt="" class="logo logo-img" /><b>Docuvate</b></div>
+      <img class="signin-mascot" src=${BASE + 'mascot/mascot-base/mascot-base-480.webp'} alt="" />
       <h1 id="signin-title">Anmelden</h1>
       <div class="form-row"><label for="signin-email">E-Mail</label><input id="signin-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
       <div class="form-row"><label for="signin-password">Passwort</label><input id="signin-password" class="input" type="password" autocomplete="current-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
