@@ -20,7 +20,7 @@ export function currencyOf(text: string): string | null {
 }
 
 /** A currency field value as an ISO code: a 3-letter code or a known symbol. */
-export function currencyCode(text: string): string | null {
+function currencyCode(text: string): string | null {
   const trimmed = text.trim();
   return /^[A-Za-z]{3}$/.test(trimmed) ? trimmed.toUpperCase() : currencyOf(trimmed);
 }
