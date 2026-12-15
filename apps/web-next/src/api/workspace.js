@@ -1,0 +1,205 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+/* Loads the signed-in user's workspace from the API and maps it to the shapes the screens use. */
+import { api } from './client.js';
+
+const FIELD_TYPE = { text: 'text', date: 'date', number: 'decimal', currency: 'currency' };
+const DETAIL_LIMIT = 60;
+
+function formatBytes(n) {
+  if (!n && n !== 0) return '—';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+}
+
+/** German or plain amount text to a number; null when it is not one. */
+function parseAmount(text) {
+  if (text == null) return null;
+  const s = String(text).replace(/[^\d,.-]/g, '');
+  if (!s) return null;
+  const lastComma = s.lastIndexOf(',');
+  const lastDot = s.lastIndexOf('.');
+  const normalized =
+    lastComma > lastDot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
+function currencyOf(text) {
+  const t = String(text ?? '');
+  if (/€|\bEUR\b/i.test(t)) return 'EUR';
+  if (/\bCHF\b/i.test(t)) return 'CHF';
+  if (/£|\bGBP\b/i.test(t)) return 'GBP';
+  if (/\$|\bUSD\b/i.test(t)) return 'USD';
+  return null;
+}
+
+function mapSchema(dto, tagsById) {
+  const def = dto.draft;
+  return {
+    id: dto.id,
+    name: dto.name,
+    icon: dto.icon || 'blocks',
+    desc: dto.description || '',
+    version: dto.activeVersion ?? 0,
+    active: dto.activeVersion != null,
+    docs: dto.documentCount ?? 0,
+    quality: null,
+    fields: def.fields.map((f) => ({
+      id: f.key,
+      key: f.key,
+      name: f.label,
+      type: FIELD_TYPE[f.fieldType] ?? 'text',
+      required: f.required,
+      card: 'one',
+      desc: f.description ?? '',
+      pos: f.positiveExamples ?? [],
+      neg: f.negativeExamples ?? [],
+      norm: '',
+      valid: '',
+      policy: 'review-below',
+      threshold: 0.85,
+      evidence: true,
+      showInFilter: f.showInFilter,
+      apiType: f.fieldType,
+    })),
+    tables: [],
+    assign: {
+      labels: (def.labelIds ?? []).map((id) => tagsById.get(id)?.name).filter(Boolean),
+      labelIds: def.labelIds ?? [],
+      types: [],
+      learned: true,
+      manual: true,
+    },
+    versions: (dto.versions ?? []).map((v) => ({
+      v: v.version,
+      date: (v.createdAt ?? '').slice(0, 10),
+      who: '',
+      note: '',
+      active: v.version === dto.activeVersion,
+    })),
+    dirty: dto.hasUnpublishedChanges,
+    api: dto,
+  };
+}
+
+function schemaForDoc(doc, schemas) {
+  const tagIds = new Set(doc.tags.map((t) => t.id));
+  return (
+    schemas.find((s) => s.active && s.assign.labelIds.some((id) => tagIds.has(id))) ??
+    schemas.find((s) => s.active && s.assign.labelIds.length === 0) ??
+    null
+  );
+}
+
+function plainKey(key) {
+  return key.replace(/^(global|suggestion):/, '');
+}
+
+function mapFields(detail, schema) {
+  if (!schema) return [];
+  const extracted = detail?.extraction?.fields ?? [];
+  const byKey = new Map(extracted.map((f) => [plainKey(f.key), f]));
+  const out = [];
+  for (const sf of schema.fields) {
+    const hit = byKey.get(sf.key);
+    const text = hit?.value?.trim() ? hit.value.trim() : null;
+    if (!text && !sf.required) continue;
+    const numeric = sf.type === 'currency' || sf.type === 'decimal';
+    const value = text == null ? null : numeric ? (parseAmount(text) ?? text) : text;
+    out.push({
+      key: sf.key,
+      label: sf.name,
+      value,
+      raw: text,
+      conf: text == null ? 0 : (hit.confidence ?? 0.5),
+      st: text == null ? 'missing' : hit.userConfirmed ? 'confirmed' : 'extracted',
+      cur: sf.type === 'currency' ? (currencyOf(text) ?? undefined) : undefined,
+      apiKey: hit?.key ?? sf.key,
+    });
+  }
+  return out;
+}
+
+const STATUS = { uploaded: 'uploaded', queued: 'queued', extracting: 'processing', failed: 'failed' };
+
+function mapDocument(dto, detail, schemas) {
+  const schema = schemaForDoc(dto, schemas);
+  const fields = mapFields(detail, schema);
+  const labels = dto.tags.filter((t) => !t.isInbox).map((t) => t.name);
+  let state = STATUS[dto.status];
+  if (!state) {
+    const open =
+      fields.some((f) => f.st === 'missing' || (f.st === 'extracted' && f.conf < 0.85)) ||
+      (dto.tagSuggestions?.length ?? 0) > 0;
+    state = open ? 'review' : 'ready';
+  }
+  const total = fields.find((f) => f.key === 'total_amount' || f.key === 'invoice_amount');
+  const vendor = fields.find((f) => f.key === 'vendor');
+  return {
+    id: dto.id,
+    title: dto.title?.trim() || dto.filename,
+    file: dto.filename,
+    folder: dto.folderId ?? 'all',
+    schema: schema?.id ?? null,
+    labels,
+    state,
+    note: dto.extractionFailureReason ?? undefined,
+    date: (dto.documentDate ?? dto.createdAt ?? '').slice(0, 10),
+    pages: detail?.extraction?.layoutIrPages ?? null,
+    size: formatBytes(dto.fileSizeBytes),
+    from: vendor?.raw ?? dto.ownerLine ?? '—',
+    total: total && typeof total.value === 'number' ? { v: total.value, cur: total.cur ?? 'EUR' } : undefined,
+    fields,
+    mime: dto.mimeType,
+    api: detail ?? dto,
+  };
+}
+
+async function inBatches(items, size, fn) {
+  const out = [];
+  for (let i = 0; i < items.length; i += size) out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
+  return out;
+}
+
+function mapFolders(items) {
+  const byParent = new Map();
+  for (const f of items) {
+    const p = f.parentId ?? null;
+    if (!byParent.has(p)) byParent.set(p, []);
+    byParent.get(p).push(f);
+  }
+  const node = (f) => {
+    const kids = byParent.get(f.id) ?? [];
+    return { id: f.id, name: f.name, icon: 'folder', ...(kids.length ? { children: kids.map(node) } : {}) };
+  };
+  return [{ id: 'all', name: 'Alle Dokumente', icon: 'files' }, ...(byParent.get(null) ?? []).map(node)];
+}
+
+/** Everything the screens need right after sign-in. */
+export async function loadWorkspace() {
+  const [docsRes, foldersRes, tagsRes, schemasRes, stats] = await Promise.all([
+    api('/documents?limit=200&sort=createdAt&order=desc'),
+    api('/folders'),
+    api('/tags'),
+    api('/extraction-schemas'),
+    api('/dashboard/statistics'),
+  ]);
+  const tags = tagsRes.items ?? [];
+  const tagsById = new Map(tags.map((t) => [t.id, t]));
+  const schemas = (schemasRes.items ?? []).map((s) => mapSchema(s, tagsById));
+  const list = docsRes.items ?? [];
+  const details = await inBatches(list.slice(0, DETAIL_LIMIT), 6, (d) =>
+    api(`/documents/${d.id}`).catch(() => null)
+  );
+  const docs = list.map((d, i) => mapDocument(d, details[i] ?? null, schemas));
+  return {
+    docs,
+    schemas,
+    folders: mapFolders(foldersRes.items ?? []),
+    labels: tags.filter((t) => !t.isInbox).map((t) => t.name),
+    tags,
+    stats,
+  };
+}
