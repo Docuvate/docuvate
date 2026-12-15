@@ -22,7 +22,9 @@ import { buildObjects, loadLayout, loadPages, pageText } from './editor/document
 
 import { onUnauthorized } from './api/client.js';
 import { getSession, initials, signIn, signOut } from './api/session.js';
-import { loadWorkspace } from './api/workspace.js';
+import * as Api from './api/actions.js';
+import { downloadCsv } from './lib-csv.js';
+import { loadDocument, loadWorkspace } from './api/workspace.js';
 
 const html = htm.bind(React.createElement);
 const BASE = import.meta.env.BASE_URL;
@@ -223,11 +225,10 @@ function Sidebar() {
   return html`<aside class=${'side' + (S.collapsed ? ' collapsed' : '')} aria-label="Hauptnavigation">
     <div class="ws" style=${{ position: 'relative' }}>
       <img class="logo logo-img" src=${BASE + 'favicon.svg'} alt="" aria-hidden="true" />
-      <button class="ws-btn" aria-expanded=${wsOpen} onClick=${() => setWsOpen(!wsOpen)}><span><div class="ws-name">Hafenwerk GmbH</div><div class="ws-sub">3 Mitglieder</div></span><${Icon} n="chevrons-up-down" s=${14} /></button>
+      <button class="ws-btn" aria-expanded=${wsOpen} onClick=${() => setWsOpen(!wsOpen)}><span><div class="ws-name">${S.user?.name || 'Docuvate'}</div><div class="ws-sub">${S.docs.length} ${S.docs.length === 1 ? 'Dokument' : 'Dokumente'}</div></span><${Icon} n="chevrons-up-down" s=${14} /></button>
       ${wsOpen && html`<div class="menu" style=${{ top: '44px', left: '8px', right: '8px' }} onMouseLeave=${() => setWsOpen(false)}>
-        <button onClick=${() => setWsOpen(false)}><${Icon} n="check" s=${14} />Hafenwerk GmbH</button>
-        <button onClick=${() => { setWsOpen(false); A.toast('Persönlicher Bereich ist im Prototyp leer.'); }}><span style=${{ width: 14 }}></span>Privat</button>
-        <button onClick=${() => { setWsOpen(false); nav('settings/admin'); }}><${Icon} n="users" s=${14} />Mitglieder verwalten</button></div>`}
+        <button onClick=${() => { setWsOpen(false); nav('settings'); }}><${Icon} n="user" s=${14} />Konto und Sicherheit</button>
+        <button onClick=${() => { setWsOpen(false); A.signOut(); }}><${Icon} n="log-out" s=${14} />Abmelden</button></div>`}
     </div>
     <div class="side-import"><button class="btn primary" style=${{ width: '100%', justifyContent: 'center' }} onClick=${() => A.setImportOpen(true)} title="Importieren (I)"><${Icon} n="upload" s=${15} /><span class="lbl">Importieren</span></button></div>
     <nav class="nav">
@@ -379,15 +380,18 @@ function answerFor(q, docs) {
 function ImportDrawer() {
   const { A } = useApp();
   const [drag, setDrag] = useState(false);
+  const [folder, setFolder] = useState('all');
+  const [busy, setBusy] = useState(false);
+  const flat = (ns, depth = 0) => ns.flatMap((n) => [{ id: n.id, name: '\u00a0'.repeat(depth * 3) + n.name }, ...flat(n.children || [], depth + 1)]);
+  const run = async (files) => { if (!files.length || busy) return; setBusy(true); await A.importFiles(files, folder); setBusy(false); A.setImportOpen(false); };
   return html`<div class="drawer" role="dialog" aria-label="Importieren"><div class="dh"><${Icon} n="upload" />Importieren<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${() => A.setImportOpen(false)}><${Icon} n="x" /></button></div>
     <div class="db">
-      <label class="empty" style=${{ border: '1.5px dashed ' + (drag ? 'var(--accent)' : 'var(--border)'), borderRadius: 8, cursor: 'pointer' }} onDragOver=${(e) => { e.preventDefault(); setDrag(true); }} onDragLeave=${() => setDrag(false)} onDrop=${(e) => { e.preventDefault(); setDrag(false); A.importFiles([...e.dataTransfer.files].map((x) => x.name)); }}>
-        <div class="ico"><${Icon} n="file-up" s=${22} /></div><h3>Dateien hierher ziehen</h3><p>PDF, Bilder, Office · mehrere gleichzeitig</p><span class="btn">Dateien auswählen</span>
-        <input type="file" multiple hidden onChange=${(e) => A.importFiles([...e.target.files].map((x) => x.name))} /></label>
+      <label class="empty" style=${{ border: '1.5px dashed ' + (drag ? 'var(--accent)' : 'var(--border)'), borderRadius: 8, cursor: busy ? 'progress' : 'pointer' }} onDragOver=${(e) => { e.preventDefault(); setDrag(true); }} onDragLeave=${() => setDrag(false)} onDrop=${(e) => { e.preventDefault(); setDrag(false); run([...e.dataTransfer.files]); }}>
+        <div class="ico"><${Icon} n=${busy ? 'loader' : 'file-up'} s=${22} /></div><h3>${busy ? 'Wird hochgeladen …' : 'Dateien hierher ziehen'}</h3><p>PDF, Bilder (PNG, JPEG, TIFF), Office · mehrere gleichzeitig</p><span class="btn">Dateien auswählen</span>
+        <input type="file" multiple hidden disabled=${busy} onChange=${(e) => run([...e.target.files])} /></label>
       <div class="section-t">Ziel</div>
-      <div class="kv"><dt>Ordner</dt><dd><select class="input"><option>Automatisch (nach Schema)</option><option>Finanzen / Eingangsrechnungen</option><option>Immobilien / Energie</option></select></dd><dt>Labels</dt><dd><input class="input" placeholder="optional" /></dd></div>
-      <div class="section-t">Laufende Quellen</div>
-      ${CONNECTIONS.map((c) => html`<div key=${c.id} class="task" style=${{ padding: '6px 0' }}><span class="state-dot" style=${{ background: c.status === 'ok' ? 'var(--ok)' : 'var(--err)' }}></span><div><div class="tt" style=${{ fontWeight: 500 }}>${c.name}</div><div class="td">${c.last}</div></div><a href="#connectors" class="btn sm ghost">Öffnen</a></div>`)}
+      <div class="kv"><dt>Ordner</dt><dd><select class="input" value=${folder} onChange=${(e) => setFolder(e.target.value)}>${flat(FOLDERS).map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select></dd></div>
+      <p class="muted" style=${{ fontSize: 12 }}>Labels und Schema schlägt Docuvate nach der Analyse vor. Laufende Quellen richten Sie unter <a href="#connectors" onClick=${() => A.setImportOpen(false)}>Connectoren</a> ein.</p>
     </div></div>`;
 }
 
@@ -399,6 +403,9 @@ function folderMatch(d, fid) {
   if (fid === 's-chf') return d.fields.some((x) => x.cur === 'CHF');
   if (fid === 'processing') return ['processing', 'queued'].includes(d.state);
   return d.folder === fid || d.folder.startsWith(fid + '-');
+}
+function exportDocs(list) {
+  downloadCsv('dokumente.csv', ['Titel', 'Datei', 'Absender', 'Schema', 'Labels', 'Datum', 'Status', 'Betrag', 'Währung'], list.map((d) => [d.title, d.file, d.from, SCHEMAS.find((x) => x.id === d.schema)?.name ?? '', d.labels.join(', '), d.date, STATE[d.state]?.label ?? d.state, d.total?.v ?? '', d.total?.cur ?? '']));
 }
 function Library({ sub }) {
   const { S, A } = useApp();
@@ -423,17 +430,22 @@ function Library({ sub }) {
     return [...r].sort((a, b) => (v(a) > v(b) ? 1 : v(a) < v(b) ? -1 : 0) * dir);
   }, [S.docs, folder, q, filters, sort]);
   const focused = S.docs.find((d) => d.id === focus);
+  const month = new Date().toISOString().slice(0, 7);
   const FILTERS = [
     { id: 'st-review', l: 'Status: Prüfung nötig', test: (d) => d.state === 'review' },
-    { id: 'sch-inv', l: 'Schema: Eingangsrechnung', test: (d) => d.schema === 'invoice' },
+    { id: 'st-failed', l: 'Status: Fehlgeschlagen', test: (d) => d.state === 'failed' },
+    { id: 'no-schema', l: 'Ohne Schema', test: (d) => !d.schema },
+    ...S.schemas.filter((x) => x.active).map((x) => ({ id: 'sch-' + x.id, l: 'Schema: ' + x.name, test: (d) => d.schema === x.id })),
+    ...LABELS.map((n) => ({ id: 'lbl-' + n, l: 'Label: ' + n, test: (d) => d.labels.includes(n) })),
     { id: 'amt', l: 'Betrag > 1.000', test: (d) => (d.fields.find((x) => x.cur)?.value ?? 0) > 1000 },
-    { id: 'date', l: 'Datum: November 2026', test: (d) => d.date.startsWith('2026-11') },
+    { id: 'date', l: 'Datum: dieser Monat', test: (d) => d.date.startsWith(month) },
   ];
+  const [newFolder, setNewFolder] = useState(null);
   const toggleSel = (id) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
   const allOn = docs.length > 0 && docs.every((d) => sel.includes(d.id));
   const cell = (d, k) => {
     if (k === 'title') return html`<a href=${'#doc/' + d.id} style=${{ color: 'var(--text)', fontWeight: 550, textDecoration: 'none' }} onClick=${(e) => e.stopPropagation()}>${d.title}</a>`;
-    if (k === 'schema') return d.schema ? SCHEMAS.find((s) => s.id === d.schema).name : html`<span class="muted">—</span>`;
+    if (k === 'schema') return d.schema ? SCHEMAS.find((s) => s.id === d.schema)?.name ?? '—' : html`<span class="muted">—</span>`;
     if (k === 'labels') return d.labels.map((l) => html`<span key=${l} class="chip" style=${{ marginRight: 4 }}>${l}</span>`);
     if (k === 'date') return html`<span class="num">${fmtDate(d.date)}</span>`;
     if (k === 'state') return html`<${Badge} state=${d.state} />`;
@@ -446,12 +458,13 @@ function Library({ sub }) {
     ${tree ? html`<aside class="tree" aria-label="Ordner">
       ${FOLDERS.map((fo) => html`<${Fragment} key=${fo.id}><button class=${'node' + (folder === fo.id ? ' on' : '')} onClick=${() => setFolder(fo.id)}><${Icon} n=${fo.icon} s=${15} />${fo.name}<span class="cnt num">${S.docs.filter((d) => folderMatch(d, fo.id)).length}</span></button>
         ${(fo.children || []).map((c) => html`<button key=${c.id} class=${'node' + (folder === c.id ? ' on' : '')} style=${{ paddingLeft: 30 }} onClick=${() => setFolder(c.id)}>${c.name}<span class="cnt num">${S.docs.filter((d) => folderMatch(d, c.id)).length}</span></button>`)}</${Fragment}>`)}
-      <button class="node" style=${{ color: 'var(--muted)' }} onClick=${() => A.toast('Ordner „Neuer Ordner“ angelegt (Prototyp).')}><${Icon} n="folder-plus" s=${15} />Neuer Ordner</button>
-      <div class="section-t" style=${{ padding: '0 8px' }}>Intelligente Ordner</div>
+      ${newFolder === null ? html`<button class="node" style=${{ color: 'var(--muted)' }} onClick=${() => setNewFolder('')}><${Icon} n="folder-plus" s=${15} />Neuer Ordner</button>`
+        : html`<form style=${{ padding: '2px 6px' }} onSubmit=${async (e) => { e.preventDefault(); const n = newFolder.trim(); if (n) { const id = await A.createFolder(n, folder === 'all' || folder === 'processing' ? null : folder); if (id) setFolder(id); } setNewFolder(null); }}><input class="input" autoFocus aria-label="Name des neuen Ordners" placeholder="Ordnername, Enter" value=${newFolder} onInput=${(e) => setNewFolder(e.target.value)} onBlur=${() => !newFolder.trim() && setNewFolder(null)} onKeyDown=${(e) => e.key === 'Escape' && setNewFolder(null)} /></form>`}
+      ${SMART.length ? html`<div class="section-t" style=${{ padding: '0 8px' }}>Intelligente Ordner</div>` : null}
       ${SMART.map((s) => html`<button key=${s.id} class=${'node' + (folder === s.id ? ' on' : '')} onClick=${() => setFolder(s.id)}><${Icon} n=${s.icon} s=${15} />${s.name}<span class="cnt num">${S.docs.filter((d) => folderMatch(d, s.id)).length}</span></button>`)}
       <div class="section-t" style=${{ padding: '0 8px' }}>Gespeicherte Ansichten</div>
       <button class="node" onClick=${() => { setFolder('all'); setFilters([FILTERS[0]]); }}><${Icon} n="bookmark" s=${15} />Zu prüfen</button>
-      <button class="node" onClick=${() => { setFolder('fin-in'); setFilters([FILTERS[2]]); }}><${Icon} n="bookmark" s=${15} />Große Rechnungen</button>
+      <button class="node" onClick=${() => { setFolder('all'); setFilters([FILTERS[1]]); }}><${Icon} n="bookmark" s=${15} />Fehlgeschlagen</button>
     </aside>` : html`<span></span>`}
     <div class="libmain">
       <div class="cmdbar">
@@ -462,14 +475,14 @@ function Library({ sub }) {
         <select class="input" style=${{ width: 150 }} value=${sort.join(':')} onChange=${(e) => { const [k, d] = e.target.value.split(':'); setSort([k, Number(d)]); }} aria-label="Sortierung">
           <option value="date:-1">Neueste zuerst</option><option value="date:1">Älteste zuerst</option><option value="title:1">Titel A–Z</option><option value="total:-1">Betrag absteigend</option></select>
         <span class="grow"></span>
-        <span class="muted num">${docs.length} Dokumente · serverseitig gefiltert</span>
+        <span class="muted num">${docs.length} ${docs.length === 1 ? 'Dokument' : 'Dokumente'}</span>
         <div class="seg" role="group" aria-label="Ansicht">${[['list', 'list', 'Liste'], ['gallery', 'layout-grid', 'Galerie'], ['focus', 'panel-right', 'Vorschau']].map(([id, ic, l]) => html`<button key=${id} class=${view === id ? 'on' : ''} aria-pressed=${view === id} onClick=${() => setView(id)} title=${l}><${Icon} n=${ic} s=${14} /></button>`)}</div>
         <div style=${{ position: 'relative' }}><button class="icon-btn" aria-label="Spalten" aria-expanded=${colMenu} onClick=${() => setColMenu(!colMenu)}><${Icon} n="columns-3" /></button>
           ${colMenu && html`<div class="menu" style=${{ right: 0, top: 32 }}>${COLS.map(([k, l]) => html`<button key=${k} onClick=${() => setCols(cols.includes(k) ? cols.filter((x) => x !== k) : [...cols, k])} disabled=${k === 'title'}><${Icon} n=${cols.includes(k) ? 'square-check' : 'square'} s=${14} />${l}</button>`)}</div>`}</div>
-        <button class="btn" onClick=${() => A.toast(docs.length + ' Dokumente als CSV exportiert (Prototyp).')}><${Icon} n="download" />Export</button>
+        <button class="btn" onClick=${() => exportDocs(docs)}><${Icon} n="download" />Export</button>
       </div>
       ${filters.length ? html`<div class="filterbar">${filters.map((x) => html`<span key=${x.id} class="chip on">${x.l}<button aria-label="Filter entfernen" style=${{ border: 0, background: 'none', color: 'inherit', padding: 0, display: 'inline-flex' }} onClick=${() => setFilters(filters.filter((y) => y !== x))}><${Icon} n="x" s=${12} /></button></span>`)}<button class="btn sm ghost" onClick=${() => setFilters([])}>Zurücksetzen</button><button class="btn sm ghost" onClick=${() => A.toast('Ansicht gespeichert.')}><${Icon} n="bookmark-plus" s=${14} />Als Ansicht speichern</button></div>` : null}
-      ${sel.length ? html`<div class="batch"><b class="num">${sel.length} ausgewählt</b><button class="btn sm" onClick=${() => A.toast('Label vergeben (Prototyp).')}><${Icon} n="tag" s=${14} />Label</button><button class="btn sm" onClick=${() => A.toast('Verschoben (Prototyp).')}><${Icon} n="folder-input" s=${14} />Verschieben</button><button class="btn sm" onClick=${() => { sel.forEach((id) => A.retry(id)); setSel([]); }}><${Icon} n="refresh-cw" s=${14} />Neu analysieren</button><button class="btn sm" onClick=${() => A.toast('Export der Auswahl (Prototyp).')}><${Icon} n="download" s=${14} />Export</button><button class="btn sm ghost" style=${{ marginLeft: 'auto' }} onClick=${() => setSel([])}>Auswahl aufheben</button></div>` : null}
+      ${sel.length ? html`<div class="batch"><b class="num">${sel.length} ausgewählt</b><select class="input" style=${{ width: 150, height: 28 }} aria-label="Label vergeben" value="" onChange=${async (e) => { const n = e.target.value; if (!n) return; for (const id of sel) { const d = S.docs.find((x) => x.id === id); if (d && !d.labels.includes(n)) await A.setLabels(id, [...d.labels, n]); } A.toast(`Label „${n}“ vergeben.`); }}><option value="">Label vergeben …</option>${LABELS.map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select><select class="input" style=${{ width: 160, height: 28 }} aria-label="Verschieben" value="" onChange=${async (e) => { const f = e.target.value; if (!f) return; await A.moveDocs(sel, f); setSel([]); }}><option value="">Verschieben nach …</option>${FOLDERS.map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select><button class="btn sm" onClick=${() => { sel.forEach((id) => A.retry(id)); setSel([]); }}><${Icon} n="refresh-cw" s=${14} />Neu analysieren</button><button class="btn sm" onClick=${() => exportDocs(S.docs.filter((d) => sel.includes(d.id)))}><${Icon} n="download" s=${14} />Export</button><button class="btn sm ghost" style=${{ marginLeft: 'auto' }} onClick=${() => setSel([])}>Auswahl aufheben</button></div>` : null}
       <div class="libbody">
         ${docs.length === 0 ? html`<div class="empty"><div class="ico"><${Icon} n=${q || filters.length ? 'search-x' : 'folder-open'} s=${22} /></div>${q || filters.length ? html`<h3>Keine Treffer</h3><p>Kein Dokument in „${folderName}“ passt zu Suche und Filtern.</p><button class="btn" onClick=${() => { setQ(''); setFilters([]); }}>Suche und Filter zurücksetzen</button>` : html`<h3>Dieser Ordner ist leer</h3><p>Ziehen Sie Dateien hierher oder verschieben Sie Dokumente aus der Bibliothek.</p><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />In diesen Ordner importieren</button>`}</div>`
         : view === 'gallery' ? html`<div class="gal">${docs.map((d) => html`<button key=${d.id} class=${'card' + (sel.includes(d.id) ? ' sel' : '')} onClick=${(e) => (e.ctrlKey || e.metaKey ? toggleSel(d.id) : setFocus(d.id))} onDblClick=${() => nav('doc/' + d.id)}><div class="thumb"><i class="h"></i><i></i><i style=${{ width: '80%' }}></i><i></i><i style=${{ width: '60%' }}></i></div><div style=${{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${d.title}</div><${Badge} state=${d.state} /></button>`)}</div>`
@@ -532,8 +545,8 @@ function Review({ sub }) {
         <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}><b style=${{ fontSize: 15 }}>${fl.label}</b>${schemaField?.required ? html`<span class="badge b-neutral">Pflicht</span>` : html`<span class="badge b-neutral">Optional</span>`}<span class="muted" style=${{ marginLeft: 'auto' }}>${typeOf(schemaField?.type).label}</span></div></div>
       <div class="reason"><${Icon} n="circle-alert" c="var(--warn)" /><span>${reason}</span></div>
       ${editing ? html`<form onSubmit=${(e) => { e.preventDefault(); decide('correct', draft); }}><label class="muted" style=${{ fontSize: 12 }} for="rv-in">Richtiger Wert</label><input id="rv-in" class="input" style=${{ height: 34, fontSize: 15, marginTop: 4 }} value=${draft} onInput=${(e) => setDraft(e.target.value)} autoFocus onKeyDown=${(e) => e.key === 'Escape' && setEditing(false)} /><div style=${{ display: 'flex', gap: 6, marginTop: 8 }}><button class="btn primary" type="submit">Korrektur speichern</button><button class="btn ghost" type="button" onClick=${() => setEditing(false)}>Abbrechen</button></div></form>`
-      : html`<div><div class="muted" style=${{ fontSize: 12 }}>Vorschlag</div><div class="bigval num">${fmtVal(fl)}</div>${fl.st !== 'missing' && html`<span class=${'badge ' + confTone(fl.conf)}>Konfidenz ${pct(fl.conf)}</span>`} <${Sim} /></div>`}
-      ${fl.st !== 'missing' ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>Quelle</div><div class="crop">${fl.key === 'total' ? html`Summe netto 4.046,60 €<br />USt. 19 % 768,85 €<br /><b>Gesamtbetrag <mark>4.815,45 €</mark></b>` : fl.key === 'usage' ? html`Verbrauch 2025/26 <mark>3.412 kWh</mark> · Vorjahr 3.142 kWh` : fl.key === 'date' ? html`Rechnungsdatum <mark>30.11.2026</mark> · Leistung 03.11.2026` : html`<mark>${fmtVal(fl)}</mark>`}</div></div>` : null}
+      : html`<div><div class="muted" style=${{ fontSize: 12 }}>Vorschlag</div><div class="bigval num">${fmtVal(fl)}</div>${fl.st !== 'missing' && html`<span class=${'badge ' + confTone(fl.conf)}>Konfidenz ${pct(fl.conf)}</span>`}</div>`}
+      ${fl.st !== 'missing' && fl.raw ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>Im Dokument gelesen</div><div class="crop"><mark>${fl.raw}</mark></div></div>` : null}
       ${fl.alt ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>Andere Kandidaten</div>${fl.alt.map((a) => html`<button key=${a.v} class="cand" onClick=${() => decide('correct', a.v)}><b class="num">${fmtVal({ ...fl, value: a.v })}</b><span class="muted" style=${{ fontSize: 12 }}>${a.why}</span><span class="c num">${pct(a.c)}</span></button>`)}</div>` : null}
       <div class="actions">
         <button class="btn primary" disabled=${fl.value == null} onClick=${() => decide('confirm')}><${Icon} n="check" />Bestätigen<kbd class="kbd">Enter</kbd></button>
@@ -548,18 +561,15 @@ function Review({ sub }) {
     </section>
   </div></div></${Fragment}>`;
 }
+/* The real page that holds a field value, with the value outlined. */
 function MiniPage({ doc, highlight }) {
-  const fl = (k) => doc.fields.find((x) => x.key === k);
-  const hl = (k, txt) => html`<span style=${highlight === k ? { background: 'rgba(214,122,80,.28)', outline: '1.5px solid var(--a-field)', borderRadius: 2, padding: '0 2px' } : undefined}>${txt}</span>`;
-  return html`<div class="sheet" style=${{ width: 560, minHeight: 760, padding: '44px 50px', fontFamily: 'Helvetica Neue, Arial, sans-serif', fontSize: 12.5 }}>
-    <div style=${{ display: 'flex', justifyContent: 'space-between' }}><div><div style=${{ fontSize: 18, fontWeight: 700 }}>${doc.from}</div><div style=${{ color: 'var(--page-muted)' }}>Industriestraße 4 · 24159 Kiel</div></div><div style=${{ textAlign: 'right' }}><div style=${{ fontSize: 18, fontWeight: 700 }}>${doc.schema === 'energy' ? 'Jahresabrechnung' : 'Rechnung'}</div>
-      ${fl('number') && html`<div>Nr. ${hl('number', fl('number').value)}</div>`}${fl('date') && html`<div>Datum ${hl('date', fmtDate(fl('date').value))}</div>`}${fl('meter') && html`<div>Zähler ${hl('meter', fl('meter').value)}</div>`}</div></div>
-    <div style=${{ margin: '34px 0 18px', color: 'var(--page-muted)' }}>Hafenwerk GmbH · Kai 12 · 24103 Kiel</div>
-    ${doc.rows ? html`<table style=${{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}><thead><tr style=${{ borderBottom: '1.5px solid #333' }}>${['Beschreibung', 'Menge', 'Einh.', 'Preis', 'Gesamt'].map((h) => html`<th key=${h} style=${{ textAlign: h === 'Beschreibung' ? 'left' : 'right', padding: '4px 2px' }}>${h}</th>`)}</tr></thead><tbody>${doc.rows.map((r, i) => html`<tr key=${i} style=${{ borderBottom: '1px solid #ddd' }}><td style=${{ padding: '5px 2px' }}>${r[0]}</td><td style=${{ textAlign: 'right' }}>${r[1]}</td><td style=${{ textAlign: 'right' }}>${r[2]}</td><td style=${{ textAlign: 'right' }}>${fmtNum(r[3], 2)}</td><td style=${{ textAlign: 'right' }}>${fmtNum(r[5], 2)}</td></tr>`)}</tbody></table>` : null}
-    ${doc.schema === 'energy' ? html`<div style=${{ margin: '10px 0' }}>Zeitraum ${hl('period', fl('period').value)}</div><table style=${{ width: '100%', fontSize: 12 }}><tbody><tr><td>Verbrauch 2025/26</td><td style=${{ textAlign: 'right' }}>${hl('usage', fmtNum(fl('usage').value) + ' ' + fl('usage').unit)}</td></tr><tr><td style=${{ color: 'var(--page-muted)' }}>Vorjahr 2024/25</td><td style=${{ textAlign: 'right', color: 'var(--page-muted)' }}>3.142 kWh</td></tr><tr><td>Rechnungsbetrag</td><td style=${{ textAlign: 'right' }}>${hl('amount', fmtVal(fl('amount')))}</td></tr><tr><td>Neuer Abschlag ab Januar</td><td style=${{ textAlign: 'right' }}>${fl('advance') && hl('advance', fmtVal(fl('advance')))}</td></tr></tbody></table>` : null}
-    <div style=${{ marginTop: 18, marginLeft: 'auto', width: 230 }}>${fl('tax') && html`<div style=${{ display: 'flex', justifyContent: 'space-between' }}><span>USt. 19 %</span>${hl('tax', fmtVal(fl('tax')))}</div>`}${fl('total') && html`<div style=${{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, borderTop: '1.5px solid #333', marginTop: 4, paddingTop: 4 }}><span>Gesamtbetrag</span>${hl('total', fmtVal(fl('total')))}</div>`}</div>
-    ${fl('iban') && html`<div style=${{ marginTop: 40, color: 'var(--page-muted)' }}>Zahlbar ohne Abzug. IBAN ${hl('iban', fl('iban').value)}</div>`}
-    ${fl('due') && html`<div style=${{ color: 'var(--page-muted)' }}>Fällig: ${hl('due', fl('due').value ? fmtDate(fl('due').value) : 'innerhalb 30 Tagen')}</div>`}
+  const [pg, setPg] = useState(1);
+  const src = useDocumentSource(doc, pg);
+  const box = src.objs.find((o) => o.type === 'field' && o.key === highlight);
+  useEffect(() => { if (box && box.page !== pg) setPg(box.page); }, [box?.page]);
+  return html`<div class="sheet" style=${{ width: 560, height: 560 * (src.img?.ratio || 1.414) }}>
+    ${src.img ? html`<img class="pg-img" src=${src.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<div class="pg-wait">${src.status === 'error' ? 'Original konnte nicht geladen werden.' : 'Seite wird geladen …'}</div>`}
+    ${box && box.page === pg ? html`<div class="ann sel" style=${{ left: box.x * 100 + '%', top: box.y * 100 + '%', width: box.w * 100 + '%', height: box.h * 100 + '%', borderColor: 'var(--a-field)', background: 'rgba(214,122,80,.18)' }}></div>` : null}
   </div>`;
 }
 
@@ -775,10 +785,8 @@ function Editor({ docId, focusKey }) {
       <a class="icon-btn" href="#documents" aria-label="Zur Bibliothek"><${Icon} n="arrow-left" /></a>
       <h2>${doc.title}</h2><${Badge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<span class="badge b-warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</span>` : null}
-      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · ${doc.schema ? SCHEMAS.find((s) => s.id === doc.schema).name + ' v' + SCHEMAS.find((s) => s.id === doc.schema).version : 'kein Schema'}</span>
+      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · ${doc.schema && SCHEMAS.find((s) => s.id === doc.schema) ? SCHEMAS.find((s) => s.id === doc.schema).name + ' v' + SCHEMAS.find((s) => s.id === doc.schema).version : 'kein Schema'}</span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-        <label class="muted" style=${{ fontSize: 12 }} for="sim-state">Zustand</label>
-        <select id="sim-state" class="input" style=${{ width: 160, height: 26 }} value=${doc.state} onChange=${(e) => A.setState(doc.id, e.target.value)} title="Prototyp: Verarbeitungszustand umschalten">${Object.entries(STATE).map(([k, v]) => html`<option key=${k} value=${k}>${v.label}</option>`)}</select>
         <a class="btn sm" href="#review"><${Icon} n="list-checks" s=${14} />Prüfen</a>
       </span>
     </div>
@@ -842,7 +850,7 @@ function Inspector({ doc, o, field, cell, onRename, onDelete }) {
   useEffect(() => setVal(field?.value ?? ''), [field?.key, field?.value]);
   if (!o) return html`<div class="pane-h">Dokument</div><div style=${{ padding: 12 }}>
     <dl class="kv"><dt>Titel</dt><dd><input class="input" defaultValue=${doc.title} /></dd><dt>Datum</dt><dd><input class="input" type="date" defaultValue=${doc.date} /></dd><dt>Ordner</dt><dd><select class="input"><option>${[...FOLDERS, ...FOLDERS.flatMap((x) => x.children || [])].find((x) => x.id === doc.folder)?.name}</option></select></dd><dt>Labels</dt><dd>${doc.labels.map((l) => html`<span key=${l} class="chip" style=${{ marginRight: 4 }}>${l}</span>`)}<button class="btn sm ghost">+</button></dd>
-      <dt>Schema</dt><dd>${doc.schema ? html`<a href=${'#schema/' + doc.schema}>${SCHEMAS.find((s) => s.id === doc.schema).name}</a> <span class="muted" style=${{ fontSize: 12 }}>über Label „${doc.labels[0]}“</span>` : html`<select class="input" onChange=${(e) => e.target.value && A.setSchema(doc.id, e.target.value)}><option value="">Schema zuordnen …</option>${SCHEMAS.map((s) => html`<option key=${s.id} value=${s.id}>${s.name}</option>`)}</select>`}</dd></dl>
+      <dt>Schema</dt><dd>${doc.schema ? html`<a href=${'#schema/' + doc.schema}>${SCHEMAS.find((s) => s.id === doc.schema)?.name ?? 'Schema'}</a> <span class="muted" style=${{ fontSize: 12 }}>über Label „${doc.labels[0]}“</span>` : html`<select class="input" onChange=${(e) => e.target.value && A.setSchema(doc.id, e.target.value)}><option value="">Schema zuordnen …</option>${SCHEMAS.map((s) => html`<option key=${s.id} value=${s.id}>${s.name}</option>`)}</select>`}</dd></dl>
     <div class="section-t">Revisionen</div>
     ${doc.state === 'published' ? html`<div class="task" style=${{ padding: '4px 0' }}><${Icon} n="lock" c="var(--ok)" /><div><div class="tt" style=${{ fontWeight: 500 }}>Revision 1 · unveränderlich</div><div class="td">veröffentlicht 16.03.2026 · Thomas F.</div></div><a class="btn sm ghost" href="#data/contracts/rev">Vergleichen</a></div>` : html`<p class="muted" style=${{ fontSize: 12 }}>Noch keine veröffentlichte Revision. Veröffentlichen ist ein bewusster Schritt im Reiter Start.</p>`}
     <p class="muted" style=${{ fontSize: 12, marginTop: 14 }}>Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.</p></div>`;
@@ -1271,7 +1279,7 @@ function Root() {
   return html`<${App} session=${session} workspace=${ws} onSignedOut=${() => { setSession(null); setWs(null); }} />`;
 }
 
-function App({ session, onSignedOut }) {
+function App({ session, workspace, onSignedOut }) {
   const route = useRoute();
   const [theme, setTheme] = usePersisted('theme', 'dark');
   const [collapsed, setCollapsed] = usePersisted('collapsed', false);
@@ -1279,39 +1287,85 @@ function App({ session, onSignedOut }) {
   const [schemas, setSchemas] = useState(SCHEMAS);
   const [palette, setPalette] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [, setFolderRev] = useState(0);
   const [toast, setToast] = useState(null);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { if (window.innerWidth < 820) setCollapsed(true); }, []);
   useEffect(() => { if (window.innerWidth < 820) setCollapsed(true); }, [route.join('/')]);
   const open = useMemo(() => openItems(docs), [docs]);
-  const reviewQueue = useMemo(() => { const q = []; for (const d of DOCS) for (const fl of d.fields) if (!d.dupOf && (fl.st === 'missing' || (fl.st === 'extracted' && fl.conf < 0.85))) q.push({ id: d.id + ':' + fl.key, docId: d.id, key: fl.key }); return q; }, []);
-  const jobs = [{ id: 'j1', title: 'Rechnung 88120 wird analysiert', when: 'jetzt' }, { id: 'j2', title: 'Scan_20261209_0931: Texterkennung fehlgeschlagen', when: 'vor 2 Std.', state: 'failed' }, { id: 'j3', title: 'Paperless-Abgleich abgeschlossen', when: 'gestern' }];
+  const reviewQueue = useMemo(() => { const q = []; for (const d of docs) for (const fl of d.fields) if (!d.dupOf && (fl.st === 'missing' || (fl.st === 'extracted' && fl.conf < 0.85))) q.push({ id: d.id + ':' + fl.key, docId: d.id, key: fl.key }); return q; }, []);
+  const jobs = useMemo(() => docs.filter((d) => ['uploaded', 'queued', 'processing', 'failed'].includes(d.state)).slice(0, 8).map((d) => ({ id: d.id, title: d.state === 'failed' ? `${d.title}: Analyse fehlgeschlagen` : `${d.title} wird analysiert`, when: d.state === 'failed' ? (d.note || '') : 'läuft', state: d.state === 'failed' ? 'failed' : undefined })), [docs]);
   const showToast = (text, undo) => { setToast({ text, undo, id: uid() }); };
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4500); return () => clearTimeout(t); }, [toast]);
   const patchDoc = (id, fn) => setDocs((ds) => ds.map((d) => (d.id === id ? fn(d) : d)));
+  const reload = async (id) => { const fresh = await loadDocument(id, schemas); setDocs((ds) => ds.map((d) => (d.id === id ? fresh : d))); return fresh; };
+  const guard = async (fn) => { try { await fn(); } catch (e) { showToast(`Nicht gespeichert: ${e.message || 'Fehler'}`); } };
+  // Documents in analysis are refreshed in the background until they settle.
+  const busyIds = docs.filter((d) => ['uploaded', 'queued', 'processing'].includes(d.state)).map((d) => d.id).join(',');
+  useEffect(() => {
+    if (!busyIds) return undefined;
+    const t = setInterval(() => { busyIds.split(',').forEach((id) => reload(id).catch(() => {})); }, 4000);
+    return () => clearInterval(t);
+  }, [busyIds]);
   const A = {
     setTheme, setCollapsed, setPalette, setImportOpen, toast: showToast,
     async signOut() { await signOut(); onSignedOut(); },
-    decide(docId, key, kind, value) {
-      let before;
-      patchDoc(docId, (d) => ({ ...d, fields: d.fields.map((x) => { if (x.key !== key) return x; before = x;
-        if (kind === 'confirm') return { ...x, st: 'confirmed' };
-        if (kind === 'correct') return { ...x, st: 'corrected', orig: x.orig ?? x.value, value, conf: 1, alt: undefined };
-        if (kind === 'reject') return { ...x, st: 'rejected' };
-        if (kind === 'absent') return { ...x, st: 'missing', value: null, notPresent: true };
-        if (kind === 'reopen') return { ...x, st: 'extracted' };
-        return x; }) }));
-      setDocs((ds) => ds.map((d) => { if (d.id !== docId) return d; const allOk = d.fields.every((x) => ['confirmed', 'corrected'].includes(x.st) || (x.st === 'missing' && x.notPresent)); return d.state === 'review' && allOk ? { ...d, state: 'ready' } : d.state === 'published' ? { ...d, unpublished: true } : d; }));
+    reload,
+    async decide(docId, key, kind, value) {
+      const d = docs.find((x) => x.id === docId); const fl = d?.fields.find((x) => x.key === key);
+      if (!d || !fl) return;
+      const apiKey = fl.apiKey || key;
       const lbl = { confirm: 'bestätigt', correct: 'korrigiert', reject: 'verworfen', absent: 'als nicht vorhanden markiert', reopen: 'wieder geöffnet' }[kind];
-      showToast(`Wert ${lbl}.`, () => before && patchDoc(docId, (d) => ({ ...d, state: d.state === 'ready' ? 'review' : d.state, fields: d.fields.map((x) => (x.key === key ? before : x)) })));
+      await guard(async () => {
+        if (kind === 'confirm') await Api.confirmField(docId, apiKey, fl.raw ?? fl.value);
+        else if (kind === 'correct') await Api.writeField(d, apiKey, value, true);
+        else if (kind === 'absent') await Api.writeField(d, apiKey, '', true);
+        else if (kind === 'reject') await Api.writeField(d, apiKey, '', false);
+        else if (kind === 'reopen') await Api.writeField(d, apiKey, fl.raw ?? '', false);
+        await reload(docId);
+        showToast(`Wert ${lbl}.`, kind === 'reopen' ? undefined : async () => { await guard(async () => { await Api.writeField(d, apiKey, fl.raw ?? '', fl.st === 'confirmed'); await reload(docId); }); });
+      });
     },
-    confirmSafe(pairs) { setDocs((ds) => ds.map((d) => ({ ...d, fields: d.fields.map((x) => (pairs.some(([i, k]) => i === d.id && k === x.key) ? { ...x, st: 'confirmed' } : x)) }))); showToast(`${pairs.length} Werte gesammelt bestätigt.`); },
-    retry(id) { patchDoc(id, (d) => ({ ...d, state: 'processing', stage: 1, note: undefined })); showToast('Analyse neu gestartet. Sie läuft im Hintergrund.'); setTimeout(() => patchDoc(id, (d) => (d.state === 'processing' ? { ...d, state: d.fields.length ? 'review' : 'partial', note: d.fields.length ? undefined : 'Text erkannt. Kein Schema passt sicher; bitte zuordnen.' } : d)), 2600); },
-    setState(id, st) { patchDoc(id, (d) => ({ ...d, state: st, note: st === 'failed' ? 'Texterkennung abgebrochen: Seite 2 unlesbar.' : st === 'partial' ? 'Text und Layout fertig; Felder teilweise.' : d.note })); },
-    publish(id) { patchDoc(id, (d) => ({ ...d, state: 'published', unpublished: false })); showToast('Revision veröffentlicht. Sie ist ab jetzt unveränderlich.'); },
-    setSchema(id, sid) { patchDoc(id, (d) => ({ ...d, schema: sid, state: 'processing', stage: 4 })); showToast('Schema zugeordnet; Felder werden gesucht.'); setTimeout(() => patchDoc(id, (d) => ({ ...d, state: 'review' })), 2000); },
+    async confirmSafe(pairs) {
+      await guard(async () => {
+        for (const [id, key] of pairs) { const fl = docs.find((x) => x.id === id)?.fields.find((x) => x.key === key); if (fl) await Api.confirmField(id, fl.apiKey || key, fl.raw ?? fl.value); }
+        await Promise.all([...new Set(pairs.map(([id]) => id))].map(reload));
+        showToast(`${pairs.length} Werte gesammelt bestätigt.`);
+      });
+    },
+    async retry(id) { await guard(async () => { await Api.requeue(id); await reload(id); showToast('Analyse neu gestartet. Sie läuft im Hintergrund.'); }); },
+    async publish(id) {
+      const d = docs.find((x) => x.id === id);
+      if (!d?.schema) { showToast('Ohne Schema gibt es keine Daten zum Veröffentlichen.'); return; }
+      await guard(async () => { await Api.publishRows(d.schema, [id]); await reload(id); showToast('Revision veröffentlicht. Sie ist ab jetzt unveränderlich.'); });
+    },
+    async setSchema(id, sid) {
+      const sc = schemas.find((x) => x.id === sid); const tagId = sc?.assign.labelIds[0];
+      if (!tagId) { showToast('Dieses Schema gilt ohne Label bereits für alle Dokumente.'); return; }
+      await guard(async () => { await Api.addLabel(id, tagId); await Api.requeue(id); await reload(id); showToast('Schema zugeordnet; Felder werden gesucht.'); });
+    },
+    async setLabels(id, names) {
+      const d = docs.find((x) => x.id === id); if (!d) return;
+      const byName = new Map(workspace.tags.map((t) => [t.name, t.id]));
+      const add = names.filter((n) => !d.labels.includes(n)), del = d.labels.filter((n) => !names.includes(n));
+      await guard(async () => { for (const n of add) if (byName.has(n)) await Api.addLabel(id, byName.get(n)); for (const n of del) if (byName.has(n)) await Api.removeLabel(id, byName.get(n)); await reload(id); });
+    },
+    async createFolder(name, parentId) {
+      try { const f = await Api.createFolder(name, parentId); const node = { id: f.id, name: f.name, icon: 'folder' }; const parent = parentId && FOLDERS.find((x) => x.id === parentId); if (parent) parent.children = [...(parent.children || []), node]; else FOLDERS.push(node); setFolderRev((r) => r + 1); showToast(`Ordner „${f.name}“ angelegt.`); return f.id; }
+      catch (e) { showToast(`Ordner nicht angelegt: ${e.message}`); return null; }
+    },
+    async moveDocs(ids, folderId) { await guard(async () => { await Api.moveDocuments(ids, folderId); await Promise.all(ids.map(reload)); showToast(`${ids.length} verschoben.`); }); },
+    async updateDoc(id, patch) { await guard(async () => { await Api.patchDocument(id, patch); await reload(id); }); },
+    async importFiles(files, folderId) {
+      if (!files.length) return;
+      let ok = 0; const failed = [];
+      for (const f of files) {
+        try { const dto = await Api.uploadFile(f, folderId); ok++; setDocs((ds) => [{ id: dto.id, title: dto.title || dto.filename, file: dto.filename, folder: dto.folderId ?? 'all', schema: null, labels: [], state: 'queued', date: (dto.createdAt || '').slice(0, 10), pages: null, size: '', from: '—', fields: [], mime: dto.mimeType, api: dto }, ...ds]); }
+        catch (e) { failed.push(`${f.name}: ${e.message}`); }
+      }
+      showToast(failed.length ? `${ok} importiert, ${failed.length} abgelehnt – ${failed[0]}` : `${ok} ${ok === 1 ? 'Datei' : 'Dateien'} importiert. Die Analyse läuft im Hintergrund.`);
+    },
     resolveDup(id, how) { patchDoc(id, (d) => ({ ...d, state: how === 'keep-a' ? 'ready' : 'review', dupOf: undefined, title: how === 'keep-a' ? d.title + ' (archiviert)' : d.title })); showToast(how === 'keep-a' ? 'Kopie archiviert.' : 'Als eigenständiges Dokument behalten.'); },
-    importFiles(names) { if (!names.length) return; setDocs((ds) => [...names.map((n) => ({ id: 'n' + uid(), title: n.replace(/\.\w+$/, ''), file: n, folder: 'all', schema: null, labels: [], state: 'queued', date: '2026-12-11', pages: 1, size: '—', from: '—', fields: [] })), ...ds]); setImportOpen(false); showToast(`${names.length} Datei(en) importiert; Analyse eingereiht.`); },
     newSchema(name, icon = 'blocks', from) { const id = 's' + uid(); setSchemas((ss) => [...ss, { id, name, icon, desc: from?.desc || 'Neues Schema', version: 0, active: false, docs: 0, quality: null, fields: from ? from.fields.map((x) => ({ ...x })) : [sf('f1', 'Neues Feld', 'text')], tables: from ? from.tables.map((x) => ({ ...x })) : [], assign: { labels: [], types: [], learned: true, manual: true }, versions: [], dirty: true }]); return id; },
     updateSchema(id, patch) { setSchemas((ss) => ss.map((s) => (s.id === id ? { ...s, ...patch } : s))); },
     activateSchema(id) { setSchemas((ss) => ss.map((s) => (s.id === id ? { ...s, version: s.version + 1, active: true, dirty: false, versions: [{ v: s.version + 1, date: '2026-12-11', who: 'Thomas F.', note: 'Aktiviert im Prototyp', active: true }, ...s.versions.map((v) => ({ ...v, active: false }))] } : s))); showToast('Neue Version aktiviert. Passende Dokumente werden im Hintergrund neu bewertet; Bestätigungen bleiben.'); },

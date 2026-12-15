@@ -124,7 +124,7 @@ function mapFields(detail, schema) {
 
 const STATUS = { uploaded: 'uploaded', queued: 'queued', extracting: 'processing', failed: 'failed' };
 
-function mapDocument(dto, detail, schemas) {
+export function mapDocument(dto, detail, schemas) {
   const schema = schemaForDoc(dto, schemas);
   const fields = mapFields(detail, schema);
   const labels = dto.tags.filter((t) => !t.isInbox).map((t) => t.name);
@@ -175,6 +175,12 @@ function mapFolders(items) {
     return { id: f.id, name: f.name, icon: 'folder', ...(kids.length ? { children: kids.map(node) } : {}) };
   };
   return [{ id: 'all', name: 'Alle Dokumente', icon: 'files' }, ...(byParent.get(null) ?? []).map(node)];
+}
+
+/** Fresh state of one document (after an action, or while it is being processed). */
+export async function loadDocument(id, schemas) {
+  const detail = await api(`/documents/${id}`);
+  return mapDocument(detail, detail, schemas);
 }
 
 /** Everything the screens need right after sign-in. */

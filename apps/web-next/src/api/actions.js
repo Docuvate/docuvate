@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+/* Mutations against the Docuvate API. Every human decision is persisted; the caller reloads the
+ * document afterwards so the screen shows what the server stored. */
+import { api } from './client.js';
+
+export async function uploadFile(file, folderId) {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  const qs = folderId && folderId !== 'all' ? `?folderId=${encodeURIComponent(folderId)}` : '';
+  return api(`/documents${qs}`, { method: 'POST', body: form });
+}
+
+export function confirmField(docId, apiKey, value) {
+  return api(`/documents/${docId}/field-confirmations`, { method: 'POST', body: { fieldKey: apiKey, value: String(value ?? '') } });
+}
+
+/** Writes one field into the document's extraction fields; the API records it as a correction. */
+export function writeField(doc, apiKey, value, userConfirmed) {
+  const current = doc.api?.extraction?.fields ?? [];
+  const next = current.some((f) => f.key === apiKey)
+    ? current.map((f) => (f.key === apiKey ? { ...f, value: String(value ?? ''), userConfirmed } : f))
+    : [...current, { key: apiKey, value: String(value ?? ''), userConfirmed }];
+  return api(`/documents/${doc.id}`, { method: 'PATCH', body: { extractionFields: next } });
+}
+
+export function patchDocument(docId, body) {
+  return api(`/documents/${docId}`, { method: 'PATCH', body });
+}
+
+export function requeue(docId) {
+  return api(`/documents/${docId}/extraction/requeue`, { method: 'POST' });
+}
+
+export function publishRows(schemaId, documentIds) {
+  return api(`/extraction-schemas/${schemaId}/data/publish`, { method: 'POST', body: { documentIds } });
+}
+
+export function addLabel(docId, tagId) {
+  return api(`/documents/${docId}/tags/${tagId}`, { method: 'POST' });
+}
+
+export function removeLabel(docId, tagId) {
+  return api(`/documents/${docId}/tags/${tagId}`, { method: 'DELETE' });
+}
+
+export function deleteDocument(docId) {
+  return api(`/documents/${docId}`, { method: 'DELETE' });
+}
+
+export function moveDocuments(documentIds, folderId) {
+  return api('/documents/move', { method: 'POST', body: { documentIds, folderId: folderId === 'all' ? null : folderId } });
+}
+
+export function createFolder(name, parentId) {
+  return api('/folders', { method: 'POST', body: { name, parentId: parentId && parentId !== 'all' ? parentId : null } });
+}
