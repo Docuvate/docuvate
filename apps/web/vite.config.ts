@@ -31,6 +31,8 @@ function resolveBuildSha(): string {
 const webExtensionEntry = resolveWebExtensionEntry();
 
 export default defineConfig({
+  // The classic app is served under /classic/ while web-next owns /; dev and tests keep /.
+  base: process.env.DOCUVATE_WEB_BASE ?? '/',
   plugins: [react()],
   resolve: {
     alias: { '@docuvate/web-extension': webExtensionEntry },

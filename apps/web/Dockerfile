@@ -18,13 +18,16 @@ COPY packages/ui-catalog packages/ui-catalog
 COPY apps/web apps/web
 COPY apps/web-next apps/web-next
 COPY docs/connectors-oauth-setup.md docs/connectors-oauth-setup.de.md docs/
-RUN pnpm --filter "@docuvate/web..." build && pnpm --filter @docuvate/web-next build
+RUN DOCUVATE_WEB_BASE=/classic/ pnpm --filter "@docuvate/web..." build && WEB_NEXT_BASE=/ pnpm --filter @docuvate/web-next build
 
 FROM nginx:alpine
 RUN apk add --no-cache wget
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY THIRD_PARTY_MODELS.md THIRD_PARTY_NOTICES.md third-party-models.manifest.json /opt/docuvate/
+# Docuvate (web-next) owns /. The classic app stays reachable under /classic/ (and for deep links
+# such as invitations, password reset and connector setup) until its last screens are rebuilt.
+# Its public files (error scenes, pdf worker, plugin logos) are referenced from the root.
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
-# Docuvate Next (rebuild) preview at /next/ until it replaces the current app.
-COPY --from=build /app/apps/web-next/dist /usr/share/nginx/html/next
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html/classic
+COPY --from=build /app/apps/web-next/dist /usr/share/nginx/html
 EXPOSE 80

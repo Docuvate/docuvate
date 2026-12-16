@@ -3,8 +3,8 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  // Served next to the current app at /next/ until it replaces it (same origin, same session).
-  base: process.env.WEB_NEXT_BASE ?? '/next/',
+  // Served at / of the web image; the classic app lives under /classic/ during the switch.
+  base: process.env.WEB_NEXT_BASE ?? '/',
   server: {
     port: 5180,
     proxy: { '/api': { target: process.env.DOCUVATE_API_URL ?? 'http://localhost:3000', changeOrigin: true } },
