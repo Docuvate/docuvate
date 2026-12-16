@@ -4,7 +4,7 @@
  * to the app; without it nothing changes. The script is an ES module that exports
  *   settingsSections: [{ id, label, icon, scope: 'all' | 'admin', mount(container, ctx) -> cleanup }]
  *   workspaceLabel?: (ctx) => Promise<string | null>
- * `ctx` is { api, toast, user }. Sections draw into their own container, so an extension needs no
+ * `ctx` is { api, toast, user, errorText }. Sections draw into their own container, so an extension needs no
  * access to this app's React. */
 const BASE = import.meta.env.BASE_URL;
 

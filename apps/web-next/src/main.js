@@ -160,7 +160,7 @@ function Sidebar() {
   const counts = { open: S.open.length, review: S.open.filter((i) => i.field).length, dup: S.dupSets.length };
   const [wsOpen, setWsOpen] = useState(false);
   const [wsLabel, setWsLabel] = useState(null);
-  useEffect(() => { loadWebExtension().then((m) => (m?.workspaceLabel ? m.workspaceLabel({ api, user: S.user }) : null)).then(setWsLabel).catch(() => {}); }, []);
+  useEffect(() => { loadWebExtension().then((m) => (m?.workspaceLabel ? m.workspaceLabel({ api, user: S.user, errorText }) : null)).then(setWsLabel).catch(() => {}); }, []);
   return html`<aside class=${'side' + (S.collapsed ? ' collapsed' : '')} aria-label="Hauptnavigation">
     <div class="ws" style=${{ position: 'relative' }}>
       <img class="logo logo-img" src=${BASE + 'favicon.svg'} alt="" aria-hidden="true" />
@@ -1420,7 +1420,7 @@ function ExtSection({ section }) {
   const box = useRef(null);
   useEffect(() => {
     if (!box.current) return undefined;
-    const cleanup = section.mount(box.current, { api, toast: A.toast, user: S.user });
+    const cleanup = section.mount(box.current, { api, toast: A.toast, user: S.user, errorText });
     return () => { if (typeof cleanup === 'function') cleanup(); };
   }, [section]);
   return html`<div ref=${box}></div>`;
