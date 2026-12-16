@@ -1347,6 +1347,33 @@ function SignIn({ onSignedIn }) {
     </${AuthCard}>`;
 }
 
+/* Invitation link (#invite?token=…): the invited person sets a password for the new account. */
+function Invite() {
+  const token = new URLSearchParams(location.hash.split('?')[1] || '').get('token') || '';
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [state, setState] = useState(token ? 'form' : 'invalid');
+  const [error, setError] = useState(null);
+  async function submit(e) {
+    e.preventDefault(); setError(null);
+    if (password !== repeat) { setError('Die Passwörter stimmen nicht überein.'); return; }
+    const res = await fetch('/api/v1/invitations/accept', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, password }) });
+    if (res.ok) { setState('done'); return; }
+    const body = await res.json().catch(() => ({}));
+    const key = body.message || body.error || '';
+    setError(String(key).includes('invitationInvalid') ? 'Die Einladung ist abgelaufen oder wurde schon verwendet.' : String(key).toLowerCase().includes('password') ? 'Das Passwort erfüllt die Richtlinie nicht.' : 'Das Konto konnte nicht eingerichtet werden.');
+  }
+  return html`<${AuthCard} title="Willkommen bei Docuvate" onSubmit=${submit}>
+    ${state === 'invalid' ? html`<p>Dieser Einladungslink ist unvollständig.</p>` : state === 'done' ? html`<p>Ihr Konto ist eingerichtet. Melden Sie sich jetzt an.</p>`
+    : html`<p class="muted" style=${{ marginTop: 0 }}>Legen Sie ein Passwort für Ihr Konto fest.</p>
+      <div class="form-row"><label for="inv-1">Passwort</label><input id="inv-1" class="input" type="password" autocomplete="new-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
+      <div class="form-row"><label for="inv-2">Wiederholen</label><input id="inv-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
+      ${error && html`<p class="signin-error" role="alert">${error}</p>`}
+      <button class="btn primary" type="submit" style=${{ justifyContent: 'center' }}>Konto einrichten</button>`}
+    <a class="btn ghost" href=${BASE} onClick=${() => { location.hash = ''; }}>Zur Anmeldung</a>
+  </${AuthCard}>`;
+}
+
 /* Reached from the e-mail link (#reset-password?token=…); works without a session. */
 function ResetPassword() {
   const token = new URLSearchParams(location.hash.split('?')[1] || '').get('token') || '';
@@ -1401,6 +1428,7 @@ function Root() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => { const on = () => setHash(location.hash); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
   if (hash.startsWith('#reset-password')) return html`<${ResetPassword} />`;
+  if (hash.startsWith('#invite')) return html`<${Invite} />`;
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
   if (!session) return html`<${SignIn} onSignedIn=${setSession} />`;
   if (loadError) return html`<div class="boot">Arbeitsbereich konnte nicht geladen werden: ${loadError} <button class="btn sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</button></div>`;
