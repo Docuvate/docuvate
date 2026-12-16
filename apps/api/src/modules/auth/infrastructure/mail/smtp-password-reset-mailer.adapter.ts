@@ -6,9 +6,10 @@ import type {
   PasswordResetMailerPort,
   PasswordResetMailPayload,
 } from '../../domain/password-reset-mailer.port.js';
+import type { SmtpTransportOptions } from './mail-env.js';
 
 interface SmtpPasswordResetMailerOptions {
-  smtpUrl: string;
+  transport: SmtpTransportOptions | string;
   mailFrom: string;
 }
 
@@ -16,7 +17,7 @@ export class SmtpPasswordResetMailerAdapter implements PasswordResetMailerPort {
   private readonly transport;
 
   constructor(private readonly options: SmtpPasswordResetMailerOptions) {
-    this.transport = nodemailer.createTransport(options.smtpUrl);
+    this.transport = nodemailer.createTransport(options.transport);
   }
 
   async sendPasswordReset(payload: PasswordResetMailPayload): Promise<void> {

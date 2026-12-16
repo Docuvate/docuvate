@@ -21,7 +21,7 @@ export function createPasswordResetMailer(
   env: NodeJS.ProcessEnv = process.env
 ): PasswordResetMailerPort {
   const mode = resolvePasswordResetMailMode(env);
-  const { smtpUrl, mailFrom } = parseMailEnv(env);
+  const { transport, mailFrom } = parseMailEnv(env);
   const isProduction = env.NODE_ENV === 'production';
 
   if (mode === 'log') {
@@ -32,22 +32,22 @@ export function createPasswordResetMailer(
   }
 
   if (mode === 'smtp') {
-    if (!smtpUrl || !mailFrom) {
-      throw new Error('SMTP_URL and MAIL_FROM are required for SMTP password-reset mail');
+    if (!transport || !mailFrom) {
+      throw new Error('SMTP_HOST (or SMTP_URL) and MAIL_FROM are required for SMTP password-reset mail');
     }
-    return new SmtpPasswordResetMailerAdapter({ smtpUrl, mailFrom });
+    return new SmtpPasswordResetMailerAdapter({ transport, mailFrom });
   }
 
-  if (smtpUrl) {
+  if (transport) {
     if (!mailFrom) {
-      throw new Error('SMTP_URL and MAIL_FROM are required for SMTP password-reset mail');
+      throw new Error('SMTP_HOST (or SMTP_URL) and MAIL_FROM are required for SMTP password-reset mail');
     }
-    return new SmtpPasswordResetMailerAdapter({ smtpUrl, mailFrom });
+    return new SmtpPasswordResetMailerAdapter({ transport, mailFrom });
   }
 
   if (isProduction) {
     throw new Error(
-      'Password reset mail is not configured: set SMTP_URL and MAIL_FROM, or use Mailpit in dev only'
+      'Password reset mail is not configured: set SMTP_HOST (or SMTP_URL) and MAIL_FROM, or use Mailpit in dev only'
     );
   }
 

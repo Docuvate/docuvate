@@ -36,7 +36,7 @@ describe('normalizeSmtpUrl', () => {
 describe('parseMailEnv', () => {
   it('trims, drops empty values and normalizes SMTP_URL', () => {
     expect(parseMailEnv({ SMTP_URL: ' smtps://u:p@w@h.example.com ', MAIL_FROM: '  ' })).toEqual({
-      smtpUrl: 'smtps://u:p%40w@h.example.com',
+      transport: 'smtps://u:p%40w@h.example.com',
       mailFrom: undefined,
     });
   });
@@ -44,5 +44,49 @@ describe('parseMailEnv', () => {
   it('fails on an invalid SMTP_URL without echoing it', () => {
     expect(() => parseMailEnv({ SMTP_URL: 'nonsense-secret-pw' })).toThrow(/Invalid mail configuration/);
     expect(() => parseMailEnv({ SMTP_URL: 'nonsense-secret-pw' })).not.toThrow(/secret-pw/);
+  });
+
+  it('builds transport options from single variables; the password stays as typed', () => {
+    expect(
+      parseMailEnv({
+        SMTP_HOST: ' mail.example.com ',
+        SMTP_PORT: '465',
+        SMTP_USER: 'no-reply@docuvate.de',
+        SMTP_PASSWORD: 'p@ss:w/rd#1?x%\n',
+        MAIL_FROM: 'Docuvate <no-reply@docuvate.de>',
+      })
+    ).toEqual({
+      transport: {
+        host: 'mail.example.com',
+        port: 465,
+        secure: true,
+        requireTLS: false,
+        ignoreTLS: false,
+        auth: { user: 'no-reply@docuvate.de', pass: 'p@ss:w/rd#1?x%' },
+      },
+      mailFrom: 'Docuvate <no-reply@docuvate.de>',
+    });
+  });
+
+  it('defaults to STARTTLS on other ports and allows plain text for development', () => {
+    expect(parseMailEnv({ SMTP_HOST: 'h' }).transport).toMatchObject({ port: 587, secure: false, requireTLS: true });
+    expect(parseMailEnv({ SMTP_HOST: 'mailpit', SMTP_PORT: '1025', SMTP_SECURITY: 'NONE' }).transport).toMatchObject({
+      secure: false,
+      requireTLS: false,
+      ignoreTLS: true,
+    });
+  });
+
+  it('prefers single variables over SMTP_URL', () => {
+    const t = parseMailEnv({ SMTP_URL: 'smtp://x:y@old:25', SMTP_HOST: 'new' }).transport;
+    expect(t).toMatchObject({ host: 'new' });
+  });
+
+  it('rejects inconsistent settings without echoing the password', () => {
+    expect(() => parseMailEnv({ SMTP_HOST: 'h', SMTP_USER: 'u' })).toThrow(/set together/);
+    expect(() => parseMailEnv({ SMTP_USER: 'u', SMTP_PASSWORD: 'topsecret' })).toThrow(/SMTP_HOST/);
+    expect(() => parseMailEnv({ SMTP_USER: 'u', SMTP_PASSWORD: 'topsecret' })).not.toThrow(/topsecret/);
+    expect(() => parseMailEnv({ SMTP_HOST: 'h', SMTP_PORT: 'abc' })).toThrow(/port/);
+    expect(() => parseMailEnv({ SMTP_HOST: 'h', SMTP_SECURITY: 'ssl' })).toThrow(/SMTP_SECURITY/);
   });
 });

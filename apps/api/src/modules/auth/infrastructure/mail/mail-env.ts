@@ -57,25 +57,72 @@ const optionalText = z
   .transform((v) => (v === '' ? undefined : v))
   .optional();
 
-/** Mail settings from the environment, cleaned up. Messages never include the password. */
-const mailEnvSchema = z.object({
-  SMTP_URL: optionalText.transform((v, ctx) => {
-    if (v === undefined) return undefined;
-    const normalized = normalizeSmtpUrl(v);
-    if (normalized === null) {
+/** nodemailer transport options built from the single SMTP_* variables. */
+export interface SmtpTransportOptions {
+  host: string;
+  port: number;
+  secure: boolean;
+  requireTLS: boolean;
+  ignoreTLS: boolean;
+  auth?: { user: string; pass: string };
+}
+
+const SECURITY = ['tls', 'starttls', 'none'] as const;
+
+/**
+ * Mail settings from the environment, cleaned up. Messages never include the password.
+ * Preferred: SMTP_HOST, SMTP_PORT, SMTP_SECURITY (tls | starttls | none), SMTP_USER, SMTP_PASSWORD.
+ * Legacy: SMTP_URL (smtp[s]://user:password@host:port). Single variables win when both are set.
+ */
+const mailEnvSchema = z
+  .object({
+    SMTP_HOST: optionalText,
+    SMTP_PORT: optionalText.pipe(
+      z
+        .string()
+        .regex(/^\d{1,5}$/, 'must be a port number')
+        .transform(Number)
+        .refine((n) => n >= 1 && n <= 65535, 'must be between 1 and 65535')
+        .optional()
+    ),
+    SMTP_SECURITY: optionalText.transform((v) => v?.toLowerCase()).pipe(z.enum(SECURITY).optional()),
+    SMTP_USER: optionalText,
+    // The password is taken as typed: no trimming of inner characters, no escaping needed.
+    SMTP_PASSWORD: z
+      .string()
+      .transform((v) => v.replace(/[\r\n]+$/, ''))
+      .transform((v) => (v === '' ? undefined : v))
+      .optional(),
+    SMTP_URL: optionalText.transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      const normalized = normalizeSmtpUrl(v);
+      if (normalized === null) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'must look like smtp://[user:password@]host[:port] or smtps://… (value hidden)',
+        });
+        return z.NEVER;
+      }
+      return normalized;
+    }),
+    MAIL_FROM: optionalText,
+  })
+  .superRefine((v, ctx) => {
+    if ((v.SMTP_USER === undefined) !== (v.SMTP_PASSWORD === undefined)) {
       ctx.addIssue({
         code: 'custom',
-        message: 'must look like smtp://[user:password@]host[:port] or smtps://… (value hidden)',
+        path: [v.SMTP_USER === undefined ? 'SMTP_USER' : 'SMTP_PASSWORD'],
+        message: 'SMTP_USER and SMTP_PASSWORD must be set together',
       });
-      return z.NEVER;
     }
-    return normalized;
-  }),
-  MAIL_FROM: optionalText,
-});
+    if (v.SMTP_HOST === undefined && (v.SMTP_USER !== undefined || v.SMTP_PORT !== undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['SMTP_HOST'], message: 'is required with other SMTP_* settings' });
+    }
+  });
 
 interface MailEnv {
-  smtpUrl?: string;
+  /** A ready transport description (nodemailer accepts both shapes), or undefined when unset. */
+  transport?: SmtpTransportOptions | string;
   mailFrom?: string;
 }
 
@@ -85,5 +132,21 @@ export function parseMailEnv(env: NodeJS.ProcessEnv = process.env): MailEnv {
     const problems = result.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ');
     throw new Error(`Invalid mail configuration: ${problems}`);
   }
-  return { smtpUrl: result.data.SMTP_URL, mailFrom: result.data.MAIL_FROM };
+  const d = result.data;
+  if (d.SMTP_HOST === undefined) return { transport: d.SMTP_URL, mailFrom: d.MAIL_FROM };
+  const port = d.SMTP_PORT ?? 587;
+  const security = d.SMTP_SECURITY ?? (port === 465 ? 'tls' : 'starttls');
+  return {
+    transport: {
+      host: d.SMTP_HOST,
+      port,
+      secure: security === 'tls',
+      requireTLS: security === 'starttls',
+      ignoreTLS: security === 'none',
+      ...(d.SMTP_USER !== undefined && d.SMTP_PASSWORD !== undefined
+        ? { auth: { user: d.SMTP_USER, pass: d.SMTP_PASSWORD } }
+        : {}),
+    },
+    mailFrom: d.MAIL_FROM,
+  };
 }

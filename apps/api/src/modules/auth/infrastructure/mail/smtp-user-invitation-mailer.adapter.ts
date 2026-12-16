@@ -6,6 +6,7 @@ import type {
   UserInvitationMailerPort,
   UserInvitationMailPayload,
 } from '../../domain/invite-mailer.port.js';
+import type { SmtpTransportOptions } from './mail-env.js';
 import {
   userInvitationMailHtml,
   userInvitationMailSubject,
@@ -13,7 +14,7 @@ import {
 } from './user-invitation-mail.templates.js';
 
 interface SmtpUserInvitationMailerOptions {
-  smtpUrl: string;
+  transport: SmtpTransportOptions | string;
   mailFrom: string;
 }
 
@@ -21,7 +22,7 @@ export class SmtpUserInvitationMailerAdapter implements UserInvitationMailerPort
   private readonly transport;
 
   constructor(private readonly options: SmtpUserInvitationMailerOptions) {
-    this.transport = nodemailer.createTransport(options.smtpUrl);
+    this.transport = nodemailer.createTransport(options.transport);
   }
 
   async sendInvitation(payload: UserInvitationMailPayload): Promise<void> {

@@ -10,7 +10,7 @@ export function createUserInvitationMailer(
   env: NodeJS.ProcessEnv = process.env
 ): UserInvitationMailerPort {
   const mode = resolvePasswordResetMailMode(env);
-  const { smtpUrl, mailFrom } = parseMailEnv(env);
+  const { transport, mailFrom } = parseMailEnv(env);
   const isProduction = env.NODE_ENV === 'production';
 
   if (mode === 'log') {
@@ -21,21 +21,21 @@ export function createUserInvitationMailer(
   }
 
   if (mode === 'smtp') {
-    if (!smtpUrl || !mailFrom) {
-      throw new Error('SMTP_URL and MAIL_FROM are required for invitation mail');
+    if (!transport || !mailFrom) {
+      throw new Error('SMTP_HOST (or SMTP_URL) and MAIL_FROM are required for invitation mail');
     }
-    return new SmtpUserInvitationMailerAdapter({ smtpUrl, mailFrom });
+    return new SmtpUserInvitationMailerAdapter({ transport, mailFrom });
   }
 
-  if (smtpUrl) {
+  if (transport) {
     if (!mailFrom) {
-      throw new Error('SMTP_URL and MAIL_FROM are required for invitation mail');
+      throw new Error('SMTP_HOST (or SMTP_URL) and MAIL_FROM are required for invitation mail');
     }
-    return new SmtpUserInvitationMailerAdapter({ smtpUrl, mailFrom });
+    return new SmtpUserInvitationMailerAdapter({ transport, mailFrom });
   }
 
   if (isProduction) {
-    throw new Error('Invitation mail is not configured: set SMTP_URL and MAIL_FROM');
+    throw new Error('Invitation mail is not configured: set SMTP_HOST (or SMTP_URL) and MAIL_FROM');
   }
 
   return new LoggingUserInvitationMailerAdapter();

@@ -5,8 +5,8 @@ import { parseMailEnv } from './mail-env.js';
 import { createPasswordResetMailer } from './password-reset-mailer.factory.js';
 
 export function isEmailChangeMailAvailable(env: NodeJS.ProcessEnv = process.env): boolean {
-  const { smtpUrl, mailFrom } = parseMailEnv(env);
-  if (!smtpUrl || !mailFrom) {
+  const { transport, mailFrom } = parseMailEnv(env);
+  if (!transport || !mailFrom) {
     return false;
   }
   const mode = env.PASSWORD_RESET_MAIL_MODE?.trim().toLowerCase();
