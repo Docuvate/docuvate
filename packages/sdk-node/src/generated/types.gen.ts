@@ -255,7 +255,7 @@ export type CreateConnectorInstallationRequestDto = {
 export type CreateExtractionSchemaRequestDto = {
     name: string;
     description?: string;
-    icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text';
+    icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text' | 'landmark' | 'house' | 'gauge' | 'car' | 'heart-pulse' | 'package' | 'building-2' | 'hand-coins' | 'shopping-cart' | 'hammer' | 'calendar-clock' | 'briefcase' | 'flame' | 'receipt-euro';
     draft?: ExtractionSchemaDefinitionDto;
 };
 
@@ -1277,7 +1277,7 @@ export type UpdateDocumentRequestDto = {
 export type UpdateExtractionSchemaRequestDto = {
     name?: string;
     description?: string;
-    icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text';
+    icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text' | 'landmark' | 'house' | 'gauge' | 'car' | 'heart-pulse' | 'package' | 'building-2' | 'hand-coins' | 'shopping-cart' | 'hammer' | 'calendar-clock' | 'briefcase' | 'flame' | 'receipt-euro';
     draft?: ExtractionSchemaDefinitionDto;
 };
 
