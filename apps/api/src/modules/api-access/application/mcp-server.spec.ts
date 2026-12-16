@@ -110,7 +110,7 @@ describe('MCP server', () => {
       result: {
         isError: false,
         structuredContent: {
-          results: [{ id: DOC, title: 'Rechnung', link: `https://app.example/#doc/${DOC}` }],
+          results: [{ id: DOC, title: 'Rechnung', link: `https://app.example/doc/${DOC}` }],
         },
       },
     });

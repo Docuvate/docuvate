@@ -89,7 +89,7 @@ async function call(ctx: ToolContext, req: ApiCall): Promise<unknown> {
 }
 
 const id = z.uuid();
-const docLink = (ctx: ToolContext, documentId: string) => `${ctx.webOrigin}/#doc/${documentId}`;
+const docLink = (ctx: ToolContext, documentId: string) => `${ctx.webOrigin}/doc/${documentId}`;
 
 function compactListItem(ctx: ToolContext, raw: unknown) {
   const d = record(raw);

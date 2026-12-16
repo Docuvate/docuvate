@@ -108,13 +108,39 @@ const TEMPLATES = [{ id: 't-delivery', name: 'Lieferschein', icon: 'truck' }, { 
 /* ---------- app context ---------- */
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
-function nav(hash) { if (location.hash !== '#' + hash) location.hash = hash; }
-function useRoute() {
-  const read = () => (location.hash.replace(/^#/, '').split('?')[0] || 'overview').split('/');
-  const [r, setR] = useState(read);
-  useEffect(() => { const on = () => setR(read()); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
-  return r;
+/* Path routing: /documents, /doc/<id>, /settings/<area>. Same-origin links are intercepted so a click
+ * changes the path without reloading the page; old #-links (from mails or bookmarks) are converted on load. */
+const pathOf = () => decodeURIComponent(location.pathname.slice(BASE.length - 1)).replace(/^\/+|\/+$/g, '');
+function nav(path, { replace = false } = {}) {
+  const target = BASE + path.replace(/^\/+/, '');
+  if (location.pathname + location.search !== target) history[replace ? 'replaceState' : 'pushState'](null, '', target);
+  window.dispatchEvent(new Event('docuvate:navigate'));
 }
+function useLocation() {
+  const [, bump] = useState(0);
+  useEffect(() => { const on = () => bump((n) => n + 1); window.addEventListener('popstate', on); window.addEventListener('docuvate:navigate', on); return () => { window.removeEventListener('popstate', on); window.removeEventListener('docuvate:navigate', on); }; }, []);
+  return location.pathname + location.search;
+}
+function useRoute() {
+  useLocation();
+  return (pathOf() || 'overview').split('/');
+}
+const queryParam = (k) => new URLSearchParams(location.search).get(k) || '';
+function adoptLegacyHash() {
+  const h = location.hash.replace(/^#\/?/, '');
+  if (!h) return;
+  history.replaceState(null, '', BASE + h.replace(/^\/+/, ''));
+}
+adoptLegacyHash();
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href]');
+  if (!a || a.target || a.hasAttribute('download')) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin || !u.pathname.startsWith(BASE) || u.pathname.startsWith(BASE + 'api/') || u.pathname.startsWith(BASE + 'classic/')) return;
+  e.preventDefault();
+  nav(u.pathname.slice(BASE.length) + u.search);
+});
 
 /* open work derived from documents: what needs a person */
 function openItems(docs) {
@@ -172,7 +198,7 @@ function Sidebar() {
     <div class="side-import"><button class="btn primary" style=${{ width: '100%', justifyContent: 'center' }} onClick=${() => A.setImportOpen(true)} title="Importieren (I)"><${Icon} n="upload" s=${15} /><span class="lbl">Importieren</span></button></div>
     <nav class="nav">
       ${NAV.map((g) => html`<${Fragment} key=${g.h}><div class="nav-h">${g.h}</div>
-        ${g.items.map(([id, label, ic, c]) => html`<a key=${id} href=${'#' + id} class=${route[0] === id || (id === 'documents' && route[0] === 'doc') || (id === 'schemas' && route[0] === 'schema') ? 'on' : ''} title=${S.collapsed ? label : undefined}><${Icon} n=${ic} /><span class="lbl">${label}</span>${c && counts[c] ? html`<span class="cnt num">${counts[c]}</span>` : null}</a>`)}</${Fragment}>`)}
+        ${g.items.map(([id, label, ic, c]) => html`<a key=${id} href=${BASE + id} class=${route[0] === id || (id === 'documents' && route[0] === 'doc') || (id === 'schemas' && route[0] === 'schema') ? 'on' : ''} title=${S.collapsed ? label : undefined}><${Icon} n=${ic} /><span class="lbl">${label}</span>${c && counts[c] ? html`<span class="cnt num">${counts[c]}</span>` : null}</a>`)}</${Fragment}>`)}
     </nav>
     <div class="side-foot">
       <button class="icon-btn" onClick=${() => A.setCollapsed(!S.collapsed)} aria-label=${S.collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'} title="Seitenleiste ( [ )"><${Icon} n=${S.collapsed ? 'panel-left-open' : 'panel-left-close'} /></button>
@@ -222,13 +248,13 @@ function Overview() {
       <button class="stat" onClick=${() => nav('inbox/error')}><div class="v num" style=${{ color: n('failed') ? 'var(--err)' : undefined }}>${n('failed')}</div><div class="l">fehlgeschlagen</div></button>
     </div>
     <div class="ov">
-      <section class="panel"><div class="panel-h"><${Icon} n="inbox" />Als Nächstes<span class="r"><a href="#inbox">Alle im Eingang</a></span></div>
+      <section class="panel"><div class="panel-h"><${Icon} n="inbox" />Als Nächstes<span class="r"><a href=${BASE + 'inbox'}>Alle im Eingang</a></span></div>
         ${S.open.slice(0, 7).map((it) => html`<${TaskRow} key=${it.id} it=${it} />`)}</section>
       <div style=${{ display: 'grid', gap: '14px', alignContent: 'start' }}>
         <section class="panel"><div class="panel-h"><${Icon} n="loader" />Verarbeitung</div>
           ${docs.filter((d) => ['processing', 'queued', 'failed'].includes(d.state)).map((d) => html`<${JobRow} key=${d.id} d=${d} />`)}</section>
         <section class="panel"><div class="panel-h"><${Icon} n="history" />Zuletzt</div>
-          ${recent.map((d) => html`<a key=${d.id} href=${'#doc/' + d.id} class="task" style=${{ textDecoration: 'none', color: 'inherit' }}><${Icon} n="file-text" c="var(--muted)" /><div><div class="tt" style=${{ fontWeight: 500 }}>${d.title}</div><div class="td">${d.from} · ${fmtDate(d.date)}</div></div><${Badge} state=${d.state} /></a>`)}</section>
+          ${recent.map((d) => html`<a key=${d.id} href=${BASE + 'doc/' + d.id} class="task" style=${{ textDecoration: 'none', color: 'inherit' }}><${Icon} n="file-text" c="var(--muted)" /><div><div class="tt" style=${{ fontWeight: 500 }}>${d.title}</div><div class="td">${d.from} · ${fmtDate(d.date)}</div></div><${Badge} state=${d.state} /></a>`)}</section>
       </div>
     </div>
   </div></div></${Fragment}>`;
@@ -246,7 +272,7 @@ function TaskRow({ it }) {
 function JobRow({ d }) {
   const { A } = useApp();
   const stage = d.state === 'queued' ? -1 : d.state === 'failed' ? 1 : d.stage ?? 2;
-  return html`<div class="job"><a href=${'#doc/' + d.id} style=${{ color: 'inherit', textDecoration: 'none', fontWeight: 500 }}>${d.title}</a>
+  return html`<div class="job"><a href=${BASE + 'doc/' + d.id} style=${{ color: 'inherit', textDecoration: 'none', fontWeight: 500 }}>${d.title}</a>
     <span>${d.state === 'failed' ? html`<button class="btn sm" onClick=${() => A.retry(d.id)}>Erneut versuchen</button>` : html`<span class="muted">${d.state === 'queued' ? 'wartet' : STAGES[stage]}</span>`}</span>
     <div class="stages" aria-label=${'Stufe ' + (stage + 1) + ' von ' + STAGES.length}>${STAGES.map((s, i) => html`<span key=${s} title=${s} class=${d.state === 'failed' && i === stage ? 'fail' : i < stage ? 'done' : i === stage && d.state === 'processing' ? 'run' : ''}></span>`)}</div></div>`;
 }
@@ -324,7 +350,7 @@ function ImportDrawer() {
         <input type="file" multiple hidden disabled=${busy} onChange=${(e) => run([...e.target.files])} /></label>
       <div class="section-t">Ziel</div>
       <div class="kv"><dt>Ordner</dt><dd><select class="input" value=${folder} onChange=${(e) => setFolder(e.target.value)}>${flat(FOLDERS).map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select></dd></div>
-      <p class="muted" style=${{ fontSize: 12 }}>Labels und Schema schlägt Docuvate nach der Analyse vor. Laufende Quellen richten Sie unter <a href="#connectors" onClick=${() => A.setImportOpen(false)}>Connectoren</a> ein.</p>
+      <p class="muted" style=${{ fontSize: 12 }}>Labels und Schema schlägt Docuvate nach der Analyse vor. Laufende Quellen richten Sie unter <a href=${BASE + 'connectors'} onClick=${() => A.setImportOpen(false)}>Connectoren</a> ein.</p>
     </div></div>`;
 }
 
@@ -377,7 +403,7 @@ function Library({ sub }) {
   const toggleSel = (id) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
   const allOn = docs.length > 0 && docs.every((d) => sel.includes(d.id));
   const cell = (d, k) => {
-    if (k === 'title') return html`<a href=${'#doc/' + d.id} style=${{ color: 'var(--text)', fontWeight: 550, textDecoration: 'none' }} onClick=${(e) => e.stopPropagation()}>${d.title}</a>`;
+    if (k === 'title') return html`<a href=${BASE + 'doc/' + d.id} style=${{ color: 'var(--text)', fontWeight: 550, textDecoration: 'none' }} onClick=${(e) => e.stopPropagation()}>${d.title}</a>`;
     if (k === 'schema') return d.schema ? SCHEMAS.find((s) => s.id === d.schema)?.name ?? '—' : html`<span class="muted">—</span>`;
     if (k === 'labels') return d.labels.map((l) => html`<span key=${l} class="chip" style=${{ marginRight: 4 }}>${l}</span>`);
     if (k === 'date') return html`<span class="num">${fmtDate(d.date)}</span>`;
@@ -386,7 +412,7 @@ function Library({ sub }) {
     return d[k];
   };
   const folderName = [...FOLDERS, ...FOLDERS.flatMap((x) => x.children || []), ...SMART, { id: 'processing', name: 'In Verarbeitung' }].find((x) => x.id === folder)?.name;
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Dokumente', href: '#documents' }, { t: folderName }]} />
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Dokumente', href: BASE + 'documents' }, { t: folderName }]} />
   <div class="content" style=${{ overflow: 'hidden' }}><div class="lib">
     ${tree ? html`<aside class="tree" aria-label="Ordner">
       ${FOLDERS.map((fo) => html`<${Fragment} key=${fo.id}><button class=${'node' + (folder === fo.id ? ' on' : '')} onClick=${() => setFolder(fo.id)}><${Icon} n=${fo.icon} s=${15} />${fo.name}<span class="cnt num">${S.docs.filter((d) => folderMatch(d, fo.id)).length}</span></button>
@@ -430,7 +456,7 @@ function DocInspector({ d, onClose }) {
   return html`<aside class="insp" aria-label="Dokument">
     <div style=${{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}><b style=${{ flex: 1, fontSize: 14 }}>${d.title}</b><button class="icon-btn" onClick=${onClose} aria-label="Schließen"><${Icon} n="x" /></button></div>
     <div class="thumb" style=${{ marginBottom: 12, maxHeight: 220, aspectRatio: 'auto', height: 180 }}><i class="h"></i><i></i><i style=${{ width: '70%' }}></i><i></i><i></i><i style=${{ width: '40%' }}></i></div>
-    <div style=${{ display: 'flex', gap: 6, marginBottom: 12 }}><a class="btn primary" href=${'#doc/' + d.id}><${Icon} n="square-pen" />Öffnen</a><${Badge} state=${d.state} /></div>
+    <div style=${{ display: 'flex', gap: 6, marginBottom: 12 }}><a class="btn primary" href=${BASE + 'doc/' + d.id}><${Icon} n="square-pen" />Öffnen</a><${Badge} state=${d.state} /></div>
     <dl class="kv"><dt>Absender</dt><dd>${d.from}</dd><dt>Schema</dt><dd>${d.schema ? SCHEMAS.find((s) => s.id === d.schema)?.name ?? '—' : '—'}</dd><dt>Datum</dt><dd>${fmtDate(d.date)}</dd><dt>Datei</dt><dd class="muted" style=${{ overflowWrap: 'anywhere' }}>${d.file} · ${d.pages} S. · ${d.size}</dd></dl>
     ${d.fields.length ? html`<div class="section-t">Strukturierte Daten</div><dl class="kv">${d.fields.map((fl) => html`<${Fragment} key=${fl.key}><dt>${fl.label}</dt><dd><${ValState} st=${fl.st} conf=${fl.conf} />${fmtVal(fl)}</dd></${Fragment}>`)}</dl>` : null}
     ${d.note ? html`<div class="reason" style=${{ marginTop: 12 }}><${Icon} n="info" />${d.note}</div>` : null}
@@ -469,7 +495,7 @@ function Review({ sub }) {
   if (!item) return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Prüfen' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="check-check" s=${22} /></div><h3>Alles geprüft</h3><p>Es gibt keine unsicheren oder fehlenden Werte.</p><button class="btn" onClick=${() => nav('inbox')}>Zum Eingang</button></div></div></${Fragment}>`;
   const reason = fl.st === 'missing' ? 'Pflichtfeld laut Schema, im Dokument nicht gefunden.' : fl.alt ? `Zwei plausible Kandidaten; der zweite liegt ${pct(fl.alt[0].c)} dahinter.` : `Konfidenz ${pct(fl.conf)} liegt unter der Schwelle des Schemas (85 %).`;
   const schemaField = SCHEMAS.find((s) => s.id === doc.schema)?.fields.find((x) => x.id === fl.key);
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Prüfen', href: '#review' }, { t: `${left} offen` }]} />
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Prüfen', href: BASE + 'review' }, { t: `${left} offen` }]} />
   <div class="content" style=${{ overflow: 'hidden' }}><div class="rv">
     <nav class="queue" aria-label="Prüfwarteschlange">${queue.map((it, k) => { const d = S.docs.find((x) => x.id === it.docId); const v = d.fields.find((x) => x.key === it.key); return html`<button key=${it.id} class=${'qi' + (k === idx ? ' on' : '') + (done(it) ? ' done' : '')} onClick=${() => { setIdx(k); setEditing(false); }}><${Icon} n=${done(it) ? 'circle-check' : v.st === 'missing' ? 'circle-dashed' : 'circle-help'} c=${done(it) ? 'var(--ok)' : 'var(--accent-h)'} /><span style=${{ fontWeight: 600 }}>${v.label}</span><span></span><span class="muted" style=${{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${d.title}</span></button>`; })}</nav>
     <div class="viewer" style=${{ padding: 18 }}><${MiniPage} doc=${doc} highlight=${fl.key} /></div>
@@ -487,7 +513,7 @@ function Review({ sub }) {
         <button class="btn" disabled=${fl.value == null} onClick=${() => decide('reject')}><${Icon} n="circle-slash" />Verwerfen<kbd class="kbd">X</kbd></button>
         <button class="btn" onClick=${() => decide('absent')}><${Icon} n="circle-off" />Nicht vorhanden<kbd class="kbd">N</kbd></button>
         <button class="btn ghost" onClick=${() => setIdx(nextOpen(idx))}><${Icon} n="skip-forward" />Überspringen<kbd class="kbd">S</kbd></button>
-        <a class="btn ghost" href=${'#doc/' + doc.id + '/' + fl.key}><${Icon} n="square-pen" />Im Editor öffnen</a>
+        <a class="btn ghost" href=${BASE + 'doc/' + doc.id + '/' + fl.key}><${Icon} n="square-pen" />Im Editor öffnen</a>
       </div>
       <div class="muted" style=${{ fontSize: 12, display: 'flex', justifyContent: 'space-between' }}><span>J/K oder ↑↓: vorheriger/nächster</span><span class="num">${idx + 1} / ${queue.length}</span></div>
       ${(() => { const safe = S.docs.flatMap((d) => d.fields.filter((x) => x.st === 'extracted' && x.conf >= 0.9).map((x) => [d.id, x.key])); return safe.length ? html`<div class="panel" style=${{ padding: 10 }}><div style=${{ fontWeight: 600 }}>${safe.length} Werte über 90 % Konfidenz</div><div class="muted" style=${{ fontSize: 12, margin: '2px 0 8px' }}>Die Schwelle ist je Feld im Schema kalibriert. Nur diese dürfen gesammelt bestätigt werden.</div><button class="btn sm" onClick=${() => A.confirmSafe(safe)}><${Icon} n="check-check" s=${14} />Gesammelt bestätigen</button></div>` : null; })()}
@@ -513,7 +539,7 @@ function Duplicates() {
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Duplikate' }]} /><div class="content"><div class="pad">
     <div class="ph"><div><h1>Duplikate</h1><p>Dokumente mit nahezu gleichem Inhalt oder gleicher Datei. Archivieren behält das neueste Dokument; nichts wird gelöscht.</p></div></div>
     ${S.dupSets.length ? S.dupSets.map((set) => html`<section key=${set.setId} class="panel" style=${{ marginBottom: 12 }}><div class="panel-h"><${Icon} n="copy" />${set.documents.length} Dokumente<span class="r"><span class="badge b-neutral">Ähnlichkeit ${set.similarityPercent} %</span></span></div>
-      <div style=${{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(set.documents.length, 3)}, 1fr)`, gap: 1, background: 'var(--border-soft)' }}>${set.documents.map((m) => { const d = S.docs.find((x) => x.id === m.documentId); return html`<div key=${m.documentId} style=${{ background: 'var(--surface)', padding: 12 }}><a href=${'#doc/' + m.documentId} style=${{ fontWeight: 600, color: 'var(--text)' }}>${m.title || m.filename}</a><div class="muted">${m.filename}</div><div class="muted num" style=${{ fontSize: 12 }}>Importiert ${fmtDate(m.createdAt.slice(0, 10))}${d?.size ? ' · ' + d.size : ''}</div></div>`; })}</div>
+      <div style=${{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(set.documents.length, 3)}, 1fr)`, gap: 1, background: 'var(--border-soft)' }}>${set.documents.map((m) => { const d = S.docs.find((x) => x.id === m.documentId); return html`<div key=${m.documentId} style=${{ background: 'var(--surface)', padding: 12 }}><a href=${BASE + 'doc/' + m.documentId} style=${{ fontWeight: 600, color: 'var(--text)' }}>${m.title || m.filename}</a><div class="muted">${m.filename}</div><div class="muted num" style=${{ fontSize: 12 }}>Importiert ${fmtDate(m.createdAt.slice(0, 10))}${d?.size ? ' · ' + d.size : ''}</div></div>`; })}</div>
       <div style=${{ display: 'flex', gap: 6, padding: 10 }}><button class="btn primary" disabled=${busy === set.setId} onClick=${() => run(set.setId, 'archive')}>Neuestes behalten, andere archivieren</button><button class="btn" disabled=${busy === set.setId} onClick=${() => run(set.setId, 'dismiss')}>Kein Duplikat</button></div></section>`)
     : html`<div class="empty"><div class="ico"><${Icon} n="copy-check" s=${22} /></div><h3>Keine offenen Duplikate</h3><p>Neue Verdachtsfälle erscheinen hier und im Eingang.</p></div>`}
   </div></div></${Fragment}>`;
@@ -525,7 +551,7 @@ function LabelsScreen() {
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Labels' }]} /><div class="content"><div class="pad">
     <div class="ph"><div><h1>Labels</h1><p>Labels ordnen Dokumente und können Schemas zuweisen. Vorschläge lernt Docuvate aus Ihren Bestätigungen.</p></div><div class="act">${name === null ? html`<button class="btn" onClick=${() => setName('')}><${Icon} n="plus" />Label</button>` : html`<form style=${{ display: 'flex', gap: 6 }} onSubmit=${async (e) => { e.preventDefault(); if (name.trim()) await A.createLabel(name.trim()); setName(null); }}><input class="input" autoFocus aria-label="Name des neuen Labels" placeholder="Name" value=${name} onInput=${(e) => setName(e.target.value)} onKeyDown=${(e) => e.key === 'Escape' && setName(null)} /><button class="btn primary">Anlegen</button></form>`}</div></div>
     ${LABELS.length ? html`<section class="panel"><table class="grid"><thead><tr><th>Label</th><th class="r">Dokumente</th><th>Weist Schema zu</th></tr></thead><tbody>
-      ${LABELS.map((l) => { const sch = S.schemas.find((x) => x.assign.labels.includes(l)); return html`<tr key=${l}><td><span class="chip">${l}</span></td><td class="r num">${S.docs.filter((d) => d.labels.includes(l)).length}</td><td>${sch ? html`<a href=${'#schema/' + sch.id}>${sch.name}</a>` : html`<span class="muted">—</span>`}</td></tr>`; })}
+      ${LABELS.map((l) => { const sch = S.schemas.find((x) => x.assign.labels.includes(l)); return html`<tr key=${l}><td><span class="chip">${l}</span></td><td class="r num">${S.docs.filter((d) => d.labels.includes(l)).length}</td><td>${sch ? html`<a href=${BASE + 'schema/' + sch.id}>${sch.name}</a>` : html`<span class="muted">—</span>`}</td></tr>`; })}
     </tbody></table></section>` : html`<div class="empty"><div class="ico"><${Icon} n="tags" s=${22} /></div><h3>Noch keine Labels</h3><p>Legen Sie ein Label an oder bestätigen Sie Vorschläge im Eingang.</p></div>`}</div></div></${Fragment}>`;
 }
 
@@ -764,12 +790,12 @@ function Editor({ docId, focusKey }) {
   return html`<${Fragment}>
   <div class="ed">
     <div class="edhead">
-      <a class="icon-btn" href="#documents" aria-label="Zur Bibliothek"><${Icon} n="arrow-left" /></a>
+      <a class="icon-btn" href=${BASE + 'documents'} aria-label="Zur Bibliothek"><${Icon} n="arrow-left" /></a>
       <h2>${doc.title}</h2><${Badge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<span class="badge b-warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</span>` : null}
       <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels im Reiter Start" onClick=${() => { setTab('home'); setRibbonOpen(true); }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-        <a class="btn sm" href="#review"><${Icon} n="list-checks" s=${14} />Prüfen</a>
+        <a class="btn sm" href=${BASE + 'review'}><${Icon} n="list-checks" s=${14} />Prüfen</a>
       </span>
     </div>
     <div class=${'ribbon' + (ribbonOpen ? '' : ' collapsed')}>
@@ -840,9 +866,9 @@ function Inspector({ doc, o, field, cell, onChange, onCell, onDelete }) {
       <dt>Ordner</dt><dd><select class="input" aria-label="Ordner" value=${doc.folder} onChange=${(e) => A.moveDocs([doc.id], e.target.value)}>${flatFolders.map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select></dd>
       <dt>Labels</dt><dd>${doc.labels.map((l) => html`<span key=${l} class="chip" style=${{ marginRight: 4 }}>${l}<button aria-label=${'Label entfernen: ' + l} style=${{ border: 0, background: 'none', color: 'inherit', padding: 0, marginLeft: 2 }} onClick=${() => A.setLabels(doc.id, doc.labels.filter((x) => x !== l))}>×</button></span>`)}
         <select class="input" style=${{ width: 'auto', height: 24 }} aria-label="Label hinzufügen" value="" onChange=${(e) => e.target.value && A.setLabels(doc.id, [...doc.labels, e.target.value])}><option value="">+</option>${LABELS.filter((l) => !doc.labels.includes(l)).map((l) => html`<option key=${l} value=${l}>${l}</option>`)}</select></dd>
-      <dt>Schema</dt><dd>${schema ? html`<a href=${'#schema/' + schema.id}>${schema.name}</a>${schema.assign.labels.length ? html` <span class="muted" style=${{ fontSize: 12 }}>über Label „${schema.assign.labels[0]}“</span>` : null}` : html`<select class="input" onChange=${(e) => e.target.value && A.setSchema(doc.id, e.target.value)}><option value="">Schema zuordnen …</option>${SCHEMAS.filter((x) => x.active).map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select>`}</dd></dl>
+      <dt>Schema</dt><dd>${schema ? html`<a href=${BASE + 'schema/' + schema.id}>${schema.name}</a>${schema.assign.labels.length ? html` <span class="muted" style=${{ fontSize: 12 }}>über Label „${schema.assign.labels[0]}“</span>` : null}` : html`<select class="input" onChange=${(e) => e.target.value && A.setSchema(doc.id, e.target.value)}><option value="">Schema zuordnen …</option>${SCHEMAS.filter((x) => x.active).map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select>`}</dd></dl>
     <div class="section-t">Revisionen</div>
-    ${schema ? html`<a class="btn sm" href=${'#data/' + schema.id}>Daten und Revisionen ansehen</a>` : html`<p class="muted" style=${{ fontSize: 12 }}>Revisionen gibt es für Dokumente mit Schema.</p>`}
+    ${schema ? html`<a class="btn sm" href=${BASE + 'data/' + schema.id}>Daten und Revisionen ansehen</a>` : html`<p class="muted" style=${{ fontSize: 12 }}>Revisionen gibt es für Dokumente mit Schema.</p>`}
     <p class="muted" style=${{ fontSize: 12, marginTop: 14 }}>Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.</p></div>`;
   const head = html`<div class="pane-h"><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 2 }}></span>${TYPE_NAME[o.type]}<span class="r muted" style=${{ fontWeight: 400, fontSize: 12 }}>${o.pending ? 'noch nicht gespeichert' : o.manual ? 'manuell' : 'erkannt'}</span></div>`;
   const geom = html`<div class="section-t">Geometrie</div><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${o.manual ? html`<div style=${{ display: 'flex', gap: 6, marginTop: 8 }}><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Löschen</button></div>` : null}`;
@@ -886,7 +912,7 @@ function SchemaLibrary({ sub }) {
   <div class="content"><div class="pad">
     <div class="ph"><div><h1>Schemas</h1><p>Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft.</p></div>
       <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields)) throw new Error('Keine Docuvate-Schemadatei'); const labelIds = (j.labels || []).map((n) => S.tags.find((t) => t.name === n)?.id).filter(Boolean); const id = await A.newSchema(j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''), j.icon, { desc: j.description || '', fields: j.draft.fields.map((x) => ({ key: x.key, name: x.label, type: { number: 'decimal' }[x.fieldType] || x.fieldType, required: x.required, desc: x.description, pos: x.positiveExamples || [], neg: x.negativeExamples || [], showInFilter: x.showInFilter })), assign: { labelIds } }); if (id) nav('schema/' + id); } catch (err) { A.toast('Import fehlgeschlagen: ' + err.message); } }} /></label><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
-    <div class="sch-list">${S.schemas.map((s) => html`<a key=${s.id} class="sch" href=${'#schema/' + s.id} style=${{ textDecoration: 'none' }}>
+    <div class="sch-list">${S.schemas.map((s) => html`<a key=${s.id} class="sch" href=${BASE + 'schema/' + s.id} style=${{ textDecoration: 'none' }}>
       <div class="top-row"><span class="ic"><${Icon} n=${s.icon} /></span><div style=${{ flex: 1 }}><div style=${{ fontWeight: 650 }}>${s.name}</div><div class="muted" style=${{ fontSize: 12 }}>Version ${s.version}</div></div><span class=${'badge ' + (s.active ? 'b-ok' : 'b-neutral')}>${s.active ? 'Aktiv' : 'Entwurf'}</span></div>
       <div class="t2" style=${{ fontSize: 12.5 }}>${s.desc}</div>
       <div class="meta"><span><b class="num">${s.fields.length}</b> Felder</span><span><b class="num">${fmtNum(s.docs)}</b> Dokumente</span></div>
@@ -912,7 +938,7 @@ function SchemaEditor({ id, sub }) {
   const [tab, setTab] = useState(['assign', 'versions', 'quality'].includes(sub) ? sub : 'fields');
   const [selId, setSelId] = useState(s?.fields[0]?.id);
   const [sample, setSample] = useState(null);
-  if (!s) return html`<div class="empty"><h3>Schema nicht gefunden</h3><a class="btn" href="#schemas">Zur Übersicht</a></div>`;
+  if (!s) return html`<div class="empty"><h3>Schema nicht gefunden</h3><a class="btn" href=${BASE + 'schemas'}>Zur Übersicht</a></div>`;
   const upd = (patch) => A.updateSchema(s.id, { ...patch, dirty: true });
   const sel = s.fields.find((x) => x.id === selId);
   const updField = (patch) => upd({ fields: s.fields.map((x) => (x.id === sel.id ? { ...x, ...patch, id: patch.key ?? x.id } : x)) });
@@ -922,7 +948,7 @@ function SchemaEditor({ id, sub }) {
   const sampleVal = sampleDoc && sel ? sampleDoc.fields.find((x) => x.key === sel.key) : null;
   const TABS = [['fields', 'Felder'], ['assign', 'Zuordnung'], ['quality', 'Qualität'], ['versions', 'Versionen']];
   const exportJson = () => { const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 'docuvate-schema', version: 1, name: s.name, description: s.desc, icon: s.icon, draft: { ...toDraft(s), labelIds: [] }, labels: s.assign.labels }, null, 2)], { type: 'application/json' })); const el = Object.assign(document.createElement('a'), { href: url, download: s.name + '.dvschema.json' }); document.body.append(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: '#schemas' }, { t: s.name }]} />
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: BASE + 'schemas' }, { t: s.name }]} />
   <div class="se-wrap">
     <div class="se-tabs" role="tablist">
       ${TABS.map(([k, l]) => html`<button key=${k} role="tab" aria-selected=${tab === k} class=${'rtab' + (tab === k ? ' on' : '')} onClick=${() => setTab(k)}>${l}</button>`)}
@@ -946,7 +972,7 @@ function SchemaEditor({ id, sub }) {
         <div style=${{ padding: 12, display: 'grid', gap: 10 }}>
           ${docs.length ? html`<select class="input" aria-label="Beispieldokument" value=${sampleDoc?.id} onChange=${(e) => setSample(e.target.value)}>${docs.map((d) => html`<option key=${d.id} value=${d.id}>${d.title}</option>`)}</select>
           <div style=${{ transform: 'scale(.52)', transformOrigin: 'top left', height: 400, width: 560 }}><${MiniPage} key=${sampleDoc.id} doc=${sampleDoc} highlight=${sel?.key} /></div>
-          ${sel ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>„${sel.name}“ in diesem Dokument</div>${sampleVal?.raw ? html`<div class="crop"><mark>${sampleVal.raw}</mark></div><span class=${'badge ' + confTone(sampleVal.conf)}>${pct(sampleVal.conf)}</span>` : html`<p class="muted" style=${{ fontSize: 12 }}>Nicht gefunden. Markieren Sie die Stelle im Editor; die Markierung wird zum Lernbeispiel.</p><a class="btn sm" href=${'#doc/' + sampleDoc.id}>Im Editor öffnen</a>`}</div>` : null}`
+          ${sel ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>„${sel.name}“ in diesem Dokument</div>${sampleVal?.raw ? html`<div class="crop"><mark>${sampleVal.raw}</mark></div><span class=${'badge ' + confTone(sampleVal.conf)}>${pct(sampleVal.conf)}</span>` : html`<p class="muted" style=${{ fontSize: 12 }}>Nicht gefunden. Markieren Sie die Stelle im Editor; die Markierung wird zum Lernbeispiel.</p><a class="btn sm" href=${BASE + 'doc/' + sampleDoc.id}>Im Editor öffnen</a>`}</div>` : null}`
           : html`<p class="muted" style=${{ fontSize: 12 }}>Noch kein Dokument mit diesem Schema. Weisen Sie unter „Zuordnung“ ein Label zu.</p>`}
         </div></aside>
     </div>`}</div>
@@ -1040,7 +1066,7 @@ function SchemaWizard() {
     setBusy(false); if (id) nav('schema/' + id + '/assign');
   };
   const STEPS = ['Beispiele wählen', 'Felder prüfen'];
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: '#schemas' }, { t: 'Aus Beispielen' }]} /><div class="content"><div class="pad" style=${{ maxWidth: 980 }}>
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: BASE + 'schemas' }, { t: 'Aus Beispielen' }]} /><div class="content"><div class="pad" style=${{ maxWidth: 980 }}>
     <div class="steps">${STEPS.map((l, i) => html`<span key=${l} class=${i === step ? 'on' : i < step ? 'done' : ''}>${i < step ? html`<${Icon} n="check" s=${12} />` : html`<b class="num">${i + 1}</b>`} ${l}</span>`)}</div>
     ${step === 0 ? html`<div class="ph"><div><h1 style=${{ fontSize: 17 }}>Wählen Sie 3–10 typische Dokumente</h1><p>Docuvate schlägt die Felder vor, die es in diesen Dokumenten bereits findet. Je unterschiedlicher die Layouts, desto besser.</p></div><div class="act"><button class="btn primary" disabled=${picked.length < 1} onClick=${analyse}>Weiter (${picked.length})</button></div></div>
       ${cands.length ? html`<section class="panel">${cands.map((d) => html`<label key=${d.id} class="task" style=${{ cursor: 'pointer' }}><input type="checkbox" checked=${picked.includes(d.id)} onChange=${() => setPicked(picked.includes(d.id) ? picked.filter((x) => x !== d.id) : [...picked, d.id])} /><div><div class="tt">${d.title}</div><div class="td">${d.from} · ${fmtDate(d.date)}${d.schema ? ' · Schema ' + (SCHEMAS.find((x) => x.id === d.schema)?.name ?? '') : ''}</div></div></label>`)}</section>` : html`<div class="empty"><h3>Noch keine analysierten Dokumente</h3><p>Importieren Sie zuerst Beispiele.</p></div>`}`
@@ -1072,7 +1098,7 @@ function DataViews({ sub }) {
   const load = () => { if (!vid) return; setData(null); api(`/extraction-schemas/${vid}/data?layer=${layer}`).then(setData).catch((e) => setData({ error: e.message })); };
   useEffect(() => { setSel([]); load(); }, [vid, layer]);
   useEffect(() => { if (!revOf) return; setRevs(null); api(`/extraction-schemas/${vid}/data/${revOf}/revisions`).then((r) => setRevs(r.items)).catch(() => setRevs([])); }, [revOf]);
-  if (!vid) return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>Noch keine Datenansicht</h3><p>Jedes aktive Schema bekommt automatisch eine Datenansicht.</p><a class="btn primary" href="#schemas">Schema anlegen</a></div></div></${Fragment}>`;
+  if (!vid) return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>Noch keine Datenansicht</h3><p>Jedes aktive Schema bekommt automatisch eine Datenansicht.</p><a class="btn primary" href=${BASE + 'schemas'}>Schema anlegen</a></div></div></${Fragment}>`;
   const v = VIEWS[vid];
   const cols = data?.columns ?? [];
   const rows = (data?.rows ?? []).filter((r) => !onlyConf || cols.every((c) => !r.values[c.key] || r.values[c.key].confirmed));
@@ -1083,7 +1109,7 @@ function DataViews({ sub }) {
   const exportCsv = () => downloadCsv(`${v.name}.csv`, ['Dokument', ...cols.map((c) => c.label), 'Revision', 'Beleg'], rows.map((r) => [r.title, ...cols.map((c) => r.values[c.key]?.text ?? ''), r.publishedRevision ?? '', location.origin + BASE + '#doc/' + r.documentId]));
   const publish = async () => { const ids = sel.length ? sel : rows.map((r) => r.documentId); if (!ids.length) return; try { await Api.publishRows(vid, ids); A.toast(`${ids.length} ${ids.length === 1 ? 'Revision' : 'Revisionen'} veröffentlicht.`); setSel([]); load(); } catch (e) { A.toast('Nicht veröffentlicht: ' + e.message); } };
   const cell = (r, c) => { const x = r.values[c.key]; if (!x) return html`<span class="muted">—</span>`; return html`<span class=${'num' + (x.confirmed ? '' : x.confidence != null && x.confidence < 0.85 ? ' unsure' : '')} title=${x.confirmed ? 'bestätigt' : x.confidence != null ? 'Konfidenz ' + pct(x.confidence) : ''}>${x.text}${x.confirmed ? html` <${Icon} n="check" s=${11} c="var(--ok)" />` : null}</span>`; };
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten', href: '#data' }, { t: v.name }]} />
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten', href: BASE + 'data' }, { t: v.name }]} />
   <div class="content" style=${{ overflow: 'hidden' }}><div class="lib">
     <aside class="tree" aria-label="Ansichten">${Object.entries(VIEWS).map(([k, x]) => html`<button key=${k} class=${'node' + (k === vid ? ' on' : '')} onClick=${() => nav('data/' + k)}><${Icon} n=${x.icon} s=${15} />${x.name}</button>`)}
       <p class="muted" style=${{ fontSize: 12, padding: '6px 8px' }}>Jedes aktive Schema hat eine Ansicht.</p></aside>
@@ -1102,7 +1128,7 @@ function DataViews({ sub }) {
         : !rows.length ? html`<div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>${layer === 'published' ? 'Noch nichts veröffentlicht' : 'Noch keine Daten'}</h3><p>${layer === 'published' ? 'Veröffentlichte Revisionen sind unveränderlich und erscheinen hier.' : `Dokumente mit dem Schema „${v.name}“ erscheinen hier, sobald sie analysiert sind.`}</p></div>`
         : html`<table class="grid"><thead><tr>${layer === 'current' ? html`<th style=${{ width: 32 }}><input type="checkbox" aria-label="Alle auswählen" checked=${sel.length === rows.length} onChange=${(e) => setSel(e.target.checked ? rows.map((r) => r.documentId) : [])} /></th>` : null}<th>Dokument</th>${cols.map((c) => html`<th key=${c.key} class=${moneyCols.includes(c) ? 'r' : ''}>${c.label}</th>`)}<th>Revision</th></tr></thead>
           <tbody>${groups.map((g) => { const list = g == null ? rows : rows.filter((r) => (r.values[group]?.text || '—') === g); return html`<${Fragment} key=${g ?? 'all'}>${g != null ? html`<tr class="grp-h"><td colSpan=${cols.length + 3}><b>${g}</b> <span class="muted">${list.length}</span></td></tr>` : null}
-            ${list.map((r) => html`<tr key=${r.documentId}>${layer === 'current' ? html`<td><input type="checkbox" aria-label=${'Auswählen: ' + r.title} checked=${sel.includes(r.documentId)} onChange=${() => setSel(sel.includes(r.documentId) ? sel.filter((x) => x !== r.documentId) : [...sel, r.documentId])} /></td>` : null}<td><a href=${'#doc/' + r.documentId}>${r.title}</a></td>${cols.map((c) => html`<td key=${c.key} class=${moneyCols.includes(c) ? 'r' : ''}>${cell(r, c)}</td>`)}<td><button class="btn sm ghost" onClick=${() => setRevOf(r.documentId)}>${r.publishedRevision ? 'v' + r.publishedRevision : '—'}${r.changedSincePublished ? html` <span class="badge b-warn">geändert</span>` : null}</button></td></tr>`)}
+            ${list.map((r) => html`<tr key=${r.documentId}>${layer === 'current' ? html`<td><input type="checkbox" aria-label=${'Auswählen: ' + r.title} checked=${sel.includes(r.documentId)} onChange=${() => setSel(sel.includes(r.documentId) ? sel.filter((x) => x !== r.documentId) : [...sel, r.documentId])} /></td>` : null}<td><a href=${BASE + 'doc/' + r.documentId}>${r.title}</a></td>${cols.map((c) => html`<td key=${c.key} class=${moneyCols.includes(c) ? 'r' : ''}>${cell(r, c)}</td>`)}<td><button class="btn sm ghost" onClick=${() => setRevOf(r.documentId)}>${r.publishedRevision ? 'v' + r.publishedRevision : '—'}${r.changedSincePublished ? html` <span class="badge b-warn">geändert</span>` : null}</button></td></tr>`)}
             ${moneyCols.length ? html`<tr class="sum"><td colSpan=${layer === 'current' ? 2 : 1}><span class="muted">Summe${g != null ? ' ' + g : ''}</span></td>${cols.map((c) => html`<td key=${c.key} class="r num">${moneyCols.includes(c) ? sums(list, c.key) : ''}</td>`)}<td></td></tr>` : null}</${Fragment}>`; })}</tbody></table>`}
       </div>
     </div>
@@ -1202,7 +1228,7 @@ function SftpInbox() {
         <div style=${{ display: 'flex', gap: 6 }}><button class="btn primary">Anlegen</button><button type="button" class="btn" onClick=${() => setForm(null)}>Abbrechen</button></div></form>` : null}
       ${(accounts || []).map((a) => html`<div key=${a.id} style=${{ borderTop: '1px solid var(--border-soft)' }}><div class="conn"><div class="ic"><${Icon} n="scan" /></div><div><div style=${{ fontWeight: 600 }}>${a.displayName}</div><div class="muted num" style=${{ fontSize: 12 }}>${a.username}${a.hasSshPublicKey ? ' · SSH-Schlüssel' : ''}</div></div>
         <span style=${{ display: 'flex', gap: 6 }}><button class="btn sm" onClick=${() => showEvents(a)}>Verlauf</button><button class="btn sm danger" onClick=${() => revoke(a)} onBlur=${() => setArmed(null)}>${armed === a.id ? 'Wirklich sperren?' : 'Sperren'}</button></span></div>
-        ${events[a.id] ? html`<div style=${{ padding: '0 12px 10px 52px', fontSize: 12 }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${'#doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}</div>`)}
+        ${events[a.id] ? html`<div style=${{ padding: '0 12px 10px 52px', fontSize: 12 }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}</div>`)}
       ${accounts && !accounts.length && !form ? html`<p class="muted" style=${{ padding: '0 12px 12px' }}>Noch kein Zugang. Jeder Scanner bekommt einen eigenen.</p>` : null}
     </section>`}
   </${Fragment}>`;
@@ -1310,7 +1336,7 @@ function Connectors() {
   const [sources, setSources] = useState(null);
   const [paperless, setPaperless] = useState(null);
   const load = () => Promise.all([api('/connectors/catalog'), api('/connectors/installations')]).then(([c, i]) => setData({ plugins: c.plugins, installs: i.installations ?? [] })).catch((e) => setData({ error: e.message }));
-  useEffect(() => { load(); const q = new URLSearchParams(location.hash.split('?')[1] || ''); if (q.get('oauth') === 'success') A.toast('Konto verbunden.'); else if (q.get('oauth') === 'error') A.toast('Verbindung abgebrochen.'); }, []);
+  useEffect(() => { load(); const q = new URLSearchParams(location.search); if (q.get('oauth') === 'success') A.toast('Konto verbunden.'); else if (q.get('oauth') === 'error') A.toast('Verbindung abgebrochen.'); }, []);
   const plugin = (id) => data?.plugins?.find((p) => p.id === id);
   async function rename(c, name) { try { await api(`/connectors/installations/${c.id}`, { method: 'PATCH', body: { displayName: name } }); load(); } catch (e) { A.toast('Nicht gespeichert: ' + e.message); } }
   async function remove(c) {
@@ -1477,7 +1503,6 @@ function ApiAccess() {
 
 function Settings({ sub }) {
   const { S, A } = useApp();
-  const [cat, setCat] = useState(sub || 'general');
   const [cfg, setCfg] = useState(null);
   const [hw, setHw] = useState(null);
   const [admin, setAdmin] = useState(null);
@@ -1485,7 +1510,10 @@ function Settings({ sub }) {
   const loadAdmin = () => api('/admin/access').then((a) => (a.isAdministrator ? api('/admin/users').then((u) => setAdmin(u.users)) : null)).catch(() => {});
   useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); loadWebExtension().then((m) => setExts(m?.settingsSections ?? [])); }, []);
   const save = async (patch) => { const prev = cfg; setCfg({ ...cfg, ...patch }); try { setCfg(await Api.patchSettings(patch)); A.toast('Gespeichert.'); } catch (e) { setCfg(prev); A.toast('Nicht gespeichert: ' + e.message); } };
-  const CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...exts.filter((x) => x.scope !== 'admin' || admin).map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle']), ...(admin ? [['admin', 'Administration', 'shield']] : [])];
+  const CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...exts.filter((x) => x.scope !== 'admin' || admin).map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle']), ...(admin ? [['admin', 'Benutzer der Instanz', 'shield']] : [])];
+  const seg = (k) => k.replace(/^ext:/, '');
+  const cat = (CATS.find((c) => seg(c[0]) === sub) || CATS[0])[0];
+  const setCat = (k) => nav('settings/' + seg(k));
   const Row = ({ n, d, scope, children }) => html`<div class="srow"><div><div class="n">${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}>${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span></div><div class="d">${d}</div></div><div>${children}</div></div>`;
   const body = !cfg ? html`<p class="muted">Wird geladen …</p>` : {
     general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
@@ -1531,7 +1559,7 @@ function SignIn({ onSignedIn }) {
   const submitPassword = run(async () => { const r = await signIn(email.trim(), password); if (r === 'two-factor') { setMode('code'); return; } if (r) { setError(r); return; } await finish(); });
   const submitCode = run(async () => { const r = await verifySecondFactor(code.trim(), { backup, trustDevice: trust }); if (r) { setError(r); return; } await finish(); });
   const passkey = run(async () => { const r = await signInWithPasskey(); if (r) { setError(r); return; } await finish(); });
-  const forgot = run(async () => { await authClient.requestPasswordReset({ email: email.trim(), redirectTo: location.origin + BASE + '#reset-password' }); setMode('sent'); });
+  const forgot = run(async () => { await authClient.requestPasswordReset({ email: email.trim(), redirectTo: location.origin + BASE + 'reset-password' }); setMode('sent'); });
   const err = error && html`<p class="signin-error" role="alert">${error}</p>`;
   if (mode === 'code') return html`<${AuthCard} title="Bestätigungscode" onSubmit=${submitCode}>
       <p class="muted" style=${{ marginTop: 0 }}>${backup ? 'Geben Sie einen Ihrer Wiederherstellungscodes ein.' : 'Geben Sie den Code aus Ihrer Authenticator-App ein.'}</p>
@@ -1556,9 +1584,9 @@ function SignIn({ onSignedIn }) {
     </${AuthCard}>`;
 }
 
-/* Invitation link (#invite?token=…): the invited person sets a password for the new account. */
+/* Invitation link (/invite?token=…): the invited person sets a password for the new account. */
 function Invite() {
-  const token = new URLSearchParams(location.hash.split('?')[1] || '').get('token') || '';
+  const token = queryParam('token');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [state, setState] = useState(token ? 'form' : 'invalid');
@@ -1579,13 +1607,13 @@ function Invite() {
       <div class="form-row"><label for="inv-2">Wiederholen</label><input id="inv-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
       ${error && html`<p class="signin-error" role="alert">${error}</p>`}
       <button class="btn primary" type="submit" style=${{ justifyContent: 'center' }}>Konto einrichten</button>`}
-    <a class="btn ghost" href=${BASE} onClick=${() => { location.hash = ''; }}>Zur Anmeldung</a>
+    <a class="btn ghost" href=${BASE} onClick=${() => nav('', { replace: true })}>Zur Anmeldung</a>
   </${AuthCard}>`;
 }
 
 /* Reached from the e-mail link (#reset-password?token=…); works without a session. */
 function ResetPassword() {
-  const token = new URLSearchParams(location.hash.split('?')[1] || '').get('token') || '';
+  const token = queryParam('token');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [state, setState] = useState(token ? 'form' : 'invalid');
@@ -1607,7 +1635,7 @@ function ResetPassword() {
       <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Mindestens ${minLength} Zeichen.</p>
       ${error && html`<p class="signin-error" role="alert">${error}</p>`}
       <button class="btn primary" type="submit" style=${{ justifyContent: 'center' }}>Passwort speichern</button>`}
-    <a class="btn ghost" href=${BASE} onClick=${() => { location.hash = ''; }}>Zur Anmeldung</a>
+    <a class="btn ghost" href=${BASE} onClick=${() => nav('', { replace: true })}>Zur Anmeldung</a>
   </${AuthCard}>`;
 }
 
@@ -1634,10 +1662,9 @@ function Root() {
     setLoadError(null);
     loadWorkspace().then((w) => { applyWorkspace(w); setWs(w); }).catch((e) => setLoadError(e.message || 'Laden fehlgeschlagen'));
   }, [session]);
-  const [hash, setHash] = useState(location.hash);
-  useEffect(() => { const on = () => setHash(location.hash); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
-  if (hash.startsWith('#reset-password')) return html`<${ResetPassword} />`;
-  if (hash.startsWith('#invite')) return html`<${Invite} />`;
+  const first = useRoute()[0];
+  if (first === 'reset-password') return html`<${ResetPassword} />`;
+  if (first === 'invite') return html`<${Invite} />`;
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
   if (!session) return html`<${SignIn} onSignedIn=${setSession} />`;
   if (loadError) return html`<div class="boot">Arbeitsbereich konnte nicht geladen werden: ${loadError} <button class="btn sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</button></div>`;
@@ -1802,7 +1829,7 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'schema') screen = html`<${SchemaEditor} key=${r1} id=${r1} sub=${r2} />`;
   else if (r0 === 'labels') screen = html`<${LabelsScreen} />`;
   else if (r0 === 'connectors') screen = html`<${Connectors} />`;
-  else if (r0 === 'settings') screen = html`<${Settings} key=${r1} sub=${r1} />`;
+  else if (r0 === 'settings') screen = html`<${Settings} sub=${r1} />`;
   else screen = html`<${Overview} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}</main></div>
     ${palette && html`<${Palette} />`}${importOpen && html`<${ImportDrawer} />`}

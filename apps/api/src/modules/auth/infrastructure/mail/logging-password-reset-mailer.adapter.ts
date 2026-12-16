@@ -7,7 +7,6 @@ import type {
 
 export class LoggingPasswordResetMailerAdapter implements PasswordResetMailerPort {
   sendPasswordReset(payload: PasswordResetMailPayload): void {
-     
     console.info(
       '[DEV password reset] Do not use in production. Reset link for %s: %s',
       payload.to,

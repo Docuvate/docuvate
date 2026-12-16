@@ -22,7 +22,10 @@ function encodeUserinfoPart(part: string): string {
  * Returns null when the result is not a usable `smtp(s)://host[:port]` URL.
  */
 export function normalizeSmtpUrl(raw: string): string | null {
-  const value = raw.trim().replace(/^(["'])(.*)\1$/s, '$2').trim();
+  const value = raw
+    .trim()
+    .replace(/^(["'])(.*)\1$/s, '$2')
+    .trim();
   const scheme = SCHEME.exec(value);
   if (!scheme) return null;
   const rest = value.slice(scheme[0].length);
@@ -85,7 +88,9 @@ const mailEnvSchema = z
         .refine((n) => n >= 1 && n <= 65535, 'must be between 1 and 65535')
         .optional()
     ),
-    SMTP_SECURITY: optionalText.transform((v) => v?.toLowerCase()).pipe(z.enum(SECURITY).optional()),
+    SMTP_SECURITY: optionalText
+      .transform((v) => v?.toLowerCase())
+      .pipe(z.enum(SECURITY).optional()),
     SMTP_USER: optionalText,
     // The password is taken as typed: no trimming of inner characters, no escaping needed.
     SMTP_PASSWORD: z
@@ -116,7 +121,11 @@ const mailEnvSchema = z
       });
     }
     if (v.SMTP_HOST === undefined && (v.SMTP_USER !== undefined || v.SMTP_PORT !== undefined)) {
-      ctx.addIssue({ code: 'custom', path: ['SMTP_HOST'], message: 'is required with other SMTP_* settings' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_HOST'],
+        message: 'is required with other SMTP_* settings',
+      });
     }
   });
 

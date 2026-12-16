@@ -6,9 +6,9 @@ import { normalizeSmtpUrl, parseMailEnv } from './mail-env.js';
 
 describe('normalizeSmtpUrl', () => {
   it('encodes special characters in user and password', () => {
-    expect(normalizeSmtpUrl('smtps://no-reply@docuvate.de:p@ss:w/rd#1?x%@mail.example.com:465')).toBe(
-      'smtps://no-reply%40docuvate.de:p%40ss%3Aw%2Frd%231%3Fx%25@mail.example.com:465'
-    );
+    expect(
+      normalizeSmtpUrl('smtps://no-reply@docuvate.de:p@ss:w/rd#1?x%@mail.example.com:465')
+    ).toBe('smtps://no-reply%40docuvate.de:p%40ss%3Aw%2Frd%231%3Fx%25@mail.example.com:465');
   });
 
   it('leaves an already encoded URL unchanged', () => {
@@ -42,7 +42,9 @@ describe('parseMailEnv', () => {
   });
 
   it('fails on an invalid SMTP_URL without echoing it', () => {
-    expect(() => parseMailEnv({ SMTP_URL: 'nonsense-secret-pw' })).toThrow(/Invalid mail configuration/);
+    expect(() => parseMailEnv({ SMTP_URL: 'nonsense-secret-pw' })).toThrow(
+      /Invalid mail configuration/
+    );
     expect(() => parseMailEnv({ SMTP_URL: 'nonsense-secret-pw' })).not.toThrow(/secret-pw/);
   });
 
@@ -69,8 +71,14 @@ describe('parseMailEnv', () => {
   });
 
   it('defaults to STARTTLS on other ports and allows plain text for development', () => {
-    expect(parseMailEnv({ SMTP_HOST: 'h' }).transport).toMatchObject({ port: 587, secure: false, requireTLS: true });
-    expect(parseMailEnv({ SMTP_HOST: 'mailpit', SMTP_PORT: '1025', SMTP_SECURITY: 'NONE' }).transport).toMatchObject({
+    expect(parseMailEnv({ SMTP_HOST: 'h' }).transport).toMatchObject({
+      port: 587,
+      secure: false,
+      requireTLS: true,
+    });
+    expect(
+      parseMailEnv({ SMTP_HOST: 'mailpit', SMTP_PORT: '1025', SMTP_SECURITY: 'NONE' }).transport
+    ).toMatchObject({
       secure: false,
       requireTLS: false,
       ignoreTLS: true,
@@ -85,7 +93,9 @@ describe('parseMailEnv', () => {
   it('rejects inconsistent settings without echoing the password', () => {
     expect(() => parseMailEnv({ SMTP_HOST: 'h', SMTP_USER: 'u' })).toThrow(/set together/);
     expect(() => parseMailEnv({ SMTP_USER: 'u', SMTP_PASSWORD: 'topsecret' })).toThrow(/SMTP_HOST/);
-    expect(() => parseMailEnv({ SMTP_USER: 'u', SMTP_PASSWORD: 'topsecret' })).not.toThrow(/topsecret/);
+    expect(() => parseMailEnv({ SMTP_USER: 'u', SMTP_PASSWORD: 'topsecret' })).not.toThrow(
+      /topsecret/
+    );
     expect(() => parseMailEnv({ SMTP_HOST: 'h', SMTP_PORT: 'abc' })).toThrow(/port/);
     expect(() => parseMailEnv({ SMTP_HOST: 'h', SMTP_SECURITY: 'ssl' })).toThrow(/SMTP_SECURITY/);
   });

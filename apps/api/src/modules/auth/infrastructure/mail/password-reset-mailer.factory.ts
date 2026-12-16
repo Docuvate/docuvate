@@ -33,14 +33,18 @@ export function createPasswordResetMailer(
 
   if (mode === 'smtp') {
     if (!transport || !mailFrom) {
-      throw new Error('SMTP_HOST (or SMTP_URL) and MAIL_FROM are required for SMTP password-reset mail');
+      throw new Error(
+        'SMTP_HOST (or SMTP_URL) and MAIL_FROM are required for SMTP password-reset mail'
+      );
     }
     return new SmtpPasswordResetMailerAdapter({ transport, mailFrom });
   }
 
   if (transport) {
     if (!mailFrom) {
-      throw new Error('SMTP_HOST (or SMTP_URL) and MAIL_FROM are required for SMTP password-reset mail');
+      throw new Error(
+        'SMTP_HOST (or SMTP_URL) and MAIL_FROM are required for SMTP password-reset mail'
+      );
     }
     return new SmtpPasswordResetMailerAdapter({ transport, mailFrom });
   }

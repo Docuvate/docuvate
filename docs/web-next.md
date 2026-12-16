@@ -7,16 +7,15 @@ when the prototype is implemented; then `apps/web` is deleted and `apps/web-next
 (image, nginx config, homelab manifests).
 
 ## State (16.12.2026): web-next serves app.docuvate.de
-web-next owns `/` (hash routes). The classic app is built under `/classic/` and still serves the
+web-next owns `/` with path routes (`/documents`, `/doc/<id>`, `/settings/<area>`; old `#` links are converted on load). The classic app is built under `/classic/` and still serves the
 paths web-next has not rebuilt yet; nginx routing lives in `apps/web/nginx-routes.conf`, included by
 every server config (image, Helm, Kustomize, homelab ConfigMap). Old deep links (`/documents/:id`,
-`/review`, `/invite`, `/reset-password`, `/settings/connectors`, `/settings/account-security`)
-redirect into web-next.
+`/settings/connectors`, `/settings/account-security`) redirect to their new paths.
 
 | Screen | Backed by | Status |
 |---|---|---|
 | Sign-in | Better Auth client: password, TOTP / recovery code, passkey, forgotten password | done |
-| Reset password, invitation | `#reset-password`, `#invite` (no session) | done |
+| Reset password, invitation | `/reset-password`, `/invite` (no session) | done |
 | Übersicht, Eingang, Dokumente, Import, Editor, Prüfen, Duplikate | see below | done |
 | Schemas | create, draft autosave, labels, publish/versions, JSON import/export, from examples, **Qualität** (`GET /extraction-schemas/:id/quality`) | done; schema test runs need a worker API |
 | Datenansichten | schema data, publish, revisions, CSV | done |
