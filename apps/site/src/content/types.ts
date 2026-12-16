@@ -76,11 +76,23 @@ export type LandingContent = {
   };
 };
 
+export type DocsConceptIcon = 'file' | 'schema' | 'review' | 'tag' | 'folder' | 'plug';
+
 export type DocsContent = {
   meta: { title: string; description: string };
   intro: { heading: string; lead: string };
-  quickstart: { heading: string; steps: string[] };
-  concepts: { heading: string; items: { title: string; body: string }[] };
+  paths: { title: string; body: string; cta: string; href: string; kind: 'cloud' | 'self' }[];
+  quickstart: {
+    heading: string;
+    lead: string;
+    steps: { title: string; body: string; code?: string }[];
+  };
+  concepts: {
+    heading: string;
+    lead: string;
+    items: { title: string; body: string; icon: DocsConceptIcon }[];
+  };
+  topicsHeading: string;
   selfHosting: {
     heading: string;
     intro: string;

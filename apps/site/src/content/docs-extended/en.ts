@@ -44,11 +44,51 @@ export const docsExtendedEn: DocsExtendedContent = {
   motivation: {
     meta: {
       title: 'Motivation | Docuvate documentation',
-      description: 'Background and goals for Docuvate.',
+      description:
+        'Why Docuvate exists: documents should yield reliable data, on your own hardware and under human control.',
     },
     title: 'Motivation',
-    lead: 'Why Docuvate exists and which problems it targets.',
-    sections: [],
+    lead: 'Almost every decision in a small business or household depends on documents. Docuvate turns them into data you can trust, without handing them to outside AI services.',
+    sections: [
+      {
+        id: 'problem',
+        heading: 'The problem',
+        paragraphs: [
+          'Invoices, contracts, statements and notices arrive as PDFs, scans or mail attachments. The information is there but not usable: anyone who wants to know which contracts renew next month or what goes out this quarter types it up or searches.',
+          'Archive systems solve finding, not understanding. Full-text search finds a document but does not tell you which amount is due when.',
+        ],
+      },
+      {
+        id: 'gap',
+        heading: 'Why existing tools fall short',
+        bullets: [
+          '**Archives without structure:** self-hosted archives such as Paperless-ngx are strong at filing and tagging, but do not deliver reviewed fields according to your own schema.',
+          '**Extraction in the cloud:** specialized services charge per page, send documents to outside servers and price for large finance departments.',
+          '**Language models without evidence:** general AI assistants answer fluently but not verifiably. For amounts and deadlines, "sounds plausible" is not enough.',
+        ],
+        paragraphs: [],
+      },
+      {
+        id: 'principles',
+        heading: 'Our principles',
+        bullets: [
+          '**Evidence, not claims:** every value points to its place in the original.',
+          '**People have the last word:** corrections take precedence and survive every re-recognition. Uncertain values go to review instead of into the data.',
+          '**Honest uncertainty:** recognition is calibrated. Better to report a gap than to guess wrong.',
+          '**CPU, not a data center:** Docuvate runs on an ordinary server with 2 to 4 cores, without a GPU and without outside AI services.',
+          '**Data stays with its owner:** self-hostable, with an open API and full export.',
+        ],
+        paragraphs: [],
+      },
+      {
+        id: 'direction',
+        heading: 'Where it is going',
+        paragraphs: [
+          'The measure is not recognition accuracy alone, but how many documents per minute of human work become reliable data. Applications grow on top of these reviewed data: a cash-flow forecast from invoices and contracts, a deadline calendar, a utility-cost check.',
+          'More on the structure is in the [architecture](/docs/architecture), and how Docuvate differs from other tools is in the [comparisons](/docs/comparisons/methodology).',
+        ],
+      },
+    ],
   },
   architecture: {
     meta: {

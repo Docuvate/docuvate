@@ -319,43 +319,87 @@ export const deContent: SiteContent = {
       description: 'Schnellstart, Konzepte und Self-Hosting-Konfiguration für Docuvate.',
     },
     intro: {
-      heading: 'Einstieg',
-      lead: 'Docuvate besteht aus Web-Oberfläche, API und Erkennungsdienst. Diese Seite erklärt Betrieb, Konzepte und Self-Hosting.',
+      heading: 'Dokumentation',
+      lead: 'Alles, um Docuvate zu nutzen, selbst zu betreiben und anzubinden. Starten Sie in der Cloud oder auf Ihrem eigenen Server.',
     },
+    paths: [
+      {
+        kind: 'cloud',
+        title: 'Docuvate Cloud',
+        body: 'Gehostet in Deutschland, ohne Installation. Während der Closed Beta auf Einladung.',
+        cta: 'Auf die Warteliste',
+        href: '/#beta',
+      },
+      {
+        kind: 'self',
+        title: 'Selbst hosten',
+        body: 'Community Edition mit Docker Compose auf einem Server mit 2 bis 4 Kernen.',
+        cta: 'Zum Schnellstart',
+        href: '/docs#quickstart',
+      },
+    ],
     quickstart: {
       heading: 'Schnellstart mit Docker Compose',
+      lead: 'Sie brauchen Docker mit Compose und etwa 4 GB freien Arbeitsspeicher.',
       steps: [
-        'Repository klonen und `.env.example` nach `.env` kopieren.',
-        'Secrets anpassen: BETTER_AUTH_SECRET (mindestens 32 Zeichen), DOCUVATE_CONNECTOR_SECRETS_KEY.',
-        '`docker compose up --build` im Repository-Root (Docker Compose). Web unter Port 5173, API unter 3001.',
-        'Ersten Benutzer in der Web-Oberfläche registrieren und ein Testdokument hochladen.',
+        {
+          title: 'Repository holen',
+          body: 'Klonen Sie das Repository und legen Sie die Konfiguration an.',
+          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate && cp .env.example .env',
+        },
+        {
+          title: 'Geheimnisse setzen',
+          body: 'Tragen Sie in `.env` zufällige Werte für `BETTER_AUTH_SECRET` (mindestens 32 Zeichen) und `DOCUVATE_CONNECTOR_SECRETS_KEY` ein.',
+          code: 'openssl rand -base64 48',
+        },
+        {
+          title: 'Starten',
+          body: 'Der erste Start lädt die Modelle und dauert einige Minuten. Danach läuft die Web-App auf Port 5173, die API auf 3001.',
+          code: 'docker compose up --build',
+        },
+        {
+          title: 'Erstes Dokument',
+          body: 'Registrieren Sie den ersten Benutzer, übernehmen Sie ein Schema aus der Galerie und laden Sie ein Dokument hoch.',
+        },
       ],
     },
     concepts: {
       heading: 'Konzepte',
+      lead: 'Sechs Begriffe, mit denen Sie Docuvate verstehen.',
       items: [
         {
+          icon: 'file',
           title: 'Dokumente',
-          body: 'Jede Datei hat Status, Vorschau, extrahierten Text und Metadaten. Dateien liegen in einem S3-kompatiblen Speicher (in Docker Compose: MinIO), Metadaten in PostgreSQL.',
+          body: 'Original, Vorschau, erkannter Text und Struktur. Das Original bleibt unverändert im S3-kompatiblen Speicher.',
         },
         {
+          icon: 'schema',
+          title: 'Schemas und Felder',
+          body: 'Ein Schema legt fest, welche Werte aus einer Dokumentart gelesen werden. Fertige Schemas gibt es in der Galerie.',
+        },
+        {
+          icon: 'review',
+          title: 'Prüfen',
+          body: 'Unsichere Werte landen in der Prüfung. Bestätigen und Korrigieren geht direkt im Dokument; Korrekturen haben Vorrang.',
+        },
+        {
+          icon: 'tag',
           title: 'Labels',
-          body: 'Freie Schlagworte mit Farben. Empfehlungen schlagen Zuordnungen vor; Sie entscheiden über Annahme.',
+          body: 'Schlagworte mit Farben. Docuvate schlägt Labels vor, sobald es ein paar Beispiele kennt.',
         },
         {
+          icon: 'folder',
           title: 'Ordner',
-          body: 'Hierarchische Ablage (Dateisystem). Dokumente können mehreren Ordnern zugeordnet sein.',
+          body: 'Ablage wie im Dateisystem. Ein Dokument kann in mehreren Ordnern liegen.',
         },
         {
-          title: 'Erkannte Felder',
-          body: 'In den Einstellungen legen Sie fest, welche Felder gesucht werden. Vorschläge erscheinen mit Hinweis zur Sicherheit.',
-        },
-        {
-          title: 'Verbindungen',
-          body: 'Verbindungen binden Quellen wie S3 oder E-Mail an. Zugangsdaten werden verschlüsselt gespeichert.',
+          icon: 'plug',
+          title: 'Konnektoren',
+          body: 'Postfächer, Scanner, S3 und Paperless-ngx liefern Dokumente automatisch. Zugangsdaten werden verschlüsselt gespeichert.',
         },
       ],
     },
+    topicsHeading: 'Themen',
     selfHosting: {
       heading: 'Self-Hosting-Konfiguration',
       intro: 'Relevante Variablen aus `.env.example`. Werte sind Beispiele für lokale Entwicklung.',

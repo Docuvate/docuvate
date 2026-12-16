@@ -316,43 +316,87 @@ export const enContent: SiteContent = {
       description: 'Quickstart, concepts, and self-hosting configuration.',
     },
     intro: {
-      heading: 'Overview',
-      lead: 'Docuvate combines a web app, API, and extraction service. This page covers operations, concepts, and self-hosting.',
+      heading: 'Documentation',
+      lead: 'Everything to use Docuvate, run it yourself and connect it. Start in the cloud or on your own server.',
     },
+    paths: [
+      {
+        kind: 'cloud',
+        title: 'Docuvate Cloud',
+        body: 'Hosted in Germany, nothing to install. By invitation during the closed beta.',
+        cta: 'Join the waitlist',
+        href: '/#beta',
+      },
+      {
+        kind: 'self',
+        title: 'Self-host',
+        body: 'Community Edition with Docker Compose on a server with 2 to 4 cores.',
+        cta: 'Go to quickstart',
+        href: '/docs#quickstart',
+      },
+    ],
     quickstart: {
       heading: 'Quickstart with Docker Compose',
+      lead: 'You need Docker with Compose and about 4 GB of free memory.',
       steps: [
-        'Clone the repository and copy `.env.example` to `.env`.',
-        'Set secrets: BETTER_AUTH_SECRET (32+ characters), DOCUVATE_CONNECTOR_SECRETS_KEY.',
-        'Run `docker compose up --build` at the repo root. Web on port 5173, API on 3001.',
-        'Register the first user in the web UI and upload a test document.',
+        {
+          title: 'Get the repository',
+          body: 'Clone the repository and create the configuration.',
+          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate && cp .env.example .env',
+        },
+        {
+          title: 'Set secrets',
+          body: 'Put random values for `BETTER_AUTH_SECRET` (at least 32 characters) and `DOCUVATE_CONNECTOR_SECRETS_KEY` into `.env`.',
+          code: 'openssl rand -base64 48',
+        },
+        {
+          title: 'Start',
+          body: 'The first start downloads the models and takes a few minutes. Then the web app runs on port 5173, the API on 3001.',
+          code: 'docker compose up --build',
+        },
+        {
+          title: 'First document',
+          body: 'Register the first user, adopt a schema from the gallery and upload a document.',
+        },
       ],
     },
     concepts: {
       heading: 'Concepts',
+      lead: 'Six terms to understand Docuvate.',
       items: [
         {
+          icon: 'file',
           title: 'Documents',
-          body: 'Each file has status, preview, extracted text, and metadata. Files live in S3-compatible storage (MinIO in Docker Compose); metadata in PostgreSQL.',
+          body: 'Original, preview, recognized text and structure. The original stays unchanged in S3-compatible storage.',
         },
         {
+          icon: 'schema',
+          title: 'Schemas and fields',
+          body: 'A schema defines which values are read from a kind of document. Ready-made schemas are in the gallery.',
+        },
+        {
+          icon: 'review',
+          title: 'Review',
+          body: 'Uncertain values go to review. You confirm and correct right in the document; corrections take precedence.',
+        },
+        {
+          icon: 'tag',
           title: 'Labels',
-          body: 'Free-form tags with colors. Recommendations suggest assignments; you accept or ignore them.',
+          body: 'Tags with colors. Docuvate suggests labels once it knows a few examples.',
         },
         {
+          icon: 'folder',
           title: 'Folders',
-          body: 'Hierarchical filing (filesystem). Documents may appear in multiple folders.',
+          body: 'Filing like a file system. A document can sit in several folders.',
         },
         {
-          title: 'Recognized fields',
-          body: 'Settings define which fields to look for. Suggestions appear with a confidence hint.',
-        },
-        {
-          title: 'Connections',
-          body: 'Connections link sources such as S3 or mail. Credentials are stored encrypted.',
+          icon: 'plug',
+          title: 'Connectors',
+          body: 'Mailboxes, scanners, S3 and Paperless-ngx deliver documents automatically. Credentials are stored encrypted.',
         },
       ],
     },
+    topicsHeading: 'Topics',
     selfHosting: {
       heading: 'Self-hosting configuration',
       intro: 'Variables from `.env.example`. Values shown are local development defaults.',

@@ -44,11 +44,51 @@ export const docsExtendedDe: DocsExtendedContent = {
   motivation: {
     meta: {
       title: 'Motivation | Docuvate Dokumentation',
-      description: 'Hintergrund und Ziele von Docuvate.',
+      description:
+        'Warum es Docuvate gibt: Dokumente sollen verlässliche Daten liefern, auf eigener Hardware und unter menschlicher Kontrolle.',
     },
     title: 'Motivation',
-    lead: 'Warum Docuvate entstanden ist und welche Probleme es lösen soll.',
-    sections: [],
+    lead: 'Fast jede Entscheidung in einem kleinen Unternehmen oder Haushalt hängt an Dokumenten. Docuvate soll aus ihnen Daten machen, denen man trauen kann, ohne sie an fremde KI-Dienste zu geben.',
+    sections: [
+      {
+        id: 'problem',
+        heading: 'Das Problem',
+        paragraphs: [
+          'Rechnungen, Verträge, Abrechnungen und Bescheide kommen als PDF, Scan oder Mailanhang. Die Information darin ist da, aber nicht nutzbar: Wer wissen will, welche Verträge sich nächsten Monat verlängern oder was im Quartal abfließt, tippt ab oder sucht.',
+          'Ablagesysteme lösen das Wiederfinden, nicht das Verstehen. Volltextsuche findet ein Dokument, beantwortet aber nicht, welcher Betrag wann fällig ist.',
+        ],
+      },
+      {
+        id: 'luecke',
+        heading: 'Warum bestehende Lösungen nicht reichen',
+        bullets: [
+          '**Ablage ohne Struktur:** Selbst gehostete Archive wie Paperless-ngx sind stark beim Ablegen und Taggen, liefern aber keine geprüften Felder nach eigenem Schema.',
+          '**Extraktion in der Cloud:** Spezialisierte Dienste rechnen pro Seite ab, schicken Dokumente an externe Server und richten sich mit ihren Preisen an große Finanzabteilungen.',
+          '**Sprachmodelle ohne Beleg:** Allgemeine KI-Assistenten antworten flüssig, aber nicht nachprüfbar. Für Beträge und Fristen ist „klingt plausibel“ zu wenig.',
+        ],
+        paragraphs: [],
+      },
+      {
+        id: 'prinzipien',
+        heading: 'Unsere Prinzipien',
+        bullets: [
+          '**Belege statt Behauptungen:** Jeder Wert zeigt auf seine Stelle im Original.',
+          '**Der Mensch hat das letzte Wort:** Korrekturen gehen vor und überleben jede erneute Erkennung. Unsichere Werte gehen in die Prüfung statt in die Daten.',
+          '**Ehrliche Unsicherheit:** Die Erkennung ist kalibriert. Lieber eine Lücke melden als falsch raten.',
+          '**CPU statt Rechenzentrum:** Docuvate läuft auf einem normalen Server mit 2 bis 4 Kernen, ohne GPU und ohne externe KI-Dienste.',
+          '**Daten bleiben beim Eigentümer:** selbst hostbar, mit offener API und vollständigem Export.',
+        ],
+        paragraphs: [],
+      },
+      {
+        id: 'ziel',
+        heading: 'Wohin es geht',
+        paragraphs: [
+          'Der Maßstab ist nicht die Erkennungsrate allein, sondern wie viele Dokumente pro Minute menschlicher Arbeit zu verlässlichen Daten werden. Auf diesen geprüften Daten entstehen Anwendungen: eine Liquiditätsvorschau aus Rechnungen und Verträgen, ein Fristenkalender, eine Nebenkostenprüfung.',
+          'Mehr zum Aufbau steht in der [Architektur](/docs/architektur), die Abgrenzung zu anderen Werkzeugen in den [Vergleichen](/docs/vergleiche/methodik).',
+        ],
+      },
+    ],
   },
   architecture: {
     meta: {
