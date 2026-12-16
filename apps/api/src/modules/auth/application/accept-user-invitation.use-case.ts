@@ -5,6 +5,7 @@ import type pg from 'pg';
 
 import { ValidationError } from '../../../shared/domain/errors.js';
 import { parseOptionalEnum } from '../../../shared/domain/row-parse.js';
+import { AuthExtensionHooks } from '../../../shared/infrastructure/auth/auth-extension-hooks.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { hashInvitationToken } from '../../admin/domain/user-invitation.tokens.js';
 import {
@@ -21,7 +22,8 @@ import { provisionInvitedUser } from './provision-invited-user.js';
 export class AcceptUserInvitationUseCase {
   constructor(
     @Inject(PG_POOL) private readonly pool: pg.Pool,
-    private readonly passwordPolicy: PasswordPolicyService
+    private readonly passwordPolicy: PasswordPolicyService,
+    private readonly hooks: AuthExtensionHooks
   ) {}
 
   async execute(input: { token: string; password: string }): Promise<void> {
@@ -37,11 +39,8 @@ export class AcceptUserInvitationUseCase {
         invited_name: string;
         assigned_role: string;
         invited_by_user_id: string;
-        account_id: string | null;
-        account_role: 'admin' | 'member' | null;
       }>(
-        `SELECT id, invitee_email AS email, invitee_name AS invited_name, assigned_role, invited_by_user_id,
-                account_id, account_role
+        `SELECT id, invitee_email AS email, invitee_name AS invited_name, assigned_role, invited_by_user_id
          FROM user_invitations
          WHERE token_hash = $1
            AND accepted_at IS NULL
@@ -104,17 +103,7 @@ export class AcceptUserInvitationUseCase {
         role: assignedRole,
         password: input.password,
       });
-      if (row.account_id) {
-        // The account may have been removed since the invitation was sent.
-        const account = await client.query(`SELECT 1 FROM "user" WHERE id = $1`, [row.account_id]);
-        if (!account.rows[0]) {
-          throw new ValidationError('admin.errors.invitationInvalid');
-        }
-        await client.query(
-          `INSERT INTO account_members (user_id, account_id, role) VALUES ($1, $2, $3)`,
-          [userId, row.account_id, row.account_role ?? 'member']
-        );
-      }
+      await this.hooks.invitationAccepted({ client, invitationId: row.id, userId });
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK');

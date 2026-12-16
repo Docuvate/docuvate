@@ -70,13 +70,11 @@ describe('admin OpenAPI routes', () => {
     const labels = privileged.map((route) => `${route.method} ${route.path}`).sort();
     expect(labels).toEqual([
       'DELETE /admin/oidc-providers/{id}',
-      'GET /admin/accounts',
       'GET /admin/auth-sign-in',
       'GET /admin/password-policy',
       'GET /admin/users',
       'PATCH /admin/users/{userId}/feature-flags',
       'PATCH /admin/users/{userId}/role',
-      'POST /admin/accounts',
       'POST /admin/oidc-providers',
       'POST /admin/users',
       'POST /admin/users/{userId}/ban',

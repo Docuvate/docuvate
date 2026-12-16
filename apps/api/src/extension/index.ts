@@ -18,7 +18,25 @@ export {
   AuthSubject,
   Session,
 } from '../shared/infrastructure/auth/auth.guard.js';
+export { actorIdOf } from '../shared/infrastructure/auth/auth.guard.js';
+export {
+  AuthExtensionHooks,
+  type InvitationAcceptedHook,
+  type InvitationAcceptedInput,
+  type SessionScope,
+  type SessionScopeResolver,
+} from '../shared/infrastructure/auth/auth-extension-hooks.js';
 export { Public } from '../shared/infrastructure/auth/public.decorator.js';
+
+// Invitations: create one and send its mail (an extension attaches its own data to the id)
+export { deliverUserInvitation } from '../modules/admin/application/send-user-invitation.js';
+export {
+  USER_INVITATION_REPOSITORY,
+  type UserInvitationRepository,
+} from '../modules/admin/domain/user-invitation.types.js';
+export { PgUserInvitationRepository } from '../modules/admin/infrastructure/pg-user-invitation.repository.js';
+export { INSTANCE_ROLE_MEMBER } from '../modules/auth/domain/instance-role.constants.js';
+export { createUserInvitationMailer } from '../modules/auth/infrastructure/mail/user-invitation-mailer.factory.js';
 
 // Domain ports: injection tokens and their interfaces
 export * from '../shared/domain/ports.js';

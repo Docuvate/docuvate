@@ -22,8 +22,6 @@ const SELECT_INVITATION = `
          ui.invitee_name AS invited_name,
          ui.assigned_role,
          ui.invited_by_user_id,
-         ui.account_id,
-         ui.account_role,
          ui.expires_at,
          ui.accepted_at,
          ui.revoked_at,
@@ -40,8 +38,6 @@ export class PgUserInvitationRepository implements UserInvitationRepository {
     inviteeName: string;
     assignedRole: UserInvitationRecord['assignedRole'];
     invitedByUserId: string;
-    accountId?: string | null;
-    accountRole?: 'admin' | 'member' | null;
     tokenHash: string;
     expiresAt: Date;
   }): Promise<UserInvitationRecord> {
@@ -51,9 +47,9 @@ export class PgUserInvitationRepository implements UserInvitationRepository {
     const result = await this.pool.query<{ id: string }>(
       `INSERT INTO user_invitations (
          invitee_email, invitee_name, assigned_role,
-         invited_by_user_id, token_hash, expires_at, account_id, account_role
+         invited_by_user_id, token_hash, expires_at
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id`,
       [
         email,
@@ -62,8 +58,6 @@ export class PgUserInvitationRepository implements UserInvitationRepository {
         input.invitedByUserId,
         input.tokenHash,
         input.expiresAt,
-        input.accountId ?? null,
-        input.accountId ? (input.accountRole ?? 'member') : null,
       ]
     );
     const id = result.rows[0]?.id;
@@ -177,8 +171,6 @@ interface Row {
   invited_name: string;
   assigned_role: string;
   invited_by_user_id: string;
-  account_id: string | null;
-  account_role: 'admin' | 'member' | null;
   expires_at: Date;
   accepted_at: Date | null;
   revoked_at: Date | null;
@@ -198,8 +190,6 @@ function mapRow(row: Row): UserInvitationRecord {
       )
     ),
     invitedByUserId: row.invited_by_user_id,
-    accountId: row.account_id,
-    accountRole: row.account_role,
     expiresAt: row.expires_at,
     acceptedAt: row.accepted_at,
     revokedAt: row.revoked_at,

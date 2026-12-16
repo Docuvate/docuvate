@@ -2932,12 +2932,5 @@
       "signInRequired": "Zugriffsschlüssel können nur angemeldet verwaltet werden.",
       "limit": "Sie haben die Höchstzahl an Zugriffsschlüsseln erreicht. Widerrufen Sie einen, bevor Sie einen neuen anlegen."
     }
-  },
-  "accounts": {
-    "errors": {
-      "adminRequired": "Das dürfen nur Inhaber und Administratoren des Arbeitsbereichs.",
-      "ownerFixed": "Die Rolle des Inhabers lässt sich nicht ändern oder entfernen.",
-      "memberLimit": "Alle Plätze dieses Arbeitsbereichs sind belegt."
-    }
   }
 }

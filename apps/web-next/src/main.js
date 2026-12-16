@@ -21,6 +21,7 @@ import { buildObjects, loadLayout, loadPages, pageText } from './editor/document
 import { editCell, loadRegions, overlap, regionToObject, removeObject, saveObject } from './editor/regions.js';
 
 import { api, onUnauthorized } from './api/client.js';
+import { loadWebExtension } from './extensions.js';
 import { authClient, getSession, initials, signIn, signInWithPasskey, signOut, verifySecondFactor } from './api/session.js';
 import * as Api from './api/actions.js';
 import { downloadCsv } from './lib-csv.js';
@@ -158,12 +159,12 @@ function Sidebar() {
   const { S, A, route } = useApp();
   const counts = { open: S.open.length, review: S.open.filter((i) => i.field).length, dup: S.dupSets.length };
   const [wsOpen, setWsOpen] = useState(false);
-  const [acct, setAcct] = useState(null);
-  useEffect(() => { api('/account').then(setAcct).catch(() => {}); }, []);
+  const [wsLabel, setWsLabel] = useState(null);
+  useEffect(() => { loadWebExtension().then((m) => (m?.workspaceLabel ? m.workspaceLabel({ api, user: S.user }) : null)).then(setWsLabel).catch(() => {}); }, []);
   return html`<aside class=${'side' + (S.collapsed ? ' collapsed' : '')} aria-label="Hauptnavigation">
     <div class="ws" style=${{ position: 'relative' }}>
       <img class="logo logo-img" src=${BASE + 'favicon.svg'} alt="" aria-hidden="true" />
-      <button class="ws-btn" aria-expanded=${wsOpen} onClick=${() => setWsOpen(!wsOpen)}><span><div class="ws-name">${acct?.name || S.user?.name || 'Docuvate'}</div><div class="ws-sub">${S.docs.length} ${S.docs.length === 1 ? 'Dokument' : 'Dokumente'}</div></span><${Icon} n="chevrons-up-down" s=${14} /></button>
+      <button class="ws-btn" aria-expanded=${wsOpen} onClick=${() => setWsOpen(!wsOpen)}><span><div class="ws-name">${wsLabel || S.user?.name || 'Docuvate'}</div><div class="ws-sub">${S.docs.length} ${S.docs.length === 1 ? 'Dokument' : 'Dokumente'}</div></span><${Icon} n="chevrons-up-down" s=${14} /></button>
       ${wsOpen && html`<div class="menu" style=${{ top: '44px', left: '8px', right: '8px' }} onMouseLeave=${() => setWsOpen(false)}>
         <button onClick=${() => { setWsOpen(false); nav('settings'); }}><${Icon} n="user" s=${14} />Konto und Sicherheit</button>
         <button onClick=${() => { setWsOpen(false); A.signOut(); }}><${Icon} n="log-out" s=${14} />Abmelden</button></div>`}
@@ -1399,7 +1400,7 @@ function Members({ users, reload }) {
   const confirmThen = (key, fn) => { if (armed !== key) { setArmed(key); return; } setArmed(null); fn(); };
   const invite = (e) => { e.preventDefault(); act(() => api('/admin/users', { method: 'POST', body: { email: form.email.trim(), name: form.name.trim(), role: form.role } }), `Einladung an ${form.email.trim()} gesendet.`).then(() => setForm(null)); };
   return html`<${Fragment}>
-    <div class="srow"><div><div class="n">Mitglieder</div><div class="d">${(users?.length ?? 0)} Konten. Eine Einladung hier eröffnet einen neuen Arbeitsbereich.</div></div><button class="btn sm" onClick=${() => setForm({ email: '', name: '', role: 'member' })}><${Icon} n="user-plus" s=${14} />Einladen</button></div>
+    <div class="srow"><div><div class="n">Mitglieder</div><div class="d">${(users?.length ?? 0)} Konten. Neue Personen kommen nur per Einladung dazu.</div></div><button class="btn sm" onClick=${() => setForm({ email: '', name: '', role: 'member' })}><${Icon} n="user-plus" s=${14} />Einladen</button></div>
     ${form ? html`<form class="srow" onSubmit=${invite}><div style=${{ display: 'grid', gap: 6, flex: 1 }}><input class="input" type="email" required placeholder="E-Mail" aria-label="E-Mail" value=${form.email} onInput=${(e) => setForm({ ...form, email: e.target.value })} /><input class="input" required placeholder="Name" aria-label="Name" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
       <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}><select class="input" aria-label="Rolle" value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}><option value="member">Mitglied</option><option value="admin">Administration</option></select><button class="btn sm primary">Einladung senden</button><button type="button" class="btn sm" onClick=${() => setForm(null)}>Abbrechen</button></div></form>` : null}
     ${(users || []).map((u) => { const me = u.id === S.user?.id; const invited = u.accountStatus === 'invited'; return html`<div key=${u.id} class="srow"><div><div class="n">${u.name}${me ? ' (Sie)' : ''}</div><div class="d">${u.email}${invited ? ' · eingeladen' : u.lastLoginAt ? ' · zuletzt ' + new Date(u.lastLoginAt).toLocaleDateString('de-DE') : ''}${u.banned ? ' · gesperrt' : ''}</div></div>
@@ -1413,52 +1414,16 @@ function Members({ users, reload }) {
 }
 
 /* Personal access tokens for the REST API and the MCP endpoint (AI assistants). */
-/* Team: members and invitations of the current workspace (account). */
-const ROLE_LABEL = { owner: 'Inhaber', admin: 'Administration', member: 'Mitglied' };
-function Team() {
-  const { A } = useApp();
-  const [acct, setAcct] = useState(null);
-  const [items, setItems] = useState(null);
-  const [form, setForm] = useState(null);
-  const [name, setName] = useState(null);
-  const [armed, setArmed] = useState(null);
-  const load = () => Promise.all([api('/account'), api('/account/members')]).then(([a, m]) => { setAcct(a); setItems(m.items); }).catch((e) => A.toast(errorText(e.message, 'Laden fehlgeschlagen: ' + e.message)));
-  useEffect(() => { load(); }, []);
-  const act = async (fn, ok) => { try { await fn(); A.toast(ok); await load(); return true; } catch (e) { A.toast(errorText(e.message, 'Nicht möglich: ' + e.message)); return false; } };
-  const confirmThen = (key, fn) => { if (armed !== key) { setArmed(key); return; } setArmed(null); fn(); };
-  if (!acct || !items) return html`<p class="muted">Wird geladen …</p>`;
-  const manage = acct.role !== 'member';
-  const invite = async (e) => { e.preventDefault(); if (await act(() => api('/account/members', { method: 'POST', body: { email: form.email.trim(), name: form.name.trim(), role: form.role } }), `Einladung an ${form.email.trim()} gesendet.`)) setForm(null); };
-  const rename = async (e) => { e.preventDefault(); if (await act(() => api('/account', { method: 'PATCH', body: { name: name.trim() } }), 'Name geändert.')) setName(null); };
-  return html`<${Fragment}>
-    <div class="srow"><div><div class="n">Arbeitsbereich</div><div class="d">Alle Mitglieder arbeiten mit denselben Dokumenten, Schemas, Labels und Connectoren.</div></div>
-      ${name === null ? html`<div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><b>${acct.name}</b>${manage ? html`<button class="btn sm" onClick=${() => setName(acct.name)}>Umbenennen</button>` : null}</div>`
-      : html`<form style=${{ display: 'flex', gap: 6 }} onSubmit=${rename}><input class="input" required maxlength="80" aria-label="Name des Arbeitsbereichs" value=${name} onInput=${(e) => setName(e.target.value)} /><button class="btn sm primary">Speichern</button><button type="button" class="btn sm" onClick=${() => setName(null)}>Abbrechen</button></form>`}</div>
-    <div class="srow"><div><div class="n">Mitglieder</div><div class="d">${acct.memberCount} von ${acct.memberLimit} Plätzen belegt (inklusive offener Einladungen).</div></div>${manage ? html`<button class="btn sm" onClick=${() => setForm({ email: '', name: '', role: 'member' })}><${Icon} n="user-plus" s=${14} />Einladen</button>` : null}</div>
-    ${form ? html`<form class="srow" onSubmit=${invite}><div style=${{ display: 'grid', gap: 6, flex: 1 }}><input class="input" type="email" required placeholder="E-Mail" aria-label="E-Mail" value=${form.email} onInput=${(e) => setForm({ ...form, email: e.target.value })} /><input class="input" placeholder="Name (optional)" aria-label="Name" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
-      <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}><select class="input" aria-label="Rolle" value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}><option value="member">Mitglied</option><option value="admin">Administration</option></select><button class="btn sm primary">Einladung senden</button><button type="button" class="btn sm" onClick=${() => setForm(null)}>Abbrechen</button></div></form>` : null}
-    ${items.map((m) => { const invited = m.status === 'invited'; return html`<div key=${m.id} class="srow"><div><div class="n">${m.name}</div><div class="d">${m.email}${invited ? ' · eingeladen' : m.lastLoginAt ? ' · zuletzt ' + new Date(m.lastLoginAt).toLocaleDateString('de-DE') : ''}</div></div>
-      <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        ${m.role === 'owner' || !manage || invited ? html`<span class="muted">${ROLE_LABEL[m.role]}</span>` : html`<select class="input" style=${{ width: 150 }} aria-label=${'Rolle von ' + m.name} value=${m.role} onChange=${(e) => act(() => api('/account/members/' + m.id, { method: 'PATCH', body: { role: e.target.value } }), 'Rolle geändert.')}><option value="member">Mitglied</option><option value="admin">Administration</option></select>`}
-        ${manage && invited ? html`<button class="btn sm" onClick=${() => act(() => api('/account/invitations/' + m.id + '/resend', { method: 'POST' }), 'Einladung erneut gesendet.')}>Erneut senden</button><button class="btn sm danger" onBlur=${() => setArmed(null)} onClick=${() => confirmThen('rev' + m.id, () => act(() => api('/account/invitations/' + m.id, { method: 'DELETE' }), 'Einladung zurückgezogen.'))}>${armed === 'rev' + m.id ? 'Wirklich zurückziehen?' : 'Zurückziehen'}</button>`
-        : manage && m.role !== 'owner' ? html`<button class="btn sm danger" onBlur=${() => setArmed(null)} onClick=${() => confirmThen('rm' + m.id, () => act(() => api('/account/members/' + m.id, { method: 'DELETE' }), 'Aus dem Arbeitsbereich entfernt.'))}>${armed === 'rm' + m.id ? 'Wirklich entfernen?' : 'Entfernen'}</button>` : null}
-      </div></div>`; })}
-  </${Fragment}>`;
-}
-
-/* Operator: every workspace of this installation. */
-function Workspaces() {
-  const { A } = useApp();
-  const [items, setItems] = useState(null);
-  const [form, setForm] = useState(null);
-  const load = () => api('/admin/accounts').then((r) => setItems(r.items)).catch(() => setItems([]));
-  useEffect(() => { load(); }, []);
-  const create = async (e) => { e.preventDefault(); try { await api('/admin/accounts', { method: 'POST', body: { email: form.email.trim(), name: form.name.trim() } }); A.toast(`Einladung an ${form.email.trim()} gesendet.`); setForm(null); load(); } catch (err) { A.toast(errorText(err.message, 'Nicht möglich: ' + err.message)); } };
-  return html`<${Fragment}>
-    <div class="srow"><div><div class="n">Arbeitsbereiche</div><div class="d">${items ? items.length : '…'} Arbeitsbereiche. Eine Einladung hier eröffnet einen neuen Arbeitsbereich, dessen Inhaber die eingeladene Person wird.</div></div><button class="btn sm" onClick=${() => setForm({ email: '', name: '' })}><${Icon} n="plus" s=${14} />Neuer Arbeitsbereich</button></div>
-    ${form ? html`<form class="srow" onSubmit=${create}><div style=${{ display: 'grid', gap: 6, flex: 1 }}><input class="input" type="email" required placeholder="E-Mail der Inhaberin / des Inhabers" aria-label="E-Mail" value=${form.email} onInput=${(e) => setForm({ ...form, email: e.target.value })} /><input class="input" placeholder="Name (optional)" aria-label="Name" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div><div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}><button class="btn sm primary">Einladung senden</button><button type="button" class="btn sm" onClick=${() => setForm(null)}>Abbrechen</button></div></form>` : null}
-    ${(items || []).map((a) => html`<div key=${a.id} class="srow"><div><div class="n">${a.name}</div><div class="d">${a.ownerEmail} · seit ${new Date(a.createdAt).toLocaleDateString('de-DE')}</div></div><span class="muted num">${a.memberCount} ${a.memberCount === 1 ? 'Mitglied' : 'Mitglieder'} · ${a.documentCount} Dokumente</span></div>`)}
-  </${Fragment}>`;
+/* A settings section contributed by the optional extension script (see extensions.js). */
+function ExtSection({ section }) {
+  const { S, A } = useApp();
+  const box = useRef(null);
+  useEffect(() => {
+    if (!box.current) return undefined;
+    const cleanup = section.mount(box.current, { api, toast: A.toast, user: S.user });
+    return () => { if (typeof cleanup === 'function') cleanup(); };
+  }, [section]);
+  return html`<div ref=${box}></div>`;
 }
 
 function ApiAccess() {
@@ -1516,10 +1481,11 @@ function Settings({ sub }) {
   const [cfg, setCfg] = useState(null);
   const [hw, setHw] = useState(null);
   const [admin, setAdmin] = useState(null);
+  const [exts, setExts] = useState([]);
   const loadAdmin = () => api('/admin/access').then((a) => (a.isAdministrator ? api('/admin/users').then((u) => setAdmin(u.users)) : null)).catch(() => {});
-  useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); }, []);
+  useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); loadWebExtension().then((m) => setExts(m?.settingsSections ?? [])); }, []);
   const save = async (patch) => { const prev = cfg; setCfg({ ...cfg, ...patch }); try { setCfg(await Api.patchSettings(patch)); A.toast('Gespeichert.'); } catch (e) { setCfg(prev); A.toast('Nicht gespeichert: ' + e.message); } };
-  const CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['team', 'Team', 'users'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...(admin ? [['admin', 'Administration', 'shield']] : [])];
+  const CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...exts.filter((x) => x.scope !== 'admin' || admin).map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle']), ...(admin ? [['admin', 'Administration', 'shield']] : [])];
   const Row = ({ n, d, scope, children }) => html`<div class="srow"><div><div class="n">${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}>${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span></div><div class="d">${d}</div></div><div>${children}</div></div>`;
   const body = !cfg ? html`<p class="muted">Wird geladen …</p>` : {
     general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
@@ -1528,10 +1494,9 @@ function Settings({ sub }) {
       <${Row} n="Hardware" d="Docuvate rechnet lokal; eine GPU ist nicht nötig." scope="ws"><span class="num">${hw ? (hw.gpuAvailable ? 'GPU verfügbar' : 'CPU') : '—'}</span></${Row}>`,
     account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
       <${AccountSecurity} />`,
-    team: html`<${Team} />`,
     api: html`<${ApiAccess} />`,
-    admin: html`<${Fragment}><${Workspaces} /><div style=${{ height: 18 }}></div><${Members} users=${admin} reload=${loadAdmin} /></${Fragment}>`,
-  }[cat];
+    admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
+  }[cat] ?? (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat) ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />` : null);
   const title = (CATS.find((c) => c[0] === cat) || CATS[0])[1];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Einstellungen' }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
     <nav aria-label="Einstellungen">${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>

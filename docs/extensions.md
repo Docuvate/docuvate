@@ -59,6 +59,30 @@ image, put the extension below `/app/apps/api/extensions/<name>`.
 
 Extensions run with full API privileges: load only code you trust.
 
+## Scoping and invitations (API)
+
+Two seams let an extension change whose data a request works on, without the core knowing the
+concept (for example teams or workspaces). Both are on `AuthExtensionHooks`, which an extension
+module gets by injection and configures in `onModuleInit`:
+
+- `setSessionScopeResolver({ resolve(userId) })` returns `{ scopeId, role }` for people who work
+  on someone else's data, or `null`. The auth guard then sets `session.user.id` to `scopeId`, so
+  every owner-scoped query follows, and keeps the signed-in person in `session.user.actorId`
+  (`actorIdOf(session)`). Use the actor for identity checks, the scope for data.
+- `addInvitationAcceptedHook(({ client, invitationId, userId }) => ...)` runs inside the
+  transaction that creates the user from an invitation; throw to roll it back.
+
+`deliverUserInvitation`, `PgUserInvitationRepository` and `createUserInvitationMailer` are exported
+so an extension can create invitations and attach its own data to the invitation id.
+
+## Web (web-next)
+
+`apps/web-next` loads an optional ES module `ext/web-next.js` from its own origin. Without it nothing
+changes. The module exports `settingsSections` (`{ id, label, icon, scope: 'all' | 'admin',
+mount(container, ctx) -> cleanup }`) and optionally `workspaceLabel(ctx)`; `ctx` is
+`{ api, toast, user }`. Sections draw into their own container, so the extension does not need the
+app's React.
+
 ## Database migrations
 
 Classes in the `migrations` export run after the core migrations, in array order, whenever

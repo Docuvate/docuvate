@@ -8,9 +8,6 @@ export interface UserInvitationRecord {
   invitedName: string;
   assignedRole: InstanceRole;
   invitedByUserId: string;
-  /** Account the person joins; null opens a new workspace of their own. */
-  accountId: string | null;
-  accountRole: 'admin' | 'member' | null;
   expiresAt: Date;
   acceptedAt: Date | null;
   revokedAt: Date | null;
@@ -23,8 +20,6 @@ export interface UserInvitationRepository {
     inviteeName: string;
     assignedRole: InstanceRole;
     invitedByUserId: string;
-    accountId?: string | null;
-    accountRole?: 'admin' | 'member' | null;
     tokenHash: string;
     expiresAt: Date;
   }): Promise<UserInvitationRecord>;

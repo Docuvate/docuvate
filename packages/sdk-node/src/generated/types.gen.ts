@@ -294,11 +294,6 @@ export type CreateTagRequestDto = {
     match?: string;
 };
 
-export type CreateWorkspaceInvitationRequestDto = {
-    email: string;
-    name?: string;
-};
-
 export type DashboardLayoutResponseDto = {
     widgets: Array<DashboardWidgetDtoClass>;
     editMode: boolean;
@@ -741,12 +736,6 @@ export type InstallationDashboardDefaultResponseDto = {
     widgets: Array<DashboardWidgetInputDto>;
 };
 
-export type InviteAccountMemberRequestDto = {
-    email: string;
-    name?: string;
-    role?: 'admin' | 'member';
-};
-
 export type InviteAdminUserRequestDto = {
     email: string;
     name: string;
@@ -1083,10 +1072,6 @@ export type RemoteConfigResponseDto = {
     featureFlags: FeatureFlagsResponseDto;
 };
 
-export type RenameAccountRequestDto = {
-    name: string;
-};
-
 export type ReorderSavedDocumentViewsRequestDto = {
     orderedIds: Array<string>;
 };
@@ -1162,10 +1147,6 @@ export type SavedDocumentViewListResponseDto = {
     hasMore: boolean;
     total: number;
     items: Array<SavedDocumentViewDtoClass>;
-};
-
-export type SetAccountMemberRoleRequestDto = {
-    role: 'admin' | 'member';
 };
 
 export type SetAdminUserFeatureFlagRequestDto = {
@@ -1446,190 +1427,6 @@ export type RevokeAccessTokenResponses = {
 
 export type RevokeAccessTokenResponse = RevokeAccessTokenResponses[keyof RevokeAccessTokenResponses];
 
-export type GetAccountData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/account';
-};
-
-export type GetAccountErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type GetAccountError = GetAccountErrors[keyof GetAccountErrors];
-
-export type GetAccountResponses = {
-    200: {
-        [key: string]: unknown;
-    };
-};
-
-export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
-
-export type RenameAccountData = {
-    body: RenameAccountRequestDto;
-    path?: never;
-    query?: never;
-    url: '/account';
-};
-
-export type RenameAccountErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type RenameAccountError = RenameAccountErrors[keyof RenameAccountErrors];
-
-export type RenameAccountResponses = {
-    204: void;
-};
-
-export type RenameAccountResponse = RenameAccountResponses[keyof RenameAccountResponses];
-
-export type RevokeAccountInvitationData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/account/invitations/{id}';
-};
-
-export type RevokeAccountInvitationErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type RevokeAccountInvitationError = RevokeAccountInvitationErrors[keyof RevokeAccountInvitationErrors];
-
-export type RevokeAccountInvitationResponses = {
-    204: void;
-};
-
-export type RevokeAccountInvitationResponse = RevokeAccountInvitationResponses[keyof RevokeAccountInvitationResponses];
-
-export type ResendAccountInvitationData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/account/invitations/{id}/resend';
-};
-
-export type ResendAccountInvitationErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type ResendAccountInvitationError = ResendAccountInvitationErrors[keyof ResendAccountInvitationErrors];
-
-export type ResendAccountInvitationResponses = {
-    204: void;
-};
-
-export type ResendAccountInvitationResponse = ResendAccountInvitationResponses[keyof ResendAccountInvitationResponses];
-
-export type ListAccountMembersData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/account/members';
-};
-
-export type ListAccountMembersErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type ListAccountMembersError = ListAccountMembersErrors[keyof ListAccountMembersErrors];
-
-export type ListAccountMembersResponses = {
-    200: unknown;
-};
-
-export type InviteAccountMemberData = {
-    body: InviteAccountMemberRequestDto;
-    path?: never;
-    query?: never;
-    url: '/account/members';
-};
-
-export type InviteAccountMemberErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type InviteAccountMemberError = InviteAccountMemberErrors[keyof InviteAccountMemberErrors];
-
-export type InviteAccountMemberResponses = {
-    204: void;
-};
-
-export type InviteAccountMemberResponse = InviteAccountMemberResponses[keyof InviteAccountMemberResponses];
-
-export type RemoveAccountMemberData = {
-    body?: never;
-    path: {
-        userId: string;
-    };
-    query?: never;
-    url: '/account/members/{userId}';
-};
-
-export type RemoveAccountMemberErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type RemoveAccountMemberError = RemoveAccountMemberErrors[keyof RemoveAccountMemberErrors];
-
-export type RemoveAccountMemberResponses = {
-    204: void;
-};
-
-export type RemoveAccountMemberResponse = RemoveAccountMemberResponses[keyof RemoveAccountMemberResponses];
-
-export type SetAccountMemberRoleData = {
-    body: SetAccountMemberRoleRequestDto;
-    path: {
-        userId: string;
-    };
-    query?: never;
-    url: '/account/members/{userId}';
-};
-
-export type SetAccountMemberRoleErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type SetAccountMemberRoleError = SetAccountMemberRoleErrors[keyof SetAccountMemberRoleErrors];
-
-export type SetAccountMemberRoleResponses = {
-    204: void;
-};
-
-export type SetAccountMemberRoleResponse = SetAccountMemberRoleResponses[keyof SetAccountMemberRoleResponses];
-
 export type GetAdminAccessData = {
     body?: never;
     path?: never;
@@ -1651,48 +1448,6 @@ export type GetAdminAccessResponses = {
 };
 
 export type GetAdminAccessResponse = GetAdminAccessResponses[keyof GetAdminAccessResponses];
-
-export type ListAdminAccountsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/admin/accounts';
-};
-
-export type ListAdminAccountsErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type ListAdminAccountsError = ListAdminAccountsErrors[keyof ListAdminAccountsErrors];
-
-export type ListAdminAccountsResponses = {
-    200: unknown;
-};
-
-export type InviteToNewWorkspaceData = {
-    body: CreateWorkspaceInvitationRequestDto;
-    path?: never;
-    query?: never;
-    url: '/admin/accounts';
-};
-
-export type InviteToNewWorkspaceErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type InviteToNewWorkspaceError = InviteToNewWorkspaceErrors[keyof InviteToNewWorkspaceErrors];
-
-export type InviteToNewWorkspaceResponses = {
-    204: void;
-};
-
-export type InviteToNewWorkspaceResponse = InviteToNewWorkspaceResponses[keyof InviteToNewWorkspaceResponses];
 
 export type GetAdminAuthSignInSettingsData = {
     body?: never;

@@ -75,7 +75,6 @@ import { ExtractionSchemas20261212120000 } from './migrations/20261212120000-ext
 import { DocumentDataRevisions20261212130000 } from './migrations/20261212130000-document-data-revisions.js';
 import { DocumentRegionBlocks20261215120000 } from './migrations/20261215120000-document-region-blocks.js';
 import { PersonalAccessTokens20261216120000 } from './migrations/20261216120000-personal-access-tokens.js';
-import { Accounts20261216140000 } from './migrations/20261216140000-accounts.js';
 
 /** Set only by `scripts/export-openapi.mts` to skip TypeORM during OpenAPI export; `main.ts` refuses to boot when this is set. */
 export function isOpenApiHeadlessMode(): boolean {
@@ -170,7 +169,6 @@ export function buildTypeOrmOptions(): DataSourceOptions {
       DocumentDataRevisions20261212130000,
       DocumentRegionBlocks20261215120000,
       PersonalAccessTokens20261216120000,
-      Accounts20261216140000,
     ],
     migrationsTableName: 'migrations',
     synchronize: false,

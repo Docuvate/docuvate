@@ -15,6 +15,7 @@ import type { FastifyRequest } from 'fastify';
 import { InstallationMembershipService } from '../../../modules/auth/infrastructure/installation-membership.service.js';
 import type { AuthorizationSubject } from '../../domain/authorization.js';
 import { buildUserAuthorizationSubject } from '../../domain/user-authorization-subject.js';
+import { AuthExtensionHooks, type SessionScope } from './auth-extension-hooks.js';
 import { getAuth } from './better-auth.config.js';
 import {
   isPersonalAccessToken,
@@ -25,9 +26,10 @@ import { IS_PUBLIC_ROUTE_KEY } from './public.decorator.js';
 import { ServiceApiKeyRegistry } from './service-api-key.registry.js';
 
 export interface AuthSession {
-  /**
-   * `id` is the account the request works on (the person's own id unless they joined a team);
-   * `actorId` is the signed-in person. Data is scoped by `id`, identity checks use `actorId`.
+/**
+   * `id` is the owner key of the data the request works on (the person's own id unless an
+   * extension scopes them elsewhere); `actorId` is the signed-in person. Data is scoped by `id`,
+   * identity checks use `actorId`.
    */
   user: {
     id: string;
@@ -35,7 +37,7 @@ export interface AuthSession {
     name: string;
     role?: string | null;
     actorId?: string;
-    accountRole?: 'owner' | 'admin' | 'member';
+    scopeRole?: string;
   };
   session: { id: string; token: string };
 }
@@ -52,21 +54,13 @@ export function isTokenSession(session: AuthSession): boolean {
   return session.session.id.startsWith('pat:');
 }
 
-/** The signed-in person, as opposed to the account whose data the request works on. */
+/** The signed-in person, as opposed to the owner key of the data the request works on. */
 export function actorIdOf(session: AuthSession): string {
   return session.user.actorId ?? session.user.id;
 }
 
-function inAccount(
-  user: AuthSession['user'],
-  membership: { accountId: string; accountRole: 'owner' | 'admin' | 'member' }
-): AuthSession['user'] {
-  return {
-    ...user,
-    id: membership.accountId,
-    actorId: user.id,
-    accountRole: membership.accountRole,
-  };
+function inScope(user: AuthSession['user'], scope: SessionScope | null): AuthSession['user'] {
+  return scope ? { ...user, id: scope.scopeId, actorId: user.id, scopeRole: scope.role } : user;
 }
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -97,7 +91,8 @@ export class AuthGuard implements CanActivate {
     private readonly apiKeys: ServiceApiKeyRegistry,
     private readonly reflector: Reflector,
     private readonly installationMembership: InstallationMembershipService,
-    private readonly personalTokens: PersonalAccessTokenRepository
+    private readonly personalTokens: PersonalAccessTokenRepository,
+    private readonly hooks: AuthExtensionHooks
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -118,7 +113,7 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException('Account suspended');
       }
       req.authSession = {
-        user: inAccount(service.sessionUser, membership),
+        user: inScope(service.sessionUser, await this.hooks.resolveScope(service.subject.tenantId)),
         session: { id: `service:${service.subject.id}`, token: 'service' },
       };
       req.authSubject = service.subject;
@@ -139,7 +134,7 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException('Account suspended');
       }
       req.authSession = {
-        user: inAccount(token.user, membership),
+        user: inScope(token.user, await this.hooks.resolveScope(token.user.id)),
         session: { id: `pat:${token.id}`, token: 'personal-access-token' },
       };
       req.authSubject = buildUserAuthorizationSubject({
@@ -159,7 +154,10 @@ export class AuthGuard implements CanActivate {
     if (membership.suspended) {
       throw new UnauthorizedException('Account suspended');
     }
-    req.authSession = { ...session, user: inAccount(session.user, membership) };
+    req.authSession = {
+      ...session,
+      user: inScope(session.user, await this.hooks.resolveScope(session.user.id)),
+    };
     req.authSubject = buildUserAuthorizationSubject({
       id: session.user.id,
       installationRole: this.installationMembership.instanceRoleFor(membership),

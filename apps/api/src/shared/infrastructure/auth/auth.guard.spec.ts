@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { InstallationMembershipService } from '../../../modules/auth/infrastructure/installation-membership.service.js';
 import { AuthGuard } from './auth.guard.js';
+import { AuthExtensionHooks } from './auth-extension-hooks.js';
 import { httpExecutionContext } from './nest-execution-context.spec-util.js';
 import { PersonalAccessTokenRepository } from './personal-access-tokens.js';
 import { ServiceApiKeyRegistry } from './service-api-key.registry.js';
@@ -43,19 +44,22 @@ describe('AuthGuard', () => {
             registry: ServiceApiKeyRegistry,
             reflectorService: Reflector,
             membership: InstallationMembershipService,
-            tokens: PersonalAccessTokenRepository
-          ) => new AuthGuard(registry, reflectorService, membership, tokens),
+            tokens: PersonalAccessTokenRepository,
+            hooks: AuthExtensionHooks
+          ) => new AuthGuard(registry, reflectorService, membership, tokens, hooks),
           inject: [
             ServiceApiKeyRegistry,
             Reflector,
             InstallationMembershipService,
             PersonalAccessTokenRepository,
+            AuthExtensionHooks,
           ],
         },
         { provide: ServiceApiKeyRegistry, useValue: apiKeys },
         { provide: Reflector, useValue: reflector },
         { provide: InstallationMembershipService, useValue: installationMembership },
         { provide: PersonalAccessTokenRepository, useValue: { resolve: vi.fn() } },
+        AuthExtensionHooks,
       ],
     }).compile();
     const guard = moduleRef.get(AuthGuard);
@@ -73,7 +77,10 @@ describe('AuthGuard', () => {
       scope: 'read' as const,
       user: { id: 'user-1', email: 'u@example.com', name: 'U' },
     };
-    async function guardWith(token: typeof readToken | null): Promise<AuthGuard> {
+    async function guardWith(
+      token: typeof readToken | null,
+      hooks = new AuthExtensionHooks()
+    ): Promise<AuthGuard> {
       const moduleRef = await Test.createTestingModule({
         providers: [
           {
@@ -82,13 +89,15 @@ describe('AuthGuard', () => {
               registry: ServiceApiKeyRegistry,
               reflectorService: Reflector,
               membership: InstallationMembershipService,
-              tokens: PersonalAccessTokenRepository
-            ) => new AuthGuard(registry, reflectorService, membership, tokens),
+              tokens: PersonalAccessTokenRepository,
+              hooks: AuthExtensionHooks
+            ) => new AuthGuard(registry, reflectorService, membership, tokens, hooks),
             inject: [
               ServiceApiKeyRegistry,
               Reflector,
               InstallationMembershipService,
               PersonalAccessTokenRepository,
+              AuthExtensionHooks,
             ],
           },
           { provide: ServiceApiKeyRegistry, useValue: new ServiceApiKeyRegistry() },
@@ -104,6 +113,7 @@ describe('AuthGuard', () => {
             provide: PersonalAccessTokenRepository,
             useValue: { resolve: vi.fn().mockResolvedValue(token) },
           },
+          { provide: AuthExtensionHooks, useValue: hooks },
         ],
       }).compile();
       return moduleRef.get(AuthGuard);
@@ -121,6 +131,24 @@ describe('AuthGuard', () => {
       expect(req).toMatchObject({
         tokenScope: 'read',
         authSession: { session: { id: 'pat:tok-1' } },
+      });
+    });
+
+    it('works on the signed-in persons own data without an extension', async () => {
+      const req = request('GET', '/v1/documents');
+      await (await guardWith(readToken)).canActivate(httpExecutionContext(req));
+      expect(req).toMatchObject({ authSession: { user: { id: 'user-1' } } });
+    });
+
+    it('scopes the request to what a registered extension resolves, keeping the actor', async () => {
+      const hooks = new AuthExtensionHooks();
+      hooks.setSessionScopeResolver({
+        resolve: vi.fn().mockResolvedValue({ scopeId: 'team-9', role: 'admin' }),
+      });
+      const req = request('GET', '/v1/documents');
+      await (await guardWith(readToken, hooks)).canActivate(httpExecutionContext(req));
+      expect(req).toMatchObject({
+        authSession: { user: { id: 'team-9', actorId: 'user-1', scopeRole: 'admin' } },
       });
     });
 

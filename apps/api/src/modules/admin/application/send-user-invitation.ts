@@ -24,8 +24,6 @@ export async function deliverUserInvitation(input: {
   invitedName: string;
   assignedRole: InstanceRole;
   invitedByUserId: string;
-  accountId?: string | null;
-  accountRole?: 'admin' | 'member' | null;
 }): Promise<{ invitationId: string }> {
   const { token, tokenHash } = createInvitationToken();
   const invitation = await input.invitations.createPending({
@@ -33,8 +31,6 @@ export async function deliverUserInvitation(input: {
     inviteeName: input.invitedName,
     assignedRole: input.assignedRole,
     invitedByUserId: input.invitedByUserId,
-    accountId: input.accountId ?? null,
-    accountRole: input.accountRole ?? null,
     tokenHash,
     expiresAt: invitationExpiresAt(),
   });

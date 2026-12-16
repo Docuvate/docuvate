@@ -382,14 +382,7 @@
    "invalidEmail": "Das ist keine gültige E-Mail-Adresse.",
    "noPendingInvitation": "Diese Einladung gibt es nicht mehr.",
    "invitationInvalid": "Die Einladung ist abgelaufen oder wurde schon verwendet.",
-   "invitationMailFailed": "Die Einladung konnte nicht gesendet werden, weil der E-Mail-Versand fehlschlägt. Es wurde nichts angelegt."
-  }
- },
- "accounts": {
-  "errors": {
-   "adminRequired": "Das dürfen nur Inhaber und Administratoren des Arbeitsbereichs.",
-   "ownerFixed": "Die Rolle des Inhabers lässt sich nicht ändern oder entfernen.",
-   "memberLimit": "Alle Plätze dieses Arbeitsbereichs sind belegt."
+   "invitationMailFailed": "Die Einladung konnte nicht gesendet werden, weil der E-Mail-Versand fehlschlägt (SMTP-Anmeldung abgelehnt?). Es wurde nichts angelegt."
   }
  },
  "errors": {
