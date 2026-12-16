@@ -9,6 +9,14 @@ import { parseSftpListResponse, parseSftpProbeResponse } from './sftp-pull-respo
 const MAX_FETCH_BYTES = 26_214_400;
 const REQUEST_TIMEOUT_MS = 120_000;
 
+/** The gateway refused (busy: tenant or global limit) or could not reach the server. */
+export class SftpGatewayError extends Error {
+  constructor(readonly reason: 'busy' | 'failed' | 'unreachable') {
+    super(`sftp gateway ${reason}`);
+    this.name = 'SftpGatewayError';
+  }
+}
+
 function pullBaseUrl(): string {
   return (process.env['DOCUVATE_SFTP_PULL_GATEWAY_URL'] ?? 'http://sftp-ingest:8080').replace(
     /\/$/,
@@ -82,17 +90,21 @@ async function gatewayFetch(
   if (typeof target === 'string' && target) {
     await assertConnectorHostAllowed(target);
   }
-  const res = await fetch(`${pullBaseUrl()}${path}`, {
-    ...rest,
-    method,
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    headers: {
-      ...mergeFetchHeaders(init),
-      ...(json ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: json ? JSON.stringify(json) : body,
-  });
-  return res;
+  try {
+    return await fetch(`${pullBaseUrl()}${path}`, {
+      ...rest,
+      method,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: {
+        ...mergeFetchHeaders(init),
+        ...(json ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: json ? JSON.stringify(json) : body,
+    });
+  } catch {
+    // The gateway itself is down or not deployed.
+    throw new SftpGatewayError('unreachable');
+  }
 }
 
 export async function probeSftpPullHostKey(
@@ -103,7 +115,7 @@ export async function probeSftpPullHostKey(
     json: bodyFromConfig(input),
   });
   if (!res.ok) {
-    throw new Error('SFTP_PROBE_FAILED');
+    throw new SftpGatewayError(res.status === 429 ? 'busy' : 'failed');
   }
   return parseSftpProbeResponse(await res.json());
 }

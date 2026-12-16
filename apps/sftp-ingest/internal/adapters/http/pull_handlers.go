@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"path"
 	"strconv"
@@ -14,6 +15,13 @@ import (
 )
 
 const maxJSONBodyBytes = 1 << 20
+
+// pullFailed logs why a call to a customer's server failed (never credentials) and answers 502.
+func pullFailed(w http.ResponseWriter, r *http.Request, op, host string, port int, err error) {
+	slog.Warn("sftp pull failed", "op", op, "host", host, "port", port,
+		"tenant", r.Header.Get(TenantHeader), "error", err.Error())
+	http.Error(w, op+" failed", http.StatusBadGateway)
+}
 
 type pullProbeRequest struct {
 	Host       string `json:"host"`
@@ -47,7 +55,7 @@ func PullProbeHandler(apiKey string) http.HandlerFunc {
 			RemotePath: "/",
 		})
 		if err != nil {
-			http.Error(w, "probe failed", http.StatusBadGateway)
+			pullFailed(w, r, "probe", body.Host, body.Port, err)
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]string{"hostKeyFingerprintSha256": fp})
@@ -86,7 +94,7 @@ func PullListHandler(apiKey string) http.HandlerFunc {
 			RemotePath: body.RemotePath, HostKeyFingerprint: body.HostKeyFingerprint,
 		}, limit)
 		if err != nil {
-			http.Error(w, "list failed", http.StatusBadGateway)
+			pullFailed(w, r, "list", body.Host, body.Port, err)
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"files": files})
@@ -116,7 +124,7 @@ func PullFetchHandler(apiKey string) http.HandlerFunc {
 			RemotePath: body.RemotePath, HostKeyFingerprint: body.HostKeyFingerprint,
 		}, body.Ref)
 		if err != nil {
-			http.Error(w, "fetch failed", http.StatusBadGateway)
+			pullFailed(w, r, "fetch", body.Host, body.Port, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/octet-stream")
@@ -157,7 +165,7 @@ func PullPostProcessHandler(apiKey string) http.HandlerFunc {
 			err = pull.DeleteRemote(cfg, body.Ref)
 		}
 		if err != nil {
-			http.Error(w, "post-process failed", http.StatusBadGateway)
+			pullFailed(w, r, "post-process", body.Host, body.Port, err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

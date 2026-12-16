@@ -66,7 +66,9 @@ export function classifyConnectorAddress(address: string): ConnectorAddressClass
 export function allowPrivateConnectorNetworks(env: NodeJS.ProcessEnv = process.env): boolean {
   const raw = env['DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS']?.trim().toLowerCase();
   if (raw === undefined || raw === '') {
-    return true;
+    // Hosted multi-tenant instances must never reach their own network on a user's behalf.
+    const multiTenant = env['DOCUVATE_MULTI_TENANT']?.trim().toLowerCase();
+    return !(multiTenant === '1' || multiTenant === 'true' || multiTenant === 'yes');
   }
   return raw === '1' || raw === 'true' || raw === 'yes';
 }

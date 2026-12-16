@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { ServiceUnavailableError, ValidationError } from '../../../../../shared/domain/errors.js';
 import type { ConnectorPlugin } from '../../../domain/connector.ports.js';
 import type {
   ConnectorConfigurationInput,
@@ -13,8 +14,7 @@ import {
 import { requiredFieldsPresent } from '../shared/required-fields.validation.js';
 import { remoteValidationFailed } from '../shared/validation-message.js';
 import { openSftpFetchRuntime } from './sftp-fetch.runtime.js';
-import { probeSftpPullHostKey } from './sftp-pull.gateway.js';
-import { listSftpPullFiles } from './sftp-pull.gateway.js';
+import { listSftpPullFiles, probeSftpPullHostKey, SftpGatewayError } from './sftp-pull.gateway.js';
 
 export class SftpFetchConnector implements ConnectorPlugin {
   readonly descriptor = {
@@ -156,8 +156,26 @@ export class SftpFetchConnector implements ConnectorPlugin {
   }
 }
 
-export function probeSftpFetchHost(
+/** Host-key probe for the setup form; failures become messages the user can act on. */
+export async function probeSftpFetchHost(
   input: ConnectorConfigurationInput
 ): Promise<{ hostKeyFingerprintSha256: string }> {
-  return probeSftpPullHostKey(input);
+  try {
+    return await probeSftpPullHostKey(input);
+  } catch (err: unknown) {
+    if (err instanceof ConnectorTargetBlockedError) {
+      throw new ValidationError(
+        err.reason === 'unresolved'
+          ? 'connectors.errors.sftpHostUnresolved'
+          : CONNECTOR_TARGET_NOT_ALLOWED_KEY
+      );
+    }
+    if (err instanceof SftpGatewayError && err.reason === 'busy') {
+      throw new ServiceUnavailableError('connectors.errors.sftpBusy');
+    }
+    if (err instanceof SftpGatewayError && err.reason === 'unreachable') {
+      throw new ServiceUnavailableError('connectors.errors.sftpGatewayUnavailable');
+    }
+    throw new ValidationError('connectors.errors.sftpConnectionFailed');
+  }
 }

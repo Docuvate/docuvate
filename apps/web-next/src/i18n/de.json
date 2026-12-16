@@ -268,7 +268,12 @@
    "importEmpty": "Importiertes Objekt ist leer.",
    "installationDisabled": "Neue Verbindungen sind auf diesem Server deaktiviert.",
    "targetNotAllowed": "Dieses Ziel ist nicht erlaubt: interne Adressen und Cloud-Metadaten sind gesperrt.",
-   "urlInvalid": "Geben Sie eine gültige http(s)-URL ein, zum Beispiel https://example.com."
+   "urlInvalid": "Geben Sie eine gültige http(s)-URL ein, zum Beispiel https://example.com.",
+   "sftpConnectionFailed": "Der SFTP-Server antwortet nicht oder hat die Verbindung abgelehnt. Host, Port und Zugangsdaten prüfen.",
+   "sftpAuthRequired": "Passwort oder privaten Schlüssel angeben.",
+   "sftpHostUnresolved": "Diesen Servernamen gibt es nicht (DNS). Bitte prüfen.",
+   "sftpBusy": "Gerade laufen zu viele SFTP-Verbindungen für Ihr Konto. Bitte gleich noch einmal versuchen.",
+   "sftpGatewayUnavailable": "Der SFTP-Dienst dieses Servers ist gerade nicht erreichbar."
   },
   "sftpProbeCta": "Verbindung testen",
   "sftpProbePending": "Test läuft…",

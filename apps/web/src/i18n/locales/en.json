@@ -1541,7 +1541,12 @@
       "importEmpty": "Imported object is empty.",
       "installationDisabled": "New connections are disabled on this server.",
       "targetNotAllowed": "This target is not allowed: internal addresses and cloud metadata are blocked.",
-      "urlInvalid": "Enter a valid http(s) URL, for example https://example.com."
+      "urlInvalid": "Enter a valid http(s) URL, for example https://example.com.",
+      "sftpConnectionFailed": "The SFTP server did not respond or refused the connection. Check host, port and credentials.",
+      "sftpAuthRequired": "Enter a password or a private key.",
+      "sftpHostUnresolved": "This server name does not exist (DNS). Please check it.",
+      "sftpBusy": "Too many SFTP connections are running for your account. Please try again in a moment.",
+      "sftpGatewayUnavailable": "The SFTP service of this server is currently unavailable."
     },
     "sftpProbeCta": "Test connection",
     "sftpProbePending": "Testing…",

@@ -23,7 +23,7 @@ External integrations are modeled as **categories** (mail, DMS, home automation,
 | Variable | Purpose |
 | --- | --- |
 | `DOCUVATE_CONNECTOR_SECRETS_KEY` | AES key for installation credentials |
-| `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS` | Applies to every connector with a user-supplied host (Paperless, Home Assistant, S3 endpoint, SFTP). Cloud-metadata and link-local addresses are always refused. When `0`/`false`, private, loopback and CGNAT ranges are refused too, including after redirects. The default allows them for LAN/compose setups; **hosted multi-user instances must set `false`** and also restrict egress in the network (clients such as MinIO and the SFTP gateway resolve the host again). |
+| `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS` | Applies to every connector with a user-supplied host (Paperless, Home Assistant, S3 endpoint, SFTP). Cloud-metadata and link-local addresses are always refused. When `0`/`false`, private, loopback and CGNAT ranges are refused too, including after redirects. The default allows them for LAN/compose setups and refuses them when `DOCUVATE_MULTI_TENANT=true`; **hosted multi-user instances must not set it to `true`** and also restrict egress in the network (clients such as MinIO and the SFTP gateway resolve the host again). |
 | `DOCUVATE_API_PUBLIC_URL` | Public API base for OAuth callback derivation |
 | `DOCUVATE_CONNECTOR_OAUTH_REDIRECT_URI` | Optional OAuth callback override |
 | `DOCUVATE_GMAIL_OAUTH_*` / `DOCUVATE_OUTLOOK_OAUTH_*` | Mail OAuth client credentials |
