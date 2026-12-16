@@ -32,7 +32,8 @@ func TestSftpUploadCreatesScannerDocument(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	pdf := []byte("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+	// Structurally complete (header, object, xref offset, EOF): the API rejects truncated PDFs.
+	pdf := []byte("%PDF-1.4\n1 0 obj<<>>endobj\nxref\n0 1\n0000000000 65535 f \ntrailer<<>>\nstartxref\n9\n%%EOF\n")
 	if _, err := f.Write(pdf); err != nil {
 		t.Fatalf("write: %v", err)
 	}
