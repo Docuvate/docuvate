@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { PasswordResetMailerPort } from '../../domain/password-reset-mailer.port.js';
+import { parseMailEnv } from './mail-env.js';
 import { createPasswordResetMailer } from './password-reset-mailer.factory.js';
 
 export function isEmailChangeMailAvailable(env: NodeJS.ProcessEnv = process.env): boolean {
-  const smtpUrl = env.SMTP_URL?.trim();
-  const mailFrom = env.MAIL_FROM?.trim();
+  const { smtpUrl, mailFrom } = parseMailEnv(env);
   if (!smtpUrl || !mailFrom) {
     return false;
   }

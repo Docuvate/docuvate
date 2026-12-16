@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { UserInvitationMailerPort } from '../../domain/invite-mailer.port.js';
 import { LoggingUserInvitationMailerAdapter } from './logging-user-invitation-mailer.adapter.js';
+import { parseMailEnv } from './mail-env.js';
 import { resolvePasswordResetMailMode } from './password-reset-mailer.factory.js';
 import { SmtpUserInvitationMailerAdapter } from './smtp-user-invitation-mailer.adapter.js';
 
@@ -9,8 +10,7 @@ export function createUserInvitationMailer(
   env: NodeJS.ProcessEnv = process.env
 ): UserInvitationMailerPort {
   const mode = resolvePasswordResetMailMode(env);
-  const smtpUrl = env.SMTP_URL?.trim();
-  const mailFrom = env.MAIL_FROM?.trim();
+  const { smtpUrl, mailFrom } = parseMailEnv(env);
   const isProduction = env.NODE_ENV === 'production';
 
   if (mode === 'log') {
