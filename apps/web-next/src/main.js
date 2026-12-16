@@ -1287,13 +1287,35 @@ function AccountSecurity() {
   </${Fragment}>`;
 }
 
+function Members({ users, reload }) {
+  const { S, A } = useApp();
+  const [form, setForm] = useState(null);
+  const [armed, setArmed] = useState(null);
+  const act = async (fn, ok) => { try { await fn(); A.toast(ok); reload(); } catch (e) { A.toast(errorText(e.message, 'Nicht möglich: ' + e.message)); } };
+  const confirmThen = (key, fn) => { if (armed !== key) { setArmed(key); return; } setArmed(null); fn(); };
+  const invite = (e) => { e.preventDefault(); act(() => api('/admin/users', { method: 'POST', body: { email: form.email.trim(), name: form.name.trim(), role: form.role } }), `Einladung an ${form.email.trim()} gesendet.`).then(() => setForm(null)); };
+  return html`<${Fragment}>
+    <div class="srow"><div><div class="n">Mitglieder</div><div class="d">${(users?.length ?? 0)} Konten. Neue Personen kommen nur per Einladung dazu.</div></div><button class="btn sm" onClick=${() => setForm({ email: '', name: '', role: 'member' })}><${Icon} n="user-plus" s=${14} />Einladen</button></div>
+    ${form ? html`<form class="srow" onSubmit=${invite}><div style=${{ display: 'grid', gap: 6, flex: 1 }}><input class="input" type="email" required placeholder="E-Mail" aria-label="E-Mail" value=${form.email} onInput=${(e) => setForm({ ...form, email: e.target.value })} /><input class="input" required placeholder="Name" aria-label="Name" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
+      <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}><select class="input" aria-label="Rolle" value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}><option value="member">Mitglied</option><option value="admin">Administration</option></select><button class="btn sm primary">Einladung senden</button><button type="button" class="btn sm" onClick=${() => setForm(null)}>Abbrechen</button></div></form>` : null}
+    ${(users || []).map((u) => { const me = u.id === S.user?.id; const invited = u.accountStatus === 'invited'; return html`<div key=${u.id} class="srow"><div><div class="n">${u.name}${me ? ' (Sie)' : ''}</div><div class="d">${u.email}${invited ? ' · eingeladen' : u.lastLoginAt ? ' · zuletzt ' + new Date(u.lastLoginAt).toLocaleDateString('de-DE') : ''}${u.banned ? ' · gesperrt' : ''}</div></div>
+      <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <select class="input" style=${{ width: 150 }} aria-label=${'Rolle von ' + u.name} disabled=${me} value=${u.role} onChange=${(e) => act(() => api(`/admin/users/${u.id}/role`, { method: 'PATCH', body: { role: e.target.value } }), 'Rolle geändert.')}><option value="member">Mitglied</option><option value="admin">Administration</option></select>
+        ${invited ? html`<button class="btn sm" onClick=${() => act(() => api(`/admin/users/${u.id}/resend-invitation`, { method: 'POST' }), 'Einladung erneut gesendet.')}>Erneut senden</button><button class="btn sm danger" onBlur=${() => setArmed(null)} onClick=${() => confirmThen('rev' + u.id, () => act(() => api(`/admin/users/${u.id}/revoke-invitation`, { method: 'POST' }), 'Einladung zurückgezogen.'))}>${armed === 'rev' + u.id ? 'Wirklich zurückziehen?' : 'Zurückziehen'}</button>`
+        : me ? null : u.banned ? html`<button class="btn sm" onClick=${() => act(() => api(`/admin/users/${u.id}/unban`, { method: 'POST' }), 'Konto entsperrt.')}>Entsperren</button>`
+        : html`<button class="btn sm" onClick=${() => act(() => api(`/admin/users/${u.id}/revoke-sessions`, { method: 'POST' }), 'Alle Sitzungen beendet.')}>Abmelden</button><button class="btn sm danger" onBlur=${() => setArmed(null)} onClick=${() => confirmThen('ban' + u.id, () => act(() => api(`/admin/users/${u.id}/ban`, { method: 'POST', body: {} }), 'Konto gesperrt.'))}>${armed === 'ban' + u.id ? 'Wirklich sperren?' : 'Sperren'}</button>`}
+      </div></div>`; })}
+  </${Fragment}>`;
+}
+
 function Settings({ sub }) {
   const { S, A } = useApp();
   const [cat, setCat] = useState(sub || 'general');
   const [cfg, setCfg] = useState(null);
   const [hw, setHw] = useState(null);
   const [admin, setAdmin] = useState(null);
-  useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); api('/admin/access').then((a) => (a.isAdministrator ? api('/admin/users').then((u) => setAdmin(u.users)) : null)).catch(() => {}); }, []);
+  const loadAdmin = () => api('/admin/access').then((a) => (a.isAdministrator ? api('/admin/users').then((u) => setAdmin(u.users)) : null)).catch(() => {});
+  useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); }, []);
   const save = async (patch) => { const prev = cfg; setCfg({ ...cfg, ...patch }); try { setCfg(await Api.patchSettings(patch)); A.toast('Gespeichert.'); } catch (e) { setCfg(prev); A.toast('Nicht gespeichert: ' + e.message); } };
   const CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ...(admin ? [['admin', 'Administration', 'shield']] : [])];
   const Row = ({ n, d, scope, children }) => html`<div class="srow"><div><div class="n">${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}>${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span></div><div class="d">${d}</div></div><div>${children}</div></div>`;
@@ -1304,8 +1326,7 @@ function Settings({ sub }) {
       <${Row} n="Hardware" d="Docuvate rechnet lokal; eine GPU ist nicht nötig." scope="ws"><span class="num">${hw ? (hw.gpuAvailable ? 'GPU verfügbar' : 'CPU') : '—'}</span></${Row}>`,
     account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
       <${AccountSecurity} />`,
-    admin: html`<${Row} n="Mitglieder" d=${(admin?.length ?? 0) + ' Konten'} scope="admin"><a class="btn sm" href="/settings/admin/users">Verwalten</a></${Row}>
-      ${(admin || []).map((u) => html`<div key=${u.id} class="srow"><div><div class="n">${u.name}</div><div class="d">${u.email}</div></div><div class="muted">${u.role === 'admin' ? 'Administration' : 'Mitglied'}${u.banned ? ' · gesperrt' : ''}</div></div>`)}`,
+    admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
   }[cat];
   const title = (CATS.find((c) => c[0] === cat) || CATS[0])[1];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Einstellungen' }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
