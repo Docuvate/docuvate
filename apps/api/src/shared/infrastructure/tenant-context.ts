@@ -38,8 +38,11 @@ export function observeInTenant<T>(tenantId: string, source: () => Observable<T>
 }
 
 /** Tenant of a request after the auth guard has run, if it is authenticated. */
-export function tenantOfRequest(req: { authSubject?: { tenantId?: string } }): string | undefined {
-  return req.authSubject?.tenantId;
+export function tenantOfRequest(req: {
+  authSession?: { user?: { id?: string } };
+  authSubject?: { tenantId?: string };
+}): string | undefined {
+  return req.authSession?.user?.id ?? req.authSubject?.tenantId;
 }
 
 /** Runs each authenticated request inside its tenant context (after the auth guard). */
@@ -47,7 +50,9 @@ export function tenantOfRequest(req: { authSubject?: { tenantId?: string } }): s
 export class TenantContextInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const tenantId = tenantOfRequest(
-      context.switchToHttp().getRequest<{ authSubject?: { tenantId?: string } }>()
+      context
+        .switchToHttp()
+        .getRequest<{ authSession?: { user?: { id?: string } }; authSubject?: { tenantId?: string } }>()
     );
     return tenantId ? observeInTenant(tenantId, () => next.handle()) : next.handle();
   }

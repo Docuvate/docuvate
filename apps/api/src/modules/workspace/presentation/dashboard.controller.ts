@@ -4,6 +4,7 @@ import { Body, Controller, Get, Put, Query, UseGuards } from '@nestjs/common';
 
 import type { AuthorizationSubject } from '../../../shared/domain/authorization.js';
 import {
+  actorIdOf,
   AuthGuard,
   type AuthSession,
   AuthSubject,
@@ -73,7 +74,7 @@ export class DashboardController {
   async installationAdminStatus(
     @Session() session: AuthSession
   ): Promise<{ isInstallationAdmin: boolean }> {
-    const isInstallationAdmin = await this.installationAdmin.execute(session.user.id);
+    const isInstallationAdmin = await this.installationAdmin.execute(actorIdOf(session));
     return { isInstallationAdmin };
   }
 
@@ -142,7 +143,7 @@ export class DashboardController {
     @Session() session: AuthSession,
     @Body() body: ReplaceDashboardLayoutRequestDto
   ): Promise<InstallationDashboardDefaultResponseDto> {
-    const template = await this.setInstallationDefault.execute(session.user.id, body);
+    const template = await this.setInstallationDefault.execute(actorIdOf(session), body);
     return {
       widgets: template.map((w) => ({
         type: w.type,

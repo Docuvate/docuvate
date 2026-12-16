@@ -4,6 +4,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from 
 
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../shared/domain/errors.js';
 import {
+  actorIdOf,
   AuthGuard,
   type AuthSession,
   isTokenSession,
@@ -40,7 +41,7 @@ export class AccessTokensController {
   @ApiDocuvateRoute({ operationId: 'listAccessTokens', summary: 'List personal access tokens' })
   async list(@Session() session: AuthSession): Promise<{ items: PersonalAccessTokenRecord[] }> {
     assertInteractive(session);
-    return { items: await this.tokens.list(session.user.id) };
+    return { items: await this.tokens.list(actorIdOf(session)) };
   }
 
   @Post()
@@ -55,7 +56,7 @@ export class AccessTokensController {
   ): Promise<{ token: string; item: PersonalAccessTokenRecord }> {
     assertInteractive(session);
     try {
-      const { token, record } = await this.tokens.create(session.user.id, {
+      const { token, record } = await this.tokens.create(actorIdOf(session), {
         name: body.name.trim(),
         scope: body.scope,
         expiresAt: body.expiresInDays ? new Date(Date.now() + body.expiresInDays * DAY_MS) : null,
@@ -74,7 +75,7 @@ export class AccessTokensController {
   @ApiDocuvateRoute({ operationId: 'revokeAccessToken', summary: 'Revoke a personal access token' })
   async revoke(@Session() session: AuthSession, @Param('id') id: string): Promise<void> {
     assertInteractive(session);
-    if (!isUuid(id) || !(await this.tokens.revoke(session.user.id, id))) {
+    if (!isUuid(id) || !(await this.tokens.revoke(actorIdOf(session), id))) {
       throw new NotFoundError('Access token');
     }
   }

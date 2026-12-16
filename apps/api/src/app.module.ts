@@ -3,6 +3,7 @@
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 
+import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { ApiAccessModule } from './modules/api-access/api-access.module.js';
 import { AuthInvitationsModule } from './modules/auth/auth-invitations.module.js';
@@ -62,6 +63,7 @@ import { TenantContextInterceptor } from './shared/infrastructure/tenant-context
     WorkspaceModule,
     SftpIngressModule,
     ApiAccessModule,
+    AccountsModule,
   ],
   providers: [{ provide: APP_INTERCEPTOR, useClass: TenantContextInterceptor }],
 })

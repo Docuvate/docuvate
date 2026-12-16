@@ -78,3 +78,6 @@ tools/flutter
 
 # Local screenshot / capture output
 .artifacts/
+
+# local redis dumps
+*.rdb

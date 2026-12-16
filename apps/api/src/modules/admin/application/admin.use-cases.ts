@@ -139,6 +139,8 @@ export class ResendAdminUserInvitationUseCase {
       invitedName: pending.invitedName,
       assignedRole: pending.assignedRole,
       invitedByUserId: input.actorUserId,
+      accountId: pending.accountId,
+      accountRole: pending.accountRole,
     });
   }
 }

@@ -2932,5 +2932,12 @@
       "signInRequired": "Access tokens can only be managed while signed in.",
       "limit": "You have reached the maximum number of access tokens. Revoke one before creating another."
     }
+  },
+  "accounts": {
+    "errors": {
+      "adminRequired": "Only workspace owners and administrators can do this.",
+      "ownerFixed": "The owner's role cannot be changed or removed.",
+      "memberLimit": "All seats of this workspace are taken."
+    }
   }
 }

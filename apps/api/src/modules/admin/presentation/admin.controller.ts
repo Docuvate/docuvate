@@ -19,6 +19,7 @@ import type { FastifyRequest } from 'fastify';
 import type { AuthorizationSubject } from '../../../shared/domain/authorization.js';
 import { AdminGuard } from '../../../shared/infrastructure/auth/admin.guard.js';
 import {
+  actorIdOf,
   AuthGuard,
   type AuthSession,
   AuthSubject,
@@ -208,7 +209,7 @@ export class AdminController {
   ): Promise<AdminUserListResponseDto['users'][number]> {
     const user = await this.inviteUser.execute({
       actorSubject: subject,
-      actorUserId: session.user.id,
+      actorUserId: actorIdOf(session),
       headers: requestHeaders(req),
       email: body.email,
       name: body.name,
@@ -227,7 +228,7 @@ export class AdminController {
     @Req() req: FastifyRequest
   ): Promise<{ ok: true }> {
     await this.setRole.execute({
-      actorUserId: session.user.id,
+      actorUserId: actorIdOf(session),
       headers: requestHeaders(req),
       userId: params.userId,
       role: body.role,
@@ -245,7 +246,7 @@ export class AdminController {
     @Req() req: FastifyRequest
   ): Promise<{ ok: true }> {
     await this.banUser.execute({
-      actorUserId: session.user.id,
+      actorUserId: actorIdOf(session),
       headers: requestHeaders(req),
       userId: params.userId,
       reason: body.reason,
@@ -262,7 +263,7 @@ export class AdminController {
     @Req() req: FastifyRequest
   ): Promise<{ ok: true }> {
     await this.unbanUser.execute({
-      actorUserId: session.user.id,
+      actorUserId: actorIdOf(session),
       headers: requestHeaders(req),
       userId: params.userId,
     });
@@ -277,7 +278,7 @@ export class AdminController {
     @Param() params: AdminUserIdParamDto
   ): Promise<{ ok: true }> {
     await this.resendInvitation.execute({
-      actorUserId: session.user.id,
+      actorUserId: actorIdOf(session),
       userId: params.userId,
     });
     return { ok: true };
@@ -294,7 +295,7 @@ export class AdminController {
     @Param() params: AdminUserIdParamDto
   ): Promise<{ ok: true }> {
     await this.revokeInvitation.execute({
-      actorUserId: session.user.id,
+      actorUserId: actorIdOf(session),
       invitationId: params.userId,
     });
     return { ok: true };
@@ -312,7 +313,7 @@ export class AdminController {
     @Req() req: FastifyRequest
   ): Promise<{ ok: true }> {
     await this.revokeSessions.execute({
-      actorUserId: session.user.id,
+      actorUserId: actorIdOf(session),
       headers: requestHeaders(req),
       userId: params.userId,
     });

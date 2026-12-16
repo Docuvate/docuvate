@@ -25,7 +25,18 @@ import { IS_PUBLIC_ROUTE_KEY } from './public.decorator.js';
 import { ServiceApiKeyRegistry } from './service-api-key.registry.js';
 
 export interface AuthSession {
-  user: { id: string; email: string; name: string; role?: string | null };
+  /**
+   * `id` is the account the request works on (the person's own id unless they joined a team);
+   * `actorId` is the signed-in person. Data is scoped by `id`, identity checks use `actorId`.
+   */
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role?: string | null;
+    actorId?: string;
+    accountRole?: 'owner' | 'admin' | 'member';
+  };
   session: { id: string; token: string };
 }
 
@@ -39,6 +50,23 @@ export type AuthenticatedRequest = FastifyRequest & {
 /** Session id of requests made with a personal access token (`pat:<token id>`). */
 export function isTokenSession(session: AuthSession): boolean {
   return session.session.id.startsWith('pat:');
+}
+
+/** The signed-in person, as opposed to the account whose data the request works on. */
+export function actorIdOf(session: AuthSession): string {
+  return session.user.actorId ?? session.user.id;
+}
+
+function inAccount(
+  user: AuthSession['user'],
+  membership: { accountId: string; accountRole: 'owner' | 'admin' | 'member' }
+): AuthSession['user'] {
+  return {
+    ...user,
+    id: membership.accountId,
+    actorId: user.id,
+    accountRole: membership.accountRole,
+  };
 }
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -90,7 +118,7 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException('Account suspended');
       }
       req.authSession = {
-        user: service.sessionUser,
+        user: inAccount(service.sessionUser, membership),
         session: { id: `service:${service.subject.id}`, token: 'service' },
       };
       req.authSubject = service.subject;
@@ -111,7 +139,7 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException('Account suspended');
       }
       req.authSession = {
-        user: token.user,
+        user: inAccount(token.user, membership),
         session: { id: `pat:${token.id}`, token: 'personal-access-token' },
       };
       req.authSubject = buildUserAuthorizationSubject({
@@ -131,7 +159,7 @@ export class AuthGuard implements CanActivate {
     if (membership.suspended) {
       throw new UnauthorizedException('Account suspended');
     }
-    req.authSession = session;
+    req.authSession = { ...session, user: inAccount(session.user, membership) };
     req.authSubject = buildUserAuthorizationSubject({
       id: session.user.id,
       installationRole: this.installationMembership.instanceRoleFor(membership),

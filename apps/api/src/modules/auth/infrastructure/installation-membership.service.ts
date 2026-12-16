@@ -15,6 +15,10 @@ interface InstallationMembership {
   dbRole: InstallationDbRole;
   suspended: boolean;
   suspensionReason: string | null;
+  /** Whose data the user works on: their own id, or the owner of the account they joined. */
+  accountId: string;
+  /** `owner` of the own account, otherwise the role in the joined account. */
+  accountRole: 'owner' | 'admin' | 'member';
 }
 
 @Injectable()
@@ -26,6 +30,8 @@ export class InstallationMembershipService {
       role: InstallationDbRole | null;
       reason: string | null;
       suspended: boolean;
+      account_id: string | null;
+      account_role: 'admin' | 'member' | null;
     }>(
       `SELECT r.role,
               s.reason,
@@ -33,8 +39,11 @@ export class InstallationMembershipService {
                 SELECT 1 FROM installation_user_suspensions sx
                 WHERE sx.user_id = u.id
                   AND (sx.expires_at IS NULL OR sx.expires_at > now())
-              ) AS suspended
+              ) AS suspended,
+              am.account_id,
+              am.role AS account_role
        FROM "user" u
+       LEFT JOIN account_members am ON am.user_id = u.id
        LEFT JOIN installation_user_roles r ON r.user_id = u.id
        LEFT JOIN installation_user_suspensions s ON s.user_id = u.id
        WHERE u.id = $1
@@ -50,6 +59,8 @@ export class InstallationMembershipService {
       dbRole: row.role ?? INSTALLATION_DB_ROLE_MEMBER,
       suspended: row.suspended,
       suspensionReason: row.reason,
+      accountId: row.account_id ?? userId,
+      accountRole: row.account_role ?? 'owner',
     };
   }
 
