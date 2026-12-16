@@ -21,9 +21,10 @@ import { buildObjects, loadLayout, loadPages, pageText } from './editor/document
 import { editCell, loadRegions, overlap, regionToObject, removeObject, saveObject } from './editor/regions.js';
 
 import { api, onUnauthorized } from './api/client.js';
-import { getSession, initials, signIn, signOut } from './api/session.js';
+import { authClient, getSession, initials, signIn, signInWithPasskey, signOut, verifySecondFactor } from './api/session.js';
 import * as Api from './api/actions.js';
 import { downloadCsv } from './lib-csv.js';
+import { errorText, t } from './i18n.js';
 import { loadDocument, loadWorkspace, mapSchema, markDuplicates, toDraft } from './api/workspace.js';
 
 const html = htm.bind(React.createElement);
@@ -108,7 +109,7 @@ const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 function nav(hash) { if (location.hash !== '#' + hash) location.hash = hash; }
 function useRoute() {
-  const read = () => (location.hash.replace(/^#/, '') || 'overview').split('/');
+  const read = () => (location.hash.replace(/^#/, '').split('?')[0] || 'overview').split('/');
   const [r, setR] = useState(read);
   useEffect(() => { const on = () => setR(read()); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
   return r;
@@ -1089,24 +1090,184 @@ function DataViews({ sub }) {
 }
 
 /* ---------- connectors ---------- */
-const PLUGIN_DE = { gmail: ['Google Mail', 'Anhänge aus Ihrem Postfach importieren.', 'mail'], outlook: ['Microsoft Outlook', 'Anhänge aus Ihrem Microsoft-Postfach importieren.', 'mail'], paperless: ['Paperless-ngx', 'Dokumente und Metadaten aus Paperless-ngx importieren.', 'archive'], home_assistant: ['Home Assistant', 'Veröffentlichte Daten an Ihren Smart-Home-Hub senden.', 'house'], amazon_s3: ['Amazon S3', 'Dateien aus einem Bucket importieren oder dorthin ablegen.', 'cloud'], sftp_fetch: ['SFTP-Server abholen', 'Dateien periodisch von einem SFTP-Server oder NAS importieren.', 'server'] };
+const PLUGIN_ICON = { gmail: 'mail', outlook: 'mail', paperless: 'archive', home_assistant: 'house', amazon_s3: 'cloud', sftp_fetch: 'server' };
+const pluginName = (p) => t(p.labelKey) || p.id;
+const OPTION_FIELDS = { after_import: [['delete', 'connectors.plugins.sftpFetch.afterImportDelete'], ['move', 'connectors.plugins.sftpFetch.afterImportMove']] };
+
+function ConnectorSetup({ plugin, onDone, onClose }) {
+  const { A } = useApp();
+  const fields = plugin.auth?.fields ?? [];
+  const [name, setName] = useState(pluginName(plugin));
+  const [vals, setVals] = useState(() => Object.fromEntries(fields.map((f) => [f.key, f.placeholderKey && f.type !== 'password' && f.required ? (t(f.placeholderKey) ?? '') : ''])));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const oauth = plugin.auth?.strategy === 'oauth2';
+  const set = (k, v) => setVals((x) => ({ ...x, [k]: v }));
+  async function probe() {
+    setBusy(true); setError(null);
+    try { const r = await api('/connectors/plugins/sftp_fetch/probe-host-key', { method: 'POST', body: { host: vals.host, port: Number(vals.port || 22), username: vals.username } }); set('host_key_fingerprint', r.hostKeyFingerprintSha256); }
+    catch (e) { setError(errorText(e.message, 'Der Server antwortet nicht oder ist nicht erlaubt.')); }
+    setBusy(false);
+  }
+  async function submit(e) {
+    e.preventDefault(); setBusy(true); setError(null);
+    try {
+      if (oauth) { const r = await api(`/connectors/oauth/${plugin.id}/start`, { method: 'POST', body: { displayName: name, accountHint: vals.account_hint || undefined } }); location.assign(r.authorizationUrl); return; }
+      const credentials = Object.fromEntries(Object.entries(vals).filter(([, v]) => String(v).trim() !== ''));
+      await api('/connectors/installations', { method: 'POST', body: { pluginId: plugin.id, displayName: name.trim() || pluginName(plugin), credentials } });
+      A.toast(`${pluginName(plugin)} verbunden.`); onDone();
+    } catch (e2) { setError(errorText(e2.message, 'Verbindung fehlgeschlagen: ' + e2.message)); }
+    setBusy(false);
+  }
+  const notConfigured = oauth && plugin.auth.oauth && !plugin.auth.oauth.configured;
+  return html`<div class="drawer" role="dialog" aria-label=${pluginName(plugin) + ' einrichten'}><div class="dh"><${Icon} n=${PLUGIN_ICON[plugin.id] ?? 'plug'} />${pluginName(plugin)}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
+    <form class="db" onSubmit=${submit}>
+      <p class="muted" style=${{ marginTop: 0 }}>${t(plugin.descriptionKey)}</p>
+      ${notConfigured ? html`<div class="reason"><${Icon} n="info" /><span>Diese Anmeldung ist auf diesem Server noch nicht freigeschaltet. Die Administration muss dafür ${plugin.auth.oauth.missingEnvVars.join(', ')} setzen.</span></div>`
+      : html`<div class="form-row"><label for="cs-name">Name</label><input id="cs-name" class="input" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>
+        ${fields.map((f) => html`<div key=${f.key} class="form-row" style=${{ alignItems: 'start' }}><label for=${'cs-' + f.key} style=${{ paddingTop: 6 }}>${t(f.labelKey) ?? f.key}${f.required ? ' *' : ''}</label><div>
+          ${OPTION_FIELDS[f.key] ? html`<select id=${'cs-' + f.key} class="input" value=${vals[f.key]} onChange=${(e) => set(f.key, e.target.value)}>${OPTION_FIELDS[f.key].map(([v, k]) => html`<option key=${v} value=${v}>${t(k)}</option>`)}</select>`
+          : f.key === 'private_key' ? html`<textarea id=${'cs-' + f.key} class="input" rows="3" autocomplete="off" spellcheck="false" value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)}></textarea>`
+          : html`<input id=${'cs-' + f.key} class="input" type=${f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} autocomplete=${f.secret ? 'new-password' : 'off'} required=${f.required && !(f.key === 'host_key_fingerprint')} placeholder=${f.placeholderKey ? t(f.placeholderKey) ?? '' : ''} value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)} />`}
+          ${f.key === 'host_key_fingerprint' ? html`<button type="button" class="btn sm" style=${{ marginTop: 6 }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</button>` : null}
+          ${f.helpKey ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>${t(f.helpKey)}</div>` : null}</div></div>`)}
+        ${error && html`<p class="signin-error" role="alert">${error}</p>`}
+        <button class="btn primary" disabled=${busy || (plugin.id === 'sftp_fetch' && !vals.host_key_fingerprint)}>${oauth ? 'Anmelden und verbinden' : busy ? 'Wird geprüft …' : 'Verbinden'}</button>
+        ${plugin.id === 'sftp_fetch' ? html`<p class="muted" style=${{ fontSize: 12 }}>Docuvate verbindet sich nur mit öffentlich erreichbaren Servern und prüft den Fingerabdruck bei jeder Verbindung.</p>` : null}`}
+    </form></div>`;
+}
+
+function SftpInbox() {
+  const { A } = useApp();
+  const [server, setServer] = useState(null);
+  const [accounts, setAccounts] = useState(null);
+  const [form, setForm] = useState(null);
+  const [created, setCreated] = useState(null);
+  const [armed, setArmed] = useState(null);
+  const [events, setEvents] = useState({});
+  const load = () => { api('/sftp-ingress/server').then(setServer).catch(() => setServer({})); api('/sftp-ingress/accounts').then((r) => setAccounts(r.items ?? r.accounts ?? [])).catch(() => setAccounts([])); };
+  useEffect(load, []);
+  const available = server && server.host && server.host !== 'localhost';
+  async function create(e) {
+    e.preventDefault();
+    try {
+      const r = await api('/sftp-ingress/accounts', { method: 'POST', body: { displayName: form.name.trim(), username: form.username.trim() || undefined, folderId: form.folder !== 'all' ? form.folder : null, labelIds: form.labels } });
+      setCreated(r); setForm(null); load();
+    } catch (err) { A.toast(errorText(err.message, 'Zugang nicht angelegt: ' + err.message)); }
+  }
+  async function revoke(a) {
+    if (armed !== a.id) { setArmed(a.id); return; }
+    setArmed(null);
+    try { await api(`/sftp-ingress/accounts/${a.id}`, { method: 'DELETE' }); A.toast(`Zugang „${a.displayName}“ gesperrt.`); load(); } catch (err) { A.toast('Nicht gesperrt: ' + err.message); }
+  }
+  const showEvents = async (a) => { if (events[a.id]) { setEvents({ ...events, [a.id]: null }); return; } const r = await api(`/sftp-ingress/accounts/${a.id}/events?limit=20`).catch(() => ({ events: [] })); setEvents({ ...events, [a.id]: r.events ?? [] }); };
+  const copy = (v) => navigator.clipboard?.writeText(v).then(() => A.toast('Kopiert.'));
+  return html`<${Fragment}>
+    <div class="section-t">${t('sftpIngress.title') ?? 'Scanner-Eingang (SFTP)'}</div>
+    ${!server ? html`<p class="muted">Wird geladen …</p>` : !available ? html`<p class="muted" style=${{ marginBottom: 18 }}>Der Scanner-Eingang ist auf diesem Server noch nicht freigeschaltet. Scanner können bis dahin über einen eigenen SFTP-Server angebunden werden („SFTP-Server abholen“).</p>`
+    : html`<section class="panel" style=${{ marginBottom: 18 }}>
+      <div class="srow" style=${{ padding: 12 }}><div><div class="n">Server</div><div class="d num">${server.host}:${server.port}${server.hostKeyFingerprintSha256 ? ' · ' + server.hostKeyFingerprintSha256 : ''}</div></div><button class="btn sm" onClick=${() => setForm({ name: '', username: '', folder: 'all', labels: [] })}><${Icon} n="plus" s=${14} />Zugang anlegen</button></div>
+      ${created ? html`<div class="reason" style=${{ margin: 12 }}><${Icon} n="key-round" /><span>Zugang „${created.account.displayName}“: Benutzer <b class="num">${created.account.username}</b>${created.passwordPlain ? html`, Passwort <b class="num">${created.passwordPlain}</b> <button class="btn sm" onClick=${() => copy(created.passwordPlain)}>Kopieren</button>` : null}. Das Passwort wird nur jetzt angezeigt.</span><button class="icon-btn" aria-label="Schließen" onClick=${() => setCreated(null)}><${Icon} n="x" /></button></div>` : null}
+      ${form ? html`<form style=${{ padding: 12, display: 'grid', gap: 6, borderTop: '1px solid var(--border-soft)' }} onSubmit=${create}>
+        <div class="form-row"><label for="si-name">Name</label><input id="si-name" class="input" required placeholder="z. B. Drucker Büro" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
+        <div class="form-row"><label for="si-user">Benutzername</label><input id="si-user" class="input" pattern="[a-z0-9][a-z0-9._-]{2,53}" placeholder="optional, sonst automatisch" value=${form.username} onInput=${(e) => setForm({ ...form, username: e.target.value.toLowerCase() })} /></div>
+        <div class="form-row"><label for="si-folder">Ordner</label><select id="si-folder" class="input" value=${form.folder} onChange=${(e) => setForm({ ...form, folder: e.target.value })}>${FOLDERS.map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select></div>
+        <div style=${{ display: 'flex', gap: 6 }}><button class="btn primary">Anlegen</button><button type="button" class="btn" onClick=${() => setForm(null)}>Abbrechen</button></div></form>` : null}
+      ${(accounts || []).map((a) => html`<div key=${a.id} style=${{ borderTop: '1px solid var(--border-soft)' }}><div class="conn"><div class="ic"><${Icon} n="scan" /></div><div><div style=${{ fontWeight: 600 }}>${a.displayName}</div><div class="muted num" style=${{ fontSize: 12 }}>${a.username}${a.hasSshPublicKey ? ' · SSH-Schlüssel' : ''}</div></div>
+        <span style=${{ display: 'flex', gap: 6 }}><button class="btn sm" onClick=${() => showEvents(a)}>Verlauf</button><button class="btn sm danger" onClick=${() => revoke(a)} onBlur=${() => setArmed(null)}>${armed === a.id ? 'Wirklich sperren?' : 'Sperren'}</button></span></div>
+        ${events[a.id] ? html`<div style=${{ padding: '0 12px 10px 52px', fontSize: 12 }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${'#doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}</div>`)}
+      ${accounts && !accounts.length && !form ? html`<p class="muted" style=${{ padding: '0 12px 12px' }}>Noch kein Zugang. Jeder Scanner bekommt einen eigenen.</p>` : null}
+    </section>`}
+  </${Fragment}>`;
+}
+
 function Connectors() {
+  const { A } = useApp();
   const [data, setData] = useState(null);
-  useEffect(() => { Promise.all([api('/connectors/catalog'), api('/connectors/installations')]).then(([c, i]) => setData({ plugins: c.plugins, installs: i.installations ?? [] })).catch((e) => setData({ error: e.message })); }, []);
-  const meta = (id) => PLUGIN_DE[id] || [id, '', 'plug'];
+  const [setup, setSetup] = useState(null);
+  const [edit, setEdit] = useState(null);
+  const [armed, setArmed] = useState(null);
+  const load = () => Promise.all([api('/connectors/catalog'), api('/connectors/installations')]).then(([c, i]) => setData({ plugins: c.plugins, installs: i.installations ?? [] })).catch((e) => setData({ error: e.message }));
+  useEffect(() => { load(); const q = new URLSearchParams(location.hash.split('?')[1] || ''); if (q.get('oauth') === 'success') A.toast('Konto verbunden.'); else if (q.get('oauth') === 'error') A.toast('Verbindung abgebrochen.'); }, []);
+  const plugin = (id) => data?.plugins?.find((p) => p.id === id);
+  async function rename(c, name) { try { await api(`/connectors/installations/${c.id}`, { method: 'PATCH', body: { displayName: name } }); load(); } catch (e) { A.toast('Nicht gespeichert: ' + e.message); } }
+  async function remove(c) {
+    if (armed !== c.id) { setArmed(c.id); return; }
+    setArmed(null);
+    try { await api(`/connectors/installations/${c.id}`, { method: 'DELETE' }); A.toast(`„${c.displayName}“ getrennt. Importierte Dokumente bleiben.`); setEdit(null); load(); } catch (e) { A.toast('Nicht getrennt: ' + e.message); }
+  }
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Connectoren' }]} /><div class="content"><div class="pad">
     <div class="ph"><div><h1>Connectoren</h1><p>Woher Dokumente kommen und wohin veröffentlichte Daten gehen.</p></div></div>
     ${!data ? html`<p class="muted">Wird geladen …</p>` : data.error ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>Connectoren konnten nicht geladen werden: ${data.error}</span></div>` : html`
     <div class="section-t" style=${{ marginTop: 0 }}>Meine Verbindungen</div>
-    ${data.installs.length ? html`<section class="panel" style=${{ marginBottom: 18 }}>${data.installs.map((c) => { const [n, , ic] = meta(c.pluginId); return html`<div key=${c.id} class="conn"><div class="ic"><${Icon} n=${ic} /></div><div><div style=${{ fontWeight: 600 }}>${c.displayName || c.name || n}</div><div class="muted" style=${{ fontSize: 12 }}>${n}${c.status ? ' · ' + c.status : ''}</div></div><a class="btn sm" href=${'/settings/connectors/' + encodeURIComponent(c.pluginId) + '/' + encodeURIComponent(c.id)}>Verwalten</a></div>`; })}</section>`
+    ${data.installs.length ? html`<section class="panel" style=${{ marginBottom: 18 }}>${data.installs.map((c) => html`<div key=${c.id} class="conn"><div class="ic"><${Icon} n=${PLUGIN_ICON[c.pluginId] ?? 'plug'} /></div><div style=${{ flex: 1 }}>
+        ${edit === c.id ? html`<input class="input" autoFocus aria-label="Name" defaultValue=${c.displayName} onBlur=${(e) => { if (e.target.value.trim() && e.target.value !== c.displayName) rename(c, e.target.value.trim()); setEdit(null); }} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} />` : html`<div style=${{ fontWeight: 600 }}>${c.displayName}</div>`}
+        <div class="muted" style=${{ fontSize: 12 }}>${plugin(c.pluginId) ? pluginName(plugin(c.pluginId)) : c.pluginId}${c.enabled === false ? ' · pausiert' : ''} · seit ${fmtDate(c.createdAt.slice(0, 10))}</div></div>
+        <span style=${{ display: 'flex', gap: 6 }}><button class="btn sm" onClick=${() => setEdit(c.id)}>Umbenennen</button><button class="btn sm danger" onClick=${() => remove(c)} onBlur=${() => setArmed(null)}>${armed === c.id ? 'Wirklich trennen?' : 'Trennen'}</button></span></div>`)}</section>`
       : html`<p class="muted" style=${{ marginBottom: 18 }}>Noch keine Verbindung eingerichtet.</p>`}
+    <${SftpInbox} />
     <div class="section-t">Verfügbar</div>
-    <div class="cat">${data.plugins.map((k) => { const [n, d, ic] = meta(k.id); return html`<div key=${k.id} class="item"><div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Icon} n=${ic} /><b>${n}</b><span class="muted" style=${{ marginLeft: 'auto', fontSize: 12 }}>${(k.capabilities || []).map((x) => (x === 'source' ? 'Import' : 'Export')).join(' · ')}</span></div>
-      <div class="t2" style=${{ fontSize: 12.5 }}>${d}</div><a class="btn sm" style=${{ justifySelf: 'start' }} href="/settings/connectors">Einrichten</a></div>`; })}</div>`}
-  </div></div></${Fragment}>`;
+    <div class="cat">${data.plugins.map((k) => html`<div key=${k.id} class="item"><div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Icon} n=${PLUGIN_ICON[k.id] ?? 'plug'} /><b>${pluginName(k)}</b><span class="muted" style=${{ marginLeft: 'auto', fontSize: 12 }}>${(k.capabilities || []).map((x) => (x === 'source' ? 'Import' : 'Export')).join(' · ')}</span></div>
+      <div class="t2" style=${{ fontSize: 12.5 }}>${t(k.descriptionKey)}</div><button class="btn sm" style=${{ justifySelf: 'start' }} onClick=${() => api('/connectors/plugins/' + k.id).then(setSetup).catch((e) => A.toast(e.message))}>Einrichten</button></div>`)}</div>`}
+  </div></div>
+  ${setup && html`<${ConnectorSetup} plugin=${setup} onClose=${() => setSetup(null)} onDone=${() => { setSetup(null); load(); }} />`}</${Fragment}>`;
 }
 
 /* ---------- settings ---------- */
+function AccountSecurity() {
+  const { S, A } = useApp();
+  const [pw, setPw] = useState({ current: '', next: '' });
+  const [keys, setKeys] = useState(null);
+  const [tf, setTf] = useState({ step: 'idle', password: '', uri: '', qr: '', backup: [], code: '' });
+  const [twoFactorOn, setTwoFactorOn] = useState(!!S.user?.twoFactorEnabled);
+  const loadKeys = () => authClient.passkey.listUserPasskeys().then(({ data }) => setKeys(data ?? [])).catch(() => setKeys([]));
+  useEffect(() => { loadKeys(); }, []);
+  const changePassword = async (e) => {
+    e.preventDefault();
+    const { error } = await authClient.changePassword({ currentPassword: pw.current, newPassword: pw.next, revokeOtherSessions: true });
+    if (error) { A.toast(error.status === 400 || error.status === 401 ? 'Aktuelles Passwort stimmt nicht oder das neue erfüllt die Richtlinie nicht.' : 'Passwort nicht geändert.'); return; }
+    setPw({ current: '', next: '' }); A.toast('Passwort geändert. Andere Sitzungen sind abgemeldet.');
+  };
+  const addKey = async () => { const { error } = await authClient.passkey.addPasskey({ name: navigator.platform || 'Passkey' }); if (error) A.toast('Passkey nicht angelegt.'); else { A.toast('Passkey angelegt.'); loadKeys(); } };
+  const [armed, setArmed] = useState(null);
+  const delKey = async (k) => { if (armed !== k.id) { setArmed(k.id); return; } setArmed(null); const { error } = await authClient.passkey.deletePasskey({ id: k.id }); if (error) A.toast('Passkey nicht entfernt.'); else loadKeys(); };
+  const startTf = async (e) => {
+    e.preventDefault();
+    const { data, error } = await authClient.twoFactor.enable({ password: tf.password });
+    if (error || !data) { A.toast('Passwort stimmt nicht.'); return; }
+    const { default: QRCode } = await import('qrcode');
+    setTf({ ...tf, step: 'verify', uri: data.totpURI, qr: await QRCode.toDataURL(data.totpURI, { margin: 1, width: 180 }), backup: data.backupCodes ?? [], password: '' });
+  };
+  const verifyTf = async (e) => {
+    e.preventDefault();
+    const { error } = await authClient.twoFactor.verifyTotp({ code: tf.code.trim() });
+    if (error) { A.toast('Der Code stimmt nicht.'); return; }
+    setTwoFactorOn(true); setTf({ ...tf, step: 'done', code: '' }); A.toast('Zwei-Faktor-Anmeldung ist aktiv.');
+  };
+  const disableTf = async (e) => {
+    e.preventDefault();
+    const { error } = await authClient.twoFactor.disable({ password: tf.password });
+    if (error) { A.toast('Passwort stimmt nicht.'); return; }
+    setTwoFactorOn(false); setTf({ step: 'idle', password: '', uri: '', qr: '', backup: [], code: '' }); A.toast('Zwei-Faktor-Anmeldung ist aus.');
+  };
+  return html`<${Fragment}>
+    <div class="section-t">Passwort</div>
+    <form class="srow" onSubmit=${changePassword}><div><div class="n">Passwort ändern</div><div class="d">Danach sind Ihre anderen Sitzungen abgemeldet.</div></div>
+      <div style=${{ display: 'grid', gap: 6, minWidth: 260 }}><input class="input" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort" required value=${pw.current} onInput=${(e) => setPw({ ...pw, current: e.target.value })} /><input class="input" type="password" autocomplete="new-password" placeholder="Neues Passwort" aria-label="Neues Passwort" required value=${pw.next} onInput=${(e) => setPw({ ...pw, next: e.target.value })} /><button class="btn sm">Ändern</button></div></form>
+    <div class="section-t">Passkeys</div>
+    <div class="srow"><div><div class="n">Anmelden ohne Passwort</div><div class="d">${keys === null ? 'Wird geladen …' : keys.length ? keys.length + ' Passkey' + (keys.length === 1 ? '' : 's') : 'Noch kein Passkey.'}</div></div><button class="btn sm" onClick=${addKey}><${Icon} n="fingerprint" s=${14} />Passkey hinzufügen</button></div>
+    ${(keys || []).map((k) => html`<div key=${k.id} class="srow"><div><div class="n">${k.name || 'Passkey'}</div><div class="d">angelegt ${fmtDate(String(k.createdAt).slice(0, 10))}</div></div><button class="btn sm danger" onClick=${() => delKey(k)} onBlur=${() => setArmed(null)}>${armed === k.id ? 'Wirklich entfernen?' : 'Entfernen'}</button></div>`)}
+    <div class="section-t">Zwei-Faktor-Anmeldung</div>
+    ${twoFactorOn && tf.step !== 'done' ? html`<form class="srow" onSubmit=${disableTf}><div><div class="n">Aktiv</div><div class="d">Zum Ausschalten Passwort bestätigen.</div></div><div style=${{ display: 'flex', gap: 6 }}><input class="input" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required value=${tf.password} onInput=${(e) => setTf({ ...tf, password: e.target.value })} /><button class="btn sm danger">Ausschalten</button></div></form>`
+    : tf.step === 'verify' ? html`<form class="srow" onSubmit=${verifyTf} style=${{ alignItems: 'start' }}><div><div class="n">App einrichten</div><div class="d">QR-Code mit einer Authenticator-App scannen, dann den angezeigten Code eingeben. Bewahren Sie die Wiederherstellungscodes sicher auf.</div>
+        <img src=${tf.qr} alt="QR-Code für die Authenticator-App" width="180" height="180" style=${{ marginTop: 8, background: '#fff', borderRadius: 6 }} />
+        <div class="crop num" style=${{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: '2px 16px' }}>${tf.backup.map((c) => html`<span key=${c}>${c}</span>`)}</div></div>
+        <div style=${{ display: 'flex', gap: 6 }}><input class="input" inputmode="numeric" autocomplete="one-time-code" placeholder="Code" aria-label="Code aus der App" required value=${tf.code} onInput=${(e) => setTf({ ...tf, code: e.target.value })} /><button class="btn sm primary">Aktivieren</button></div></form>`
+    : tf.step === 'done' ? html`<div class="srow"><div><div class="n">Aktiv</div><div class="d">Ab der nächsten Anmeldung wird ein Code abgefragt.</div></div></div>`
+    : html`<form class="srow" onSubmit=${startTf}><div><div class="n">Aus</div><div class="d">Mit Passwort bestätigen, dann eine Authenticator-App verbinden.</div></div><div style=${{ display: 'flex', gap: 6 }}><input class="input" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required value=${tf.password} onInput=${(e) => setTf({ ...tf, password: e.target.value })} /><button class="btn sm">Einrichten</button></div></form>`}
+  </${Fragment}>`;
+}
+
 function Settings({ sub }) {
   const { S, A } = useApp();
   const [cat, setCat] = useState(sub || 'general');
@@ -1123,7 +1284,7 @@ function Settings({ sub }) {
     analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle landen in „Prüfen“ statt direkt in den Daten." scope="ws"><${Toggle} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
       <${Row} n="Hardware" d="Docuvate rechnet lokal; eine GPU ist nicht nötig." scope="ws"><span class="num">${hw ? (hw.gpuAvailable ? 'GPU verfügbar' : 'CPU') : '—'}</span></${Row}>`,
     account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
-      <${Row} n="Passwort, Passkeys, Zwei-Faktor" d="Anmeldemethoden Ihres Kontos." scope="me"><a class="btn sm" href="/settings/account-security">Verwalten</a></${Row}>`,
+      <${AccountSecurity} />`,
     admin: html`<${Row} n="Mitglieder" d=${(admin?.length ?? 0) + ' Konten'} scope="admin"><a class="btn sm" href="/settings/admin/users">Verwalten</a></${Row}>
       ${(admin || []).map((u) => html`<div key=${u.id} class="srow"><div><div class="n">${u.name}</div><div class="d">${u.email}</div></div><div class="muted">${u.role === 'admin' ? 'Administration' : 'Mitglied'}${u.banned ? ' · gesperrt' : ''}</div></div>`)}`,
   }[cat];
@@ -1138,31 +1299,80 @@ function Settings({ sub }) {
 
 /* ---------- app root ---------- */
 /* ---------- session ---------- */
-function SignIn({ onSignedIn }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true); setError(null);
-    const problem = await signIn(email.trim(), password);
-    setBusy(false);
-    if (problem) { setError(problem); return; }
-    const session = await getSession();
-    if (session) onSignedIn(session); else setError('Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen.');
-  }
+function AuthCard({ title, children, onSubmit }) {
   return html`<main class="signin">
-    <form class="signin-card" onSubmit=${submit} aria-labelledby="signin-title">
+    <form class="signin-card" onSubmit=${onSubmit} aria-label=${title}>
       <div class="signin-brand"><img src=${BASE + 'favicon.svg'} alt="" class="logo logo-img" /><b>Docuvate</b></div>
       <img class="signin-mascot" src=${BASE + 'mascot/mascot-base/mascot-base-480.webp'} alt="" />
-      <h1 id="signin-title">Anmelden</h1>
-      <div class="form-row"><label for="signin-email">E-Mail</label><input id="signin-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
+      <h1>${title}</h1>${children}
+    </form></main>`;
+}
+
+function SignIn({ onSignedIn }) {
+  const [mode, setMode] = useState('password'); // password | code | forgot | sent
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [backup, setBackup] = useState(false);
+  const [trust, setTrust] = useState(false);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const finish = async () => { const session = await getSession(); if (session) onSignedIn(session); else setError('Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen.'); };
+  const run = (fn) => async (e) => { e?.preventDefault(); setBusy(true); setError(null); try { await fn(); } finally { setBusy(false); } };
+  const submitPassword = run(async () => { const r = await signIn(email.trim(), password); if (r === 'two-factor') { setMode('code'); return; } if (r) { setError(r); return; } await finish(); });
+  const submitCode = run(async () => { const r = await verifySecondFactor(code.trim(), { backup, trustDevice: trust }); if (r) { setError(r); return; } await finish(); });
+  const passkey = run(async () => { const r = await signInWithPasskey(); if (r) { setError(r); return; } await finish(); });
+  const forgot = run(async () => { await authClient.requestPasswordReset({ email: email.trim(), redirectTo: location.origin + BASE + '#reset-password' }); setMode('sent'); });
+  const err = error && html`<p class="signin-error" role="alert">${error}</p>`;
+  if (mode === 'code') return html`<${AuthCard} title="Bestätigungscode" onSubmit=${submitCode}>
+      <p class="muted" style=${{ marginTop: 0 }}>${backup ? 'Geben Sie einen Ihrer Wiederherstellungscodes ein.' : 'Geben Sie den Code aus Ihrer Authenticator-App ein.'}</p>
+      <div class="form-row"><label for="signin-code">${backup ? 'Wiederherstellungscode' : 'Code'}</label><input id="signin-code" class="input" autocomplete="one-time-code" inputmode=${backup ? 'text' : 'numeric'} autoFocus required value=${code} onInput=${(e) => setCode(e.target.value)} /></div>
+      <label style=${{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked=${trust} onChange=${(e) => setTrust(e.target.checked)} />Diesem Gerät 30 Tage vertrauen</label>
+      ${err}<button class="btn primary" type="submit" disabled=${busy} style=${{ justifyContent: 'center' }}>${busy ? 'Wird geprüft …' : 'Bestätigen'}</button>
+      <button type="button" class="btn ghost" onClick=${() => { setBackup(!backup); setCode(''); setError(null); }}>${backup ? 'Code aus der App verwenden' : 'Wiederherstellungscode verwenden'}</button>
+    </${AuthCard}>`;
+  if (mode === 'forgot' || mode === 'sent') return html`<${AuthCard} title="Passwort zurücksetzen" onSubmit=${forgot}>
+      ${mode === 'sent' ? html`<p>Wenn ein Konto zu dieser Adresse existiert, ist eine E-Mail mit einem Link unterwegs. Der Link gilt eine Stunde.</p>`
+      : html`<div class="form-row"><label for="forgot-email">E-Mail</label><input id="forgot-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>${err}
+        <button class="btn primary" type="submit" disabled=${busy} style=${{ justifyContent: 'center' }}>${busy ? 'Wird gesendet …' : 'Link senden'}</button>`}
+      <button type="button" class="btn ghost" onClick=${() => { setMode('password'); setError(null); }}>Zur Anmeldung</button>
+    </${AuthCard}>`;
+  return html`<${AuthCard} title="Anmelden" onSubmit=${submitPassword}>
+      <div class="form-row"><label for="signin-email">E-Mail</label><input id="signin-email" class="input" type="email" autocomplete="username webauthn" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
       <div class="form-row"><label for="signin-password">Passwort</label><input id="signin-password" class="input" type="password" autocomplete="current-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
-      ${error && html`<p class="signin-error" role="alert">${error}</p>`}
+      ${err}
       <button class="btn primary" type="submit" disabled=${busy} style=${{ justifyContent: 'center' }}>${busy ? 'Wird angemeldet …' : 'Anmelden'}</button>
-    </form>
-  </main>`;
+      <button type="button" class="btn" disabled=${busy} onClick=${passkey} style=${{ justifyContent: 'center' }}><${Icon} n="fingerprint" s=${15} />Mit Passkey anmelden</button>
+      <button type="button" class="btn ghost" onClick=${() => { setMode('forgot'); setError(null); }}>Passwort vergessen?</button>
+    </${AuthCard}>`;
+}
+
+/* Reached from the e-mail link (#reset-password?token=…); works without a session. */
+function ResetPassword() {
+  const token = new URLSearchParams(location.hash.split('?')[1] || '').get('token') || '';
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [state, setState] = useState(token ? 'form' : 'invalid');
+  const [error, setError] = useState(null);
+  const [minLength, setMinLength] = useState(12);
+  useEffect(() => { fetch('/api/v1/auth/password-policy').then((r) => r.json()).then((p) => p.minLength && setMinLength(p.minLength)).catch(() => {}); }, []);
+  useEffect(() => { if (!token) return; fetch('/api/v1/auth/password-reset/verify?' + new URLSearchParams({ token })).then((r) => r.json()).then((v) => !v.valid && setState('invalid')).catch(() => {}); }, []);
+  async function submit(e) {
+    e.preventDefault(); setError(null);
+    if (password !== repeat) { setError('Die Passwörter stimmen nicht überein.'); return; }
+    const { error: err } = await authClient.resetPassword({ newPassword: password, token });
+    if (err) { setError(err.code === 'INVALID_TOKEN' ? 'Der Link ist abgelaufen. Fordern Sie einen neuen an.' : err.message || 'Das Passwort erfüllt die Richtlinie nicht.'); return; }
+    setState('done');
+  }
+  return html`<${AuthCard} title="Neues Passwort" onSubmit=${submit}>
+    ${state === 'invalid' ? html`<p>Dieser Link ist ungültig oder abgelaufen.</p>` : state === 'done' ? html`<p>Ihr Passwort ist geändert. Sie können sich jetzt anmelden.</p>`
+    : html`<div class="form-row"><label for="rp-1">Neues Passwort</label><input id="rp-1" class="input" type="password" autocomplete="new-password" minLength=${minLength} required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
+      <div class="form-row"><label for="rp-2">Wiederholen</label><input id="rp-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
+      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Mindestens ${minLength} Zeichen.</p>
+      ${error && html`<p class="signin-error" role="alert">${error}</p>`}
+      <button class="btn primary" type="submit" style=${{ justifyContent: 'center' }}>Passwort speichern</button>`}
+    <a class="btn ghost" href=${BASE} onClick=${() => { location.hash = ''; }}>Zur Anmeldung</a>
+  </${AuthCard}>`;
 }
 
 const SCHEMA_ICONS = ['receipt', 'zap', 'file-signature', 'shield', 'truck', 'wallet', 'wrench', 'file-text'];
@@ -1188,6 +1398,9 @@ function Root() {
     setLoadError(null);
     loadWorkspace().then((w) => { applyWorkspace(w); setWs(w); }).catch((e) => setLoadError(e.message || 'Laden fehlgeschlagen'));
   }, [session]);
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => { const on = () => setHash(location.hash); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
+  if (hash.startsWith('#reset-password')) return html`<${ResetPassword} />`;
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
   if (!session) return html`<${SignIn} onSignedIn=${setSession} />`;
   if (loadError) return html`<div class="boot">Arbeitsbereich konnte nicht geladen werden: ${loadError} <button class="btn sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</button></div>`;

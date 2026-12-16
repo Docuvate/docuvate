@@ -1,40 +1,57 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* Better Auth endpoints under /api/auth. */
+/* Sign-in and account security through Better Auth (same origin, /api/auth, session cookie). */
+import { passkeyClient } from '@better-auth/passkey/client';
+import { createAuthClient } from 'better-auth/client';
+import { twoFactorClient } from 'better-auth/client/plugins';
 
-async function auth(path, body) {
-  const res = await fetch(`/api/auth${path}`, {
-    method: body === undefined ? 'GET' : 'POST',
-    credentials: 'include',
-    headers: body === undefined ? { accept: 'application/json' } : { 'content-type': 'application/json', accept: 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = null;
-  }
-  return { ok: res.ok, status: res.status, data };
+let pendingTwoFactor = false;
+
+export const authClient = createAuthClient({
+  baseURL: window.location.origin,
+  plugins: [
+    // A second factor is asked for on the sign-in screen itself, not on another page.
+    twoFactorClient({ onTwoFactorRedirect() { pendingTwoFactor = true; } }),
+    passkeyClient(),
+  ],
+});
+
+function message(error, fallback) {
+  if (!error) return null;
+  if (error.status === 401 || error.status === 400 || error.code === 'INVALID_EMAIL_OR_PASSWORD') return 'E-Mail oder Passwort stimmt nicht.';
+  if (error.status === 429) return 'Zu viele Versuche. Bitte kurz warten.';
+  return fallback;
 }
 
 /** The signed-in user, or null. */
 export async function getSession() {
-  const r = await auth('/get-session');
-  return r.ok && r.data && r.data.user ? r.data : null;
+  const { data } = await authClient.getSession();
+  return data && data.user ? data : null;
 }
 
+/** null when signed in, 'two-factor' when a code is needed, else an error text. */
 export async function signIn(email, password) {
-  const r = await auth('/sign-in/email', { email, password });
-  if (r.ok) return null;
-  if (r.status === 401 || r.status === 400) return 'E-Mail oder Passwort stimmt nicht.';
-  if (r.status === 429) return 'Zu viele Versuche. Bitte kurz warten.';
-  return 'Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen.';
+  pendingTwoFactor = false;
+  const { data, error } = await authClient.signIn.email({ email, password });
+  if (error) return message(error, 'Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen.');
+  if (pendingTwoFactor || data?.twoFactorRedirect) return 'two-factor';
+  return null;
+}
+
+export async function verifySecondFactor(code, { backup = false, trustDevice = false } = {}) {
+  const { error } = backup
+    ? await authClient.twoFactor.verifyBackupCode({ code, trustDevice })
+    : await authClient.twoFactor.verifyTotp({ code, trustDevice });
+  return error ? (error.status === 429 ? 'Zu viele Versuche. Bitte kurz warten.' : 'Der Code stimmt nicht.') : null;
+}
+
+export async function signInWithPasskey() {
+  const { error } = await authClient.signIn.passkey();
+  return error ? 'Anmeldung mit Passkey abgebrochen oder nicht möglich.' : null;
 }
 
 export async function signOut() {
-  await auth('/sign-out', {});
+  await authClient.signOut();
 }
 
 export function initials(name, email) {
