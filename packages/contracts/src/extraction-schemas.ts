@@ -14,6 +14,20 @@ export const EXTRACTION_SCHEMA_ICONS = [
   'wallet',
   'wrench',
   'file-text',
+  'landmark',
+  'house',
+  'gauge',
+  'car',
+  'heart-pulse',
+  'package',
+  'building-2',
+  'hand-coins',
+  'shopping-cart',
+  'hammer',
+  'calendar-clock',
+  'briefcase',
+  'flame',
+  'receipt-euro',
 ] as const;
 export type ExtractionSchemaIcon = (typeof EXTRACTION_SCHEMA_ICONS)[number];
 

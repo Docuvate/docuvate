@@ -102,7 +102,57 @@ const FIELD_TYPES = [
 const typeOf = (id) => FIELD_TYPES.find((t) => t.id === id) || FIELD_TYPES[0];
 const sf = (id, name, type, req = false, extra = {}) => ({ id, name, key: id, type, required: req, card: 'one', desc: '', pos: [], neg: [], norm: '', valid: '', policy: 'review-below', threshold: 0.85, evidence: true, ...extra });
 let SCHEMAS = [];
-const TEMPLATES = [{ id: 't-delivery', name: 'Lieferschein', icon: 'truck' }, { id: 't-payslip', name: 'Lohnabrechnung', icon: 'wallet' }, { id: 't-asset', name: 'Anlagenprotokoll', icon: 'wrench' }];
+/* Curated schemas shipped with Docuvate (public/schema-catalog/catalog.json). */
+let catalogPromise = null;
+const loadSchemaCatalog = () => (catalogPromise ??= fetch(BASE + 'schema-catalog/catalog.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error('Galerie nicht erreichbar')))).catch((e) => { catalogPromise = null; throw e; }));
+const CATALOG_TYPE_LABEL = { text: 'Text', date: 'Datum', decimal: 'Zahl', currency: 'Geldbetrag' };
+const catalogFrom = (c) => ({ desc: c.description, fields: c.fields.map((f) => sf(f.key, f.label, f.type, f.required, { desc: f.description || '', pos: f.examples || [] })), assign: { labelIds: [] } });
+const SHARE_SCHEMA_URL = 'https://github.com/Docuvate/docuvate/issues/new?title=' + encodeURIComponent('Schema für die Galerie: ') + '&body=' + encodeURIComponent('Welche Dokumente deckt das Schema ab?\n\nBitte die exportierte Datei (.dvschema.json) anhängen. Keine echten Dokumente oder persönlichen Daten hochladen.');
+
+function SchemaGallery() {
+  const { S, A } = useApp();
+  const [cat, setCat] = useState(null);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  useEffect(() => { loadSchemaCatalog().then(setCat).catch((e) => setError(e.message)); }, []);
+  const [filter, setFilter] = useState('all');
+  const existing = (c) => S.schemas.find((x) => x.name.trim().toLowerCase() === c.name.toLowerCase());
+  const list = !cat ? [] : cat.schemas.filter((c) => (filter === 'all' || c.category === filter) && (!q.trim() || [c.name, c.description, ...c.tags, ...c.fields.map((f) => f.label)].join(' ').toLowerCase().includes(q.trim().toLowerCase())));
+  async function adopt(c) {
+    setBusy(true);
+    const id = await A.newSchema(c.name, c.icon, catalogFrom(c));
+    setBusy(false);
+    if (id) { A.toast(`„${c.name}“ übernommen. Weisen Sie jetzt Dokumente zu.`); nav('schema/' + id + '/assign'); }
+  }
+  const catLabel = (id) => cat?.categories.find((x) => x.id === id)?.label ?? id;
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: BASE + 'schemas' }, { t: 'Galerie' }]} />
+  <div class="content"><div class="pad">
+    <div class="ph"><div><h1>Schema-Galerie</h1><p>Fertige Schemas für häufige Dokumente. Übernehmen, an die eigenen Dokumente anpassen, fertig. Jedes Schema landet als Kopie in Ihrem Arbeitsbereich.</p></div>
+      <div class="act"><a class="btn" href=${SHARE_SCHEMA_URL} target="_blank" rel="noreferrer"><${Icon} n="share-2" />Eigenes Schema vorschlagen</a></div></div>
+    ${error ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>${error}</span></div>` : !cat ? html`<p class="muted">Wird geladen …</p>` : html`
+    <div class="gal-filter">
+      <div class="search-inline"><${Icon} n="search" s=${14} /><input class="input" type="search" placeholder="Suchen, z. B. Rechnung oder Zählerstand" aria-label="Galerie durchsuchen" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
+      <div class="chips">${[{ id: 'all', label: 'Alle' }, ...cat.categories].map((c) => html`<button key=${c.id} class=${'chip' + (filter === c.id ? ' on' : '')} aria-pressed=${filter === c.id} onClick=${() => setFilter(c.id)}>${c.label}</button>`)}</div>
+    </div>
+    ${list.length ? html`<div class="sch-list">${list.map((c) => { const have = existing(c); return html`<button key=${c.id} class="sch gal-card" onClick=${() => setOpen(c)}>
+      <div class="top-row"><span class="ic"><${Icon} n=${c.icon} /></span><div style=${{ flex: 1, textAlign: 'left' }}><div style=${{ fontWeight: 650 }}>${c.name}</div><div class="muted" style=${{ fontSize: 12 }}>${catLabel(c.category)} · ${c.fields.length} Felder</div></div>${have ? html`<span class="badge b-ok">Vorhanden</span>` : null}</div>
+      <div class="t2" style=${{ fontSize: 12.5, textAlign: 'left' }}>${c.description}</div>
+      ${c.tags.length ? html`<div class="gal-tags">${c.tags.map((t) => html`<span key=${t} class="badge b-neutral">${t}</span>`)}</div>` : null}
+    </button>`; })}</div>` : html`<div class="empty"><h3>Nichts gefunden</h3><p>Versuchen Sie einen anderen Begriff oder schlagen Sie ein Schema vor.</p></div>`}`}
+  </div></div>
+  ${open && html`<div class="drawer" role="dialog" aria-label=${open.name}><div class="dh"><${Icon} n=${open.icon} />${open.name}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${() => setOpen(null)}><${Icon} n="x" /></button></div>
+    <div class="db cs-form">
+      <p class="muted" style=${{ margin: 0 }}>${open.description}</p>
+      <div class="muted" style=${{ fontSize: 12 }}>${catLabel(open.category)} · Version ${open.version} · von ${open.author}</div>
+      <table class="gal-fields"><thead><tr><th>Feld</th><th>Typ</th></tr></thead><tbody>${open.fields.map((f) => html`<tr key=${f.key}><td><b>${f.label}</b>${f.required ? html`<span class="muted"> *</span>` : null}${f.description ? html`<div class="muted" style=${{ fontSize: 12 }}>${f.description}</div>` : null}</td><td class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}</td></tr>`)}</tbody></table>
+      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>* Pflichtfeld. Felder können Sie nach dem Übernehmen umbenennen, ergänzen oder löschen.</p>
+    </div>
+    <div class="df">${existing(open) ? html`<a class="btn" href=${BASE + 'schema/' + existing(open).id}>Vorhandenes öffnen</a>` : null}<button class="btn primary" disabled=${busy} onClick=${() => adopt(open)}>${existing(open) ? 'Noch einmal übernehmen' : 'Übernehmen'}</button></div>
+  </div>`}
+  </${Fragment}>`;
+}
 
 
 /* ---------- app context ---------- */
@@ -911,10 +961,13 @@ function Inspector({ doc, o, field, cell, onChange, onCell, onDelete }) {
 function SchemaLibrary({ sub }) {
   const { S, A } = useApp();
   const [newOpen, setNewOpen] = useState(sub === 'new');
+  const [catalog, setCatalog] = useState(null);
+  useEffect(() => { if (newOpen && !catalog) loadSchemaCatalog().then(setCatalog).catch(() => setCatalog({ schemas: [] })); }, [newOpen]);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas' }]} />
   <div class="content"><div class="pad">
     <div class="ph"><div><h1>Schemas</h1><p>Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft.</p></div>
-      <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields)) throw new Error('Keine Docuvate-Schemadatei'); const labelIds = (j.labels || []).map((n) => S.tags.find((t) => t.name === n)?.id).filter(Boolean); const id = await A.newSchema(j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''), j.icon, { desc: j.description || '', fields: j.draft.fields.map((x) => ({ key: x.key, name: x.label, type: { number: 'decimal' }[x.fieldType] || x.fieldType, required: x.required, desc: x.description, pos: x.positiveExamples || [], neg: x.negativeExamples || [], showInFilter: x.showInFilter })), assign: { labelIds } }); if (id) nav('schema/' + id); } catch (err) { A.toast('Import fehlgeschlagen: ' + err.message); } }} /></label><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
+      <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields)) throw new Error('Keine Docuvate-Schemadatei'); const labelIds = (j.labels || []).map((n) => S.tags.find((t) => t.name === n)?.id).filter(Boolean); const id = await A.newSchema(j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''), j.icon, { desc: j.description || '', fields: j.draft.fields.map((x) => ({ key: x.key, name: x.label, type: { number: 'decimal' }[x.fieldType] || x.fieldType, required: x.required, desc: x.description, pos: x.positiveExamples || [], neg: x.negativeExamples || [], showInFilter: x.showInFilter })), assign: { labelIds } }); if (id) nav('schema/' + id); } catch (err) { A.toast('Import fehlgeschlagen: ' + err.message); } }} /></label><a class="btn" href=${BASE + 'schemas/gallery'}><${Icon} n="layout-grid" />Galerie</a><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
+    ${S.schemas.length ? null : html`<div class="empty"><h3>Noch kein Schema</h3><p>Beginnen Sie mit einem fertigen Schema aus der Galerie, etwa für Rechnungen oder Verträge.</p><a class="btn primary" href=${BASE + 'schemas/gallery'}><${Icon} n="layout-grid" />Zur Galerie</a></div>`}
     <div class="sch-list">${S.schemas.map((s) => html`<a key=${s.id} class="sch" href=${BASE + 'schema/' + s.id} style=${{ textDecoration: 'none' }}>
       <div class="top-row"><span class="ic"><${Icon} n=${s.icon} /></span><div style=${{ flex: 1 }}><div style=${{ fontWeight: 650 }}>${s.name}</div><div class="muted" style=${{ fontSize: 12 }}>Version ${s.version}</div></div><span class=${'badge ' + (s.active ? 'b-ok' : 'b-neutral')}>${s.active ? 'Aktiv' : 'Entwurf'}</span></div>
       <div class="t2" style=${{ fontSize: 12.5 }}>${s.desc}</div>
@@ -927,8 +980,8 @@ function SchemaLibrary({ sub }) {
     <div style=${{ display: 'grid', gap: 8 }}>
       <button class="cand" onClick=${() => { setNewOpen(false); nav('schemas/wizard'); }}><${Icon} n="wand-sparkles" c="var(--accent-h)" /><div><b>Aus Beispieldokumenten</b><div class="muted" style=${{ fontSize: 12 }}>Docuvate schlägt die Felder vor, die es darin findet. Sie entscheiden.</div></div></button>
       <button class="cand" onClick=${async () => { const id = await A.newSchema('Neues Schema'); setNewOpen(false); if (id) nav('schema/' + id); }}><${Icon} n="square-plus" /><div><b>Leer beginnen</b><div class="muted" style=${{ fontSize: 12 }}>Felder selbst anlegen.</div></div></button>
-      <div class="section-t">Aus Vorlage</div>
-      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>${TEMPLATES.map((t) => html`<button key=${t.id} class="cand" onClick=${async () => { const id = await A.newSchema(t.name, t.icon); setNewOpen(false); if (id) nav('schema/' + id); }}><${Icon} n=${t.icon} />${t.name}</button>`)}</div>
+      <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Aus der Galerie<a href=${BASE + 'schemas/gallery'} style=${{ marginLeft: 'auto', fontWeight: 500 }} onClick=${() => setNewOpen(false)}>Alle ansehen</a></div>
+      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>${(catalog?.schemas ?? []).slice(0, 6).map((t) => html`<button key=${t.id} class="cand" onClick=${async () => { const id = await A.newSchema(t.name, t.icon, catalogFrom(t)); setNewOpen(false); if (id) nav('schema/' + id + '/assign'); }}><${Icon} n=${t.icon} />${t.name}</button>`)}</div>
       <div class="section-t">Vorhandenes kopieren</div>
       <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>${S.schemas.map((s) => html`<button key=${s.id} class="chip" onClick=${async () => { const id = await A.newSchema(s.name + ' (Kopie)', s.icon, s); setNewOpen(false); if (id) nav('schema/' + id); }}>${s.name}</button>`)}</div>
     </div></div></div>`}
@@ -1699,7 +1752,7 @@ function ResetPassword() {
   </${AuthCard}>`;
 }
 
-const SCHEMA_ICONS = ['receipt', 'zap', 'file-signature', 'shield', 'truck', 'wallet', 'wrench', 'file-text'];
+const SCHEMA_ICONS = ['receipt', 'zap', 'file-signature', 'shield', 'truck', 'wallet', 'wrench', 'file-text', 'landmark', 'house', 'gauge', 'car', 'heart-pulse', 'package', 'building-2', 'hand-coins', 'shopping-cart', 'hammer', 'calendar-clock', 'briefcase', 'flame', 'receipt-euro'];
 const viewsOf = (list) => Object.fromEntries(list.filter((x) => x.active).map((x) => [x.id, { name: x.name, schema: x.id, icon: x.icon, cols: x.fields.map((f) => f.key) }]));
 /** Replaces the prototype's sample workspace with the user's data from the API. */
 function applyWorkspace(ws) {
@@ -1885,6 +1938,7 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'duplicates') screen = html`<${Duplicates} />`;
   else if (r0 === 'data') screen = html`<${DataViews} key=${r1} sub=${r1} />`;
   else if (r0 === 'schemas' && r1 === 'wizard') screen = html`<${SchemaWizard} />`;
+  else if (r0 === 'schemas' && r1 === 'gallery') screen = html`<${SchemaGallery} />`;
   else if (r0 === 'schemas') screen = html`<${SchemaLibrary} sub=${r1} />`;
   else if (r0 === 'schema') screen = html`<${SchemaEditor} key=${r1} id=${r1} sub=${r2} />`;
   else if (r0 === 'labels') screen = html`<${LabelsScreen} />`;

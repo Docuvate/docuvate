@@ -360,3 +360,16 @@ details.adv summary{cursor:pointer;color:var(--text-2);padding:6px 0;font-size:1
 .rchips .chip button{border:0;background:none;color:inherit;padding:0;margin-left:3px;cursor:pointer}
 .linkish{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .code{background:var(--surface-2,rgba(127,127,127,.08));border:1px solid var(--border-soft);border-radius:6px;padding:8px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-all;margin:4px 0 8px;user-select:all}
+
+.gal-filter{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.gal-filter .search-inline{display:flex;align-items:center;gap:6px;min-width:260px;flex:1;max-width:380px;position:relative}
+.gal-filter .search-inline svg{position:absolute;left:9px;color:var(--muted)}
+.gal-filter .search-inline .input{padding-left:28px}
+.gal-filter .chips{display:flex;flex-wrap:wrap;gap:6px}
+.gal-card{cursor:pointer;font:inherit;color:inherit;border:1px solid var(--border-soft);background:var(--surface);text-align:left}
+.gal-card:hover{border-color:var(--accent)}
+.gal-tags{display:flex;gap:4px;flex-wrap:wrap}
+.gal-fields{width:100%;border-collapse:collapse;font-size:13px}
+.gal-fields th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--border-soft)}
+.gal-fields td{padding:8px 0;border-bottom:1px solid var(--border-soft);vertical-align:top}
+.gal-fields td:last-child{width:90px}
