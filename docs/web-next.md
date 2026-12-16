@@ -6,35 +6,27 @@ app is rebuilt; API, worker/ML, database, auth and tenant isolation stay. app.do
 when the prototype is implemented; then `apps/web` is deleted and `apps/web-next` takes its place
 (image, nginx config, homelab manifests).
 
-## State (15.12.2026, live at app.docuvate.de/next/, verified against the real backend)
-No mocked API anywhere; where the UI needed something the API lacked, the API was extended.
+## State (16.12.2026): web-next serves app.docuvate.de
+web-next owns `/` (hash routes). The classic app is built under `/classic/` and still serves the
+paths web-next has not rebuilt yet; nginx routing lives in `apps/web/nginx-routes.conf`, included by
+every server config (image, Helm, Kustomize, homelab ConfigMap). Old deep links (`/documents/:id`,
+`/review`, `/invite`, `/reset-password`, `/settings/connectors`, `/settings/account-security`)
+redirect into web-next.
 
 | Screen | Backed by | Status |
 |---|---|---|
-| Sign-in, session, sign-out | Better Auth | done; passkey sign-in open |
-| Übersicht, Eingang | documents, dashboard statistics, duplicate sets | done |
-| Dokumente (library) | documents, folders (create), move, labels, CSV export | done |
-| Import | `POST /documents` (multi-file), background refresh while processing | done |
-| Editor | original via pdf.js, layout IR objects, regions API (field, table, **block** corrections, **set_grid**), undo/redo over API mutations, document metadata | done; recognition quality is the limit |
-| Prüfen | field confirmations, corrections via extraction fields, real page with value outlined | done |
-| Duplikate | duplicate sets archive/dismiss | done |
-| Schemas | extraction-schemas (create, draft autosave, labels, publish, versions), JSON import/export, from examples (fields found in chosen docs) | done; schema test runs and quality metrics need an API |
-| Datenansichten | schema data (current/published), publish rows, revisions, CSV | done |
-| Labels, Connectoren, Einstellungen | tags, connectors catalog/installations, settings, admin users | done; connector setup and account security still link to the old app |
+| Sign-in | Better Auth client: password, TOTP / recovery code, passkey, forgotten password | done |
+| Reset password, invitation | `#reset-password`, `#invite` (no session) | done |
+| Übersicht, Eingang, Dokumente, Import, Editor, Prüfen, Duplikate | see below | done |
+| Schemas | create, draft autosave, labels, publish/versions, JSON import/export, from examples, **Qualität** (`GET /extraction-schemas/:id/quality`) | done; schema test runs need a worker API |
+| Datenansichten | schema data, publish, revisions, CSV | done |
+| Connectoren | setup from plugin descriptors (OAuth start, SFTP host-key probe, folder/label pickers), rename, disconnect; SFTP scanner inbox accounts | done; source selection and Paperless import runs still classic (`/settings/connectors/:plugin/:id`) |
+| Einstellungen | general, analysis, **account security** (password, passkeys, two-factor), members | done; member administration still classic |
 | Automationen | — | removed until a rules backend exists |
-| Suche (Ctrl K) | hybrid search API | done; question answering removed until an extractive QA API exists |
+| Suche | hybrid search API | done; question answering needs a QA API |
 
-API extensions in this rebuild: block corrections (headings, text blocks, images as versioned
-regions, migration `DocumentRegionBlocks20261215120000`), explicit table grid lines (`set_grid`),
-and a fix: removing a field/table region left it active.
-
-Open before the switch: connector setup forms, account security (password, passkeys, 2FA),
-schema test runs + quality metrics (API), extractive QA (API), page rotation applied by the
-worker, e2e suite against web-next, then swap the image and delete `apps/web`.
-
-Recognition gaps seen live (ML work, not UI): few fields extracted (vendor often wrong), invoice
-line items not detected as a table in the layout IR, grid inference over-segments columns
-(3×10 instead of 3×5 on a simple invoice), a dash lost between two dates in cell text.
+Before deleting `apps/web`: connector source selection and Paperless import runs, member
+administration, e2e suite against web-next. Then drop `/classic/`.
 
 ## Plan: replace sample data with the API, screen by screen
 Each step: API adapter (`src/api/*`) that maps DTOs to the prototype's shapes, then remove the
