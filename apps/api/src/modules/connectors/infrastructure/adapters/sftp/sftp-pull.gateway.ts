@@ -110,9 +110,11 @@ async function gatewayFetch(
 export async function probeSftpPullHostKey(
   input: ConnectorConfigurationInput
 ): Promise<{ hostKeyFingerprintSha256: string }> {
+  // The gateway rejects unknown fields; a probe carries no path or expected fingerprint.
+  const { host, port, username, password, privateKey } = bodyFromConfig(input);
   const res = await gatewayFetch('/pull/probe', {
     method: 'POST',
-    json: bodyFromConfig(input),
+    json: { host, port, username, password, privateKey },
   });
   if (!res.ok) {
     throw new SftpGatewayError(res.status === 429 ? 'busy' : 'failed');

@@ -16,6 +16,12 @@ import (
 
 const maxJSONBodyBytes = 1 << 20
 
+// badPullRequest logs a request the gateway could not read (API and gateway out of step).
+func badPullRequest(w http.ResponseWriter, r *http.Request, err error) {
+	slog.Warn("sftp pull request rejected", "path", r.URL.Path, "error", err.Error())
+	http.Error(w, "bad request", http.StatusBadRequest)
+}
+
 // pullFailed logs why a call to a customer's server failed (never credentials) and answers 502.
 func pullFailed(w http.ResponseWriter, r *http.Request, op, host string, port int, err error) {
 	slog.Warn("sftp pull failed", "op", op, "host", host, "port", port,
@@ -47,7 +53,7 @@ func PullProbeHandler(apiKey string) http.HandlerFunc {
 		}
 		var body pullProbeRequest
 		if err := decodeJSON(w, r, &body); err != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
+			badPullRequest(w, r, err)
 			return
 		}
 		fp, err := pull.ProbeHostKey(pull.Config{
@@ -78,7 +84,7 @@ func PullListHandler(apiKey string) http.HandlerFunc {
 		defer release()
 		var body pullListRequest
 		if err := decodeJSON(w, r, &body); err != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
+			badPullRequest(w, r, err)
 			return
 		}
 		limit := body.Limit
@@ -115,7 +121,7 @@ func PullFetchHandler(apiKey string) http.HandlerFunc {
 		defer release()
 		var body pullFetchRequest
 		if err := decodeJSON(w, r, &body); err != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
+			badPullRequest(w, r, err)
 			return
 		}
 		data, err := pull.FetchFile(pull.Config{
@@ -150,7 +156,7 @@ func PullPostProcessHandler(apiKey string) http.HandlerFunc {
 		defer release()
 		var body pullPostProcessRequest
 		if err := decodeJSON(w, r, &body); err != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
+			badPullRequest(w, r, err)
 			return
 		}
 		cfg := pull.Config{

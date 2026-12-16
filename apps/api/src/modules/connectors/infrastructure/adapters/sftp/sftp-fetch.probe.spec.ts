@@ -32,6 +32,30 @@ describe('probeSftpFetchHost', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('sends only the fields the gateway accepts for a probe', async () => {
+    const bodies: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: RequestInit) => {
+        bodies.push(typeof init.body === 'string' ? init.body : '');
+        return Promise.resolve(
+          new Response(JSON.stringify({ hostKeyFingerprintSha256: 'SHA256:abc' }), { status: 200 })
+        );
+      })
+    );
+    await expect(probeSftpFetchHost(input('1.1.1.1'))).resolves.toEqual({
+      hostKeyFingerprintSha256: 'SHA256:abc',
+    });
+    const sent: unknown = JSON.parse(bodies[0] ?? '{}');
+    expect(Object.keys(sent ?? {}).sort()).toEqual([
+      'host',
+      'password',
+      'port',
+      'privateKey',
+      'username',
+    ]);
+  });
+
   it('reports a busy tenant when the gateway answers 429', async () => {
     vi.stubGlobal(
       'fetch',
