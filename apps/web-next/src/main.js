@@ -186,6 +186,9 @@ function Sidebar() {
   const counts = { open: S.open.length, review: S.open.filter((i) => i.field).length, dup: S.dupSets.length };
   const [wsOpen, setWsOpen] = useState(false);
   const [wsLabel, setWsLabel] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => { api('/admin/access').then((a) => setIsAdmin(!!a.isAdministrator)).catch(() => {}); }, []);
+  const groups = isAdmin ? NAV.map((g) => (g.h === 'System' ? { ...g, items: [...g.items, ['admin', 'Administration', 'shield']] } : g)) : NAV;
   useEffect(() => { loadWebExtension().then((m) => (m?.workspaceLabel ? m.workspaceLabel({ api, user: S.user, errorText }) : null)).then(setWsLabel).catch(() => {}); }, []);
   return html`<aside class=${'side' + (S.collapsed ? ' collapsed' : '')} aria-label="Hauptnavigation">
     <div class="ws" style=${{ position: 'relative' }}>
@@ -197,7 +200,7 @@ function Sidebar() {
     </div>
     <div class="side-import"><button class="btn primary" style=${{ width: '100%', justifyContent: 'center' }} onClick=${() => A.setImportOpen(true)} title="Importieren (I)"><${Icon} n="upload" s=${15} /><span class="lbl">Importieren</span></button></div>
     <nav class="nav">
-      ${NAV.map((g) => html`<${Fragment} key=${g.h}><div class="nav-h">${g.h}</div>
+      ${groups.map((g) => html`<${Fragment} key=${g.h}><div class="nav-h">${g.h}</div>
         ${g.items.map(([id, label, ic, c]) => html`<a key=${id} href=${BASE + id} class=${route[0] === id || (id === 'documents' && route[0] === 'doc') || (id === 'schemas' && route[0] === 'schema') ? 'on' : ''} title=${S.collapsed ? label : undefined}><${Icon} n=${ic} /><span class="lbl">${label}</span>${c && counts[c] ? html`<span class="cnt num">${counts[c]}</span>` : null}</a>`)}</${Fragment}>`)}
     </nav>
     <div class="side-foot">
@@ -1144,6 +1147,16 @@ const pluginName = (p) => t(p.labelKey) || p.id;
 const OPTION_FIELDS = { security: [['tls', 'connectors.plugins.imap.securityTls'], ['starttls', 'connectors.plugins.imap.securityStarttls']], after_import: [['delete', 'connectors.plugins.sftpFetch.afterImportDelete'], ['move', 'connectors.plugins.sftpFetch.afterImportMove']] };
 
 const FIELD_LABEL = { target_folder_id: 'Zielordner', label_ids: 'Labels' };
+/* Gmail: Google only accepts OAuth or an app password; the app password works without any server setup. */
+const GMAIL_PRESET = {
+  title: 'Google Mail',
+  description: 'Anhänge aus Gmail importieren, mit Ihrer Gmail-Adresse und einem App-Passwort.',
+  hidden: { host: 'imap.gmail.com', port: '993', security: 'tls' },
+  label: { username: 'Gmail-Adresse', password: 'App-Passwort', folder: 'Label (optional)' },
+  placeholder: { username: 'name@gmail.com', password: 'xxxx xxxx xxxx xxxx', folder: 'leer: Posteingang' },
+  type: { username: 'email' },
+  name: (v) => 'Google Mail · ' + String(v.username || '').trim(),
+};
 const FIELD_HELP = { host_key_fingerprint: 'Fingerabdruck (SHA-256) des Hostschlüssels. Holen Sie ihn vom Server und vergleichen Sie ihn mit dem, den Ihr Server anzeigt.', label_ids: 'Diese Labels erhalten importierte Dokumente.' };
 /* Google/Microsoft client credentials, entered by an administrator when the server has none (or to replace them). */
 function OAuthAppForm({ plugin, onSaved }) {
@@ -1153,7 +1166,9 @@ function OAuthAppForm({ plugin, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const oauth = plugin.auth.oauth;
-  const where = provider === 'gmail' ? 'Google Cloud Console (APIs und Dienste → Anmeldedaten → OAuth-Client-ID, Typ „Webanwendung“, Gmail API aktivieren)' : 'Microsoft Entra (App-Registrierung, Plattform „Web“, Berechtigung Mail.Read)';
+  const steps = provider === 'gmail'
+    ? [html`In der <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Google Cloud Console</a> die Gmail API aktivieren und eine OAuth-Client-ID vom Typ „Webanwendung“ anlegen.`, 'Die Weiterleitungs-URI unten als autorisierte Weiterleitungs-URI eintragen.', 'Client-ID und Client-Secret hier einfügen.']
+    : [html`In <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noreferrer">Microsoft Entra</a> eine App-Registrierung anlegen (Kontotypen: alle Organisationen und persönliche Konten).`, 'Plattform „Web“ mit der Weiterleitungs-URI unten hinzufügen, Berechtigung Mail.Read und offline_access erteilen.', 'Unter „Zertifikate und Geheimnisse“ ein Secret erstellen, dann Client-ID und Secret hier einfügen.'];
   async function save(e) {
     e.preventDefault(); setBusy(true); setError(null);
     try { await api(`/connectors/oauth/apps/${provider}`, { method: 'PUT', body: { clientId: v.clientId.trim(), clientSecret: v.clientSecret.trim() } }); A.toast('Zugangsdaten gespeichert.'); onSaved(); }
@@ -1161,9 +1176,10 @@ function OAuthAppForm({ plugin, onSaved }) {
     setBusy(false);
   }
   async function remove() { try { await api(`/connectors/oauth/apps/${provider}`, { method: 'DELETE' }); A.toast('Zugangsdaten entfernt.'); onSaved(); } catch (e2) { A.toast('Nicht entfernt: ' + e2.message); } }
-  return html`<form onSubmit=${save} style=${{ display: 'grid', gap: 8 }}>
-    <p class="muted" style=${{ margin: 0, fontSize: 12.5 }}>Einmalig für diesen Server: Legen Sie in der ${where} eine Anwendung an und tragen Sie diese Weiterleitungs-URI ein:</p>
-    <div style=${{ display: 'flex', gap: 6 }}><input class="input" readOnly aria-label="Weiterleitungs-URI" value=${oauth.redirectUri || ''} onFocus=${(e) => e.target.select()} /><button type="button" class="btn sm" onClick=${() => navigator.clipboard?.writeText(oauth.redirectUri || '').then(() => A.toast('Kopiert.'))}>Kopieren</button></div>
+  return html`<form onSubmit=${save} class="cs-form" style=${{ display: 'grid', gap: 10 }}>
+    <div class="reason"><${Icon} n="shield" /><span>Einmalig für diesen Server, als Administration. Danach melden sich alle Nutzer nur noch mit ihrem ${provider === 'gmail' ? 'Google' : 'Microsoft'}-Konto an.</span></div>
+    <ol class="steps">${steps.map((x, i) => html`<li key=${i}>${x}</li>`)}</ol>
+    <div class="field-copy"><label for="oa-uri">Weiterleitungs-URI</label><div><input id="oa-uri" class="input num" readOnly value=${oauth.redirectUri || ''} onFocus=${(e) => e.target.select()} /><button type="button" class="btn sm" onClick=${() => navigator.clipboard?.writeText(oauth.redirectUri || '').then(() => A.toast('Kopiert.'))}><${Icon} n="copy" s=${13} />Kopieren</button></div></div>
     <div class="form-row"><label for="oa-id">Client-ID *</label><input id="oa-id" class="input" required autocomplete="off" value=${v.clientId} onInput=${(e) => setV({ ...v, clientId: e.target.value })} /></div>
     <div class="form-row"><label for="oa-secret">Client-Secret *</label><input id="oa-secret" class="input" type="password" required autocomplete="new-password" value=${v.clientSecret} onInput=${(e) => setV({ ...v, clientSecret: e.target.value })} /></div>
     ${error && html`<p class="signin-error" role="alert">${error}</p>`}
@@ -1175,10 +1191,12 @@ function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
   const { S, A } = useApp();
   const [plugin, setPlugin] = useState(initial);
   const [editApp, setEditApp] = useState(false);
+  const preset = plugin.preset ?? null;
   const reloadPlugin = () => api('/connectors/plugins/' + plugin.id).then((p) => { setPlugin(p); setEditApp(false); }).catch((e) => A.toast(e.message));
-  const fields = plugin.auth?.fields ?? [];
+  const fields = (plugin.auth?.fields ?? []).filter((f) => !(preset && f.key in preset.hidden));
+  const title = preset?.title ?? pluginName(plugin);
   const [name, setName] = useState(pluginName(plugin));
-  const [vals, setVals] = useState(() => Object.fromEntries(fields.map((f) => [f.key, f.placeholderKey && f.type !== 'password' && f.required ? (t(f.placeholderKey) ?? '') : ''])));
+  const [vals, setVals] = useState(() => ({ ...Object.fromEntries(fields.map((f) => [f.key, !preset && f.placeholderKey && f.type !== 'password' && f.required ? (t(f.placeholderKey) ?? '') : ''])), ...(preset?.hidden ?? {}) }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const oauth = plugin.auth?.strategy === 'oauth2';
@@ -1194,30 +1212,34 @@ function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
     try {
       if (oauth) { const r = await api(`/connectors/oauth/${plugin.id}/start`, { method: 'POST', body: { displayName: name, accountHint: vals.account_hint || undefined, settings: Object.fromEntries(['folder', 'import_since', 'target_folder_id', 'label_ids'].map((k) => [k, vals[k]]).filter(([, v]) => String(v || '').trim())) } }); location.assign(r.authorizationUrl); return; }
       const credentials = Object.fromEntries(Object.entries(vals).filter(([, v]) => String(v).trim() !== ''));
-      await api('/connectors/installations', { method: 'POST', body: { pluginId: plugin.id, displayName: name.trim() || pluginName(plugin), credentials } });
-      A.toast(`${pluginName(plugin)} verbunden.`); onDone();
+      await api('/connectors/installations', { method: 'POST', body: { pluginId: plugin.id, displayName: preset ? preset.name(vals) : name.trim() || pluginName(plugin), credentials } });
+      A.toast(`${title} verbunden.`); onDone();
     } catch (e2) { setError(errorText(e2.message, 'Verbindung fehlgeschlagen: ' + e2.message)); }
     setBusy(false);
   }
   const notConfigured = oauth && plugin.auth.oauth && !plugin.auth.oauth.configured;
-  return html`<div class="drawer" role="dialog" aria-label=${pluginName(plugin) + ' einrichten'}><div class="dh"><${Icon} n=${PLUGIN_ICON[plugin.id] ?? 'plug'} />${pluginName(plugin)}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
-    <form class="db" onSubmit=${submit}>
-      <p class="muted" style=${{ marginTop: 0 }}>${t(plugin.descriptionKey)}</p>
-      ${notConfigured ? (admin ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />` : html`<div class="reason"><${Icon} n="info" /><span>Diese Anmeldung ist auf diesem Server noch nicht freigeschaltet. Bitten Sie die Administration, die Zugangsdaten von ${plugin.id === 'gmail' ? 'Google' : 'Microsoft'} unter Connectoren zu hinterlegen.</span></div>`)
+  const fieldLabel = (f) => preset?.label[f.key] ?? FIELD_LABEL[f.key] ?? t(f.labelKey) ?? f.key;
+  const fieldPlaceholder = (f) => preset?.placeholder[f.key] ?? (f.placeholderKey ? t(f.placeholderKey) ?? '' : '');
+  return html`<div class="drawer" role="dialog" aria-label=${title + ' einrichten'}><div class="dh"><${Icon} n=${preset ? 'mail' : PLUGIN_ICON[plugin.id] ?? 'plug'} />${title}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
+    <form class="db cs-form" onSubmit=${submit}>
+      <p class="muted" style=${{ marginTop: 0 }}>${preset?.description ?? t(plugin.descriptionKey)}</p>
+      ${preset ? html`<div class="reason" style=${{ marginBottom: 12 }}><${Icon} n="key-round" /><span>Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noreferrer">Bestätigung in zwei Schritten</a> ein und erstellen Sie unter <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">App-Passwörter</a> eines für Docuvate. Es hat 16 Zeichen.</span></div>` : null}
+      ${notConfigured ? (admin ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />` : html`<div class="reason"><${Icon} n="info" /><span>Diese Anmeldung ist auf diesem Server noch nicht freigeschaltet. Bitten Sie die Administration, die Zugangsdaten von ${plugin.id === 'gmail' ? 'Google' : 'Microsoft'} unter Connectoren zu hinterlegen.${plugin.id === 'outlook' ? ' Microsoft lässt fremde Programme seit September 2024 nur noch über diese Anmeldung zu, nicht mit Passwort.' : ''}</span></div>`)
       : oauth && editApp ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />`
-      : html`<div class="form-row"><label for="cs-name">Name</label><input id="cs-name" class="input" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>
-        ${fields.map((f) => html`<div key=${f.key} class="form-row" style=${{ alignItems: 'start' }}><label for=${'cs-' + f.key} style=${{ paddingTop: 6 }}>${FIELD_LABEL[f.key] ?? t(f.labelKey) ?? f.key}${f.required ? ' *' : ''}</label><div>
+      : html`${preset ? null : html`<div class="form-row"><label for="cs-name">Name</label><input id="cs-name" class="input" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>`}
+        ${fields.map((f) => html`<div key=${f.key} class="form-row" style=${{ alignItems: 'start' }}><label for=${'cs-' + f.key}>${fieldLabel(f)}${f.required ? ' *' : ''}</label><div>
           ${f.key === 'target_folder_id' ? html`<select id=${'cs-' + f.key} class="input" value=${vals[f.key] || 'all'} onChange=${(e) => set(f.key, e.target.value === 'all' ? '' : e.target.value)}>${FOLDERS.map((x) => html`<option key=${x.id} value=${x.id}>${x.id === 'all' ? 'Kein Ordner' : x.name}</option>`)}</select>`
           : f.key === 'label_ids' ? html`<div style=${{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>${S.tags.filter((x) => !x.isInbox).map((x) => { const on = String(vals[f.key] || '').split(',').includes(x.id); return html`<button type="button" key=${x.id} class=${'chip' + (on ? ' on' : '')} aria-pressed=${on} onClick=${() => { const ids = String(vals[f.key] || '').split(',').filter(Boolean); set(f.key, (on ? ids.filter((i) => i !== x.id) : [...ids, x.id]).join(',')); }}>${x.name}</button>`; })}</div>`
           : OPTION_FIELDS[f.key] ? html`<select id=${'cs-' + f.key} class="input" value=${vals[f.key]} onChange=${(e) => { set(f.key, e.target.value); if (f.key === 'security' && ['993', '143', ''].includes(String(vals.port || ''))) set('port', e.target.value === 'tls' ? '993' : '143'); }}>${OPTION_FIELDS[f.key].map(([v, k]) => html`<option key=${v} value=${v}>${t(k)}</option>`)}</select>`
           : f.key === 'private_key' ? html`<textarea id=${'cs-' + f.key} class="input" rows="3" autocomplete="off" spellcheck="false" value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)}></textarea>`
-          : html`<input id=${'cs-' + f.key} class="input" type=${f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} autocomplete=${f.secret ? 'new-password' : 'off'} required=${f.required && !(f.key === 'host_key_fingerprint')} placeholder=${f.placeholderKey ? t(f.placeholderKey) ?? '' : ''} value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)} />`}
+          : html`<input id=${'cs-' + f.key} class="input" type=${f.type === 'password' ? 'password' : (preset?.type[f.key] ?? f.type) === 'email' ? 'email' : 'text'} autocomplete=${f.secret ? 'new-password' : 'off'} required=${f.required && !(f.key === 'host_key_fingerprint')} placeholder=${fieldPlaceholder(f)} value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)} />`}
           ${f.key === 'host_key_fingerprint' ? html`<button type="button" class="btn sm" style=${{ marginTop: 6 }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</button>` : null}
-          ${FIELD_HELP[f.key] || f.helpKey ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>${FIELD_HELP[f.key] ?? t(f.helpKey)}</div>` : null}</div></div>`)}
+          ${!preset && (FIELD_HELP[f.key] || f.helpKey) ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>${FIELD_HELP[f.key] ?? t(f.helpKey)}</div>` : null}</div></div>`)}
         ${error && html`<p class="signin-error" role="alert">${error}</p>`}
         <button class="btn primary" disabled=${busy || (plugin.id === 'sftp_fetch' && !vals.host_key_fingerprint)}>${oauth ? 'Anmelden und verbinden' : busy ? 'Wird geprüft …' : 'Verbinden'}</button>
         ${oauth && admin ? html`<button type="button" class="btn ghost sm" onClick=${() => setEditApp(true)}>Client-Zugangsdaten ändern</button>` : null}
-        ${plugin.category === 'mail' || ['gmail', 'outlook', 'imap'].includes(plugin.id) ? html`<p class="muted" style=${{ fontSize: 12 }}>Docuvate liest nur neue Mails ab dem Verbindungsdatum und nur deren Anhänge. Nachrichten werden nie verändert oder gelöscht. Sie können beliebig viele Postfächer verbinden.</p>` : null}
+        ${preset && plugin.oauthAlternative?.auth?.oauth?.configured ? html`<button type="button" class="btn ghost sm" onClick=${() => setPlugin(plugin.oauthAlternative)}>Stattdessen mit Google anmelden</button>` : null}
+        ${plugin.category === 'mail' || ['gmail', 'outlook', 'imap'].includes(plugin.id) ? html`<p class="muted" style=${{ fontSize: 12, margin: 0 }}>Docuvate liest nur neue Mails ab dem Verbindungsdatum und nur deren Anhänge. Nachrichten werden nie verändert oder gelöscht. Sie können beliebig viele Postfächer verbinden.</p>` : null}
         ${plugin.id === 'sftp_fetch' ? html`<p class="muted" style=${{ fontSize: 12 }}>Docuvate verbindet sich nur mit öffentlich erreichbaren Servern und prüft den Fingerabdruck bei jeder Verbindung.</p>` : null}`}
     </form></div>`;
 }
@@ -1388,9 +1410,9 @@ function Connectors() {
     <${SftpInbox} />
     <div class="section-t">Verfügbar</div>
     <div class="cat">${data.plugins.map((k) => html`<div key=${k.id} class="item"><div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Icon} n=${PLUGIN_ICON[k.id] ?? 'plug'} /><b>${pluginName(k)}</b><span class="muted" style=${{ marginLeft: 'auto', fontSize: 12 }}>${(k.capabilities || []).map((x) => (x === 'source' ? 'Import' : 'Export')).join(' · ')}</span></div>
-      <div class="t2" style=${{ fontSize: 12.5 }}>${t(k.descriptionKey)}</div><button class="btn sm" style=${{ justifySelf: 'start' }} onClick=${() => api('/connectors/plugins/' + k.id).then(setSetup).catch((e) => A.toast(e.message))}>${data.installs.some((c) => c.pluginId === k.id) && ['gmail', 'outlook', 'imap'].includes(k.id) ? 'Weiteres Konto verbinden' : 'Einrichten'}</button></div>`)}</div>`}
+      <div class="t2" style=${{ fontSize: 12.5 }}>${t(k.descriptionKey)}</div><button class="btn sm" style=${{ justifySelf: 'start' }} onClick=${() => (k.id === 'gmail' ? Promise.all([api('/connectors/plugins/imap'), api('/connectors/plugins/gmail')]).then(([imap, gmail]) => setSetup({ ...imap, preset: GMAIL_PRESET, oauthAlternative: gmail })) : api('/connectors/plugins/' + k.id)).then((p) => setSetup(p)).catch((e) => A.toast(e.message))}>${data.installs.some((c) => c.pluginId === k.id) && ['gmail', 'outlook', 'imap'].includes(k.id) ? 'Weiteres Konto verbinden' : 'Einrichten'}</button></div>`)}</div>`}
   </div></div>
-  ${setup && html`<${ConnectorSetup} key=${setup.id} plugin=${setup} admin=${data?.admin} onClose=${() => setSetup(null)} onDone=${() => { setSetup(null); load(); }} />`}
+  ${setup && html`<${ConnectorSetup} key=${setup.id + (setup.preset ? ':preset' : '')} plugin=${setup} admin=${data?.admin} onClose=${() => setSetup(null)} onDone=${() => { setSetup(null); load(); }} />`}
   ${sources && html`<${ConnectorSources} inst=${sources} onClose=${() => setSources(null)} onSaved=${() => { setSources(null); load(); }} />`}
   ${paperless && html`<${PaperlessImport} inst=${paperless} onClose=${() => setPaperless(null)} />`}</${Fragment}>`;
 }
@@ -1510,7 +1532,7 @@ function ApiAccess() {
   const jsonCfg = (tok) => JSON.stringify({ mcpServers: { docuvate: { type: 'http', url: mcpUrl, headers: { Authorization: 'Bearer ' + tok } } } }, null, 2);
   return html`<${Fragment}>
     <p class="muted" style=${{ marginTop: 0 }}>Mit einem Zugriffsschlüssel können KI-Assistenten (über MCP) und eigene Programme (über die REST-API) auf Ihre Dokumente und Daten zugreifen, mit Ihren Rechten. Lese-Schlüssel können nichts verändern.</p>
-    <div class="srow"><div><div class="n">MCP-Adresse</div><div class="d num">${mcpUrl}</div></div><button class="btn sm" onClick=${() => copy(mcpUrl, 'Adresse')}>Kopieren</button></div>
+    <div class="field-copy"><label for="mcp-url">MCP-Adresse</label><div><input id="mcp-url" class="input num" readonly value=${mcpUrl} onFocus=${(e) => e.target.select()} /><button class="btn sm" onClick=${() => copy(mcpUrl, 'Adresse')}><${Icon} n="copy" s=${13} />Kopieren</button></div></div>
     ${created ? html`<div class="reason" style=${{ margin: '12px 0', alignItems: 'start' }}><${Icon} n="key-round" /><div style=${{ flex: 1, minWidth: 0 }}>
         <b>Schlüssel „${created.item.name}“</b> – nur jetzt sichtbar. Bewahren Sie ihn wie ein Passwort auf.
         <div style=${{ display: 'flex', gap: 6, margin: '6px 0' }}><input class="input num" readonly value=${created.token} aria-label="Zugriffsschlüssel" onFocus=${(e) => e.target.select()} /><button class="btn sm" onClick=${() => copy(created.token, 'Schlüssel')}>Kopieren</button></div>
@@ -1533,19 +1555,23 @@ function ApiAccess() {
   </${Fragment}>`;
 }
 
-function Settings({ sub }) {
+function Settings({ sub, area = 'settings' }) {
   const { S, A } = useApp();
   const [cfg, setCfg] = useState(null);
   const [hw, setHw] = useState(null);
   const [admin, setAdmin] = useState(null);
   const [exts, setExts] = useState([]);
-  const loadAdmin = () => api('/admin/access').then((a) => (a.isAdministrator ? api('/admin/users').then((u) => setAdmin(u.users)) : null)).catch(() => {});
+  const loadAdmin = () => api('/admin/access').then((a) => (a.isAdministrator ? api('/admin/users').then((u) => setAdmin(u.users)) : setAdmin(false))).catch(() => setAdmin(false));
   useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); loadWebExtension().then((m) => setExts(m?.settingsSections ?? [])); }, []);
   const save = async (patch) => { const prev = cfg; setCfg({ ...cfg, ...patch }); try { setCfg(await Api.patchSettings(patch)); A.toast('Gespeichert.'); } catch (e) { setCfg(prev); A.toast('Nicht gespeichert: ' + e.message); } };
-  const CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...exts.filter((x) => x.scope !== 'admin' || admin).map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle']), ...(admin ? [['admin', 'Benutzer der Instanz', 'shield']] : [])];
-  const seg = (k) => k.replace(/^ext:/, '');
-  const cat = (CATS.find((c) => seg(c[0]) === sub) || CATS[0])[0];
-  const setCat = (k) => nav('settings/' + seg(k));
+  const SETTINGS_CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...exts.filter((x) => x.scope !== 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])];
+  const ADMIN_CATS = admin ? [['admin', 'Benutzer der Instanz', 'users'], ...exts.filter((x) => x.scope === 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])] : [];
+  const seg = (k) => (k === 'admin' ? 'users' : k.replace(/^ext:/, ''));
+  const CATS = area === 'admin' ? ADMIN_CATS : SETTINGS_CATS;
+  // Old links such as /settings/waitlist lead to the administration area.
+  useEffect(() => { if (area === 'settings' && sub && ADMIN_CATS.some((c) => seg(c[0]) === sub || (sub === 'admin' && c[0] === 'admin'))) nav('admin/' + (sub === 'admin' ? 'users' : sub), { replace: true }); }, [area, sub, ADMIN_CATS.length]);
+  const cat = (CATS.find((c) => seg(c[0]) === sub) || CATS[0] || ['general'])[0];
+  const setCat = (k) => nav(area + '/' + seg(k));
   const Row = ({ n, d, scope, children }) => html`<div class="srow"><div><div class="n">${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}>${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span></div><div class="d">${d}</div></div><div>${children}</div></div>`;
   const body = !cfg ? html`<p class="muted">Wird geladen …</p>` : {
     general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
@@ -1557,9 +1583,11 @@ function Settings({ sub }) {
     api: html`<${ApiAccess} />`,
     admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
   }[cat] ?? (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat) ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />` : null);
+  const areaTitle = area === 'admin' ? 'Administration' : 'Einstellungen';
+  if (area === 'admin' && !admin) return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }]} /><div class="content"><div class="pad"><p class="muted">${admin === null ? 'Wird geladen …' : 'Nur für die Administration dieses Servers.'}</p></div></div></${Fragment}>`;
   const title = (CATS.find((c) => c[0] === cat) || CATS[0])[1];
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Einstellungen' }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
-    <nav aria-label="Einstellungen">${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
+    <nav aria-label=${areaTitle}>${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>
     <div style=${{ overflow: 'auto' }}><div class="pad" style=${{ maxWidth: 820 }}><h1 style=${{ fontSize: 18, margin: '0 0 12px' }}>${title}</h1>${body}</div></div>
   </div></div></${Fragment}>`;
 }
@@ -1862,6 +1890,7 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'labels') screen = html`<${LabelsScreen} />`;
   else if (r0 === 'connectors') screen = html`<${Connectors} />`;
   else if (r0 === 'settings') screen = html`<${Settings} sub=${r1} />`;
+  else if (r0 === 'admin') screen = html`<${Settings} sub=${r1} area="admin" />`;
   else screen = html`<${Overview} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}</main></div>
     ${palette && html`<${Palette} />`}${importOpen && html`<${ImportDrawer} />`}

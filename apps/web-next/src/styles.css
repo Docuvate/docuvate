@@ -82,7 +82,7 @@ a{color:var(--accent-h)}
 .btn.sm{height:24px;padding:0 8px;font-size:12px}
 .btn.danger{color:var(--err)}
 .btn[aria-pressed=true]{background:var(--accent-soft);border-color:transparent;color:var(--accent-h)}
-.input,select.input{height:28px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-s);background:var(--bg);color:var(--text);width:100%}
+.input,select.input{height:30px;padding:0 9px;border:1px solid var(--border);border-radius:var(--r-s);background:var(--surface);color:var(--text);width:100%}
 textarea.input{height:auto;padding:6px 8px;resize:vertical}
 .input:focus{border-color:var(--accent);outline:none}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
@@ -281,12 +281,24 @@ details.adv summary{cursor:pointer;color:var(--text-2);padding:6px 0;font-size:1
 .conn .ic{width:34px;height:34px;border-radius:8px;background:var(--elev);display:grid;place-items:center}
 .cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .cat .item{display:grid;gap:6px;padding:12px;border:1px solid var(--border-soft);border-radius:var(--r);background:var(--surface)}
-.st{display:grid;grid-template-columns:200px minmax(0,1fr);height:100%}
+.st{display:grid;grid-template-columns:224px minmax(0,1fr);height:100%}
 .st nav{border-right:1px solid var(--border-soft);background:var(--surface);padding:10px 8px;overflow:auto}
-.st nav button{display:flex;align-items:center;gap:8px;width:100%;height:30px;border:0;background:none;border-radius:var(--r-s);padding:0 8px;color:var(--text-2);text-align:left}
+.st nav button{display:flex;align-items:center;gap:9px;width:100%;height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;border:0;background:none;border-radius:var(--r-s);padding:0 8px;color:var(--text-2);text-align:left}
 .st nav button:hover{background:var(--raised);color:var(--text)}
 .st nav button.on{background:var(--accent-soft);color:var(--text);font-weight:600}
-.srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);gap:16px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border-soft)}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-soft)}
+.srow>:last-child{justify-self:end;max-width:100%}
+.st h1+.muted,.st .pad>p.muted:first-of-type{max-width:640px}
+.st nav .nav-h{padding:12px 8px 4px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.field-copy{display:grid;gap:5px;padding:12px 0;border-bottom:1px solid var(--border-soft)}
+.field-copy label{font-weight:600;font-size:13px}
+.field-copy>div{display:flex;gap:6px}
+.field-copy .btn{flex:none}
+.cs-form{display:grid;gap:10px;align-content:start}
+.drawer .form-row{grid-template-columns:1fr;gap:5px;padding:0;border-bottom:0;align-items:start}
+.drawer .form-row label{font-weight:500;color:var(--text);font-size:12.5px}
+.drawer .cs-form>.btn,.drawer .cs-form>div>.btn.primary{justify-self:start}
+.steps{margin:0;padding-left:18px;display:grid;gap:6px;font-size:12.5px;color:var(--text-2);line-height:1.5}
 .srow .n{font-weight:600}
 .srow .d{color:var(--muted);font-size:12px}
 .scope{font-size:10.5px;font-weight:600;padding:0 5px;border-radius:3px;margin-left:6px;vertical-align:1px}
@@ -302,7 +314,7 @@ details.adv summary{cursor:pointer;color:var(--text-2);padding:6px 0;font-size:1
 .pr .why{grid-column:2/-1;color:var(--muted);font-size:11.5px}
 .pr .why b{color:var(--accent-h);font-weight:600}
 .answer{margin:6px;padding:10px 12px;border:1px solid var(--border-soft);border-radius:var(--r);background:var(--bg)}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,96vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow);z-index:40;display:flex;flex-direction:column}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,96vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow);z-index:40;display:flex;flex-direction:column}
 .drawer .dh{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-bottom:1px solid var(--border-soft);font-weight:650}
 .drawer .db{flex:1;overflow:auto;padding:14px}
 .drawer .df{display:flex;gap:6px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--border-soft)}
