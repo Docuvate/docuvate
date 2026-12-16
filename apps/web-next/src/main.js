@@ -1200,12 +1200,107 @@ function SftpInbox() {
   </${Fragment}>`;
 }
 
+/* Which remote folders a source connector imports from (S3 prefixes, SFTP directories). */
+const SCOPE_PLUGINS = ['amazon_s3', 'sftp_fetch'];
+function SourceNode({ inst, node, scope, setScope, depth }) {
+  const [open, setOpen] = useState(false);
+  const [kids, setKids] = useState(null);
+  const covered = scope.mode === 'all' || scope.paths.some((p) => node.path === p || node.path.startsWith(p.replace(/\/?$/, '/')));
+  const inherited = covered && scope.mode !== 'all' && !scope.paths.includes(node.path);
+  const toggle = () => {
+    if (inherited) return;
+    if (scope.mode === 'all') { setScope({ mode: 'selected', paths: [] }); return; }
+    const on = scope.paths.includes(node.path);
+    const prefix = node.path.replace(/\/?$/, '/');
+    setScope({ mode: 'selected', paths: on ? scope.paths.filter((p) => p !== node.path) : [...scope.paths.filter((p) => !p.startsWith(prefix)), node.path] });
+  };
+  const expand = () => { setOpen(!open); if (!kids) api(`/connectors/installations/${inst.id}/source-nodes?parentPath=${encodeURIComponent(node.path)}`).then((r) => setKids(r.nodes)).catch(() => setKids([])); };
+  return html`<div><div style=${{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 0', paddingLeft: depth * 16 }}>
+      ${node.hasChildren ? html`<button class="icon-btn" style=${{ width: 22, height: 22 }} aria-label=${(open ? 'Zuklappen: ' : 'Aufklappen: ') + node.label} aria-expanded=${open} onClick=${expand}><${Icon} n=${open ? 'chevron-down' : 'chevron-right'} s=${14} /></button>` : html`<span style=${{ width: 22 }}></span>`}
+      <label style=${{ display: 'flex', alignItems: 'center', gap: 6, flex: 1 }}><input type="checkbox" checked=${covered} disabled=${inherited} onChange=${toggle} /><${Icon} n="folder" s=${14} />${node.label}</label>
+      ${node.objectCount != null ? html`<span class="muted num" style=${{ fontSize: 12 }}>${node.objectCount}</span>` : null}</div>
+    ${open ? (!kids ? html`<p class="muted" style=${{ paddingLeft: depth * 16 + 28, fontSize: 12 }}>Wird geladen …</p>` : kids.map((k) => html`<${SourceNode} key=${k.path} inst=${inst} node=${k} scope=${scope} setScope=${setScope} depth=${depth + 1} />`)) : null}</div>`;
+}
+function ConnectorSources({ inst, onClose, onSaved }) {
+  const { A } = useApp();
+  const [nodes, setNodes] = useState(null);
+  const [scope, setScope] = useState(inst.sourceScope ?? { mode: 'all', paths: [] });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api(`/connectors/installations/${inst.id}/source-nodes`).then((r) => setNodes(r.nodes)).catch((e) => setNodes({ error: errorText(e.message, t('connectors.sources.loadFailed')) })); }, []);
+  const dirty = JSON.stringify(scope) !== JSON.stringify(inst.sourceScope ?? { mode: 'all', paths: [] });
+  const save = async () => {
+    setBusy(true);
+    try { await api(`/connectors/installations/${inst.id}`, { method: 'PATCH', body: { sourceScope: scope } }); A.toast('Quellen gespeichert.'); onSaved(); } catch (e) { A.toast('Nicht gespeichert: ' + errorText(e.message, e.message)); }
+    setBusy(false);
+  };
+  const root = inst.pluginId === 'amazon_s3' ? t('connectors.sources.rootBucket', { name: inst.displayName }) : t('connectors.sources.rootServer');
+  return html`<div class="drawer" role="dialog" aria-label=${'Quellen: ' + inst.displayName}><div class="dh"><${Icon} n="folder-tree" />Quellen · ${inst.displayName}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
+    <div class="db">
+      <label style=${{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}><input type="checkbox" checked=${scope.mode === 'all'} onChange=${(e) => setScope(e.target.checked ? { mode: 'all', paths: [] } : { mode: 'selected', paths: [] })} />${root}</label>
+      <p class="muted" style=${{ fontSize: 12 }}>${scope.mode === 'all' ? t('connectors.sources.summaryAll') : t('connectors.sources.summarySelected', { count: scope.paths.length })} ${t('connectors.sources.subfoldersHint')}</p>
+      ${!nodes ? html`<p class="muted">${t('connectors.sources.loading')}</p>` : nodes.error ? html`<p class="signin-error" role="alert">${nodes.error}</p>` : !nodes.length ? html`<p class="muted">Keine Ordner gefunden.</p>`
+      : nodes.map((n) => html`<${SourceNode} key=${n.path} inst=${inst} node=${n} scope=${scope} setScope=${setScope} depth=${0} />`)}
+      <div style=${{ marginTop: 12 }}><button class="btn primary" disabled=${busy || !dirty || (scope.mode === 'selected' && !scope.paths.length)} onClick=${save}>${busy ? 'Wird gespeichert …' : 'Speichern'}</button></div>
+    </div></div>`;
+}
+
+/* Paperless-ngx: processing options, preview and import runs. */
+const PL = (k, v) => t('connectors.plugins.paperless.' + k, v);
+function PaperlessImport({ inst, onClose }) {
+  const { A } = useApp();
+  const [cfg, setCfg] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [run, setRun] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState(null);
+  const base = `/connectors/installations/${inst.id}/paperless`;
+  const loadRun = () => api(`${base}/import-runs/latest`).then(setRun).catch(() => setRun(null));
+  useEffect(() => { api(base).then(setCfg).catch((e) => setCfg({ error: e.message })); loadRun(); }, []);
+  const active = run?.run && (run.run.status === 'pending' || run.run.status === 'running');
+  useEffect(() => { if (!active) return undefined; const h = setInterval(loadRun, 3000); return () => clearInterval(h); }, [active]);
+  const act = async (key, fn) => { setBusy(key); setMsg(null); try { await fn(); } catch (e) { setMsg(errorText(e.message, e.message)); } setBusy(''); };
+  const setOpt = (patch) => act('save', async () => { const next = { ...cfg, ...patch }; await api(base, { method: 'PUT', body: { keepOcrText: next.keepOcrText, rerunOcr: next.rerunOcr, includeArchivedPdf: next.includeArchivedPdf } }); setCfg(next); });
+  const test = () => act('test', async () => { const r = await api(`${base}/test-connection`, { method: 'POST', body: { credentials: {} } }); A.toast(PL('testSuccess', { version: r.apiVersion })); });
+  const dry = () => act('dry', async () => { const r = await api(`${base}/dry-run`, { method: 'POST', body: {} }); setPreview(r.summary); });
+  const start = () => act('import', async () => { const r = await api(`${base}/import`, { method: 'POST', body: {} }); setRun({ run: r.run, errors: [] }); A.toast(PL('importStarted')); });
+  const retry = () => act('retry', async () => { const r = await api(`${base}/import-runs/retry-failed`, { method: 'POST', body: {} }); setRun({ run: r.run, errors: [] }); A.toast(PL('retryFailedStarted')); });
+  const r = run?.run;
+  const status = r ? PL('runStatus.' + r.status) : '';
+  const progress = !r ? null : r.status === 'failed' ? (r.fatalErrorKey ? errorText(r.fatalErrorKey, PL('runFailedGeneric')) : PL('runFailedGeneric'))
+    : r.status === 'completed' && run.errors?.length ? PL('runCompletedWithErrors', { processed: r.progressProcessed })
+    : r.progressTotal != null ? PL('runProgress', { status, processed: r.progressProcessed, total: r.progressTotal }) : PL('runProgressNoTotal', { status, processed: r.progressProcessed });
+  const count = (k, n) => PL(k + (PL(k + '_one') ? (n === 1 ? '_one' : '_other') : ''), { count: n });
+  return html`<div class="drawer" role="dialog" aria-label=${PL('setupTitle')}><div class="dh"><${Icon} n="archive" />${inst.displayName}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
+    <div class="db">
+      <p class="muted" style=${{ marginTop: 0 }}>${PL('setupLead')}</p>
+      ${!cfg ? html`<p class="muted">Wird geladen …</p>` : cfg.error ? html`<p class="signin-error" role="alert">${errorText(cfg.error, cfg.error)}</p>` : html`
+      <div class="section-t" style=${{ marginTop: 0 }}>${PL('connectionTitle')}</div>
+      <div class="srow"><div><div class="n num">${cfg.baseUrl}</div><div class="d">${cfg.hasStoredApiToken ? 'API-Token' : cfg.hasStoredUsername ? 'Benutzername und Passwort' : ''} · ${PL('storedSecret')}</div></div><button class="btn sm" disabled=${!!busy} onClick=${test}>${busy === 'test' ? PL('testing') : PL('testConnection')}</button></div>
+      <div class="section-t">${PL('pipelineTitle')}</div>
+      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked=${cfg.keepOcrText} disabled=${!!busy || active} onChange=${(e) => setOpt({ keepOcrText: e.target.checked, rerunOcr: e.target.checked ? false : cfg.rerunOcr })} />${PL('keepOcr')}</label>
+      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked=${cfg.rerunOcr} disabled=${!!busy || active} onChange=${(e) => setOpt({ rerunOcr: e.target.checked, keepOcrText: e.target.checked ? false : cfg.keepOcrText })} />${PL('rerunOcr')}</label>
+      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked=${cfg.includeArchivedPdf} disabled=${!!busy || active} onChange=${(e) => setOpt({ includeArchivedPdf: e.target.checked })} />${PL('includeArchived')}</label>
+      <div class="section-t">${PL('importTitle')}</div>
+      <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button class="btn" disabled=${!!busy || active} onClick=${dry}>${busy === 'dry' ? PL('dryRunBusy') : PL('dryRun')}</button><button class="btn primary" disabled=${!!busy || active} onClick=${start}>${busy === 'import' ? PL('importBusy') : PL('startImport')}</button>
+        ${r && !active && run.errors?.length ? html`<button class="btn" disabled=${!!busy} onClick=${retry}>${busy === 'retry' ? PL('retryFailedBusy') : PL('retryFailedImport')}</button>` : null}</div>
+      ${preview ? html`<div class="reason" style=${{ marginTop: 10 }}><${Icon} n="list-checks" /><span>${[count('countDocuments', preview.documentCount), PL('countTags', { count: preview.tagCount }), PL('countCorrespondents', { count: preview.correspondentCount }), PL('countTypes', { count: preview.documentTypeCount }), PL('countPaths', { count: preview.storagePathCount }), count('countFields', preview.customFieldCount)].join(' · ')}${preview.mappingConflicts.length ? html`<br />${PL('conflicts', { count: preview.mappingConflicts.length })}: ${preview.mappingConflicts.join(', ')}` : null}</span></div>` : null}
+      ${msg ? html`<p class="signin-error" role="alert">${msg}</p>` : null}
+      ${r ? html`<div class="section-t">${PL('runTitle')}</div>
+        <p style=${{ margin: '0 0 6px' }}>${progress}</p>
+        ${r.progressTotal ? html`<div class="bar" aria-hidden="true" style=${{ display: 'block' }}><i style=${{ background: 'var(--accent)', width: Math.min(100, Math.round((r.progressProcessed / r.progressTotal) * 100)) + '%' }}></i></div>` : null}
+        <p class="muted" style=${{ fontSize: 12 }}>${r.startedAt ? 'Gestartet ' + new Date(r.startedAt).toLocaleString('de-DE') : 'Wartet auf den Start'}${r.completedAt ? ' · beendet ' + new Date(r.completedAt).toLocaleString('de-DE') : ''}</p>
+        ${(run.errors || []).slice(0, 50).map((x) => html`<div key=${x.id} class="muted" style=${{ fontSize: 12 }}>${PL('importErrorRow', { title: x.sourceDocumentTitle || PL('importErrorUntitled', { sourceDocumentId: x.sourceDocumentId }), message: t(x.messageKey, x.messageParams) ?? x.messageDetail ?? x.messageKey, sourceDocumentId: x.sourceDocumentId })}</div>`)}` : null}`}
+    </div></div>`;
+}
+
 function Connectors() {
   const { A } = useApp();
   const [data, setData] = useState(null);
   const [setup, setSetup] = useState(null);
   const [edit, setEdit] = useState(null);
   const [armed, setArmed] = useState(null);
+  const [sources, setSources] = useState(null);
+  const [paperless, setPaperless] = useState(null);
   const load = () => Promise.all([api('/connectors/catalog'), api('/connectors/installations')]).then(([c, i]) => setData({ plugins: c.plugins, installs: i.installations ?? [] })).catch((e) => setData({ error: e.message }));
   useEffect(() => { load(); const q = new URLSearchParams(location.hash.split('?')[1] || ''); if (q.get('oauth') === 'success') A.toast('Konto verbunden.'); else if (q.get('oauth') === 'error') A.toast('Verbindung abgebrochen.'); }, []);
   const plugin = (id) => data?.plugins?.find((p) => p.id === id);
@@ -1222,14 +1317,16 @@ function Connectors() {
     ${data.installs.length ? html`<section class="panel" style=${{ marginBottom: 18 }}>${data.installs.map((c) => html`<div key=${c.id} class="conn"><div class="ic"><${Icon} n=${PLUGIN_ICON[c.pluginId] ?? 'plug'} /></div><div style=${{ flex: 1 }}>
         ${edit === c.id ? html`<input class="input" autoFocus aria-label="Name" defaultValue=${c.displayName} onBlur=${(e) => { if (e.target.value.trim() && e.target.value !== c.displayName) rename(c, e.target.value.trim()); setEdit(null); }} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} />` : html`<div style=${{ fontWeight: 600 }}>${c.displayName}</div>`}
         <div class="muted" style=${{ fontSize: 12 }}>${plugin(c.pluginId) ? pluginName(plugin(c.pluginId)) : c.pluginId}${c.enabled === false ? ' · pausiert' : ''} · seit ${fmtDate(c.createdAt.slice(0, 10))}</div></div>
-        <span style=${{ display: 'flex', gap: 6 }}><button class="btn sm" onClick=${() => setEdit(c.id)}>Umbenennen</button><button class="btn sm danger" onClick=${() => remove(c)} onBlur=${() => setArmed(null)}>${armed === c.id ? 'Wirklich trennen?' : 'Trennen'}</button></span></div>`)}</section>`
+        <span style=${{ display: 'flex', gap: 6 }}>${SCOPE_PLUGINS.includes(c.pluginId) ? html`<button class="btn sm" onClick=${() => setSources(c)}>Quellen</button>` : null}${c.pluginId === 'paperless' ? html`<button class="btn sm" onClick=${() => setPaperless(c)}>Import</button>` : null}<button class="btn sm" onClick=${() => setEdit(c.id)}>Umbenennen</button><button class="btn sm danger" onClick=${() => remove(c)} onBlur=${() => setArmed(null)}>${armed === c.id ? 'Wirklich trennen?' : 'Trennen'}</button></span></div>`)}</section>`
       : html`<p class="muted" style=${{ marginBottom: 18 }}>Noch keine Verbindung eingerichtet.</p>`}
     <${SftpInbox} />
     <div class="section-t">Verfügbar</div>
     <div class="cat">${data.plugins.map((k) => html`<div key=${k.id} class="item"><div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Icon} n=${PLUGIN_ICON[k.id] ?? 'plug'} /><b>${pluginName(k)}</b><span class="muted" style=${{ marginLeft: 'auto', fontSize: 12 }}>${(k.capabilities || []).map((x) => (x === 'source' ? 'Import' : 'Export')).join(' · ')}</span></div>
       <div class="t2" style=${{ fontSize: 12.5 }}>${t(k.descriptionKey)}</div><button class="btn sm" style=${{ justifySelf: 'start' }} onClick=${() => api('/connectors/plugins/' + k.id).then(setSetup).catch((e) => A.toast(e.message))}>Einrichten</button></div>`)}</div>`}
   </div></div>
-  ${setup && html`<${ConnectorSetup} plugin=${setup} onClose=${() => setSetup(null)} onDone=${() => { setSetup(null); load(); }} />`}</${Fragment}>`;
+  ${setup && html`<${ConnectorSetup} plugin=${setup} onClose=${() => setSetup(null)} onDone=${() => { setSetup(null); load(); }} />`}
+  ${sources && html`<${ConnectorSources} inst=${sources} onClose=${() => setSources(null)} onSaved=${() => { setSources(null); load(); }} />`}
+  ${paperless && html`<${PaperlessImport} inst=${paperless} onClose=${() => setPaperless(null)} />`}</${Fragment}>`;
 }
 
 /* ---------- settings ---------- */
