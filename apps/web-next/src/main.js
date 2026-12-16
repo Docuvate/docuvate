@@ -721,6 +721,7 @@ function Editor({ docId, focusKey }) {
   /* ---- ribbon content ---- */
   const RB = ({ ic, l, on, dis, why, run, k }) => html`<button class="rb" aria-pressed=${on} disabled=${dis} title=${dis ? why : k ? `${l} (${k})` : l} onClick=${run}><${Icon} n=${ic} s=${18} />${l}</button>`;
   const RS = ({ ic, l, dis, why, run, on }) => html`<button class="rb small" aria-pressed=${on} disabled=${dis} title=${dis ? why : l} onClick=${run}><${Icon} n=${ic} s=${14} />${l}</button>`;
+  const docSchema = SCHEMAS.find((x) => x.id === doc.schema);
   const G = ({ cap, children }) => html`<div class="grp"><div class="items">${children}</div><div class="cap">${cap}</div></div>`;
   const tools = html`<${G} cap="Werkzeug"><${RB} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${() => setTool('select')} /><${RB} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => setTool('pan')} /><${RB} ic="square-dashed" l="Bereich" k="B" on=${tool === 'draw'} run=${() => setTool('draw')} /></${G}>`;
   const history = html`<${G} cap="Verlauf"><div class="rcol"><${RS} ic="undo-2" l="Rückgängig" dis=${!hist.past.length} why="Nichts rückgängig zu machen" run=${undo} /><${RS} ic="redo-2" l="Wiederholen" dis=${!hist.future.length} why="Nichts zu wiederholen" run=${redo} /></div></${G}>`;
@@ -728,7 +729,11 @@ function Editor({ docId, focusKey }) {
   const isTable = selObj?.type === 'table';
   const fieldOpen = field && !['confirmed', 'corrected'].includes(field.st);
   const bands = {
-    home: html`${history}${tools}<${G} cap="Anzeigen"><${RB} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${G}>
+    home: html`${history}${tools}<${G} cap="Einordnen"><div class="rcol" style=${{ gap: 4 }}>
+        <select class="input rsel" aria-label="Schema" value=${docSchema?.id ?? ''} onChange=${(e) => e.target.value && e.target.value !== docSchema?.id && A.setSchema(doc.id, e.target.value)}>${docSchema ? null : html`<option value="">Schema zuordnen …</option>`}${SCHEMAS.filter((x) => x.active || x.id === docSchema?.id).map((x) => html`<option key=${x.id} value=${x.id}>Schema: ${x.name}</option>`)}</select>
+        <select class="input rsel" aria-label="Label hinzufügen" value="" onChange=${(e) => e.target.value && A.setLabels(doc.id, [...doc.labels, e.target.value])}><option value="">Label hinzufügen …</option>${LABELS.filter((l) => !doc.labels.includes(l)).map((l) => html`<option key=${l} value=${l}>${l}</option>`)}</select></div>
+        <div class="rchips">${doc.labels.length ? doc.labels.map((l) => html`<span key=${l} class="chip">${l}<button aria-label=${'Label entfernen: ' + l} onClick=${() => A.setLabels(doc.id, doc.labels.filter((x) => x !== l))}>×</button></span>`) : html`<span class="muted" style=${{ fontSize: 12 }}>Keine Labels</span>`}</div></${G}>
+      <${G} cap="Anzeigen"><${RB} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${G}>
       <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready'} why=${doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Revision.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
     page: html`${history}<${G} cap="Erkennung"><${RB} ic="scan-text" l="Neu lesen" dis=${busy} why="Analyse läuft bereits." run=${() => A.retry(doc.id)} /></${G}>`,
     text: html`${history}<${G} cap="Text"><${RB} ic="text-cursor" l="Textblock" on=${tool === 'draw' && drawType === 'text'} run=${() => { setDrawType('text'); setTool('draw'); }} /><${RB} ic="list-ordered" l="Lesereihenfolge" run=${() => { setLeftOpen(true); setLeftTab('outline'); }} /></${G}><${G} cap="Darstellung"><${RB} ic="file-type" l="Erkannter Text" on=${rep === 'text'} run=${() => setRep(rep === 'text' ? 'original' : 'text')} /></${G}>`,
@@ -759,7 +764,7 @@ function Editor({ docId, focusKey }) {
       <a class="icon-btn" href="#documents" aria-label="Zur Bibliothek"><${Icon} n="arrow-left" /></a>
       <h2>${doc.title}</h2><${Badge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<span class="badge b-warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</span>` : null}
-      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · ${doc.schema && SCHEMAS.find((s) => s.id === doc.schema) ? SCHEMAS.find((s) => s.id === doc.schema).name + ' v' + SCHEMAS.find((s) => s.id === doc.schema).version : 'kein Schema'}</span>
+      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels im Reiter Start" onClick=${() => { setTab('home'); setRibbonOpen(true); }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
         <a class="btn sm" href="#review"><${Icon} n="list-checks" s=${14} />Prüfen</a>
       </span>
