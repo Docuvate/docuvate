@@ -1,18 +1,46 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { ArrowRight, Check, Cpu, HardDrive, Plug, Shield } from 'lucide-react';
+import {
+  ArrowRight,
+  Braces,
+  Check,
+  CircleCheck,
+  Cpu,
+  FileSearch,
+  Inbox,
+  ListChecks,
+  LogIn,
+  Mail,
+  Printer,
+  ScanText,
+  ShieldCheck,
+  Table2,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CodeBlock } from '../components/CodeBlock';
 import { FaqItem } from '../components/FaqItem';
 import { useLocale } from '../context/LocaleContext';
-import { useDocuvateTheme } from '../lib/useDocuvateTheme';
-import { comparisonsHubPath } from '../lib/compareData';
-import { screenshotSrc } from '../lib/screenshotAssets';
-import type { ProofItem } from '../content/types';
+import type { LandingContent, LandingIcon } from '../content/types';
+import '../styles/landing.css';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
+const APP_URL = 'https://app.docuvate.de/';
 
-const LOGO_MAP: Record<string, string> = {
+const ICONS: Record<LandingIcon, LucideIcon> = {
+  inbox: Inbox,
+  scan: ScanText,
+  check: CircleCheck,
+  evidence: FileSearch,
+  shield: ShieldCheck,
+  cpu: Cpu,
+  schema: ListChecks,
+  table: Table2,
+  api: Braces,
+  users: Users,
+};
+
+const LOGOS: Record<string, string> = {
   amazon_s3: '/plugin-logos/amazons3.svg',
   paperless: '/plugin-logos/paperlessngx.svg',
   home_assistant: '/plugin-logos/homeassistant.svg',
@@ -20,354 +48,288 @@ const LOGO_MAP: Record<string, string> = {
   outlook: '/plugin-logos/microsoftoutlook.svg',
 };
 
-function showIntegrationBadge(id: string) {
-  return id === 'sftp';
+function CardIcon({ icon }: { icon: LandingIcon }) {
+  const Icon = ICONS[icon];
+  return (
+    <span className="lp-icon" aria-hidden="true">
+      <Icon size={20} strokeWidth={1.8} />
+    </span>
+  );
 }
 
-function featureScreenshotBase(featureId: string): string {
-  if (featureId === 'labels') return 'folders';
-  return featureId;
+function IntegrationMark({ id }: { id: string }) {
+  const logo = LOGOS[id];
+  if (logo) return <img src={logo} alt="" width={28} height={28} />;
+  const Icon = id === 'sftp' ? Printer : Mail;
+  return <Icon size={24} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-function ProofIcon({ id }: { id: ProofItem['id'] }) {
-  const size = 18;
-  const props = { size, strokeWidth: 2, 'aria-hidden': true as const };
-  switch (id) {
-    case 'fairCode':
-      return <Shield {...props} />;
-    case 'local':
-      return <HardDrive {...props} />;
-    case 'cpu':
-      return <Cpu {...props} />;
-    case 'openapi':
-      return <Plug {...props} />;
-    default: {
-      const _exhaustive: never = id;
-      return _exhaustive;
-    }
-  }
+function Mascot({ className, eager = false }: { className: string; eager?: boolean }) {
+  return (
+    <picture className={className}>
+      <source
+        type="image/avif"
+        srcSet="/mascot/mascot-base-480.avif 480w, /mascot/mascot-base-960.avif 960w"
+        sizes="240px"
+      />
+      <img
+        src="/mascot/mascot-base-480.webp"
+        srcSet="/mascot/mascot-base-480.webp 480w, /mascot/mascot-base-960.webp 960w"
+        sizes="240px"
+        width={480}
+        height={480}
+        alt=""
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    </picture>
+  );
+}
+
+/** Illustration (not a screenshot): a page with field regions and the review panel, in the editor's colours. */
+function HeroDemo({ demo }: { demo: LandingContent['demo'] }) {
+  return (
+    <figure className="lp-demo">
+      <figcaption className="sr-only">{demo.caption}</figcaption>
+      <div className="lp-demo-window" aria-hidden="true">
+        <div className="lp-demo-bar">
+          <span />
+          <span />
+          <span />
+          <em>{demo.docTitle}.pdf</em>
+        </div>
+        <div className="lp-demo-body">
+          <div className="lp-demo-page">
+            <div className="lp-demo-letterhead" />
+            <p className="lp-demo-line lp-region lp-region-a">{demo.docLines[0]}</p>
+            <p className="lp-demo-line lp-region lp-region-b">{demo.docLines[1]}</p>
+            <div className="lp-demo-text">
+              <i />
+              <i />
+              <i />
+            </div>
+            <div className="lp-demo-table">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </div>
+            <p className="lp-demo-line lp-demo-sub">{demo.docLines[2]}</p>
+            <p className="lp-demo-line lp-region lp-region-c">{demo.docLines[3]}</p>
+          </div>
+          <div className="lp-demo-panel">
+            <div className="lp-demo-panel-head">
+              <strong>{demo.panelTitle}</strong>
+              <small>{demo.schema}</small>
+            </div>
+            {demo.fields.map((f, i) => (
+              <div key={f.label} className={`lp-field lp-field-${i} lp-field-${f.state}`}>
+                <small>{f.label}</small>
+                <span>{f.value}</span>
+                <b>
+                  {f.state === 'confirmed' ? <Check size={12} strokeWidth={2.5} /> : null}
+                  {f.state === 'confirmed' ? demo.confirmed : demo.review}
+                </b>
+                <em>{demo.evidence}</em>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </figure>
+  );
 }
 
 export function LandingPage() {
-  const { content, locale, localizePath } = useLocale();
-  const { theme } = useDocuvateTheme();
-  const assetKey = `${locale}-${theme === 'dark' ? 'dark' : 'light'}`;
-  const { landing } = content;
+  const { content, localizePath } = useLocale();
+  const l = content.landing;
+  const mailto = `mailto:${content.footer.contactEmail}?subject=${encodeURIComponent(l.beta.mailSubject)}&body=${encodeURIComponent(l.beta.mailBody)}`;
+  const betaAnchor = localizePath('/#beta');
 
   return (
-    <div className="landing-page">
-      <section className="landing-hero-band" aria-labelledby="landing-hero-title">
-        <div className="landing-container landing-hero-center">
-          <p className="landing-kicker landing-kicker-on-dark">{landing.hero.eyebrow}</p>
-          <h1 id="landing-hero-title" className="landing-hero-title">
-            <span className="landing-hero-title-line">{landing.hero.titleLine1}</span>{' '}
-            <span className="landing-hero-title-accent">{landing.hero.titleAccent}</span>
-          </h1>
-          <p className="landing-hero-lead">{landing.hero.lead}</p>
-          <div className="hero-actions landing-hero-actions landing-hero-actions-centered">
-            <Link
-              className="btn btn-primary btn-lg landing-btn-primary"
-              to={localizePath('/docs#quickstart')}
-            >
-              {landing.hero.primaryCta}
-            </Link>
-            <Link
-              className="btn btn-secondary btn-lg landing-btn-on-hero"
-              to={localizePath('/docs#quickstart')}
-            >
-              {landing.hero.secondaryCta}
-            </Link>
+    <div className="landing-page lp">
+      <section className="lp-hero" aria-labelledby="landing-hero-title">
+        <div className="lp-container lp-hero-grid">
+          <div className="lp-hero-copy">
+            <p className="lp-badge">
+              <span className="lp-badge-dot" aria-hidden="true" />
+              {l.hero.badge}
+            </p>
+            <h1 id="landing-hero-title" className="landing-hero-title lp-title">
+              {l.hero.titleLine1} <span>{l.hero.titleAccent}</span>
+            </h1>
+            <p className="lp-lead">{l.hero.lead}</p>
+            <div className="lp-actions">
+              <Link className="btn btn-primary btn-lg landing-btn-primary" to={betaAnchor}>
+                {l.hero.primaryCta}
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <Link className="btn btn-secondary btn-lg" to={localizePath('/#how')}>
+                {l.hero.secondaryCta}
+              </Link>
+            </div>
+            <a className="lp-signin" href={APP_URL}>
+              <LogIn size={16} aria-hidden="true" />
+              {l.hero.signIn}
+            </a>
+            <ul className="lp-facts">
+              {l.hero.facts.map((f) => (
+                <li key={f}>
+                  <Check size={16} strokeWidth={2.4} aria-hidden="true" />
+                  {f}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="landing-trust-row" aria-label={locale === 'de' ? 'Fakten' : 'Facts'}>
-            {landing.proof.items.map((item) => (
-              <li key={item.id}>
-                <ProofIcon id={item.id} />
-                <span>{item.label}</span>
+          <div className="lp-hero-visual">
+            <HeroDemo demo={l.demo} />
+            <Mascot className="lp-mascot-hero" eager />
+          </div>
+        </div>
+      </section>
+
+      <section id="how" className="lp-section" aria-labelledby="how-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.flow.kicker}</p>
+            <h2 id="how-heading">{l.flow.heading}</h2>
+            <p>{l.flow.lead}</p>
+          </header>
+          <ol className="lp-steps">
+            {l.flow.steps.map((s, i) => (
+              <li key={s.title} className="lp-step">
+                <span className="lp-step-num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <CardIcon icon={s.icon} />
+                <h3>{s.title}</h3>
+                <p>{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="features" className="lp-section lp-tint" aria-labelledby="features-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.principles.kicker}</p>
+            <h2 id="features-heading">{l.principles.heading}</h2>
+            <p>{l.principles.lead}</p>
+          </header>
+          <div className="lp-cards">
+            {l.principles.cards.map((c) => (
+              <article key={c.title} className="lp-card">
+                <CardIcon icon={c.icon} />
+                <h3>{c.title}</h3>
+                <p>{c.body}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section" aria-labelledby="integrations-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.integrations.kicker}</p>
+            <h2 id="integrations-heading">{l.integrations.heading}</h2>
+            <p>{l.integrations.lead}</p>
+          </header>
+          <ul className="lp-integrations">
+            {l.integrations.items.map((it) => (
+              <li key={it.id}>
+                <span className="lp-int-mark">
+                  <IntegrationMark id={it.id} />
+                </span>
+                <span>
+                  <strong>{it.name}</strong>
+                  <small>{it.description}</small>
+                </span>
               </li>
             ))}
           </ul>
         </div>
-        <div className="landing-container-wide landing-hero-cards">
-          {landing.hero.productCards.map((card) => (
-            <Link
-              key={card.id}
-              className="landing-product-card"
-              to={localizePath(`/#feature-${card.id}`)}
-            >
-              <div className="landing-product-card-copy">
-                <h2 className="landing-product-card-title">{card.title}</h2>
-                <p className="landing-product-card-sub">{card.subtitle}</p>
-                <span className="landing-product-card-link">
-                  {locale === 'de' ? 'Mehr erfahren' : 'Learn more'}
-                  <ArrowRight size={16} aria-hidden />
-                </span>
-              </div>
-              <div className="landing-product-card-media">
-                <div className="landing-product-card-frame">
-                  <img
-                    className={`landing-product-card-img landing-product-card-img--${card.screenshotId}`}
-                    src={screenshotSrc(`${card.screenshotId}-${assetKey}`)}
-                    alt={card.imageAlt}
-                    width={720}
-                    height={450}
-                    loading="eager"
-                  />
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
       </section>
 
-      <section
-        className="landing-band landing-band-light landing-section"
-        aria-labelledby="why-heading"
-      >
-        <div className="site-container">
-          <h2 id="why-heading" className="landing-section-title landing-section-title-wide">
-            {landing.why.heading}
-          </h2>
-          <p className="section-lead landing-section-lead">{landing.why.lead}</p>
-          <div className="landing-why-grid">
-            {landing.why.cards.map((card) => (
-              <article key={card.title} className="card landing-why-card">
-                <h3>{card.title}</h3>
-                <p>{card.body}</p>
-              </article>
-            ))}
-          </div>
-          <p className="landing-why-compare">
-            <Link to={localizePath(comparisonsHubPath(locale))}>{landing.why.compareLink}</Link>
-          </p>
-        </div>
-      </section>
-
-      <section
-        className="landing-band landing-band-light landing-section"
-        aria-labelledby="features-heading"
-      >
-        <div className="site-container">
-          <p className="landing-kicker landing-kicker-muted">{landing.featuresSection.kicker}</p>
-          <h2 id="features-heading" className="landing-section-title landing-section-title-wide">
-            {landing.featuresSection.heading}
-          </h2>
-          <p className="section-lead landing-section-lead">{landing.featuresSection.lead}</p>
-          <div className="feature-grid landing-feature-grid">
-            {landing.features.map((feature, index) => (
-              <article
-                key={feature.id}
-                id={`feature-${feature.id}`}
-                className={`feature-row landing-feature-row${index % 2 === 1 ? ' feature-row-reverse' : ''}`}
-              >
-                <div className="feature-copy">
-                  <h3>{feature.title}</h3>
-                  <p>{feature.body}</p>
-                  <ul className="landing-feature-bullets">
-                    {feature.bullets.map((bullet) => (
-                      <li key={bullet}>
-                        <Check
-                          size={18}
-                          strokeWidth={2.5}
-                          className="landing-check-icon"
-                          aria-hidden
-                        />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                {feature.marketingScreenshot !== false ? (
-                  <div
-                    className={`feature-shot landing-feature-shot landing-feature-shot--${featureScreenshotBase(feature.id)}`}
-                  >
-                    <img
-                      src={screenshotSrc(`${featureScreenshotBase(feature.id)}-${assetKey}`)}
-                      alt={feature.imageAlt}
-                      width={980}
-                      loading="lazy"
-                    />
-                  </div>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="landing-band landing-band-light landing-section landing-steps-section"
-        aria-labelledby="steps-heading"
-      >
-        <div className="site-container">
-          <h2 id="steps-heading" className="landing-section-title landing-section-title-wide">
-            {landing.steps.heading}
-          </h2>
-          <div className="steps-grid landing-steps-grid">
-            {landing.steps.items.map((step) => (
-              <div key={step.title} className="step-card card landing-step-card">
-                <h3>{step.title}</h3>
-                <p>{step.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="landing-band landing-band-tint landing-dev-band"
-        aria-labelledby="dev-heading"
-      >
-        <div className="site-container landing-dev-grid">
-          <div className="landing-dev-copy">
-            <h2 id="dev-heading" className="landing-section-title landing-section-title-wide">
-              {landing.developers.heading}
-            </h2>
-            <p className="section-lead">{landing.developers.body}</p>
-            <div className="hero-actions">
-              <Link className="btn btn-primary landing-btn-primary" to={localizePath('/docs/api')}>
-                {landing.developers.primaryCta}
+      <section className="lp-section lp-tint" aria-labelledby="editions-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.editions.kicker}</p>
+            <h2 id="editions-heading">{l.editions.heading}</h2>
+            <p>{l.editions.lead}</p>
+          </header>
+          <div className="lp-editions">
+            <article className="lp-edition lp-edition-featured">
+              <p className="lp-edition-tag">{l.editions.beta.tag}</p>
+              <h3>{l.editions.beta.title}</h3>
+              <ul>
+                {l.editions.beta.points.map((p) => (
+                  <li key={p}>
+                    <Check size={16} strokeWidth={2.4} aria-hidden="true" />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <Link className="btn btn-primary landing-btn-primary" to={betaAnchor}>
+                {l.editions.beta.cta}
               </Link>
-              <Link className="btn btn-secondary" to={localizePath('/docs/sdks')}>
-                {landing.developers.secondaryCta}
-              </Link>
-            </div>
-          </div>
-          <div className="landing-code-slot">
-            <CodeBlock
-              code={landing.developers.installSnippet}
-              language="shell"
-              highlightKey={`${locale}.landing.developers.install`}
-              copyLabel={content.sdks.copyCode}
-              copiedLabel={content.sdks.copiedCode}
-            />
-            <CodeBlock
-              code={landing.developers.code}
-              language="typescript"
-              highlightKey={`${locale}.landing.developers`}
-              filename="src/docuvate.ts"
-              copyLabel={content.sdks.copyCode}
-              copiedLabel={content.sdks.copiedCode}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="landing-band landing-band-light landing-section"
-        aria-labelledby="editions-heading"
-      >
-        <div className="site-container landing-editions-grid">
-          <div>
-            <h2 id="editions-heading" className="landing-section-title landing-section-title-wide">
-              {landing.editions.heading}
-            </h2>
-            <p className="section-lead">{landing.editions.lead}</p>
-          </div>
-          <div className="landing-editions-cards">
-            <article className="card landing-edition-card">
-              <h3>{landing.editions.selfHostedTitle}</h3>
-              <p>{landing.editions.selfHostedBody}</p>
             </article>
-            <article className="card landing-edition-card">
-              <h3>{landing.editions.cloudTitle}</h3>
-              <p>{landing.editions.cloudBody}</p>
+            <article className="lp-edition">
+              <p className="lp-edition-tag">{l.editions.community.tag}</p>
+              <h3>{l.editions.community.title}</h3>
+              <ul>
+                {l.editions.community.points.map((p) => (
+                  <li key={p}>
+                    <Check size={16} strokeWidth={2.4} aria-hidden="true" />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <div className="lp-edition-actions">
+                <Link className="btn btn-secondary" to={localizePath('/docs#quickstart')}>
+                  {l.editions.community.cta}
+                </Link>
+                <a className="lp-textlink" href={GITHUB_URL} target="_blank" rel="noreferrer">
+                  {l.editions.community.secondary}
+                </a>
+              </div>
             </article>
           </div>
         </div>
       </section>
 
-      <section
-        className="landing-band landing-band-tint landing-section"
-        aria-labelledby="integrations-heading"
-      >
-        <div className="site-container">
-          <h2
-            id="integrations-heading"
-            className="landing-section-title landing-section-title-wide"
-          >
-            {landing.integrations.heading}
+      <section className="lp-section" aria-labelledby="faq-heading">
+        <div className="lp-container lp-narrow">
+          <h2 id="faq-heading" className="lp-faq-heading">
+            {l.faq.heading}
           </h2>
-          <p className="section-lead">{landing.integrations.lead}</p>
-          <div className="integration-grid landing-integration-grid">
-            {landing.integrations.items.map((item) => (
-              <article key={item.id} className="integration-card landing-integration-card">
-                <div className="integration-logo-tile" aria-hidden>
-                  {LOGO_MAP[item.id] ? (
-                    <img
-                      className="integration-logo"
-                      src={LOGO_MAP[item.id]}
-                      alt=""
-                      width={28}
-                      height={28}
-                    />
-                  ) : (
-                    <span className="integration-logo-fallback">{item.name.slice(0, 4)}</span>
-                  )}
-                </div>
-                <div className="integration-card-body">
-                  <div className="integration-card-head">
-                    <h3>{item.name}</h3>
-                    {showIntegrationBadge(item.id) ? (
-                      <span className="badge badge-ok">
-                        {locale === 'de' ? 'Laut Repo' : 'Per repo'}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p>{item.description}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="landing-band landing-band-dark"
-        id="self-hosting"
-        aria-labelledby="closing-cta-heading"
-      >
-        <div className="site-container landing-closing-cta">
-          <h2
-            id="closing-cta-heading"
-            className="landing-section-title landing-section-title-on-dark"
-          >
-            {landing.closingCta.heading}
-          </h2>
-          <p className="landing-closing-lead landing-closing-body">{landing.closingCta.body}</p>
-          {landing.closingCta.note ? (
-            <p className="landing-closing-note">{landing.closingCta.note}</p>
-          ) : null}
-          <div className="hero-actions landing-closing-actions">
-            <Link
-              className="btn btn-primary btn-lg landing-btn-primary"
-              to={localizePath('/docs#quickstart')}
-            >
-              {landing.closingCta.primaryCta}
-            </Link>
-            <a
-              className="btn btn-secondary btn-lg landing-btn-on-dark"
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {landing.closingCta.secondaryCta}
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="landing-band landing-band-light landing-section landing-faq-section"
-        aria-labelledby="faq-heading"
-      >
-        <div className="site-container">
-          <h2 id="faq-heading" className="landing-section-title landing-section-title-wide">
-            {landing.faq.heading}
-          </h2>
-          <div className="faq-list">
-            {landing.faq.items.map((item) => (
+          <div className="lp-faq">
+            {l.faq.items.map((item) => (
               <FaqItem key={item.question} question={item.question} answer={item.answer} />
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="beta" className="lp-beta" aria-labelledby="beta-heading">
+        <div className="lp-container lp-beta-inner">
+          <Mascot className="lp-mascot-cta" />
+          <div className="lp-beta-copy">
+            <h2 id="beta-heading">{l.beta.heading}</h2>
+            <p>{l.beta.body}</p>
+            <div className="lp-actions">
+              <a className="btn btn-primary btn-lg landing-btn-primary" href={mailto}>
+                <Mail size={18} aria-hidden="true" />
+                {l.beta.cta}
+              </a>
+            </div>
+            <p className="lp-beta-note">{l.beta.note}</p>
+            <p className="lp-beta-signin">
+              {l.beta.signInPrompt} <a href={APP_URL}>{l.beta.signIn}</a>
+            </p>
           </div>
         </div>
       </section>

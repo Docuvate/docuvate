@@ -27,32 +27,34 @@ test.describe('site marketing anchors', () => {
     await initDeLight(page);
   });
 
-  test('Selbst hosten CTAs target quickstart', async ({ page }) => {
+  test('beta CTAs target the beta section, which mails and links to the app', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
-    await expect(page.locator('.landing-btn-primary').first()).toHaveAttribute(
+    await expect(page.locator('.lp-hero .landing-btn-primary')).toHaveAttribute('href', '/#beta');
+    await expect(page.locator('.header-cta')).toHaveAttribute('href', '/#beta');
+    await expect(page.locator('#beta a.btn-primary')).toHaveAttribute(
       'href',
-      '/docs#quickstart'
+      /^mailto:hello@docuvate\.de\?subject=/
     );
-    await expect(page.locator('.header-cta')).toHaveAttribute('href', '/docs#quickstart');
+    await expect(page.locator('#beta a[href="https://app.docuvate.de/"]')).toBeVisible();
     await page.goto('/docs/api');
-    await expect(page.locator('.header-cta')).toHaveAttribute('href', '/docs#quickstart');
+    await expect(page.locator('.header-cta')).toHaveAttribute('href', '/#beta');
   });
 
   test('landing in-page anchor clicks clear sticky header', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    for (const id of ['library', 'fields'] as const) {
-      await page.locator(`a[href="/#feature-${id}"]`).first().click();
-      await expect(page).toHaveURL(new RegExp(`#feature-${id}$`));
-      await expectTargetBelowStickyHeader(page, `#feature-${id}`);
+    for (const id of ['how', 'beta'] as const) {
+      await page.locator(`.lp a[href="/#${id}"]`).first().click();
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      await expectTargetBelowStickyHeader(page, `#${id}`);
       await page.goto('/');
     }
   });
 
   test('landing hash URLs load with targets below header', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const hash of ['#feature-fields', '#integrations-heading', '#feature-library']) {
+    for (const hash of ['#features-heading', '#integrations-heading', '#editions-heading']) {
       await page.goto(`/${hash}`);
       await expectTargetBelowStickyHeader(page, hash);
     }

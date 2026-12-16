@@ -78,12 +78,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
     );
   };
 
-  const quickstartPath = localizePath('/docs#quickstart');
+  const betaPath = localizePath('/#beta');
   const headerCtaLabel = content.landing.hero.primaryCta;
   const headerCta = (
     <Link
       className={`btn btn-primary header-cta${onLanding ? ' landing-btn-primary' : ''}`}
-      to={quickstartPath}
+      to={betaPath}
     >
       {headerCtaLabel}
     </Link>
@@ -112,7 +112,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             {headerCta}
             <MobileNav
               onLanding={onLanding}
-              ctaTo={quickstartPath}
+              ctaTo={betaPath}
               ctaLabel={headerCtaLabel}
               ctaLandingPrimary={onLanding}
             />
@@ -145,7 +145,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <Link to={localizePath('/#integrations-heading')}>
                 {locale === 'de' ? 'Integrationen' : 'Integrations'}
               </Link>
-              <Link to={quickstartPath}>{content.landing.hero.primaryCta}</Link>
+              <Link to={betaPath}>{content.landing.hero.primaryCta}</Link>
+              <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
             </div>
           </div>
           <div>

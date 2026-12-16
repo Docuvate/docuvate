@@ -35,12 +35,10 @@ test.describe('highlighted code blocks preserve line breaks', () => {
     });
   });
 
-  test('landing SDK block line count matches source without double spacing', async ({ page }) => {
+  test('SDK example block line count matches source without double spacing', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/#dev-heading');
-    const panel = page
-      .locator('.landing-code-slot .code-panel')
-      .filter({ hasText: 'DocuvateClient' });
+    await page.goto('/docs/sdks#node-sdk');
+    const panel = page.locator('.code-panel').filter({ hasText: 'DocuvateClient' }).first();
     await expect(panel).toBeVisible();
     await expectTightLineLayout(panel);
   });

@@ -26,18 +26,6 @@ function langForInstall(language: 'typescript' | 'dart' | 'yaml'): string {
 function collect(locale: string, content: SiteContent): CodeSnippetExport[] {
   const out: CodeSnippetExport[] = [];
 
-  out.push({
-    key: `${locale}.landing.developers.install`,
-    lang: 'shell',
-    code: content.landing.developers.installSnippet,
-  });
-
-  out.push({
-    key: `${locale}.landing.developers`,
-    lang: 'typescript',
-    code: content.landing.developers.code,
-  });
-
   for (const pkg of [content.sdks.node, content.sdks.flutter]) {
     const installLang =
       pkg.installSnippetLanguage === 'yaml'

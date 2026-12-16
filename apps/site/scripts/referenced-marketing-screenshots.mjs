@@ -5,7 +5,8 @@
 const LOCALES = ['de', 'en'];
 const THEMES = ['light', 'dark'];
 /** feature "labels" uses folders-* assets */
-const BASES = ['library', 'fields', 'folders'];
+/** The redesigned landing page draws the editor as an illustration; no app screenshots are embedded. */
+const BASES = [];
 
 export function referencedScreenshotBasenames() {
   const names = [];

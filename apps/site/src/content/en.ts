@@ -13,7 +13,7 @@ export const enContent: SiteContent = {
     editions: 'Editions',
   },
   footer: {
-    tagline: 'Self-hosted document intelligence on your own hardware.',
+    tagline: 'Turn documents into data you can trust. CPU-native and self-hostable.',
     product: 'Product',
     developers: 'Developers',
     comparisons: 'Comparisons',
@@ -84,218 +84,199 @@ export const enContent: SiteContent = {
   },
   landing: {
     meta: {
-      title: 'Docuvate: Self-hosted document intelligence',
+      title: 'Docuvate: Turn documents into data you can trust',
       description:
-        'Self-hosted document intelligence: OCR, auto-labeling and search over your documents, on your own hardware.',
+        'Docuvate reads invoices, contracts and receipts, proposes structured fields with evidence in the original, and lets you confirm them in one click. CPU-native, self-hostable, now in closed beta.',
     },
     hero: {
-      eyebrow: 'Self-hosted document intelligence',
-      titleLine1: 'Understand your documents.',
-      titleAccent: 'On your hardware.',
-      lead: 'OCR, auto-labeling and search over your documents, on your own hardware.',
-      primaryCta: 'Self-host',
-      secondaryCta: 'Quickstart',
-      productCards: [
+      badge: 'Closed beta · limited seats',
+      titleLine1: 'Turn paper into',
+      titleAccent: 'data you can trust.',
+      lead: 'Docuvate reads invoices, contracts and receipts, proposes amounts, dates, senders and tables, and points to where each value sits in the original. You confirm, Docuvate remembers.',
+      primaryCta: 'Request beta access',
+      secondaryCta: 'How it works',
+      signIn: 'Already invited? Sign in',
+      facts: ['Runs on CPU, no GPU', 'No cloud AI required', 'Self-hostable'],
+    },
+    demo: {
+      caption: 'Illustration of field review in the Docuvate editor',
+      docTitle: 'Invoice 2026-0412',
+      docLines: [
+        'City Utilities Ltd.',
+        'Invoice date 2026-12-03',
+        'Electricity instalment December',
+        'Total 84.20 EUR',
+      ],
+      panelTitle: 'Fields',
+      schema: 'Schema: Invoice',
+      fields: [
+        { label: 'Sender', value: 'City Utilities', state: 'confirmed' },
+        { label: 'Date', value: '2026-12-03', state: 'confirmed' },
+        { label: 'Amount', value: '84.20 EUR', state: 'review' },
+      ],
+      evidence: 'Page 1',
+      confirmed: 'Confirmed',
+      review: 'Review',
+    },
+    flow: {
+      kicker: 'How it works',
+      heading: 'From inbox to a reviewed table',
+      lead: 'Three steps, and you stay in control at every one of them.',
+      steps: [
         {
-          id: 'library',
-          title: 'Library and extraction',
-          subtitle: 'Upload, status, and fields in one workspace.',
-          screenshotId: 'library',
-          imageAlt: 'Docuvate library document list',
+          icon: 'inbox',
+          title: 'Collect',
+          body: 'Upload, connect mailboxes, let scanners drop files over SFTP, or import from S3 and Paperless-ngx. Several mailboxes per workspace.',
         },
         {
-          id: 'fields',
-          title: 'Recognized fields',
-          subtitle: 'Review suggestions and confirm them with one click.',
-          screenshotId: 'fields',
-          imageAlt: 'Document detail with extracted fields',
+          icon: 'scan',
+          title: 'Recognize',
+          body: 'Text, layout, tables and fields are recognized on CPU. Confidence is shown honestly; uncertain values go to review instead of into your data.',
+        },
+        {
+          icon: 'check',
+          title: 'Confirm and use',
+          body: 'One click confirms, a correction overrides. Reviewed values are ready as a table, an export and through the API.',
         },
       ],
     },
-    proof: {
-      items: [
-        { id: 'fairCode', label: 'Fair-code license' },
-        { id: 'local', label: 'Runs fully on your hardware' },
-        { id: 'cpu', label: 'CPU is enough, no GPU required' },
-        { id: 'openapi', label: 'OpenAPI and SDKs' },
-      ],
-    },
-    why: {
-      heading: 'Why Docuvate',
-      lead: 'Self-host, work with structured fields, and integrate through an API.',
+    principles: {
+      kicker: 'Why Docuvate',
+      heading: 'Built for data you can rely on',
+      lead: 'Recognition is never perfect. Docuvate is designed so that a mistake never goes unnoticed.',
       cards: [
         {
-          title: 'Local and CPU-friendly',
-          body: 'OCR and embeddings run on your hardware without a cloud mandate.',
+          icon: 'evidence',
+          title: 'Evidence for every value',
+          body: 'Every field links to its region in the original. Traceable, not guessed.',
         },
         {
-          title: 'Fields, not just full text',
-          body: 'Amount, date, and sender are suggested and confirmed with one click.',
+          icon: 'shield',
+          title: 'Your correction wins',
+          body: 'Manual edits survive re-recognition and are never silently overwritten.',
         },
         {
-          title: 'API-first',
-          body: 'OpenAPI contract, service keys, and SDKs for your integrations.',
+          icon: 'schema',
+          title: 'Your own schemas',
+          body: 'Decide which fields a document type has: invoice, contract, meter reading or your own.',
+        },
+        {
+          icon: 'table',
+          title: 'Tables and line items',
+          body: 'Borderless tables are recognized too and can be adjusted directly in the editor.',
+        },
+        {
+          icon: 'cpu',
+          title: 'CPU-native',
+          body: 'Compact models instead of large language models. Runs on 2 to 4 cores, without a GPU or external AI services.',
+        },
+        {
+          icon: 'api',
+          title: 'API and MCP',
+          body: 'An OpenAPI contract, service keys and an MCP server, so your tools and assistants work with the same data.',
         },
       ],
-      compareLink: 'Docuvate vs. Paperless-ngx and others',
-    },
-    editions: {
-      heading: 'Cost and editions',
-      lead: 'Community self-hosting and commercial offerings operated by Docuvate.',
-      selfHostedTitle: 'Self-hosted (Community)',
-      selfHostedBody:
-        'Sustainable Use License 1.0, free for private and internal self-hosting, full core feature set. You run Docker Compose or Kubernetes on your infrastructure.',
-      cloudTitle: 'Docuvate Cloud / Business',
-      cloudBody:
-        'Commercial offering with support and operations by Docuvate. Document chat is part of Enterprise and Cloud, which are not yet generally available. Details to follow; no prices listed here.',
-    },
-    featuresSection: {
-      kicker: 'Product',
-      heading: 'One workspace for ingest, structure, and retrieval',
-      lead: 'Crisp UI shots from the real app: library, fields, labels, and folders on infrastructure you operate.',
-    },
-    features: [
-      {
-        id: 'library',
-        title: 'Library and upload',
-        body: 'Upload PDFs and scans, filter by status and metadata, and track extraction progress in one place.',
-        bullets: [
-          'Central upload and connector import',
-          'Filter by status, labels, and metadata',
-          'Per-document extraction progress',
-        ],
-        imageAlt: 'Docuvate library document list',
-      },
-      {
-        id: 'fields',
-        title: 'Recognized fields',
-        body: 'Amounts, dates, senders, and custom fields are suggested automatically. You confirm suggestions with one click.',
-        bullets: [
-          'Suggestions for amount, date, and sender',
-          'Custom fields with one-click confirm',
-          'Same data for search and API',
-        ],
-        imageAlt: 'Document detail with extracted fields',
-      },
-      {
-        id: 'labels',
-        title: 'Labels and folders',
-        body: 'Labels group topics; folders mirror how you file. Recommendations assist without forcing automation.',
-        bullets: [
-          'Color labels for topics and projects',
-          'Folder tree that matches how you file',
-          'Recommendations you accept or ignore',
-        ],
-        imageAlt: 'Labels and folder explorer',
-      },
-    ],
-    steps: {
-      heading: 'How it works',
-      items: [
-        {
-          title: '1. Ingest',
-          body: 'Upload manually or pull from a connector. Docuvate stores the original in object storage.',
-        },
-        {
-          title: '2. Extract',
-          body: 'The worker pulls text and fields. Progress and results appear in the UI.',
-        },
-        {
-          title: '3. Use',
-          body: 'Find documents again with labels, folders, and full-text search. The API uses the same underlying data.',
-        },
-      ],
-    },
-    developers: {
-      heading: 'API-first for your stack',
-      body: 'Connect scripts, portals, and back-office tools with service keys. Same documents and labels as the web UI, without screen scraping.',
-      primaryCta: 'API reference',
-      secondaryCta: 'SDK guide',
-      codeCaption: 'Node.js',
-      installSnippet: SDK_NODE_INSTALL_PNPM,
-      code: `import { DocuvateClient } from '@docuvate/sdk';
-
-const client = new DocuvateClient({
-  baseUrl: 'https://your-host/v1',
-  apiKey: process.env.DOCUVATE_API_KEY,
-});
-
-const { data, error } = await client.api.listDocuments({
-  query: { q: 'lease agreement', status: 'ready' },
-});
-if (error) throw error;
-
-for (const doc of data.items) {
-  console.log(doc.title, doc.documentDate);
-}`,
-    },
-    closingCta: {
-      heading: 'Self-host on infrastructure you control',
-      body: 'No per-seat cloud bill. Run Docuvate on your server, VM, or NAS. You choose when to upgrade, with no cloud AI required. License: SUL 1.0 (fair-code). You run the stack; you own the data.',
-      note: '',
-      primaryCta: 'Installation guide',
-      secondaryCta: 'View source on GitHub',
     },
     integrations: {
-      heading: 'Integrations',
-      lead: 'Connections for import and automation, from cloud storage to services on your network.',
+      kicker: 'Inputs and outputs',
+      heading: 'Documents come from where they already are',
+      lead: 'Connections are set up in the app, no configuration files.',
       items: [
+        { id: 'gmail', name: 'Gmail', description: 'Attachments from one or more accounts' },
+        {
+          id: 'outlook',
+          name: 'Microsoft Outlook',
+          description: 'Attachments from Microsoft 365 mailboxes',
+        },
+        {
+          id: 'imap',
+          name: 'Email (IMAP)',
+          description: 'Any mailbox, from your provider to your own server',
+        },
+        { id: 'sftp', name: 'Scanner (SFTP)', description: 'Network scanners drop files directly' },
         {
           id: 'amazon_s3',
           name: 'Amazon S3',
-          description: 'Import objects from a bucket into your library.',
+          description: 'Import from buckets, S3-compatible too',
         },
         {
           id: 'paperless',
           name: 'Paperless-ngx',
-          description: 'Bridge an existing DMS archive.',
+          description: 'Bring your existing archive and metadata',
         },
         {
           id: 'home_assistant',
           name: 'Home Assistant',
-          description: 'Trigger automations from document events.',
-        },
-        {
-          id: 'gmail',
-          name: 'Gmail',
-          description: 'Mail attachments as a source.',
-        },
-        {
-          id: 'outlook',
-          name: 'Microsoft Outlook',
-          description: 'Mail attachments as a source.',
-        },
-        {
-          id: 'sftp',
-          name: 'SFTP scanner',
-          description: 'Scanner ingest via SFTP on your network (per repository).',
+          description: 'Automations when new documents arrive',
         },
       ],
     },
+    editions: {
+      kicker: 'Two ways',
+      heading: 'Try it hosted or run it yourself',
+      lead: 'The same software. You decide where it runs.',
+      beta: {
+        title: 'Docuvate Cloud',
+        tag: 'Closed beta',
+        points: [
+          'We run it, update it and back it up',
+          'Workspaces with team members and roles',
+          'Free during the beta, by invitation',
+        ],
+        cta: 'Request beta access',
+      },
+      community: {
+        title: 'Community Edition',
+        tag: 'Self-host',
+        points: [
+          'The full core on your own hardware',
+          'Docker Compose or Kubernetes',
+          'Sustainable Use License 1.0, free for personal and internal use',
+        ],
+        cta: 'Installation guide',
+        secondary: 'Source on GitHub',
+      },
+    },
     faq: {
-      heading: 'FAQ',
+      heading: 'Frequently asked questions',
       items: [
         {
-          question: 'Who is Docuvate for?',
+          question: 'What does closed beta mean?',
           answer:
-            'Tax advisors, small businesses, and households that want PDFs and scans organized without mandatory cloud storage.',
+            'We invite people step by step so we can follow up on every piece of feedback. Tell us briefly which documents you want to structure, and you will receive an invitation by email.',
         },
         {
-          question: 'Do I need a GPU?',
+          question: 'Do I need a GPU or an AI subscription?',
           answer:
-            'Not to start. OCR and embeddings are CPU-friendly; heavier models are optional and documented.',
+            'No. Recognition runs on ordinary CPU servers with compact models. No documents are sent to external AI services.',
         },
         {
-          question: 'How do I connect Docuvate to other systems?',
+          question: 'What happens when recognition is wrong?',
           answer:
-            'Sign in through the web app for day-to-day use. For scripts and third-party tools, create a service key and use the HTTP API described in the API reference.',
+            'Docuvate flags uncertain values for review. You correct them right in the document, and your correction survives re-recognition.',
         },
         {
-          question: 'How do updates work?',
+          question: 'Can I take my data with me?',
           answer:
-            'You deploy and upgrade on your schedule. Breaking changes are versioned; the exported OpenAPI document describes the contract.',
+            'Yes. Originals, fields and tables can be exported and fetched through the API. With the Community Edition you can move to your own hardware at any time.',
+        },
+        {
+          question: 'Which documents work?',
+          answer:
+            'Text PDFs and scans, for example invoices, contracts, bank statements and utility bills. You define the fields yourself with schemas.',
         },
       ],
+    },
+    beta: {
+      heading: 'Try it with your own documents',
+      body: 'Tell us which documents you want to structure. We will get back to you with an invitation to app.docuvate.de.',
+      mailSubject: 'Docuvate beta access',
+      mailBody:
+        'Hello Docuvate team,\n\nI would like to try Docuvate in the closed beta.\n\nWhich documents: \nRough volume per month: \nPersonal or for a company: \n\nBest regards',
+      cta: 'Request beta access by email',
+      note: 'We only use your details to send you the invitation.',
+      signInPrompt: 'Already invited?',
+      signIn: 'Sign in at app.docuvate.de',
     },
   },
   docs: {

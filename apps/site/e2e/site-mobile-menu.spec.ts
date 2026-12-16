@@ -30,7 +30,7 @@ test.describe('mobile menu sheet', () => {
       await openMobileMenu(page);
 
       const hit = await page.evaluate(() => {
-        const hero = document.querySelector('.landing-hero-band');
+        const hero = document.querySelector('.lp-hero');
         if (!hero) return { ok: false, reason: 'no-hero' };
         const heroRect = hero.getBoundingClientRect();
         const x = window.innerWidth / 2;
@@ -67,6 +67,6 @@ test.describe('mobile menu sheet', () => {
     await openMobileMenu(page);
     const cta = page.locator('.mobile-nav-sheet .mobile-nav-cta');
     await expect(cta).toBeVisible();
-    await expect(cta).toContainText('Selbst hosten');
+    await expect(cta).toContainText('Beta-Zugang anfragen');
   });
 });

@@ -2,84 +2,59 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 export type FaqItem = { question: string; answer: string };
 
-export type FeatureBlock = {
-  id: string;
-  title: string;
-  body: string;
-  bullets: string[];
-  imageAlt: string;
-  /** When false, landing shows copy only (no marketing PNG). */
-  marketingScreenshot?: boolean;
-};
+export type LandingIcon =
+  'inbox' | 'scan' | 'check' | 'evidence' | 'shield' | 'cpu' | 'schema' | 'table' | 'api' | 'users';
 
-export type HeroProductCard = {
-  id: string;
-  title: string;
-  subtitle: string;
-  screenshotId: string;
-  imageAlt: string;
-};
+export type LandingCard = { icon: LandingIcon; title: string; body: string };
 
-export type ProofItem = {
-  id: 'fairCode' | 'local' | 'cpu' | 'openapi';
-  label: string;
-};
+export type LandingField = { label: string; value: string; state: 'confirmed' | 'review' };
 
-export type StepItem = { title: string; body: string };
-
-export type IntegrationItem = {
-  id: string;
-  name: string;
-  description: string;
-};
+export type IntegrationItem = { id: string; name: string; description: string };
 
 export type LandingContent = {
   meta: { title: string; description: string };
   hero: {
-    eyebrow: string;
+    badge: string;
     titleLine1: string;
     titleAccent: string;
     lead: string;
     primaryCta: string;
     secondaryCta: string;
-    productCards: HeroProductCard[];
+    signIn: string;
+    facts: string[];
   };
-  proof: { items: ProofItem[] };
-  features: FeatureBlock[];
-  featuresSection: { kicker: string; heading: string; lead: string };
-  steps: { heading: string; items: StepItem[] };
-  developers: {
-    heading: string;
-    body: string;
-    primaryCta: string;
-    secondaryCta: string;
-    codeCaption: string;
-    installSnippet: string;
-    code: string;
+  demo: {
+    caption: string;
+    docTitle: string;
+    docLines: string[];
+    panelTitle: string;
+    schema: string;
+    fields: LandingField[];
+    evidence: string;
+    confirmed: string;
+    review: string;
   };
-  closingCta: {
-    heading: string;
-    body: string;
-    note: string;
-    primaryCta: string;
-    secondaryCta: string;
-  };
-  integrations: { heading: string; lead: string; items: IntegrationItem[] };
-  why: {
-    heading: string;
-    lead: string;
-    cards: { title: string; body: string }[];
-    compareLink: string;
-  };
+  flow: { kicker: string; heading: string; lead: string; steps: LandingCard[] };
+  principles: { kicker: string; heading: string; lead: string; cards: LandingCard[] };
+  integrations: { kicker: string; heading: string; lead: string; items: IntegrationItem[] };
   editions: {
+    kicker: string;
     heading: string;
     lead: string;
-    selfHostedTitle: string;
-    selfHostedBody: string;
-    cloudTitle: string;
-    cloudBody: string;
+    beta: { title: string; tag: string; points: string[]; cta: string };
+    community: { title: string; tag: string; points: string[]; cta: string; secondary: string };
   };
   faq: { heading: string; items: FaqItem[] };
+  beta: {
+    heading: string;
+    body: string;
+    mailSubject: string;
+    mailBody: string;
+    cta: string;
+    note: string;
+    signInPrompt: string;
+    signIn: string;
+  };
 };
 
 export type DocsContent = {
