@@ -33,9 +33,7 @@ data:
         proxy_send_timeout 600s;
         proxy_read_timeout 600s;
       }
-      location / {
-        try_files $uri $uri/ /index.html;
-      }
+      include /etc/nginx/docuvate-routes.conf;
     }
 ---
 apiVersion: apps/v1
