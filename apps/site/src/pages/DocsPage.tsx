@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { DocsCards } from '../components/DocsCards';
 import { DocsPageLayout } from '../components/DocsPageLayout';
 import { DocsHeading } from '../components/DocsHeading';
 import { DocsPageHeader } from '../components/DocsPageHeader';
@@ -14,6 +15,7 @@ export function DocsPage() {
   return (
     <DocsPageLayout>
       <DocsPageHeader title={docs.intro.heading} lead={docs.intro.lead} />
+      <DocsCards />
 
       <DocsHeading as="h2" id="quickstart">
         {docs.quickstart.heading}

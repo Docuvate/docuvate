@@ -115,7 +115,7 @@
     "openSetup": "Import einrichten",
     "setupTitle": "Paperless-ngx Import",
     "setupLead": "Verbinden Sie Ihre Paperless-ngx-Instanz und übernehmen Sie Dokumente nach Docuvate. Spätere Läufe importieren nur Änderungen.",
-    "setupMissing": "Für diese Seite ist kein Paperless-Connector verknüpft.",
+    "setupMissing": "Für diese Seite ist kein Paperless-Konnektor verknüpft.",
     "connectionTitle": "Verbindung",
     "displayName": "Anzeigename",
     "testConnection": "Verbindung testen",

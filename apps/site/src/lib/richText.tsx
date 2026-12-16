@@ -9,6 +9,9 @@ const LINK_PARSE = /^\[([^\]]+)\]\(([^)]+)\)$/;
 
 function RichTextSegment({ part }: { part: string }): ReactNode {
   const { localizePath } = useLocale();
+  if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+    return <strong>{part.slice(2, -2)}</strong>;
+  }
   if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
     return <InlineCode>{part.slice(1, -1)}</InlineCode>;
   }
@@ -28,9 +31,9 @@ function RichTextSegment({ part }: { part: string }): ReactNode {
   return part;
 }
 
-/** Renders customer copy with `inline code` and [markdown links](/path). */
+/** Renders customer copy with **bold**, `inline code` and [markdown links](/path). */
 export function RichText({ text }: { text: string }): ReactNode {
-  const parts = text.split(/(`[^`]+`|\[[^\]]+\]\([^)]+\))/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g);
   return (
     <>
       {parts.map((part, index) => (

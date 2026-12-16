@@ -336,7 +336,7 @@ export const deContent: SiteContent = {
       items: [
         {
           title: 'Dokumente',
-          body: 'Jede Datei hat Status, Vorschau, extrahierten Text und Metadaten. Inhalte liegen in MinIO, Metadaten in PostgreSQL.',
+          body: 'Jede Datei hat Status, Vorschau, extrahierten Text und Metadaten. Dateien liegen in einem S3-kompatiblen Speicher (in Docker Compose: MinIO), Metadaten in PostgreSQL.',
         },
         {
           title: 'Labels',

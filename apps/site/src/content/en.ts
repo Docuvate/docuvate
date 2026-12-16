@@ -333,7 +333,7 @@ export const enContent: SiteContent = {
       items: [
         {
           title: 'Documents',
-          body: 'Each file has status, preview, extracted text, and metadata. Bytes live in MinIO; metadata in PostgreSQL.',
+          body: 'Each file has status, preview, extracted text, and metadata. Files live in S3-compatible storage (MinIO in Docker Compose); metadata in PostgreSQL.',
         },
         {
           title: 'Labels',

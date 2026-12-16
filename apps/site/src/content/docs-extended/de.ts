@@ -26,7 +26,7 @@ export const docsExtendedDe: DocsExtendedContent = {
       items: [
         { path: '/docs/api', label: 'API-Referenz' },
         { path: '/docs/sdks', label: 'SDKs' },
-        { path: '/docs/service-schluessel', label: 'Service-Schlüssel' },
+        { path: '/docs/service-schluessel', label: 'Zugriffsschlüssel und MCP' },
       ],
     },
     {
@@ -53,76 +53,126 @@ export const docsExtendedDe: DocsExtendedContent = {
   architecture: {
     meta: {
       title: 'Architektur | Docuvate Dokumentation',
-      description: 'Laufzeit, Schichten und zentrale Ports der Docuvate-Plattform.',
+      description:
+        'Wie Docuvate aufgebaut ist: Dienste, Dokumenten-Pipeline auf der CPU und die Schichten von Original bis veröffentlichter Revision.',
     },
     title: 'Architektur',
-    lead: 'Docuvate folgt Clean Architecture in API und Worker: Domain, Anwendungslogik, Infrastruktur und Präsentation sind getrennt.',
+    lead: 'Docuvate besteht aus wenigen, klar getrennten Diensten. Die Erkennung läuft vollständig auf der CPU, und jede Schicht der Daten bleibt nachvollziehbar.',
     sections: [
       {
-        id: 'laufzeit',
-        heading: 'Laufzeit',
+        id: 'dienste',
+        heading: 'Dienste im Überblick',
         paragraphs: [
-          'Die Web-App spricht mit der NestJS-API. Die API nutzt PostgreSQL für Metadaten, MinIO (S3-kompatibel) für Dateien, Valkey für Queues und Cache sowie den FastAPI-Worker für OCR und Embeddings.',
+          'Alle Wege in das System führen über die API. Sie prüft Anmeldung und Berechtigungen, trennt Mandanten und plant die Analyse. Die Erkennung selbst übernimmt der Worker; die API ruft ihn über HTTP auf.',
+        ],
+        figure: {
+          kind: 'system',
+          caption:
+            'Eingänge oben, API in der Mitte, Speicher und Worker unten. Konnektoren ruft die API selbst ab; Scanner liefern über das SFTP-Gateway.',
+        },
+        bullets: [
+          '**API (NestJS):** REST-Schnittstelle, MCP-Server für KI-Assistenten, Anmeldung über Better Auth, Konnektoren und Zeitpläne.',
+          '**Worker (Python, FastAPI):** OCR, Layout, Tabellen, Einbettungen und Feldvorschläge, nur auf der CPU.',
+          '**PostgreSQL:** Dokumente, Felder, Revisionen und Vektoren. Row Level Security trennt die Arbeitsbereiche auch in der Datenbank.',
+          '**S3-kompatibler Speicher:** die Originaldateien, unverändert.',
+          '**Valkey:** Warteschlange für Analyseaufträge. Aufträge stehen zuerst in einer Outbox-Tabelle in PostgreSQL, damit keiner verloren geht, wenn Valkey oder der Worker neu starten.',
+          '**SFTP-Gateway (Go):** nimmt Dateien von Netzwerkscannern an und holt Dateien von externen SFTP-Servern ab.',
+        ],
+      },
+      {
+        id: 'pipeline',
+        heading: 'Vom Dokument zu Feldern',
+        paragraphs: [
+          'Jedes Dokument läuft einmal durch eine feste Kette. Der Text wird nur einmal eingebettet; Labels, Duplikate und Suche lesen danach die gespeicherten Vektoren.',
+        ],
+        figure: {
+          kind: 'pipeline',
+          caption:
+            'Die Analyse-Kette im Worker. Was unter der kalibrierten Sicherheitsschwelle liegt, geht in die Prüfung statt direkt in die Daten.',
+        },
+        bullets: [
+          '**OCR und Drehung:** Wörter mit Position, gedrehte Seiten werden erkannt. Bei PDFs mit Text wird der eingebettete Text genutzt.',
+          '**Abschnitte und Tabellen:** LUNA gliedert den Text, TACO erkennt Tabellen mit Zeilen und Zellen, auch ohne Linien.',
+          '**Einbettung:** multilingual-e5-small als int8-Modell in ONNX Runtime, etwa 118 MB, ohne GPU.',
+          '**Labels:** wenige Beispiele genügen; die Wahrscheinlichkeiten sind kalibriert, damit „sicher“ auch sicher bedeutet.',
+          '**Felder:** Vorschläge nach dem Schema des Dokuments, jeweils mit Region im Original als Beleg.',
         ],
       },
       {
         id: 'schichten',
-        heading: 'Schichten',
-        bullets: [
-          'Domain: Entitäten, Ports, Domänenfehler (ohne Framework-Imports).',
-          'Application: Use Cases orchestrieren Ports.',
-          'Infrastructure: Postgres, MinIO, Valkey, HTTP-Worker, better-auth.',
-          'Presentation: Nest-Controller, React-Routen in der Web-App.',
+        heading: 'Daten in Schichten',
+        paragraphs: [
+          'Docuvate trennt, was erkannt wurde, von dem, was ein Mensch festgelegt hat. Darum kann die Erkennung jederzeit neu laufen, ohne Korrekturen zu verlieren.',
         ],
-        paragraphs: [],
+        figure: {
+          kind: 'layers',
+          caption:
+            'Von links nach rechts steigt die Verbindlichkeit. Korrekturen überschreiben Beobachtungen, nie umgekehrt.',
+        },
+        bullets: [
+          '**Original:** die Datei, wie sie ankam.',
+          '**Beobachtungen:** automatische Vorschläge mit Sicherheit und Beleg.',
+          '**Korrekturen:** Änderungen von Menschen. Auch absichtlich leere Werte bleiben erhalten.',
+          '**Bestätigte Werte und Revisionen:** veröffentlichte Revisionen sind unveränderlich und versioniert. Exporte, API und künftige Anwendungen lesen nur diese.',
+        ],
       },
       {
-        id: 'ports',
-        heading: 'Zentrale Ports (Auswahl)',
-        bullets: [
-          'DocumentRepository, ObjectStorage, ExtractionPort, SearchPort.',
-          'FolderRepository, DuplicateRepository, EmbeddingPort.',
-          'Session-Auth über better-auth; Service-API-Schlüssel für Headless-Zugriff.',
-        ],
+        id: 'betrieb',
+        heading: 'Betrieb',
         paragraphs: [
-          'Details und Port-Tabelle finden Sie im Repository unter `docs/architecture.md`. OpenTelemetry ist im Standard-Compose aus; Produktion kann SigNoz oder Sentry anbinden.',
+          'Für den Start reicht Docker Compose auf einem Server mit 2 bis 4 Kernen und 4 bis 8 GB Arbeitsspeicher; für Kubernetes gibt es eine eigene Anleitung. OpenTelemetry ist vorbereitet und standardmäßig aus.',
         ],
       },
     ],
   },
   serviceApiKeys: {
     meta: {
-      title: 'Service-Schlüssel | Docuvate Dokumentation',
-      description: 'Service-API-Schlüssel, Claims und Berechtigungen für Integrationen.',
+      title: 'Zugriffsschlüssel, API und MCP | Docuvate Dokumentation',
+      description:
+        'Zugriffsschlüssel anlegen, KI-Assistenten per MCP verbinden und die REST-API aus eigenen Programmen nutzen.',
     },
-    title: 'Service-Schlüssel und Claims',
-    lead: 'Für Skripte und Drittsysteme verwenden Sie Service-API-Schlüssel statt Browser-Sessions. Jeder Schlüssel ist an einen Benutzer gebunden und trägt Berechtigungen (ABAC).',
+    title: 'Zugriffsschlüssel, API und MCP',
+    lead: 'Mit einem persönlichen Zugriffsschlüssel greifen KI-Assistenten über MCP und eigene Programme über die REST-API auf Ihre Dokumente zu, mit Ihren Rechten und nur in Ihrem Arbeitsbereich.',
     sections: [
       {
         id: 'anlegen',
         heading: 'Schlüssel anlegen',
-        bullets: [
-          'Setzen Sie `DOCUVATE_SERVICE_API_KEYS` in `.env` als JSON-Array mit `keyId`, `secret`, `tenantUserId` und `claims`.',
-          'Starten Sie die API neu, damit die Schlüssel geladen werden.',
-          'Senden Sie den Secret-Wert im Header `Authorization: Bearer <secret>` oder `X-Docuvate-Api-Key`.',
+        paragraphs: [
+          'Schlüssel legen Sie selbst in der App an, unter **Einstellungen → API und KI-Assistenten**. Der Schlüssel beginnt mit `dvt_` und wird nur einmal angezeigt.',
         ],
-        paragraphs: [],
+        bullets: [
+          '**Nur lesen:** suchen, Dokumente und Daten abrufen. Kann nichts verändern.',
+          '**Lesen und ändern:** zusätzlich hochladen, Labels vergeben und Feldwerte bestätigen oder korrigieren. Löschen ist nicht möglich.',
+          '**Gültigkeit:** 30 Tage, 90 Tage, ein Jahr oder unbegrenzt. Widerrufen geht jederzeit an derselben Stelle.',
+        ],
       },
       {
-        id: 'claims',
-        heading: 'Claims (Berechtigungen)',
+        id: 'mcp',
+        heading: 'KI-Assistenten über MCP',
         paragraphs: [
-          'Claims beschreiben, welche Aktionen der Schlüssel ausführen darf (z. B. Dokumente lesen, Labels verwalten). Die genaue Struktur entspricht dem OpenAPI-Vertrag und der SDK-Dokumentation.',
-          'Prüfen Sie in der [SDK-Anleitung](/docs/sdks#service-credentials) ein vollständiges Beispiel und testen Sie mit Ihrer Instanz unter `GET /v1/openapi.json`.',
+          'Die MCP-Adresse ist `https://<ihr-host>/api/v1/mcp`, in der Cloud `https://app.docuvate.de/api/v1/mcp`. Den Schlüssel senden Sie als `Authorization: Bearer dvt_…`. Die App zeigt nach dem Anlegen fertige Befehle für Claude Code und eine JSON-Konfiguration für andere MCP-Clients.',
+        ],
+        bullets: [
+          'Lesen: `search_documents`, `list_documents`, `get_document`, `list_labels`, `list_schemas`, `get_schema_data`.',
+          'Ändern (nur mit Schreibrecht): `add_label`, `remove_label`, `confirm_field`, `upload_document`.',
+          'Bestätigungen über MCP zählen wie Korrekturen in der App und werden bei erneuter Erkennung nicht überschrieben.',
+        ],
+      },
+      {
+        id: 'rest',
+        heading: 'REST-API und SDKs',
+        paragraphs: [
+          'Derselbe Schlüssel funktioniert für die REST-API unter `/api/v1`. Alle Endpunkte stehen in der [API-Referenz](/docs/api); für TypeScript und Dart gibt es [SDKs](/docs/sdks).',
+          'Für Dienste ohne Benutzerkonto, etwa einen eigenen Import-Server, kann der Betreiber zusätzlich Service-Schlüssel über `DOCUVATE_SERVICE_API_KEYS` hinterlegen. Für alles andere sind persönliche Schlüssel der einfachere Weg.',
         ],
       },
       {
         id: 'sicherheit',
         heading: 'Sicherheit',
         bullets: [
-          'Behandeln Sie Secrets wie Passwörter: nicht in Git committen, Rotation planen.',
-          'Vergeben Sie pro Integration einen eigenen Schlüssel mit minimalen Claims.',
-          'Produktions-URLs und TLS liegen in Ihrer Verantwortung (Reverse Proxy, Zertifikate).',
+          'Behandeln Sie Schlüssel wie Passwörter und legen Sie pro Werkzeug einen eigenen an.',
+          'Geben Sie Assistenten nur Leserechte, solange sie nichts ändern müssen.',
+          'Die App zeigt, wann ein Schlüssel zuletzt benutzt wurde. Unbekannte Nutzung: sofort widerrufen.',
         ],
         paragraphs: [],
       },

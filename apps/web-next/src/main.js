@@ -179,7 +179,7 @@ function fmtVal(fl) {
 const NAV = [
   { h: 'Arbeitsbereich', items: [['overview', 'Übersicht', 'layout-dashboard'], ['inbox', 'Eingang', 'inbox', 'open'], ['documents', 'Dokumente', 'files'], ['review', 'Prüfen', 'list-checks', 'review'], ['duplicates', 'Duplikate', 'copy', 'dup']] },
   { h: 'Wissen', items: [['data', 'Datenansichten', 'table-2'], ['schemas', 'Schemas', 'blocks'], ['labels', 'Labels', 'tags']] },
-  { h: 'System', items: [['connectors', 'Connectoren', 'plug'], ['settings', 'Einstellungen', 'settings']] },
+  { h: 'System', items: [['connectors', 'Konnektoren', 'plug'], ['settings', 'Einstellungen', 'settings']] },
 ];
 function Sidebar() {
   const { S, A, route } = useApp();
@@ -353,7 +353,7 @@ function ImportDrawer() {
         <input type="file" multiple hidden disabled=${busy} onChange=${(e) => run([...e.target.files])} /></label>
       <div class="section-t">Ziel</div>
       <div class="kv"><dt>Ordner</dt><dd><select class="input" value=${folder} onChange=${(e) => setFolder(e.target.value)}>${flat(FOLDERS).map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select></dd></div>
-      <p class="muted" style=${{ fontSize: 12 }}>Labels und Schema schlägt Docuvate nach der Analyse vor. Laufende Quellen richten Sie unter <a href=${BASE + 'connectors'} onClick=${() => A.setImportOpen(false)}>Connectoren</a> ein.</p>
+      <p class="muted" style=${{ fontSize: 12 }}>Labels und Schema schlägt Docuvate nach der Analyse vor. Laufende Quellen richten Sie unter <a href=${BASE + 'connectors'} onClick=${() => A.setImportOpen(false)}>Konnektoren</a> ein.</p>
     </div></div>`;
 }
 
@@ -1224,7 +1224,7 @@ function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
     <form class="db cs-form" onSubmit=${submit}>
       <p class="muted" style=${{ marginTop: 0 }}>${preset?.description ?? t(plugin.descriptionKey)}</p>
       ${preset ? html`<div class="reason" style=${{ marginBottom: 12 }}><${Icon} n="key-round" /><span>Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noreferrer">Bestätigung in zwei Schritten</a> ein und erstellen Sie unter <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">App-Passwörter</a> eines für Docuvate. Es hat 16 Zeichen.</span></div>` : null}
-      ${notConfigured ? (admin ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />` : html`<div class="reason"><${Icon} n="info" /><span>Diese Anmeldung ist auf diesem Server noch nicht freigeschaltet. Bitten Sie die Administration, die Zugangsdaten von ${plugin.id === 'gmail' ? 'Google' : 'Microsoft'} unter Connectoren zu hinterlegen.${plugin.id === 'outlook' ? ' Microsoft lässt fremde Programme seit September 2024 nur noch über diese Anmeldung zu, nicht mit Passwort.' : ''}</span></div>`)
+      ${notConfigured ? (admin ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />` : html`<div class="reason"><${Icon} n="info" /><span>Diese Anmeldung ist auf diesem Server noch nicht freigeschaltet. Bitten Sie die Administration, die Zugangsdaten von ${plugin.id === 'gmail' ? 'Google' : 'Microsoft'} unter Konnektoren zu hinterlegen.${plugin.id === 'outlook' ? ' Microsoft lässt fremde Programme seit September 2024 nur noch über diese Anmeldung zu, nicht mit Passwort.' : ''}</span></div>`)
       : oauth && editApp ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />`
       : html`${preset ? null : html`<div class="form-row"><label for="cs-name">Name</label><input id="cs-name" class="input" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>`}
         ${fields.map((f) => html`<div key=${f.key} class="form-row" style=${{ alignItems: 'start' }}><label for=${'cs-' + f.key}>${fieldLabel(f)}${f.required ? ' *' : ''}</label><div>
@@ -1398,9 +1398,9 @@ function Connectors() {
     setArmed(null);
     try { await api(`/connectors/installations/${c.id}`, { method: 'DELETE' }); A.toast(`„${c.displayName}“ getrennt. Importierte Dokumente bleiben.`); setEdit(null); load(); } catch (e) { A.toast('Nicht getrennt: ' + e.message); }
   }
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Connectoren' }]} /><div class="content"><div class="pad">
-    <div class="ph"><div><h1>Connectoren</h1><p>Woher Dokumente kommen und wohin veröffentlichte Daten gehen.</p></div></div>
-    ${!data ? html`<p class="muted">Wird geladen …</p>` : data.error ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>Connectoren konnten nicht geladen werden: ${data.error}</span></div>` : html`
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Konnektoren' }]} /><div class="content"><div class="pad">
+    <div class="ph"><div><h1>Konnektoren</h1><p>Woher Dokumente kommen und wohin veröffentlichte Daten gehen.</p></div></div>
+    ${!data ? html`<p class="muted">Wird geladen …</p>` : data.error ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>Konnektoren konnten nicht geladen werden: ${data.error}</span></div>` : html`
     <div class="section-t" style=${{ marginTop: 0 }}>Meine Verbindungen</div>
     ${data.installs.length ? html`<section class="panel" style=${{ marginBottom: 18 }}>${data.installs.map((c) => html`<div key=${c.id} class="conn"><div class="ic"><${Icon} n=${PLUGIN_ICON[c.pluginId] ?? 'plug'} /></div><div style=${{ flex: 1 }}>
         ${edit === c.id ? html`<input class="input" autoFocus aria-label="Name" defaultValue=${c.displayName} onBlur=${(e) => { if (e.target.value.trim() && e.target.value !== c.displayName) rename(c, e.target.value.trim()); setEdit(null); }} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} />` : html`<div style=${{ fontWeight: 600 }}>${c.displayName}</div>`}

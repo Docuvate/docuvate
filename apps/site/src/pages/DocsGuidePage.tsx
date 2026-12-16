@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { DocsPageLayout } from '../components/DocsPageLayout';
+import { DocsFigure } from '../components/DocsFigure';
 import { DocsHeading } from '../components/DocsHeading';
 import { DocsPageHeader } from '../components/DocsPageHeader';
 import type { DocGuidePage } from '../content/docs-extended/types';
@@ -32,6 +33,9 @@ export function DocsGuidePageView({ page }: DocsGuidePageProps) {
               <RichText text={paragraph} />
             </p>
           ))}
+          {section.figure ? (
+            <DocsFigure kind={section.figure.kind} caption={section.figure.caption} />
+          ) : null}
           {section.bullets?.length ? (
             <ul>
               {section.bullets.map((item) => (

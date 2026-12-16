@@ -1,10 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+export type DocFigureKind = 'system' | 'pipeline' | 'layers';
+
 export type DocGuideSection = {
   id: string;
   heading: string;
   paragraphs: string[];
   bullets?: string[];
+  /** A drawn diagram shown after the paragraphs. */
+  figure?: { kind: DocFigureKind; caption: string };
 };
 
 export type DocGuidePage = {

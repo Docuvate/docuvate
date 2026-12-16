@@ -26,7 +26,7 @@ export const docsExtendedEn: DocsExtendedContent = {
       items: [
         { path: '/docs/api', label: 'API reference' },
         { path: '/docs/sdks', label: 'SDKs' },
-        { path: '/docs/service-api-keys', label: 'Service API keys' },
+        { path: '/docs/service-api-keys', label: 'Access tokens and MCP' },
       ],
     },
     {
@@ -53,76 +53,126 @@ export const docsExtendedEn: DocsExtendedContent = {
   architecture: {
     meta: {
       title: 'Architecture | Docuvate documentation',
-      description: 'Runtime topology, layers, and core ports.',
+      description:
+        'How Docuvate is built: services, the CPU document pipeline and the layers from original to published revision.',
     },
     title: 'Architecture',
-    lead: 'Docuvate uses clean architecture in the API and worker: domain, application, infrastructure, and presentation stay separate.',
+    lead: 'Docuvate consists of a few clearly separated services. Recognition runs entirely on CPU, and every layer of the data stays traceable.',
     sections: [
       {
-        id: 'runtime',
-        heading: 'Runtime',
+        id: 'services',
+        heading: 'Services at a glance',
         paragraphs: [
-          'The web app talks to the NestJS API. The API uses PostgreSQL for metadata, MinIO (S3-compatible) for files, Valkey for queues and cache, and the FastAPI worker for OCR and embeddings.',
+          'Every way into the system goes through the API. It checks sign-in and permissions, separates tenants and schedules analysis. The worker does the recognition; the API calls it over HTTP.',
+        ],
+        figure: {
+          kind: 'system',
+          caption:
+            'Inputs on top, the API in the middle, storage and worker below. The API fetches from connectors itself; scanners deliver through the SFTP gateway.',
+        },
+        bullets: [
+          '**API (NestJS):** REST interface, MCP server for AI assistants, sign-in with Better Auth, connectors and schedules.',
+          '**Worker (Python, FastAPI):** OCR, layout, tables, embeddings and field suggestions, on CPU only.',
+          '**PostgreSQL:** documents, fields, revisions and vectors. Row level security separates workspaces in the database too.',
+          '**S3-compatible storage:** the original files, unchanged.',
+          '**Valkey:** queue for analysis jobs. Jobs are first written to an outbox table in PostgreSQL, so none is lost when Valkey or the worker restarts.',
+          '**SFTP gateway (Go):** accepts files from network scanners and fetches files from external SFTP servers.',
+        ],
+      },
+      {
+        id: 'pipeline',
+        heading: 'From document to fields',
+        paragraphs: [
+          'Every document runs through a fixed chain once. The text is embedded only once; labels, duplicates and search then read the stored vectors.',
+        ],
+        figure: {
+          kind: 'pipeline',
+          caption:
+            'The analysis chain in the worker. Anything below the calibrated confidence threshold goes to review instead of straight into the data.',
+        },
+        bullets: [
+          '**OCR and rotation:** words with position; rotated pages are detected. For PDFs with text, the embedded text is used.',
+          '**Sections and tables:** LUNA structures the text, TACO detects tables with rows and cells, borderless ones too.',
+          '**Embedding:** multilingual-e5-small as an int8 model in ONNX Runtime, about 118 MB, no GPU.',
+          '**Labels:** a few examples are enough; probabilities are calibrated so that "certain" means certain.',
+          '**Fields:** suggestions according to the document schema, each with its region in the original as evidence.',
         ],
       },
       {
         id: 'layers',
-        heading: 'Layers',
-        bullets: [
-          'Domain: entities, ports, domain errors (no framework imports).',
-          'Application: use cases orchestrating ports.',
-          'Infrastructure: Postgres, MinIO, Valkey, HTTP worker, better-auth.',
-          'Presentation: Nest controllers and React routes in the web app.',
+        heading: 'Data in layers',
+        paragraphs: [
+          'Docuvate separates what was recognized from what a person decided. That is why recognition can run again at any time without losing corrections.',
         ],
-        paragraphs: [],
+        figure: {
+          kind: 'layers',
+          caption:
+            'Authority increases from left to right. Corrections override observations, never the other way round.',
+        },
+        bullets: [
+          '**Original:** the file as it arrived.',
+          '**Observations:** automatic suggestions with confidence and evidence.',
+          '**Corrections:** changes made by people. Intentionally empty values are kept too.',
+          '**Confirmed values and revisions:** published revisions are immutable and versioned. Exports, the API and future applications read only these.',
+        ],
       },
       {
-        id: 'ports',
-        heading: 'Core ports (selection)',
-        bullets: [
-          'DocumentRepository, ObjectStorage, ExtractionPort, SearchPort.',
-          'FolderRepository, DuplicateRepository, EmbeddingPort.',
-          'Session auth via better-auth; service API keys for headless access.',
-        ],
+        id: 'operations',
+        heading: 'Operations',
         paragraphs: [
-          'See `docs/architecture.md` in the repository for the full port table. OpenTelemetry is off in default Compose; production can export to SigNoz or Sentry.',
+          'To get started, Docker Compose on a server with 2 to 4 cores and 4 to 8 GB of memory is enough; Kubernetes has its own guide. OpenTelemetry is prepared and off by default.',
         ],
       },
     ],
   },
   serviceApiKeys: {
     meta: {
-      title: 'Service API keys | Docuvate documentation',
-      description: 'Service API keys, claims, and permissions for integrations.',
+      title: 'Access tokens, API and MCP | Docuvate documentation',
+      description:
+        'Create access tokens, connect AI assistants over MCP and use the REST API from your own programs.',
     },
-    title: 'Service API keys and claims',
-    lead: 'Use service API keys for scripts and third-party systems instead of browser sessions. Each key is bound to a user and carries ABAC permissions.',
+    title: 'Access tokens, API and MCP',
+    lead: 'With a personal access token, AI assistants use MCP and your own programs use the REST API to reach your documents, with your permissions and only in your workspace.',
     sections: [
       {
         id: 'create',
-        heading: 'Create a key',
-        bullets: [
-          'Set `DOCUVATE_SERVICE_API_KEYS` in `.env` as a JSON array with `keyId`, `secret`, `tenantUserId`, and `claims`.',
-          'Restart the API so keys are loaded.',
-          'Send the secret in `Authorization: Bearer <secret>` or `X-Docuvate-Api-Key`.',
+        heading: 'Create a token',
+        paragraphs: [
+          'You create tokens yourself in the app, under **Settings → API and AI assistants**. A token starts with `dvt_` and is shown only once.',
         ],
-        paragraphs: [],
+        bullets: [
+          '**Read only:** search, fetch documents and data. Cannot change anything.',
+          '**Read and write:** additionally upload, assign labels and confirm or correct field values. Deleting is not possible.',
+          '**Validity:** 30 days, 90 days, one year or unlimited. You can revoke a token at any time in the same place.',
+        ],
       },
       {
-        id: 'claims',
-        heading: 'Claims (permissions)',
+        id: 'mcp',
+        heading: 'AI assistants over MCP',
         paragraphs: [
-          'Claims describe which actions the key may perform (for example read documents or manage labels). The exact shape matches the OpenAPI contract and SDK docs.',
-          'See the [SDK guide](/docs/sdks#service-credentials) for a full example and test against `GET /v1/openapi.json` on your instance.',
+          'The MCP address is `https://<your-host>/api/v1/mcp`, in the cloud `https://app.docuvate.de/api/v1/mcp`. Send the token as `Authorization: Bearer dvt_…`. After you create a token, the app shows a ready command for Claude Code and a JSON configuration for other MCP clients.',
+        ],
+        bullets: [
+          'Read: `search_documents`, `list_documents`, `get_document`, `list_labels`, `list_schemas`, `get_schema_data`.',
+          'Write (only with write access): `add_label`, `remove_label`, `confirm_field`, `upload_document`.',
+          'Confirmations over MCP count like corrections in the app and are not overwritten by re-recognition.',
+        ],
+      },
+      {
+        id: 'rest',
+        heading: 'REST API and SDKs',
+        paragraphs: [
+          'The same token works for the REST API under `/api/v1`. All endpoints are in the [API reference](/docs/api); there are [SDKs](/docs/sdks) for TypeScript and Dart.',
+          'For services without a user account, such as your own import server, the operator can additionally configure service keys through `DOCUVATE_SERVICE_API_KEYS`. For everything else, personal tokens are the simpler way.',
         ],
       },
       {
         id: 'security',
         heading: 'Security',
         bullets: [
-          'Treat secrets like passwords: do not commit them, plan rotation.',
-          'Use one key per integration with minimal claims.',
-          'Production URLs and TLS are your responsibility (reverse proxy, certificates).',
+          'Treat tokens like passwords and create a separate one for each tool.',
+          'Give assistants read access only, as long as they do not need to change anything.',
+          'The app shows when a token was last used. Unknown use: revoke it immediately.',
         ],
         paragraphs: [],
       },
