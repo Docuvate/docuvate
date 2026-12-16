@@ -2,7 +2,21 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { ExtractionSchemaFieldType, ExtractionSchemaIcon } from '@docuvate/contracts';
 import {
+  Briefcase,
+  Building2,
   Calendar,
+  CalendarClock,
+  Car,
+  Flame,
+  Gauge,
+  Hammer,
+  HandCoins,
+  HeartPulse,
+  House,
+  Landmark,
+  Package,
+  ReceiptEuro,
+  ShoppingCart,
   Euro,
   FileSignature,
   FileText,
@@ -26,6 +40,20 @@ export const SCHEMA_ICONS: Record<ExtractionSchemaIcon, LucideIcon> = {
   wallet: Wallet,
   wrench: Wrench,
   'file-text': FileText,
+  landmark: Landmark,
+  house: House,
+  gauge: Gauge,
+  car: Car,
+  'heart-pulse': HeartPulse,
+  package: Package,
+  'building-2': Building2,
+  'hand-coins': HandCoins,
+  'shopping-cart': ShoppingCart,
+  hammer: Hammer,
+  'calendar-clock': CalendarClock,
+  briefcase: Briefcase,
+  flame: Flame,
+  'receipt-euro': ReceiptEuro,
 };
 
 export const FIELD_TYPE_ICONS: Record<ExtractionSchemaFieldType, LucideIcon> = {
