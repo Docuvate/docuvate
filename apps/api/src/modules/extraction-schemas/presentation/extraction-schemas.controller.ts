@@ -51,6 +51,15 @@ export class ExtractionSchemasController {
     return this.dataViews.view(session.user.id, id, query.layer ?? 'current');
   }
 
+  @Get(':id/quality')
+  @ApiDocuvateRoute({
+    operationId: 'getSchemaQuality',
+    summary: 'Extraction quality per field, measured on confirmations and corrections',
+  })
+  quality(@Session() session: AuthSession, @Param('id') id: string) {
+    return this.dataViews.quality(session.user.id, id);
+  }
+
   @Post(':id/data/publish')
   @HttpCode(200)
   @ApiDocuvateRoute({

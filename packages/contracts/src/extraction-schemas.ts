@@ -117,6 +117,32 @@ export interface DataViewRowDto {
 
 export type DataViewLayer = 'current' | 'published';
 
+/**
+ * How well extraction works for one schema field, measured on human decisions only: a confirmed
+ * value was right as extracted, a corrected one was wrong, an added one was missed.
+ */
+export interface SchemaFieldQualityDto {
+  key: string;
+  label: string;
+  /** Documents of the schema with a value for this field now. */
+  withValue: number;
+  confirmed: number;
+  corrected: number;
+  added: number;
+  /** confirmed / (confirmed + corrected); null without reviewed values. */
+  accuracy: number | null;
+  /** withValue / documents. */
+  coverage: number | null;
+}
+
+export interface SchemaQualityDto {
+  schemaId: string;
+  schemaVersion: number;
+  documents: number;
+  truncated: boolean;
+  fields: SchemaFieldQualityDto[];
+}
+
 export interface DataViewDto {
   schemaId: string;
   schemaName: string;

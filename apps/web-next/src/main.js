@@ -901,7 +901,7 @@ function SchemaLibrary({ sub }) {
 function SchemaEditor({ id, sub }) {
   const { S, A } = useApp();
   const s = S.schemas.find((x) => x.id === id);
-  const [tab, setTab] = useState(['assign', 'versions'].includes(sub) ? sub : 'fields');
+  const [tab, setTab] = useState(['assign', 'versions', 'quality'].includes(sub) ? sub : 'fields');
   const [selId, setSelId] = useState(s?.fields[0]?.id);
   const [sample, setSample] = useState(null);
   if (!s) return html`<div class="empty"><h3>Schema nicht gefunden</h3><a class="btn" href="#schemas">Zur Übersicht</a></div>`;
@@ -912,7 +912,7 @@ function SchemaEditor({ id, sub }) {
   const docs = S.docs.filter((d) => d.schema === s.id);
   const sampleDoc = docs.find((d) => d.id === sample) || docs.find((d) => sel && d.fields.some((x) => x.key === sel.key && x.raw)) || docs[0];
   const sampleVal = sampleDoc && sel ? sampleDoc.fields.find((x) => x.key === sel.key) : null;
-  const TABS = [['fields', 'Felder'], ['assign', 'Zuordnung'], ['versions', 'Versionen']];
+  const TABS = [['fields', 'Felder'], ['assign', 'Zuordnung'], ['quality', 'Qualität'], ['versions', 'Versionen']];
   const exportJson = () => { const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 'docuvate-schema', version: 1, name: s.name, description: s.desc, icon: s.icon, draft: { ...toDraft(s), labelIds: [] }, labels: s.assign.labels }, null, 2)], { type: 'application/json' })); const el = Object.assign(document.createElement('a'), { href: url, download: s.name + '.dvschema.json' }); document.body.append(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: '#schemas' }, { t: s.name }]} />
   <div class="se-wrap">
@@ -924,7 +924,7 @@ function SchemaEditor({ id, sub }) {
         <button class="btn sm primary" disabled=${!s.dirty || !s.fields.length} title=${!s.fields.length ? 'Mindestens ein Feld anlegen' : s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}><${Icon} n="rocket" s=${14} />v${s.versions.length + 1} aktivieren</button>
       </span>
     </div>
-    <div class="se-body">${tab === 'assign' ? html`<${SchemaAssign} s=${s} upd=${upd} />` : tab === 'versions' ? html`<${SchemaVersions} s=${s} />`
+    <div class="se-body">${tab === 'assign' ? html`<${SchemaAssign} s=${s} upd=${upd} />` : tab === 'quality' ? html`<${SchemaQuality} s=${s} />` : tab === 'versions' ? html`<${SchemaVersions} s=${s} />`
     : html`<div class="se">
       <aside class="pane l" style=${{ width: 'auto' }} aria-label="Felder">
         <div class="pane-h">Felder<span class="r"><button class="icon-btn" style=${{ width: 24, height: 24 }} onClick=${addField} aria-label="Feld hinzufügen" title="Feld hinzufügen"><${Icon} n="plus" s=${15} /></button></span></div>
@@ -974,6 +974,21 @@ function SchemaAssign({ s, upd }) {
         <select class="input" style=${{ width: 180 }} aria-label="Label hinzufügen" value=${add} onChange=${(e) => { const t = tags.find((x) => x.id === e.target.value); if (t) upd({ assign: { ...s.assign, labelIds: [...s.assign.labelIds, t.id], labels: [...s.assign.labels, t.name] } }); setAdd(''); }}><option value="">Label hinzufügen …</option>${tags.filter((t) => !s.assign.labelIds.includes(t.id)).map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></div></div>
     <p class="muted" style=${{ fontSize: 12 }}>Die Zuordnung gilt ab der nächsten aktivierten Version.</p></div>`;
 }
+function SchemaQuality({ s }) {
+  const [q, setQ] = useState(null);
+  useEffect(() => { if (!s.active) { setQ({ inactive: true }); return; } api(`/extraction-schemas/${s.id}/quality`).then(setQ).catch((e) => setQ({ error: e.message })); }, [s.id, s.version]);
+  const bar = (v) => v == null ? html`<span class="muted">—</span>` : html`<span class="num" style=${{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span class="bar" style=${{ width: 70 }}><i style=${{ width: Math.round(v * 100) + '%', background: v >= 0.9 ? 'var(--ok)' : v >= 0.7 ? 'var(--warn)' : 'var(--err)' }}></i></span>${pct(v)}</span>`;
+  return html`<div class="pad" style=${{ maxWidth: 900 }}>
+    <h2 style=${{ fontSize: 16, margin: '0 0 6px' }}>Wie gut Docuvate dieses Schema liest</h2>
+    <p class="muted" style=${{ marginTop: 0 }}>Gemessen nur an Ihren Entscheidungen: Bestätigt heißt richtig erkannt, korrigiert heißt falsch erkannt, ergänzt heißt übersehen. Ungeprüfte Werte zählen nicht.</p>
+    ${!q ? html`<p class="muted">Wird berechnet …</p>` : q.inactive ? html`<p class="muted">Aktivieren Sie eine Version, dann wird gemessen.</p>` : q.error ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>${q.error}</span></div>`
+    : html`<section class="panel"><table class="grid"><thead><tr><th>Feld</th><th class="r">Mit Wert</th><th class="r">Bestätigt</th><th class="r">Korrigiert</th><th class="r">Ergänzt</th><th>Genauigkeit</th><th>Abdeckung</th></tr></thead><tbody>
+      ${q.fields.map((f) => html`<tr key=${f.key}><td>${f.label}</td><td class="r num">${f.withValue} / ${q.documents}</td><td class="r num">${f.confirmed}</td><td class="r num">${f.corrected}</td><td class="r num">${f.added}</td><td>${bar(f.accuracy)}</td><td>${bar(f.coverage)}</td></tr>`)}
+    </tbody></table></section>
+    <p class="muted" style=${{ fontSize: 12 }}>${q.documents} Dokumente${q.truncated ? ' (die neuesten 500)' : ''} · Version ${q.schemaVersion}. Werte unter der Konfidenzschwelle landen immer in „Prüfen“.</p>`}
+  </div>`;
+}
+
 function SchemaVersions({ s }) {
   const { A } = useApp();
   return html`<div class="pad" style=${{ maxWidth: 780 }}><h2 style=${{ fontSize: 16, margin: '0 0 10px' }}>Versionen</h2><section class="panel">

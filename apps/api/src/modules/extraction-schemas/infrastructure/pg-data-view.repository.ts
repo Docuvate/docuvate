@@ -103,6 +103,52 @@ export class PgDataViewRepository {
     });
   }
 
+  /** Human decisions per field over the given documents (distinct documents per kind). */
+  async fieldDecisions(
+    tenantId: string,
+    documentIds: readonly string[],
+    keys: readonly string[]
+  ): Promise<Map<string, { confirmed: number; corrected: number; added: number }>> {
+    const out = new Map<string, { confirmed: number; corrected: number; added: number }>();
+    if (documentIds.length === 0 || keys.length === 0) return out;
+    const storage = keys.flatMap((k) => [k, globalFieldStorageKey(k)]);
+    const fieldOf = (raw: string) =>
+      keys.find((k) => k === raw || globalFieldStorageKey(k) === raw);
+    return withTenantPgClient(this.pool, tenantId, async (client) => {
+      const confirmed = await client.query<{ field_key: string; n: string }>(
+        `SELECT field_key, count(DISTINCT document_id) AS n FROM extraction_field_confirmations
+          WHERE user_id = $1 AND document_id::text = ANY($2::text[]) AND field_key = ANY($3::text[])
+          GROUP BY field_key`,
+        [tenantId, [...documentIds], storage]
+      );
+      const corrections = await client.query<{ field_key: string; added: boolean; n: string }>(
+        `SELECT field_key, btrim(old_value) = '' AS added, count(DISTINCT document_id) AS n
+           FROM extraction_field_corrections
+          WHERE user_id = $1 AND document_id::text = ANY($2::text[]) AND field_key = ANY($3::text[])
+          GROUP BY field_key, btrim(old_value) = ''`,
+        [tenantId, [...documentIds], storage]
+      );
+      const at = (raw: string) => {
+        const key = fieldOf(raw);
+        if (!key) return null;
+        const entry = out.get(key) ?? { confirmed: 0, corrected: 0, added: 0 };
+        out.set(key, entry);
+        return entry;
+      };
+      for (const row of confirmed.rows) {
+        const e = at(row.field_key);
+        if (e) e.confirmed += Number(row.n);
+      }
+      for (const row of corrections.rows) {
+        const e = at(row.field_key);
+        if (!e) continue;
+        if (row.added) e.added += Number(row.n);
+        else e.corrected += Number(row.n);
+      }
+      return out;
+    });
+  }
+
   /** All revisions of one document for one schema, newest first. */
   async revisions(
     tenantId: string,

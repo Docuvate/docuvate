@@ -225,6 +225,68 @@ describe('extraction schemas (Postgres)', () => {
     await expect(dataViews.publish(userB, schema.id, [docId])).rejects.toThrow();
   });
 
+  it('measures field quality on confirmations and corrections only', async () => {
+    const dataViews = new DataViewService(repository, new PgDataViewRepository(pool));
+    const docs = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+    const client = await pool.connect();
+    try {
+      for (const id of docs) {
+        await client.query(
+          `INSERT INTO documents (id, user_id, filename, title, mime_type, storage_key, status)
+           VALUES ($1, $2, 'q.pdf', 'Q', 'application/pdf', $3, 'ready')`,
+          [id, userA, `storage/${id}`]
+        );
+      }
+      // Three documents have a number; one of them was confirmed, one corrected; the fourth
+      // number was missing and added by a person.
+      for (const id of docs.slice(0, 3)) {
+        await client.query(
+          `INSERT INTO document_field_values (document_id, field_storage_key, value_text)
+           VALUES ($1, 'global:qnum', 'R-1')`,
+          [id]
+        );
+      }
+      const nameId = async (user: string) =>
+        (
+          await client.query<{ id: string }>(
+            `INSERT INTO extraction_field_names (user_id, name) VALUES ($1, 'qnum')
+             ON CONFLICT (user_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+            [user]
+          )
+        ).rows[0]?.id;
+      const a = await nameId(userA);
+      await client.query(
+        `INSERT INTO extraction_field_confirmations (user_id, document_id, field_key, field_name_id)
+         VALUES ($1, $2, 'global:qnum', $3)`,
+        [userA, docs[0], a]
+      );
+      await client.query(
+        `INSERT INTO extraction_field_corrections
+           (user_id, document_id, field_key, old_value, new_value, field_name_id)
+         VALUES ($1, $2, 'global:qnum', 'R-9', 'R-1', $4), ($1, $3, 'global:qnum', '', 'R-4', $4)`,
+        [userA, docs[1], docs[3], a]
+      );
+      // Another tenant's decisions never count.
+      await client.query(
+        `INSERT INTO extraction_field_confirmations (user_id, document_id, field_key, field_name_id)
+         VALUES ($1, $2, 'global:qnum', $3)`,
+        [userB, docs[2], await nameId(userB)]
+      );
+    } finally {
+      client.release();
+    }
+    const schema = await service.create(userA, {
+      name: 'Qualität',
+      draft: { fields: [field('qnum', 'Nummer')], labelIds: [] },
+    });
+    await service.publish(userA, schema.id, undefined);
+    const quality = await dataViews.quality(userA, schema.id);
+    const q = quality.fields.find((f) => f.key === 'qnum');
+    expect(q).toMatchObject({ confirmed: 1, corrected: 1, added: 1, accuracy: 0.5 });
+    expect(q?.withValue).toBeGreaterThanOrEqual(3);
+    expect(quality.documents).toBeGreaterThanOrEqual(4);
+  });
+
   it('reads schema meanings and confirmed values with their layout for the ranker', async () => {
     const reader = new PgSchemaFieldContextReader(pool);
     const schema = await service.create(userA, {

@@ -7,6 +7,7 @@ import type {
   DataViewLayer,
   ExtractionSchemaDefinition,
   PublishDataRowsResponse,
+  SchemaQualityDto,
 } from '@docuvate/contracts';
 import { Injectable } from '@nestjs/common';
 
@@ -121,6 +122,35 @@ export class DataViewService {
         };
       }),
       truncated: current.truncated,
+    };
+  }
+
+  /** Extraction quality per field, from the people's confirmations and corrections. */
+  async quality(tenantId: string, schemaId: string): Promise<SchemaQualityDto> {
+    const { schema, definition } = await this.active(tenantId, schemaId);
+    const keys = definition.fields.map((f) => f.key);
+    const current = await this.data.currentValues(tenantId, definition.labelIds, keys, ROW_LIMIT);
+    const ids = current.rows.map((r) => r.documentId);
+    const decisions = await this.data.fieldDecisions(tenantId, ids, keys);
+    const documents = current.rows.length;
+    return {
+      schemaId: schema.id,
+      schemaVersion: schema.activeVersion ?? 0,
+      documents,
+      truncated: current.truncated,
+      fields: definition.fields.map((f) => {
+        const d = decisions.get(f.key) ?? { confirmed: 0, corrected: 0, added: 0 };
+        const withValue = current.rows.filter((r) => cellOf(r.values, f.key)).length;
+        const reviewed = d.confirmed + d.corrected;
+        return {
+          key: f.key,
+          label: f.label,
+          withValue,
+          ...d,
+          accuracy: reviewed > 0 ? d.confirmed / reviewed : null,
+          coverage: documents > 0 ? withValue / documents : null,
+        };
+      }),
     };
   }
 

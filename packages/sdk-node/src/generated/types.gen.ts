@@ -4076,6 +4076,32 @@ export type PublishExtractionSchemaResponses = {
 
 export type PublishExtractionSchemaResponse = PublishExtractionSchemaResponses[keyof PublishExtractionSchemaResponses];
 
+export type GetSchemaQualityData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/extraction-schemas/{id}/quality';
+};
+
+export type GetSchemaQualityErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetSchemaQualityError = GetSchemaQualityErrors[keyof GetSchemaQualityErrors];
+
+export type GetSchemaQualityResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetSchemaQualityResponse = GetSchemaQualityResponses[keyof GetSchemaQualityResponses];
+
 export type ListFoldersData = {
     body?: never;
     path?: never;
