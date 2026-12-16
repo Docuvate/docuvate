@@ -19,6 +19,7 @@ import {
 const PLUGIN_IDS: ConnectorPluginId[] = [
   'gmail',
   'outlook',
+  'imap',
   'paperless',
   'home_assistant',
   'amazon_s3',

@@ -11,6 +11,10 @@ import {
 } from '../domain/connector.ports.js';
 import type { ConnectorConfigurationInput, ConnectorPluginId } from '../domain/connector.types.js';
 import type { ConnectorRuntimePorts } from '../domain/connector-runtime.ports.js';
+import {
+  accessTokenNeedsRefresh,
+  refreshMailCredentials,
+} from '../infrastructure/adapters/mail/mail-oauth.refresh.js';
 
 interface ResolvedConnectorRuntime {
   pluginId: ConnectorPluginId;
@@ -39,11 +43,22 @@ export class ConnectorRuntimeResolver {
     if (!installation.enabled) {
       throw new ValidationError('connectors.errors.installationDisabled');
     }
+    let credentials = installation.credentials;
+    if (
+      (installation.pluginId === 'gmail' || installation.pluginId === 'outlook') &&
+      accessTokenNeedsRefresh(credentials)
+    ) {
+      const renewed = await refreshMailCredentials(installation.pluginId, credentials);
+      if (renewed) {
+        credentials = renewed;
+        await this.installations.updateCredentials(userId, installationId, renewed);
+      }
+    }
     return {
       pluginId: installation.pluginId,
       displayName: installation.displayName,
-      credentials: installation.credentials,
-      ports: plugin.openRuntime(installation.credentials),
+      credentials,
+      ports: plugin.openRuntime(credentials),
     };
   }
 }

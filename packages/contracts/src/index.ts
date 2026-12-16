@@ -1120,7 +1120,7 @@ export type ConnectorTier = 'oss' | 'commercial';
 export type ConnectorCategoryId = 'mail' | 'dms' | 'home_automation' | 'storage' | 'scanner_sftp';
 
 export type ConnectorPluginId =
-  'gmail' | 'outlook' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
+  'gmail' | 'outlook' | 'imap' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
 
 export type ConnectorCapabilityRole = 'source' | 'sink';
 
@@ -1141,6 +1141,8 @@ export interface ConnectorAuthFieldDescriptorDto {
 export interface ConnectorOAuthSetupDto {
   configured: boolean;
   missingEnvVars: string[];
+  source?: 'app' | 'env' | null;
+  redirectUri?: string;
 }
 
 export interface ConnectorAuthDescriptorDto {
@@ -1178,6 +1180,8 @@ export interface ConnectorInstallationDto {
   displayName: string;
   enabled: boolean;
   sourceScope: ConnectorSourceScopeDto;
+  /** Progress of the scheduled pull (mail, SFTP); absent until the first run. */
+  sync?: { lastRunAt: string | null; lastErrorKey: string | null };
   createdAt: string;
   updatedAt: string;
 }

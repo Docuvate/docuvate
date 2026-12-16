@@ -242,7 +242,7 @@ export type CreateAdminOidcProviderRequestDto = {
 };
 
 export type CreateConnectorInstallationRequestDto = {
-    pluginId: 'gmail' | 'outlook' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
+    pluginId: 'gmail' | 'outlook' | 'imap' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
     displayName: string;
     credentials: {
         [key: string]: string;
@@ -1111,6 +1111,11 @@ export type ReplaceTagCustomFieldsRequestDto = {
     fields: Array<ReplaceTagCustomFieldItemDto>;
 };
 
+export type SaveMailOAuthAppRequestDto = {
+    clientId: string;
+    clientSecret: string;
+};
+
 export type SavedDocumentViewDtoClass = {
     description?: string;
     documentCount?: number;
@@ -1175,6 +1180,9 @@ export type SftpIngressCreateAccountBodyDto = {
 export type StartMailOAuthRequestDto = {
     displayName: string;
     accountHint?: string;
+    settings?: {
+        [key: string]: string;
+    };
 };
 
 export type TableGridLineInputDto = {
@@ -2205,6 +2213,74 @@ export type ListConnectorInstallationSourceNodesResponses = {
     200: unknown;
 };
 
+export type ListMailOAuthAppsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/connectors/oauth/apps';
+};
+
+export type ListMailOAuthAppsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListMailOAuthAppsError = ListMailOAuthAppsErrors[keyof ListMailOAuthAppsErrors];
+
+export type ListMailOAuthAppsResponses = {
+    200: unknown;
+};
+
+export type DeleteMailOAuthAppData = {
+    body?: never;
+    path: {
+        provider: 'gmail' | 'outlook';
+    };
+    query?: never;
+    url: '/connectors/oauth/apps/{provider}';
+};
+
+export type DeleteMailOAuthAppErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type DeleteMailOAuthAppError = DeleteMailOAuthAppErrors[keyof DeleteMailOAuthAppErrors];
+
+export type DeleteMailOAuthAppResponses = {
+    204: void;
+};
+
+export type DeleteMailOAuthAppResponse = DeleteMailOAuthAppResponses[keyof DeleteMailOAuthAppResponses];
+
+export type SaveMailOAuthAppData = {
+    body: SaveMailOAuthAppRequestDto;
+    path: {
+        provider: 'gmail' | 'outlook';
+    };
+    query?: never;
+    url: '/connectors/oauth/apps/{provider}';
+};
+
+export type SaveMailOAuthAppErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type SaveMailOAuthAppError = SaveMailOAuthAppErrors[keyof SaveMailOAuthAppErrors];
+
+export type SaveMailOAuthAppResponses = {
+    204: void;
+};
+
+export type SaveMailOAuthAppResponse = SaveMailOAuthAppResponses[keyof SaveMailOAuthAppResponses];
+
 export type ConnectorOAuthCallbackData = {
     body?: never;
     path?: never;
@@ -2244,7 +2320,7 @@ export type ConnectorOAuthCallbackResponses = {
 export type StartConnectorOAuthData = {
     body: StartMailOAuthRequestDto;
     path: {
-        pluginId: 'gmail' | 'outlook' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
+        pluginId: 'gmail' | 'outlook' | 'imap' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
     };
     query?: never;
     url: '/connectors/oauth/{pluginId}/start';
@@ -2314,7 +2390,7 @@ export type ProbeSftpFetchHostKeyResponse = ProbeSftpFetchHostKeyResponses[keyof
 export type GetConnectorPluginData = {
     body?: never;
     path: {
-        pluginId: 'gmail' | 'outlook' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
+        pluginId: 'gmail' | 'outlook' | 'imap' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
     };
     query?: never;
     url: '/connectors/plugins/{pluginId}';
@@ -2340,7 +2416,7 @@ export type GetConnectorPluginResponse = GetConnectorPluginResponses[keyof GetCo
 export type PreviewConnectorSourceNodesData = {
     body: PreviewConnectorSourceNodesRequestDto;
     path: {
-        pluginId: 'gmail' | 'outlook' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
+        pluginId: 'gmail' | 'outlook' | 'imap' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
     };
     query?: never;
     url: '/connectors/plugins/{pluginId}/source-nodes/preview';

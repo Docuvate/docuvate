@@ -29,6 +29,8 @@ import {
   CompleteMailOAuthUseCase,
   StartMailOAuthUseCase,
 } from './application/mail-oauth.use-cases.js';
+import { MailOAuthAppsService } from './application/mail-oauth-apps.service.js';
+import { MailSyncService } from './application/mail-sync.service.js';
 import {
   GetPaperlessImportRunUseCase,
   GetPaperlessInstallationUseCase,
@@ -43,6 +45,7 @@ import { SftpFetchSyncService } from './application/sftp-fetch-sync.service.js';
 import { CONNECTOR_INSTALLATION_REPOSITORY, CONNECTOR_REGISTRY } from './domain/connector.ports.js';
 import { HomeAssistantHomeAutomationConnector } from './infrastructure/adapters/home-assistant/home-assistant-home-automation.connector.js';
 import { GmailMailConnector } from './infrastructure/adapters/mail/gmail-mail.connector.js';
+import { ImapMailConnector } from './infrastructure/adapters/mail/imap-mail.connector.js';
 import { OutlookMailConnector } from './infrastructure/adapters/mail/outlook-mail.connector.js';
 import { PaperlessDmsConnector } from './infrastructure/adapters/paperless/paperless-dms.connector.js';
 import { PaperlessImportExecutor } from './infrastructure/adapters/paperless/paperless-import.executor.js';
@@ -52,6 +55,7 @@ import { AmazonS3StorageConnector } from './infrastructure/adapters/s3/amazon-s3
 import { SftpFetchConnector } from './infrastructure/adapters/sftp/sftp-fetch.connector.js';
 import { PgConnectorInstallationRepository } from './infrastructure/pg-connector-installation.repository.js';
 import { PgConnectorSourceScopeRepository } from './infrastructure/pg-connector-source-scope.repository.js';
+import { PgConnectorSyncStateRepository } from './infrastructure/pg-connector-sync-state.repository.js';
 import { ConnectorOAuthCallbackGuard } from './presentation/connector-oauth-callback.guard.js';
 import { ConnectorsController } from './presentation/connectors.controller.js';
 import { ConnectorsOAuthController } from './presentation/connectors-oauth.controller.js';
@@ -88,7 +92,13 @@ const SCANNER_SFTP_CATEGORY = {
 };
 
 @Module({
-  imports: [DocumentsModule, DuplicatesModule, DocumentPipelineModule, SearchModule, FeatureFlagsModule],
+  imports: [
+    DocumentsModule,
+    DuplicatesModule,
+    DocumentPipelineModule,
+    SearchModule,
+    FeatureFlagsModule,
+  ],
   controllers: [ConnectorsController, ConnectorsOAuthController, PaperlessImportController],
   providers: [
     ConnectorRegistry,
@@ -124,6 +134,9 @@ const SCANNER_SFTP_CATEGORY = {
     GetPaperlessImportRunUseCase,
     StartMailOAuthUseCase,
     CompleteMailOAuthUseCase,
+    MailOAuthAppsService,
+    MailSyncService,
+    PgConnectorSyncStateRepository,
     ConnectorOAuthCallbackGuard,
     SourceConnectorsFeatureGuard,
     {
@@ -136,6 +149,7 @@ const SCANNER_SFTP_CATEGORY = {
         registry.registerCategory(SCANNER_SFTP_CATEGORY);
         registry.registerPlugin(new GmailMailConnector());
         registry.registerPlugin(new OutlookMailConnector());
+        registry.registerPlugin(new ImapMailConnector());
         registry.registerPlugin(new PaperlessDmsConnector());
         registry.registerPlugin(new HomeAssistantHomeAutomationConnector());
         registry.registerPlugin(new AmazonS3StorageConnector());

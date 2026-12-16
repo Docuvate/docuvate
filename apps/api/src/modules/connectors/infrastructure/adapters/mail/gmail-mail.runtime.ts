@@ -1,203 +1,182 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { parseString, recordFromUnknown } from '../../../../../shared/domain/row-parse.js';
+import {
+  parseNumber,
+  parseString,
+  recordFromUnknown,
+} from '../../../../../shared/domain/row-parse.js';
 import type { ConnectorConfigurationInput } from '../../../domain/connector.types.js';
 import type {
   ConnectorRuntimePorts,
   ConnectorSourcePort,
 } from '../../../domain/connector-runtime.ports.js';
-import type { ConnectorImportedBlob } from '../../../domain/connector-runtime.types.js';
+import type {
+  ConnectorImportableItem,
+  ConnectorImportedBlob,
+} from '../../../domain/connector-runtime.types.js';
 import { readConnectorConfigString } from '../shared/connector-config-string.js';
 import { connectorFetch } from '../shared/connector-http.js';
 
-interface GmailMessageListResponse {
-  messages?: { id: string }[];
+const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
+const REF_SEPARATOR = '|';
+const MAX_LIST_PAGES = 5;
+
+interface GmailAttachmentPart {
+  partId: string;
+  filename: string;
+  mimeType: string;
+  size: number | null;
 }
 
-interface GmailPayloadPart {
-  mimeType?: string;
-  filename?: string;
-  body?: { attachmentId?: string; size?: number; data?: string };
-  parts?: GmailPayloadPart[];
-  headers?: { name: string; value: string }[];
-}
-
-interface GmailMessageResponse {
+interface GmailMessage {
   id: string;
-  payload?: GmailPayloadPart;
+  internalDate: number;
+  subject: string;
+  parts: GmailAttachmentPart[];
 }
 
-function headerValue(message: GmailMessageResponse, name: string): string | null {
-  const headers = message.payload?.headers ?? [];
-  const match = headers.find((h) => h.name.toLowerCase() === name.toLowerCase());
-  return match?.value ?? null;
-}
-
-function decodeBase64Url(data: string): Buffer {
-  const normalized = data.replace(/-/g, '+').replace(/_/g, '/');
-  return Buffer.from(normalized, 'base64');
-}
-
-function walkParts(
-  part: GmailPayloadPart | undefined,
-  visit: (part: GmailPayloadPart) => void
-): void {
-  if (!part) return;
-  visit(part);
-  for (const child of part.parts ?? []) {
-    walkParts(child, visit);
-  }
-}
-
-function findAttachmentPart(payload: GmailPayloadPart | undefined): GmailPayloadPart | null {
-  let found: GmailPayloadPart | null = null;
-  walkParts(payload, (part) => {
-    if (found) return;
-    if (part.filename && part.body?.attachmentId) {
-      found = part;
+/** Named, downloadable parts of a message payload (an attachment has a filename and an attachment id). */
+export function gmailAttachmentParts(payload: unknown): GmailAttachmentPart[] {
+  const out: GmailAttachmentPart[] = [];
+  const visit = (value: unknown): void => {
+    const part = recordFromUnknown(value);
+    if (!part) return;
+    const body = recordFromUnknown(part.body);
+    const filename = parseString(part.filename).trim();
+    if (filename && body && parseString(body.attachmentId)) {
+      out.push({
+        partId: parseString(part.partId),
+        filename,
+        mimeType: parseString(part.mimeType) || 'application/octet-stream',
+        size: body.size === undefined ? null : parseNumber(body.size, 0),
+      });
     }
-  });
-  return found;
-}
-
-function parseGmailHeader(value: unknown): { name: string; value: string } | null {
-  const row = recordFromUnknown(value);
-  if (!row) return null;
-  const name = parseString(row.name);
-  const headerValue = parseString(row.value);
-  if (!name) return null;
-  return { name, value: headerValue };
-}
-
-function parseGmailPayloadPart(value: unknown): GmailPayloadPart | null {
-  const row = recordFromUnknown(value);
-  if (!row) return null;
-  const bodyRow = recordFromUnknown(row.body);
-  const headersRaw = row.headers;
-  const headers: { name: string; value: string }[] = [];
-  if (Array.isArray(headersRaw)) {
-    for (const entry of headersRaw) {
-      const header = parseGmailHeader(entry);
-      if (header) headers.push(header);
-    }
-  }
-  const partsRaw = row.parts;
-  const parts: GmailPayloadPart[] = [];
-  if (Array.isArray(partsRaw)) {
-    for (const entry of partsRaw) {
-      const part = parseGmailPayloadPart(entry);
-      if (part) parts.push(part);
-    }
-  }
-  return {
-    mimeType: parseString(row.mimeType) || undefined,
-    filename: parseString(row.filename) || undefined,
-    body: bodyRow
-      ? {
-          attachmentId: parseString(bodyRow.attachmentId) || undefined,
-          data: parseString(bodyRow.data) || undefined,
-        }
-      : undefined,
-    parts: parts.length > 0 ? parts : undefined,
-    headers: headers.length > 0 ? headers : undefined,
+    if (Array.isArray(part.parts)) part.parts.forEach(visit);
   };
+  visit(payload);
+  return out;
 }
 
-function parseGmailMessageResponse(value: unknown): GmailMessageResponse {
+function parseMessage(value: unknown): GmailMessage | null {
   const row = recordFromUnknown(value);
-  if (!row) {
-    return { id: '' };
-  }
-  const payload = parseGmailPayloadPart(row.payload);
+  const id = row ? parseString(row.id) : '';
+  if (!row || !id) return null;
+  const payload = recordFromUnknown(row.payload);
+  const headers = Array.isArray(payload?.headers) ? payload.headers : [];
+  const subject = headers
+    .map((h) => recordFromUnknown(h))
+    .find((h) => h && parseString(h.name).toLowerCase() === 'subject');
   return {
-    id: parseString(row.id),
-    payload: payload ?? undefined,
+    id,
+    internalDate: parseNumber(row.internalDate, 0),
+    subject: subject ? parseString(subject.value) : '',
+    parts: gmailAttachmentParts(row.payload),
   };
-}
-
-function parseGmailMessageListResponse(value: unknown): GmailMessageListResponse {
-  const row = recordFromUnknown(value);
-  if (!row || !Array.isArray(row.messages)) {
-    return { messages: [] };
-  }
-  const messages: { id: string }[] = [];
-  for (const entry of row.messages) {
-    const messageRow = recordFromUnknown(entry);
-    if (!messageRow) continue;
-    const id = parseString(messageRow.id);
-    if (id) messages.push({ id });
-  }
-  return { messages };
-}
-
-function parseGmailAttachmentBody(value: unknown): { data?: string } {
-  const row = recordFromUnknown(value);
-  if (!row) return {};
-  const data = parseString(row.data);
-  return data ? { data } : {};
 }
 
 export function openGmailRuntime(credentials: ConnectorConfigurationInput): ConnectorRuntimePorts {
   const accessToken = readConnectorConfigString(credentials, 'access_token');
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const label = readConnectorConfigString(credentials, 'folder');
+
+  async function getJson(url: string, failure: string): Promise<unknown> {
+    const response = await connectorFetch(url, { headers });
+    if (!response.ok) throw new Error(failure);
+    return response.json();
+  }
 
   const source: ConnectorSourcePort = {
-    async listImportables({ limit }) {
-      const maxResults = String(Math.min(limit, 50));
-      const response = await connectorFetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${maxResults}&q=has:attachment`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      if (!response.ok) {
-        throw new Error('GMAIL_LIST_FAILED');
+    async listImportables({ limit, since, after }) {
+      const afterMs = after ? Number(after) : 0;
+      const fromMs = Math.max(afterMs, since?.getTime() ?? 0);
+      const query = [
+        'has:attachment',
+        ...(label ? [`label:"${label.replace(/"/g, '')}"`] : []),
+        ...(fromMs > 0 ? [`after:${String(Math.floor(fromMs / 1000))}`] : []),
+      ];
+      const ids: string[] = [];
+      let pageToken = '';
+      for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+        const url = `${API}/messages?maxResults=100&q=${encodeURIComponent(query.join(' '))}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+        const body = recordFromUnknown(await getJson(url, 'GMAIL_LIST_FAILED'));
+        for (const entry of Array.isArray(body?.messages) ? body.messages : []) {
+          const id = parseString(recordFromUnknown(entry)?.id);
+          if (id) ids.push(id);
+        }
+        pageToken = parseString(body?.nextPageToken);
+        if (!pageToken) break;
       }
-      const body = parseGmailMessageListResponse(await response.json());
-      return (body.messages ?? []).map((message) => ({
-        ref: message.id,
-        title: message.id,
-        mimeType: null,
-        sizeBytes: null,
-      }));
+      const messages: GmailMessage[] = [];
+      for (const id of ids) {
+        const message = parseMessage(
+          await getJson(`${API}/messages/${id}?format=full`, 'GMAIL_MESSAGE_FAILED')
+        );
+        if (message && message.internalDate > afterMs) messages.push(message);
+      }
+      messages.sort((a, b) => a.internalDate - b.internalDate);
+      const items: ConnectorImportableItem[] = [];
+      for (const message of messages.slice(0, limit)) {
+        const cursor = String(message.internalDate);
+        if (message.parts.length === 0) {
+          items.push({
+            ref: `${message.id}${REF_SEPARATOR}`,
+            title: message.subject,
+            mimeType: null,
+            sizeBytes: null,
+            cursor,
+            cursorOnly: true,
+          });
+        }
+        for (const part of message.parts) {
+          items.push({
+            ref: [message.id, part.partId].join(REF_SEPARATOR),
+            title: part.filename,
+            mimeType: part.mimeType,
+            sizeBytes: part.size,
+            cursor,
+          });
+        }
+      }
+      return items;
     },
-    async fetchImportable(ref: string) {
-      const response = await connectorFetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${ref}?format=full`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
+
+    async fetchImportable(ref: string): Promise<ConnectorImportedBlob> {
+      const [messageId, partId] = ref.split(REF_SEPARATOR);
+      if (!messageId || !partId) throw new Error('GMAIL_REF_INVALID');
+      const message = recordFromUnknown(
+        await getJson(`${API}/messages/${messageId}?format=full`, 'GMAIL_MESSAGE_FAILED')
       );
-      if (!response.ok) {
-        throw new Error('GMAIL_MESSAGE_FAILED');
-      }
-      const message = parseGmailMessageResponse(await response.json());
-      const subject = headerValue(message, 'Subject') ?? ref;
-      const attachmentPart = findAttachmentPart(message.payload);
-      const attachmentId = attachmentPart?.body?.attachmentId;
-      if (!attachmentId) {
-        throw new Error('GMAIL_NO_ATTACHMENT');
-      }
-      const attachmentResponse = await connectorFetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${ref}/attachments/${attachmentId}`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
+      // The attachment id changes between requests, so it is read from the fresh message by part id.
+      let attachmentId = '';
+      let found: GmailAttachmentPart | undefined;
+      const walk = (value: unknown): void => {
+        const part = recordFromUnknown(value);
+        if (!part || found) return;
+        const body = recordFromUnknown(part.body);
+        if (parseString(part.partId) === partId && body && parseString(body.attachmentId)) {
+          attachmentId = parseString(body.attachmentId);
+          found = gmailAttachmentParts(part).at(0);
+          return;
+        }
+        if (Array.isArray(part.parts)) part.parts.forEach(walk);
+      };
+      walk(message?.payload);
+      if (!attachmentId || !found) throw new Error('GMAIL_NO_ATTACHMENT');
+      const attachment = recordFromUnknown(
+        await getJson(
+          `${API}/messages/${messageId}/attachments/${attachmentId}`,
+          'GMAIL_ATTACHMENT_FAILED'
+        )
       );
-      if (!attachmentResponse.ok) {
-        throw new Error('GMAIL_ATTACHMENT_FAILED');
-      }
-      const attachmentBody = parseGmailAttachmentBody(await attachmentResponse.json());
-      if (!attachmentBody.data) {
-        throw new Error('GMAIL_ATTACHMENT_EMPTY');
-      }
-      const buffer = decodeBase64Url(attachmentBody.data);
-      const attachmentFilename = attachmentPart.filename?.trim() ?? '';
-      const filename =
-        attachmentFilename.length > 0
-          ? attachmentFilename
-          : subject.trim().length > 0
-            ? `${subject.trim()}.bin`
-            : `${ref}.bin`;
+      const data = parseString(attachment?.data);
+      if (!data) throw new Error('GMAIL_ATTACHMENT_EMPTY');
+      const part: GmailAttachmentPart = found;
       return {
         ref,
-        filename,
-        mimeType: attachmentPart.mimeType ?? 'application/octet-stream',
-        buffer,
-      } satisfies ConnectorImportedBlob;
+        filename: part.filename,
+        mimeType: part.mimeType,
+        buffer: Buffer.from(data.replace(/-/g, '+').replace(/_/g, '/'), 'base64'),
+      };
     },
   };
 

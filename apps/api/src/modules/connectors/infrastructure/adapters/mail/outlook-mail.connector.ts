@@ -26,7 +26,36 @@ export class OutlookMailConnector implements ConnectorPlugin {
     return {
       strategy: 'oauth2' as const,
       oauth: mailOAuthSetupStatus('outlook'),
-      fields: [],
+      fields: [
+        {
+          key: 'folder',
+          labelKey: 'connectors.auth.fields.mailFolder',
+          type: 'text' as const,
+          required: false,
+          placeholderKey: 'connectors.plugins.outlook.folderPlaceholder',
+        },
+        {
+          key: 'import_since',
+          labelKey: 'connectors.auth.fields.importSince',
+          type: 'text' as const,
+          required: false,
+          placeholderKey: 'connectors.plugins.imap.importSincePlaceholder',
+          helpKey: 'connectors.plugins.imap.importSinceHelp',
+        },
+        {
+          key: 'target_folder_id',
+          labelKey: 'connectors.auth.fields.targetFolderId',
+          type: 'text' as const,
+          required: false,
+        },
+        {
+          key: 'label_ids',
+          labelKey: 'connectors.auth.fields.labelIds',
+          type: 'text' as const,
+          required: false,
+          helpKey: 'connectors.plugins.sftpFetch.labelIdsHelp',
+        },
+      ],
     };
   }
 

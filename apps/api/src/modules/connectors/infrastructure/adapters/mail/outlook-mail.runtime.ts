@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
   parseBoolean,
+  parseNumber,
   parseString,
   recordFromUnknown,
 } from '../../../../../shared/domain/row-parse.js';
@@ -10,113 +11,102 @@ import type {
   ConnectorRuntimePorts,
   ConnectorSourcePort,
 } from '../../../domain/connector-runtime.ports.js';
-import type { ConnectorImportedBlob } from '../../../domain/connector-runtime.types.js';
+import type {
+  ConnectorImportableItem,
+  ConnectorImportedBlob,
+} from '../../../domain/connector-runtime.types.js';
 import { readConnectorConfigString } from '../shared/connector-config-string.js';
 import { connectorFetch } from '../shared/connector-http.js';
 
-interface GraphMessageListResponse {
-  value: { id: string; subject?: string; hasAttachments?: boolean }[];
-}
+const API = 'https://graph.microsoft.com/v1.0/me';
+const REF_SEPARATOR = '|';
 
-interface GraphAttachmentListResponse {
-  value: { id: string; name?: string; contentType?: string; size?: number }[];
-}
-
-function parseGraphMessages(value: unknown): GraphMessageListResponse {
-  const row = recordFromUnknown(value);
-  if (!row || !Array.isArray(row.value)) {
-    return { value: [] };
-  }
-  const valueRows: GraphMessageListResponse['value'] = [];
-  for (const entry of row.value) {
-    const messageRow = recordFromUnknown(entry);
-    if (!messageRow) continue;
-    const id = parseString(messageRow.id);
-    if (!id) continue;
-    valueRows.push({
-      id,
-      subject: parseString(messageRow.subject) || undefined,
-      hasAttachments: parseBoolean(messageRow.hasAttachments),
-    });
-  }
-  return { value: valueRows };
-}
-
-function parseGraphAttachments(value: unknown): GraphAttachmentListResponse {
-  const row = recordFromUnknown(value);
-  if (!row || !Array.isArray(row.value)) {
-    return { value: [] };
-  }
-  const valueRows: GraphAttachmentListResponse['value'] = [];
-  for (const entry of row.value) {
-    const attachmentRow = recordFromUnknown(entry);
-    if (!attachmentRow) continue;
-    const id = parseString(attachmentRow.id);
-    if (!id) continue;
-    valueRows.push({
-      id,
-      name: parseString(attachmentRow.name) || undefined,
-      contentType: parseString(attachmentRow.contentType) || undefined,
-    });
-  }
-  return { value: valueRows };
+function rows(value: unknown): Record<string, unknown>[] {
+  const list = recordFromUnknown(value)?.value;
+  return Array.isArray(list) ? list.map(recordFromUnknown).filter((r) => r !== null) : [];
 }
 
 export function openOutlookRuntime(
   credentials: ConnectorConfigurationInput
 ): ConnectorRuntimePorts {
   const accessToken = readConnectorConfigString(credentials, 'access_token');
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const folder = readConnectorConfigString(credentials, 'folder') || 'inbox';
+
+  async function getJson(url: string, failure: string): Promise<unknown> {
+    const response = await connectorFetch(url, { headers });
+    if (!response.ok) throw new Error(failure);
+    return response.json();
+  }
 
   const source: ConnectorSourcePort = {
-    async listImportables({ limit }) {
-      const top = String(Math.min(limit, 50));
-      const response = await connectorFetch(
-        `https://graph.microsoft.com/v1.0/me/messages?$top=${top}&$filter=hasAttachments eq true&$select=id,subject,hasAttachments`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      if (!response.ok) {
-        throw new Error('OUTLOOK_LIST_FAILED');
+    async listImportables({ limit, since, after }) {
+      const fromMs = Math.max(after ? Date.parse(after) || 0 : 0, since?.getTime() ?? 0);
+      const filter = [
+        'hasAttachments eq true',
+        ...(fromMs > 0 ? [`receivedDateTime gt ${new Date(fromMs).toISOString()}`] : []),
+      ].join(' and ');
+      const url =
+        `${API}/mailFolders/${encodeURIComponent(folder)}/messages?$top=${String(Math.min(limit, 50))}` +
+        `&$filter=${encodeURIComponent(filter)}&$orderby=receivedDateTime asc&$select=id,subject,receivedDateTime`;
+      const items: ConnectorImportableItem[] = [];
+      for (const message of rows(await getJson(url, 'OUTLOOK_LIST_FAILED'))) {
+        const id = parseString(message.id);
+        const cursor = parseString(message.receivedDateTime);
+        if (!id || !cursor) continue;
+        const attachments = rows(
+          await getJson(
+            `${API}/messages/${id}/attachments?$select=id,name,contentType,size,isInline`,
+            'OUTLOOK_ATTACHMENTS_FAILED'
+          )
+        ).filter(
+          (a) =>
+            parseString(a['@odata.type']) === '#microsoft.graph.fileAttachment' &&
+            !parseBoolean(a.isInline)
+        );
+        if (attachments.length === 0) {
+          items.push({
+            ref: `${id}${REF_SEPARATOR}`,
+            title: parseString(message.subject),
+            mimeType: null,
+            sizeBytes: null,
+            cursor,
+            cursorOnly: true,
+          });
+        }
+        for (const attachment of attachments) {
+          items.push({
+            ref: [id, parseString(attachment.id)].join(REF_SEPARATOR),
+            title: parseString(attachment.name) || parseString(message.subject),
+            mimeType: parseString(attachment.contentType) || null,
+            sizeBytes: attachment.size === undefined ? null : parseNumber(attachment.size, 0),
+            cursor,
+          });
+        }
       }
-      const body = parseGraphMessages(await response.json());
-      return body.value
-        .filter((row) => row.hasAttachments)
-        .map((row) => ({
-          ref: row.id,
-          title: row.subject ?? row.id,
-          mimeType: null,
-          sizeBytes: null,
-        }));
+      return items;
     },
-    async fetchImportable(ref: string) {
-      const attachmentsResponse = await connectorFetch(
-        `https://graph.microsoft.com/v1.0/me/messages/${ref}/attachments`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
+
+    async fetchImportable(ref: string): Promise<ConnectorImportedBlob> {
+      const [messageId, attachmentId] = ref.split(REF_SEPARATOR);
+      if (!messageId || !attachmentId) throw new Error('OUTLOOK_REF_INVALID');
+      const meta = recordFromUnknown(
+        await getJson(
+          `${API}/messages/${messageId}/attachments/${attachmentId}?$select=id,name,contentType`,
+          'OUTLOOK_ATTACHMENT_FAILED'
+        )
       );
-      if (!attachmentsResponse.ok) {
-        throw new Error('OUTLOOK_ATTACHMENTS_FAILED');
-      }
-      const attachments = parseGraphAttachments(await attachmentsResponse.json());
-      const first = attachments.value.at(0);
-      if (first === undefined) {
-        throw new Error('OUTLOOK_NO_ATTACHMENT');
-      }
-      if (!first.id) {
-        throw new Error('OUTLOOK_NO_ATTACHMENT');
-      }
-      const attachmentResponse = await connectorFetch(
-        `https://graph.microsoft.com/v1.0/me/messages/${ref}/attachments/${first.id}/$value`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
+      const response = await connectorFetch(
+        `${API}/messages/${messageId}/attachments/${attachmentId}/$value`,
+        { headers }
       );
-      if (!attachmentResponse.ok) {
-        throw new Error('OUTLOOK_ATTACHMENT_FAILED');
-      }
-      const arrayBuffer = await attachmentResponse.arrayBuffer();
+      if (!response.ok) throw new Error('OUTLOOK_ATTACHMENT_FAILED');
       return {
         ref,
-        filename: first.name ?? `${ref}.bin`,
-        mimeType: first.contentType ?? 'application/octet-stream',
-        buffer: Buffer.from(arrayBuffer),
-      } satisfies ConnectorImportedBlob;
+        filename: parseString(meta?.name) || `${messageId}.bin`,
+        mimeType: parseString(meta?.contentType) || 'application/octet-stream',
+        buffer: Buffer.from(await response.arrayBuffer()),
+      };
     },
   };
 

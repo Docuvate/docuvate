@@ -98,11 +98,13 @@
    "gmail": {
     "label": "Google Mail",
     "description": "Anhänge aus Ihrem Postfach importieren.",
-    "accountHintHelp": "Optionaler Hinweis, welches Postfach autorisiert wird."
+    "accountHintHelp": "Optionaler Hinweis, welches Postfach autorisiert wird.",
+    "folderPlaceholder": "Label, zum Beispiel Rechnungen"
    },
    "outlook": {
     "label": "Microsoft Outlook",
-    "description": "Anhänge aus Ihrem Microsoft-Postfach importieren."
+    "description": "Anhänge aus Ihrem Microsoft-Postfach importieren.",
+    "folderPlaceholder": "inbox"
    },
    "paperless": {
     "label": "Paperless-ngx",
@@ -205,6 +207,20 @@
     "afterImportMove": "In Unterordner verschieben",
     "archiveSubpathPlaceholder": "imported",
     "labelIdsHelp": "Optional. Kommagetrennte Label-IDs, die importierten Dokumenten zugewiesen werden."
+   },
+   "imap": {
+    "label": "E-Mail (IMAP)",
+    "description": "Anhänge neuer Mails aus einem beliebigen Postfach abrufen, zum Beispiel bei Ihrem Provider, GMX, iCloud oder einem eigenen Mailserver.",
+    "hostPlaceholder": "imap.example.com",
+    "portPlaceholder": "993",
+    "securityPlaceholder": "tls",
+    "securityHelp": "Verschlüsselt (TLS) nutzt meist Port 993, STARTTLS Port 143.",
+    "securityTls": "Verschlüsselt (TLS)",
+    "securityStarttls": "STARTTLS",
+    "passwordHelp": "Bei Providern mit Zwei-Faktor-Anmeldung ein App-Passwort verwenden.",
+    "folderPlaceholder": "INBOX",
+    "importSincePlaceholder": "2026-01-01",
+    "importSinceHelp": "Optional, Format JJJJ-MM-TT. Ohne Angabe liest Docuvate nur Mails ab dem Verbindungsdatum."
    }
   },
   "auth": {
@@ -230,7 +246,10 @@
     "afterImport": "Nach Import",
     "archiveSubpath": "Archiv-Unterordner",
     "targetFolderId": "Zielordner-ID (optional)",
-    "labelIds": "Label-IDs (optional)"
+    "labelIds": "Label-IDs (optional)",
+    "security": "Verbindungssicherheit",
+    "mailFolder": "Ordner oder Label (leer: alle)",
+    "importSince": "Mails ab Datum"
    },
    "strategy": {
     "oauth2": "OAuth 2.0: Sie werden zum Anbieter weitergeleitet und kehren nach erfolgreicher Anmeldung zurück.",
@@ -273,7 +292,10 @@
    "sftpAuthRequired": "Passwort oder privaten Schlüssel angeben.",
    "sftpHostUnresolved": "Diesen Servernamen gibt es nicht (DNS). Bitte prüfen.",
    "sftpBusy": "Gerade laufen zu viele SFTP-Verbindungen für Ihr Konto. Bitte gleich noch einmal versuchen.",
-   "sftpGatewayUnavailable": "Der SFTP-Dienst dieses Servers ist gerade nicht erreichbar."
+   "sftpGatewayUnavailable": "Der SFTP-Dienst dieses Servers ist gerade nicht erreichbar.",
+   "imapAuthFailed": "Benutzername oder Passwort wurde vom Mailserver abgelehnt.",
+   "imapFolderMissing": "Der Ordner existiert im Postfach nicht.",
+   "imapUnreachable": "Der Mailserver ist nicht erreichbar. Prüfen Sie Server, Port und Verbindungssicherheit."
   },
   "sftpProbeCta": "Verbindung testen",
   "sftpProbePending": "Test läuft…",
@@ -285,6 +307,10 @@
    "runFailed": "Der Importlauf wurde wegen eines Verbindungsfehlers beendet.",
    "runAlreadyActive": "Ein Import läuft bereits.",
    "retryNoFailedDocuments": "Es gibt keine fehlgeschlagenen Dokumente zum Wiederholen."
+  },
+  "mail": {
+   "importFailed": "Mindestens ein Anhang konnte nicht übernommen werden.",
+   "syncFailed": "Das Postfach konnte nicht abgerufen werden. Bitte Konto erneut verbinden."
   }
  },
  "sftpIngress": {
@@ -382,7 +408,8 @@
    "invalidEmail": "Das ist keine gültige E-Mail-Adresse.",
    "noPendingInvitation": "Diese Einladung gibt es nicht mehr.",
    "invitationInvalid": "Die Einladung ist abgelaufen oder wurde schon verwendet.",
-   "invitationMailFailed": "Die Einladung konnte nicht gesendet werden, weil der E-Mail-Versand fehlschlägt (SMTP-Anmeldung abgelehnt?). Es wurde nichts angelegt."
+   "invitationMailFailed": "Die Einladung konnte nicht gesendet werden, weil der E-Mail-Versand fehlschlägt (SMTP-Anmeldung abgelehnt?). Es wurde nichts angelegt.",
+   "adminRequired": "Dafür sind Administratorrechte auf diesem Server nötig."
   }
  },
  "errors": {

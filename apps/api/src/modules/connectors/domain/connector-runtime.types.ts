@@ -5,6 +5,10 @@ export interface ConnectorImportableItem {
   title: string;
   mimeType: string | null;
   sizeBytes: number | null;
+  /** Position of the message in its mailbox; mail sources only. */
+  cursor?: string;
+  /** Marks a message without usable attachments: it only moves the cursor on and is never fetched. */
+  cursorOnly?: boolean;
 }
 
 export interface ConnectorImportedBlob {

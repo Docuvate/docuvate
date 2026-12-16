@@ -76,6 +76,7 @@ const FORWARD_SQL_ORDER = [
   'document-data-revisions-up.sql',
   'document-region-blocks-up.sql',
   'personal-access-tokens-up.sql',
+  'mail-connectors-up.sql',
 ];
 
 function loadForwardMigrationSql(): string {

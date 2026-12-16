@@ -64,6 +64,7 @@ import {
 } from '../application/connector-sync.use-cases.js';
 import { probeSftpFetchHost } from '../infrastructure/adapters/sftp/sftp-fetch.connector.js';
 import { PgConnectorSourceScopeRepository } from '../infrastructure/pg-connector-source-scope.repository.js';
+import { PgConnectorSyncStateRepository } from '../infrastructure/pg-connector-sync-state.repository.js';
 import { toConnectorInstallationDto } from './connectors.mapper.js';
 
 @ApiDocuvateController('connectors')
@@ -83,7 +84,8 @@ export class ConnectorsController {
     private readonly listImportables: ListConnectorImportablesUseCase,
     private readonly importFromConnector: ImportFromConnectorUseCase,
     private readonly exportToConnector: ExportToConnectorUseCase,
-    private readonly resolveFeatureFlags: ResolveFeatureFlagsUseCase
+    private readonly resolveFeatureFlags: ResolveFeatureFlagsUseCase,
+    private readonly syncStates: PgConnectorSyncStateRepository
   ) {}
 
   @Get('catalog')
@@ -115,9 +117,14 @@ export class ConnectorsController {
   ): Promise<{ installations: ConnectorInstallationDto[] }> {
     const rows = await this.listInstallations.execute(session.user.id);
     const scopeMap = await this.sourceScopes.getScopesForInstallations(rows.map((row) => row.id));
+    const syncMap = await this.syncStates.getMany(rows.map((row) => row.id));
     return {
       installations: rows.map((row) =>
-        toConnectorInstallationDto(row, scopeMap.get(row.id) ?? { mode: 'all', paths: [] })
+        toConnectorInstallationDto(
+          row,
+          scopeMap.get(row.id) ?? { mode: 'all', paths: [] },
+          syncMap.get(row.id)
+        )
       ),
     };
   }

@@ -8,7 +8,15 @@ import type {
 } from './connector-runtime.types.js';
 
 export interface ConnectorSourcePort {
-  listImportables(options: { limit: number }): Promise<ConnectorImportableItem[]>;
+  /**
+   * `since` limits a mailbox to mail received from that instant on; `after` is the opaque cursor of the
+   * last item a previous run finished (items come oldest first, so the newest `cursor` is the next one).
+   */
+  listImportables(options: {
+    limit: number;
+    since?: Date;
+    after?: string;
+  }): Promise<ConnectorImportableItem[]>;
   fetchImportable(ref: string): Promise<ConnectorImportedBlob>;
 }
 

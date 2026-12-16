@@ -15,6 +15,8 @@ interface MailOAuthStatePayload {
   userId: string;
   displayName: string;
   accountHint?: string;
+  /** Settings chosen before sign-in (folder, target folder, labels, start date); stored with the account. */
+  settings?: Record<string, string>;
   nonce: string;
   codeVerifier: string;
   issuedAtMs: number;
@@ -80,7 +82,12 @@ function parseMailOAuthStatePayload(value: unknown): MailOAuthStatePayload | nul
     return null;
   }
   const accountHint = parseOptionalString(row.accountHint);
+  const settingsRow = recordFromUnknown(row.settings);
+  const settings = settingsRow
+    ? Object.fromEntries(Object.entries(settingsRow).map(([k, v]) => [k, parseString(v)]))
+    : undefined;
   return {
+    settings,
     pluginId,
     userId,
     displayName,

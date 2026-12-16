@@ -6,6 +6,7 @@ import type { ConnectorPluginId } from '../domain/connector.types.js';
 const CONNECTOR_PLUGIN_IDS: readonly ConnectorPluginId[] = [
   'gmail',
   'outlook',
+  'imap',
   'paperless',
   'home_assistant',
   'amazon_s3',

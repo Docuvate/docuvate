@@ -16,6 +16,9 @@ export class SftpPullSyncStateEntity {
   @Column('text', { name: 'last_error_key', nullable: true })
   lastErrorKey: string | null;
 
+  @Column('text', { name: 'cursor', nullable: true })
+  cursor: string | null;
+
   @Column('text', { name: 'processed_refs', array: true, default: () => "'{}'" })
   processedRefs: string[];
 

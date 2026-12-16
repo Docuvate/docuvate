@@ -2842,6 +2842,229 @@
         ]
       }
     },
+    "/connectors/oauth/apps": {
+      "get": {
+        "operationId": "listMailOAuthApps",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Google and Microsoft client credentials of the mail connectors (administrators)",
+        "tags": [
+          "Connectors"
+        ]
+      }
+    },
+    "/connectors/oauth/apps/{provider}": {
+      "put": {
+        "operationId": "saveMailOAuthApp",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gmail",
+                "outlook"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMailOAuthAppRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Store the client credentials of Google or Microsoft (administrators)",
+        "tags": [
+          "Connectors"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteMailOAuthApp",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gmail",
+                "outlook"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove client credentials entered in the app (administrators)",
+        "tags": [
+          "Connectors"
+        ]
+      }
+    },
     "/connectors/oauth/callback": {
       "get": {
         "operationId": "connectorOAuthCallback",
@@ -2929,6 +3152,7 @@
               "enum": [
                 "gmail",
                 "outlook",
+                "imap",
                 "paperless",
                 "home_assistant",
                 "amazon_s3",
@@ -3169,6 +3393,7 @@
               "enum": [
                 "gmail",
                 "outlook",
+                "imap",
                 "paperless",
                 "home_assistant",
                 "amazon_s3",
@@ -3256,6 +3481,7 @@
               "enum": [
                 "gmail",
                 "outlook",
+                "imap",
                 "paperless",
                 "home_assistant",
                 "amazon_s3",
@@ -15187,6 +15413,7 @@
             "enum": [
               "gmail",
               "outlook",
+              "imap",
               "paperless",
               "home_assistant",
               "amazon_s3",
@@ -18183,6 +18410,25 @@
           "fields"
         ]
       },
+      "SaveMailOAuthAppRequestDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "clientSecret": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "clientId",
+          "clientSecret"
+        ]
+      },
       "SavedDocumentViewDtoClass": {
         "type": "object",
         "properties": {
@@ -18475,6 +18721,12 @@
           },
           "accountHint": {
             "type": "string"
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [

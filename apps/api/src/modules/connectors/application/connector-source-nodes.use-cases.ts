@@ -107,6 +107,7 @@ export class ListConnectorSourceNodesUseCase {
         return sftpChildNodes(files, parentPath);
       }
       case 'gmail':
+      case 'imap':
       case 'home_assistant':
       case 'outlook':
       case 'paperless':

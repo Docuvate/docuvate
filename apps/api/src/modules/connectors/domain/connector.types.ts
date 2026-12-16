@@ -5,7 +5,7 @@ export type ConnectorTier = 'oss' | 'commercial';
 export type ConnectorCategoryId = 'mail' | 'dms' | 'home_automation' | 'storage' | 'scanner_sftp';
 
 export type ConnectorPluginId =
-  'gmail' | 'outlook' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
+  'gmail' | 'outlook' | 'imap' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
 
 export type ConnectorCapabilityRole = 'source' | 'sink';
 
@@ -26,6 +26,10 @@ export interface ConnectorAuthFieldDescriptor {
 export interface ConnectorOAuthSetup {
   configured: boolean;
   missingEnvVars: string[];
+  /** Where the client credentials come from; null while they are missing. */
+  source?: 'app' | 'env' | null;
+  /** Address to register with Google or Microsoft as the redirect URI. */
+  redirectUri?: string;
 }
 
 export interface ConnectorAuthDescriptor {

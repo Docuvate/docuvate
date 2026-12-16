@@ -19,6 +19,41 @@ function env(name: string): string | undefined {
   return value;
 }
 
+type MailOAuthProvider = Extract<ConnectorPluginId, 'gmail' | 'outlook'>;
+
+interface MailOAuthAppCredentials {
+  clientId: string;
+  clientSecret: string;
+}
+
+/** Client credentials an administrator entered in the app; they win over the environment. */
+const appCredentials = new Map<MailOAuthProvider, MailOAuthAppCredentials>();
+
+export function setMailOAuthAppCredentials(
+  provider: MailOAuthProvider,
+  credentials: MailOAuthAppCredentials | null
+): void {
+  if (credentials) appCredentials.set(provider, credentials);
+  else appCredentials.delete(provider);
+}
+
+function envCredentials(provider: MailOAuthProvider): MailOAuthAppCredentials | null {
+  const [idVar, secretVar] = mailOAuthEnvVarNames(provider);
+  const clientId = env(idVar);
+  const clientSecret = env(secretVar);
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
+function credentialsFor(provider: MailOAuthProvider): MailOAuthAppCredentials | null {
+  return appCredentials.get(provider) ?? envCredentials(provider);
+}
+
+/** Where the client credentials of a provider come from right now. */
+export function mailOAuthSource(provider: MailOAuthProvider): 'app' | 'env' | null {
+  if (appCredentials.has(provider)) return 'app';
+  return envCredentials(provider) ? 'env' : null;
+}
+
 const GMAIL_OAUTH_ENV_VARS = [
   'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',
   'DOCUVATE_GMAIL_OAUTH_CLIENT_SECRET',
@@ -35,9 +70,8 @@ function mailOAuthEnvVarNames(
   return pluginId === 'gmail' ? GMAIL_OAUTH_ENV_VARS : OUTLOOK_OAUTH_ENV_VARS;
 }
 
-export function mailOAuthMissingEnvVars(
-  pluginId: Extract<ConnectorPluginId, 'gmail' | 'outlook'>
-): string[] {
+export function mailOAuthMissingEnvVars(pluginId: MailOAuthProvider): string[] {
+  if (appCredentials.has(pluginId)) return [];
   return mailOAuthEnvVarNames(pluginId).filter((name) => !env(name));
 }
 
@@ -56,12 +90,12 @@ export function connectorOAuthRedirectUri(): string {
 export function mailOAuthConfig(
   pluginId: Extract<ConnectorPluginId, 'gmail' | 'outlook'>
 ): MailOAuthProviderConfig | null {
+  const credentials = credentialsFor(pluginId);
+  if (!credentials) {
+    return null;
+  }
+  const { clientId, clientSecret } = credentials;
   if (pluginId === 'gmail') {
-    const clientId = env('DOCUVATE_GMAIL_OAUTH_CLIENT_ID');
-    const clientSecret = env('DOCUVATE_GMAIL_OAUTH_CLIENT_SECRET');
-    if (!clientId || !clientSecret) {
-      return null;
-    }
     return {
       clientId,
       clientSecret,
@@ -73,11 +107,6 @@ export function mailOAuthConfig(
         prompt: 'consent',
       },
     };
-  }
-  const clientId = env('DOCUVATE_OUTLOOK_OAUTH_CLIENT_ID');
-  const clientSecret = env('DOCUVATE_OUTLOOK_OAUTH_CLIENT_SECRET');
-  if (!clientId || !clientSecret) {
-    return null;
   }
   return {
     clientId,
@@ -94,10 +123,17 @@ export function mailOAuthConfigured(
   return mailOAuthMissingEnvVars(pluginId).length === 0;
 }
 
-export function mailOAuthSetupStatus(pluginId: Extract<ConnectorPluginId, 'gmail' | 'outlook'>): {
+export function mailOAuthSetupStatus(pluginId: MailOAuthProvider): {
   configured: boolean;
   missingEnvVars: string[];
+  source: 'app' | 'env' | null;
+  redirectUri: string;
 } {
   const missingEnvVars = mailOAuthMissingEnvVars(pluginId);
-  return { configured: missingEnvVars.length === 0, missingEnvVars: [...missingEnvVars] };
+  return {
+    configured: missingEnvVars.length === 0,
+    missingEnvVars: [...missingEnvVars],
+    source: mailOAuthSource(pluginId),
+    redirectUri: connectorOAuthRedirectUri(),
+  };
 }

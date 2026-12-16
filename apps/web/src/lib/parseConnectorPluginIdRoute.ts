@@ -8,6 +8,8 @@ export function parseConnectorPluginIdRoute(value: string): ConnectorPluginId | 
       return 'gmail';
     case 'outlook':
       return 'outlook';
+    case 'imap':
+      return 'imap';
     case 'paperless':
       return 'paperless';
     case 'home_assistant':
