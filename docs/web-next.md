@@ -25,8 +25,8 @@ redirect into web-next.
 | Automationen | — | removed until a rules backend exists |
 | Suche | hybrid search API | done; question answering needs a QA API |
 
-Before deleting `apps/web`: connector source selection and Paperless import runs, member
-administration, e2e suite against web-next (including the contrast screenshots, which are skipped
+Before deleting `apps/web`: connector source selection and Paperless import runs, the
+e2e suite against web-next (including the contrast screenshots, which are skipped
 for the classic screens since the switch). Then drop `/classic/`.
 
 ## Plan: replace sample data with the API, screen by screen
