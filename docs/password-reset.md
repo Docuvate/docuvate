@@ -18,7 +18,7 @@ In the default **Docker Compose** stack the API sends reset emails via SMTP to *
 | `SMTP_PORT`                | Port (default 587) |
 | `SMTP_SECURITY`            | `tls` (implicit TLS, default for 465), `starttls` (default otherwise) or `none` (development only) |
 | `SMTP_USER` / `SMTP_PASSWORD` | Login, set together; the password is used exactly as written, no escaping |
-| `SMTP_URL`                 | Legacy alternative, for example `smtp://user:pass@mail.example:587` (special characters are escaped automatically); the single variables win |
+| `SMTP_URL`                 | Single-string alternative, for example `smtp://user:pass@mail.example:587` (special characters are escaped automatically); the single variables win |
 | `MAIL_FROM`                | Sender, for example `Docuvate <noreply@example.com>`      |
 | `PASSWORD_RESET_MAIL_MODE` | `auto` (default), `smtp` or `log` (non-production only)   |
 

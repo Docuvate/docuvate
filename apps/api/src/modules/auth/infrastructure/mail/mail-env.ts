@@ -75,7 +75,7 @@ const SECURITY = ['tls', 'starttls', 'none'] as const;
 /**
  * Mail settings from the environment, cleaned up. Messages never include the password.
  * Preferred: SMTP_HOST, SMTP_PORT, SMTP_SECURITY (tls | starttls | none), SMTP_USER, SMTP_PASSWORD.
- * Legacy: SMTP_URL (smtp[s]://user:password@host:port). Single variables win when both are set.
+ * Alternative: SMTP_URL (smtp[s]://user:password@host:port). Single variables win when both are set.
  */
 const mailEnvSchema = z
   .object({
