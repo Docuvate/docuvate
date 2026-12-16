@@ -2311,7 +2311,8 @@
       "fileTooLarge": "Datei ist zu groß",
       "unsupportedType": "Dateityp nicht erlaubt",
       "processingFailed": "Verarbeitung fehlgeschlagen",
-      "authFailed": "Anmeldung fehlgeschlagen"
+      "authFailed": "Anmeldung fehlgeschlagen",
+      "dailyLimit": "Tageslimit für dieses Scan-Konto erreicht."
     }
   },
   "ui": {

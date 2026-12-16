@@ -35,9 +35,40 @@ func hostAllowedByName(host string, allowlist []string) bool {
 	return false
 }
 
+// Ranges a hosted gateway must never reach besides loopback, link-local and private ones:
+// "this network", carrier-grade NAT (also used by overlay VPNs such as NetBird or Tailscale),
+// IETF protocol assignments, benchmarking and reserved space.
+var extraBlocked = mustCIDRs("0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4", "64:ff9b::/96", "2001:db8::/32")
+
+func mustCIDRs(cidrs ...string) []*net.IPNet {
+	out := make([]*net.IPNet, 0, len(cidrs))
+	for _, c := range cidrs {
+		_, n, err := net.ParseCIDR(c)
+		if err != nil {
+			panic(err)
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// PortAllowed accepts the SSH port and unprivileged ports; other well-known ports are refused so
+// the gateway cannot be used to probe services such as SMTP or databases.
+func PortAllowed(port int) bool {
+	return port == 22 || (port >= 1024 && port <= 65535)
+}
+
 func isBlockedIP(ip net.IP) bool {
 	if ip == nil {
 		return true
+	}
+	if ip.IsUnspecified() {
+		return true
+	}
+	for _, n := range extraBlocked {
+		if n.Contains(ip) {
+			return true
+		}
 	}
 	if ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsPrivate() {
 		return true
@@ -57,8 +88,8 @@ func ResolveDialAddr(host string, port int, allowlist []string) (string, error) 
 	if host == "" {
 		return "", fmt.Errorf("host required")
 	}
-	if port <= 0 || port > 65535 {
-		return "", fmt.Errorf("invalid port")
+	if !PortAllowed(port) {
+		return "", fmt.Errorf("port not allowed")
 	}
 	allowedName := hostAllowedByName(host, allowlist)
 	ips, err := net.LookupIP(host)

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -47,9 +47,24 @@ function generatePassword(): string {
   return randomBytes(18).toString('base64url');
 }
 
-function generateUsername(userId: string): string {
-  const suffix = createHash('sha256').update(userId).digest('hex').slice(0, 8);
-  return `scan-${suffix}`;
+/** Random, so a username reveals nothing about its tenant. */
+function generateUsername(): string {
+  return `scan-${randomBytes(5).toString('hex')}`;
+}
+
+/**
+ * Hosted (multi-tenant) installations share one SFTP namespace across tenants. There a chosen
+ * username always gets a random suffix, so creating an account never reveals which names other
+ * tenants use.
+ */
+function sharedUsernameNamespace(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = env['DOCUVATE_MULTI_TENANT']?.trim().toLowerCase();
+  return raw === '1' || raw === 'true' || raw === 'yes';
+}
+
+function readDailyFileLimit(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env['DOCUVATE_SFTP_MAX_FILES_PER_DAY'] ?? 1000);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 1000;
 }
 
 @Injectable()
@@ -117,7 +132,6 @@ export class CreateSftpIngressAccountUseCase {
       throw new ValidationError('sftpIngress.errors.displayNameRequired');
     }
     const username = await this.allocateUsername(
-      userId,
       input.username?.trim() ? input.username.trim().toLowerCase() : null
     );
     if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(username)) {
@@ -162,7 +176,17 @@ export class CreateSftpIngressAccountUseCase {
     };
   }
 
-  private async allocateUsername(userId: string, preferred: string | null): Promise<string> {
+  private async allocateUsername(preferred: string | null): Promise<string> {
+    if (preferred && sharedUsernameNamespace()) {
+      const base = preferred.slice(0, 54);
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const candidate = `${base}-${randomBytes(3).toString('hex')}`;
+        if (!(await this.accounts.findActiveByUsername(candidate))) {
+          return candidate;
+        }
+      }
+      throw new ValidationError('sftpIngress.errors.usernameTaken');
+    }
     if (preferred) {
       const existing = await this.accounts.findActiveByUsername(preferred);
       if (existing) {
@@ -171,8 +195,7 @@ export class CreateSftpIngressAccountUseCase {
       return preferred;
     }
     for (let attempt = 0; attempt < 8; attempt++) {
-      const suffix = attempt === 0 ? '' : `-${randomBytes(2).toString('hex')}`;
-      const candidate = `${generateUsername(userId)}${suffix}`;
+      const candidate = generateUsername();
       const existing = await this.accounts.findActiveByUsername(candidate);
       if (!existing) {
         return candidate;
@@ -265,6 +288,19 @@ export class IngestSftpScanUseCase {
     const active = await this.accounts.findActiveById(input.accountId);
     if (!active) {
       throw new ValidationError('sftpIngress.errors.accountNotFound');
+    }
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    if ((await this.events.countForAccountSince(active.id, since)) >= readDailyFileLimit()) {
+      // Per-account fair use: one tenant's runaway scanner cannot flood the shared pipeline.
+      const event = await this.events.create({
+        accountId: active.id,
+        userId: active.userId,
+        filename: input.filename,
+        remotePath: input.remotePath,
+        status: 'rejected',
+        reasonKey: 'sftpIngress.errors.dailyLimit',
+      });
+      return { documentId: null, event };
     }
     const maxBytes = readMaxBytes();
     const validation = validateScanFile(input.filename, input.buffer, maxBytes);

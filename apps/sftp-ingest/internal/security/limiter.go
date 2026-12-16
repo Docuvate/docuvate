@@ -72,6 +72,13 @@ func (l *Limiter) pruneIfNeeded() {
 func (l *Limiter) CheckIP(ip string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if len(l.ipBuckets) > maxLimiterEntries {
+		for k, v := range l.ipBuckets {
+			if now.After(v.windowEnd) {
+				delete(l.ipBuckets, k)
+			}
+		}
+	}
 	b := l.ipBuckets[ip]
 	if b == nil || now.After(b.windowEnd) {
 		l.ipBuckets[ip] = &bucket{count: 1, windowEnd: now.Add(time.Minute)}

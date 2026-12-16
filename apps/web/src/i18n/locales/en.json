@@ -2311,7 +2311,8 @@
       "fileTooLarge": "File is too large",
       "unsupportedType": "File type not allowed",
       "processingFailed": "Processing failed",
-      "authFailed": "Sign-in failed"
+      "authFailed": "Sign-in failed",
+      "dailyLimit": "Daily limit for this scanner account reached."
     }
   },
   "ui": {

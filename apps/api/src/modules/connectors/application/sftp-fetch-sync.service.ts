@@ -10,6 +10,7 @@ import {
 import type pg from 'pg';
 
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
+import { runWithTenant } from '../../../shared/infrastructure/tenant-context.js';
 import { UploadDocumentUseCase } from '../../documents/application/upload-document.use-case.js';
 import { ResolveFeatureFlagsUseCase } from '../../feature-flags/application/resolve-feature-flags.use-case.js';
 import { validateScanFile } from '../../sftp-ingress/domain/scan-file-validation.js';
@@ -111,7 +112,7 @@ export class SftpFetchSyncService implements OnApplicationBootstrap, OnModuleDes
       return;
     }
     try {
-      await this.runSync(installationId, userId, credentials);
+      await runWithTenant(userId, () => this.runSync(installationId, userId, credentials));
       await this.updateSyncState(installationId, null, new Date());
     } finally {
       await this.pool.query(`SELECT pg_advisory_unlock($1, $2)`, [lockKey.high, lockKey.low]);

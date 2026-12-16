@@ -52,14 +52,10 @@ export class SftpIngressServiceController {
     summary: 'Validate SFTP ingress credentials (service)',
   })
   async auth(
-    @Body() body: SftpIngressServiceAuthenticateDto,
-    @Req() req: FastifyRequest
+    @Body() body: SftpIngressServiceAuthenticateDto
   ): Promise<{ accountId: string; userId: string }> {
-    const clientIp =
-      (typeof req.headers['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'] : '') ||
-      req.ip ||
-      'unknown';
-    this.authRateLimiter.assertAllowed(clientIp);
+    // The scanner's address as seen by sftp-ingest; the HTTP peer is sftp-ingest itself.
+    this.authRateLimiter.assertAllowed(body.clientIp ?? 'unknown', body.username);
     const account = await this.authenticate.execute(body);
     return { accountId: account.id, userId: account.userId };
   }

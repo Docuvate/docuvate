@@ -22,6 +22,8 @@ export interface SftpIngressAccountRepository {
 }
 
 export interface SftpIngressEventRepository {
+  /** Events of one account since a point in time (per-account daily ingest limit). */
+  countForAccountSince(accountId: string, since: Date): Promise<number>;
   listForAccount(
     accountId: string,
     userId: string,
