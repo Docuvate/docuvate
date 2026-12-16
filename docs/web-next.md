@@ -26,7 +26,8 @@ redirect into web-next.
 | Suche | hybrid search API | done; question answering needs a QA API |
 
 Before deleting `apps/web`: connector source selection and Paperless import runs, member
-administration, e2e suite against web-next. Then drop `/classic/`.
+administration, e2e suite against web-next (including the contrast screenshots, which are skipped
+for the classic screens since the switch). Then drop `/classic/`.
 
 ## Plan: replace sample data with the API, screen by screen
 Each step: API adapter (`src/api/*`) that maps DTOs to the prototype's shapes, then remove the
