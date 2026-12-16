@@ -8,6 +8,7 @@ import { provisionInvitedUser } from '../../src/modules/auth/application/provisi
 import { INSTALLATION_DB_ROLE_ADMIN } from '../../src/modules/auth/domain/installation.constants.js';
 import { INSTANCE_ROLE_MEMBER } from '../../src/modules/auth/domain/instance-role.constants.js';
 import { PgInstallationPasswordPolicyRepository } from '../../src/modules/auth/infrastructure/pg-installation-password-policy.repository.js';
+import { AuthExtensionHooks } from '../../src/shared/infrastructure/auth/auth-extension-hooks.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 
 describe('user invitations (integration)', () => {
@@ -18,7 +19,7 @@ describe('user invitations (integration)', () => {
   beforeAll(async () => {
     invitations = new PgUserInvitationRepository(pool);
     const passwordPolicy = new PasswordPolicyService(new PgInstallationPasswordPolicyRepository(pool));
-    acceptInvitation = new AcceptUserInvitationUseCase(pool, passwordPolicy);
+    acceptInvitation = new AcceptUserInvitationUseCase(pool, passwordPolicy, new AuthExtensionHooks());
     await pool.query(`DELETE FROM user_invitations`);
     await pool.query(`DELETE FROM installation_user_roles`);
     await pool.query(`DELETE FROM account`);

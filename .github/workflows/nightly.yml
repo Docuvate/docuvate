@@ -207,6 +207,6 @@ jobs:
           node scripts/seed-e2e-smoke-user.mjs
       - name: Playwright full e2e (@docuvate/e2e)
         env:
-          E2E_WEB_URL: http://localhost:5173
+          E2E_WEB_URL: http://localhost:5173/classic
           E2E_API_URL: http://localhost:3001
         run: pnpm --filter @docuvate/e2e test

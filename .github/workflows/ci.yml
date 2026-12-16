@@ -240,7 +240,7 @@ jobs:
         run: |
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test contrast-axe \
             --config=playwright.contrast.config.ts
       - name: Contrast token screenshots (review set)
@@ -249,7 +249,7 @@ jobs:
           export CONTRAST_SCREENSHOT_DIR="${GITHUB_WORKSPACE}/contrast-screenshots"
           export CONTRAST_SCREENSHOT_PHASE=ci
           export CONTRAST_SCREENSHOT_REVIEW_ONLY=1
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test contrast-token-screenshots \
             --config=playwright.contrast.config.ts
       - name: Verify contrast screenshot artifact
@@ -270,7 +270,7 @@ jobs:
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
           export WORKSTREAM_E_ARTIFACT_DIR="${GITHUB_WORKSPACE}/workstream-e-artifacts"
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test workstream-e-layout-mobile-a11y layout-overflow-containment mobile-touch-target-scan \
             --config=playwright.workstream-e.config.ts
       - name: Upload workstream E screenshots
@@ -314,7 +314,7 @@ jobs:
         run: |
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test tests/smoke/global-search-ranking.spec.ts \
             --config=playwright.workstream-e.config.ts
       - name: Document field regions (Playwright)
@@ -322,7 +322,7 @@ jobs:
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
           export FIELD_REGIONS_ARTIFACT_DIR="${GITHUB_WORKSPACE}/field-regions-artifacts"
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test tests/smoke/document-field-regions.spec.ts \
             --config=playwright.workstream-e.config.ts
       - name: Verify field-region screenshots
@@ -342,14 +342,14 @@ jobs:
         run: |
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test tests/smoke/recognized-fields-status.spec.ts \
             --config=playwright.workstream-e.config.ts
       - name: Review wizard field correction (Playwright)
         run: |
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test tests/smoke/review-wizard-correct.spec.ts \
             --config=playwright.workstream-e.config.ts
       - name: Document table regions (Playwright)
@@ -358,7 +358,7 @@ jobs:
           node e2e/scripts/provision-smoke-storage.mjs
           export TABLE_REGIONS_ARTIFACT_DIR="${GITHUB_WORKSPACE}/table-regions-artifacts"
           mkdir -p "$TABLE_REGIONS_ARTIFACT_DIR"
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test tests/smoke/document-table-regions.spec.ts \
             --config=playwright.workstream-e.config.ts
       - name: Verify table-region screenshots
@@ -379,21 +379,21 @@ jobs:
         run: |
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test tests/smoke/field-confirm-correct.spec.ts \
             --config=playwright.workstream-e.config.ts
       - name: Document text view multi-page (Playwright)
         run: |
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test tests/smoke/document-text-view-multipage.spec.ts \
             --config=playwright.workstream-e.config.ts
       - name: Rotated page bounding-box selection (Playwright)
         run: |
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test tests/smoke/document-bbox-rotated-selection.spec.ts \
             --config=playwright.workstream-e.config.ts
       - name: Workstream B label picker (Playwright + screenshots)
@@ -403,7 +403,7 @@ jobs:
           export WORKSTREAM_B_ARTIFACT_DIR="${GITHUB_WORKSPACE}/workstream-b-screenshots"
           export WORKSTREAM_B_POLISH_ARTIFACT_DIR="${GITHUB_WORKSPACE}/workstream-b-screenshots"
           mkdir -p "$WORKSTREAM_B_ARTIFACT_DIR"
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test workstream-b-label-picker \
             --config=playwright.workstream-b.config.ts
       - name: Upload Workstream B screenshots
@@ -424,7 +424,7 @@ jobs:
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
           node scripts/seed-library-perf-fixture.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test workstream-a3-list-perf \
             --config=playwright.workstream-a3.config.ts
       # Merge-gate PNGs for PR #49 (A3 surfaces); see workstream-a3-visual-artifacts.spec.ts
@@ -441,7 +441,7 @@ jobs:
           set -euo pipefail
           node e2e/scripts/provision-smoke-storage.mjs
           node scripts/seed-library-perf-fixture.mjs
-          E2E_WEB_URL=http://localhost:5173 E2E_API_URL=http://localhost:3001 \
+          E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test workstream-a3-visual-artifacts \
             --config=playwright.workstream-a3.config.ts
       - name: Upload workstream A3 screenshots

@@ -248,7 +248,7 @@
     "targetFolderId": "Zielordner-ID (optional)",
     "labelIds": "Label-IDs (optional)",
     "security": "Verbindungssicherheit",
-    "mailFolder": "Ordner oder Label (leer: alle)",
+    "mailFolder": "Ordner oder Label (optional)",
     "importSince": "Mails ab Datum"
    },
    "strategy": {
