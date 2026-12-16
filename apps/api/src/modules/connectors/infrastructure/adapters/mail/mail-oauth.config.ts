@@ -49,7 +49,7 @@ function credentialsFor(provider: MailOAuthProvider): MailOAuthAppCredentials | 
 }
 
 /** Where the client credentials of a provider come from right now. */
-export function mailOAuthSource(provider: MailOAuthProvider): 'app' | 'env' | null {
+function mailOAuthSource(provider: MailOAuthProvider): 'app' | 'env' | null {
   if (appCredentials.has(provider)) return 'app';
   return envCredentials(provider) ? 'env' : null;
 }

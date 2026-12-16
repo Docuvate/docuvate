@@ -24,14 +24,14 @@ export class ImapSettingsInvalidError extends Error {
   }
 }
 
-export function settingsOrThrow(credentials: ConnectorConfigurationInput): ImapSettings {
+function settingsOrThrow(credentials: ConnectorConfigurationInput): ImapSettings {
   const parsed = parseImapSettings(credentials);
   if (!parsed.ok) throw new ImapSettingsInvalidError(parsed.field);
   return parsed.settings;
 }
 
 /** Connects (after the host check), runs `work` with the folder locked read-only, then logs out. */
-export async function withImapMailbox<T>(
+async function withImapMailbox<T>(
   settings: ImapSettings,
   work: (client: ImapFlow) => Promise<T>
 ): Promise<T> {

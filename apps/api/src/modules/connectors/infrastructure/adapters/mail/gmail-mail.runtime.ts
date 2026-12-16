@@ -36,7 +36,7 @@ interface GmailMessage {
 }
 
 /** Named, downloadable parts of a message payload (an attachment has a filename and an attachment id). */
-export function gmailAttachmentParts(payload: unknown): GmailAttachmentPart[] {
+function gmailAttachmentParts(payload: unknown): GmailAttachmentPart[] {
   const out: GmailAttachmentPart[] = [];
   const visit = (value: unknown): void => {
     const part = recordFromUnknown(value);

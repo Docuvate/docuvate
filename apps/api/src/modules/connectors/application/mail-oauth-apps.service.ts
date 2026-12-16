@@ -13,7 +13,7 @@ import {
   encryptConnectorCredentials,
 } from '../infrastructure/connector-secrets.codec.js';
 
-export type MailOAuthProvider = 'gmail' | 'outlook';
+type MailOAuthProvider = 'gmail' | 'outlook';
 const PROVIDERS: readonly MailOAuthProvider[] = ['gmail', 'outlook'];
 
 interface MailOAuthAppRow {
@@ -22,7 +22,7 @@ interface MailOAuthAppRow {
   client_secret_encrypted: Buffer;
 }
 
-export interface MailOAuthAppStatus {
+interface MailOAuthAppStatus {
   provider: MailOAuthProvider;
   configured: boolean;
   source: 'app' | 'env' | null;

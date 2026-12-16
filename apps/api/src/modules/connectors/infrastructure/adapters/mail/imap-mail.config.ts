@@ -61,7 +61,7 @@ export interface ImapSettings {
   importSince: Date | null;
 }
 
-export type ImapSettingsResult =
+type ImapSettingsResult =
   { ok: true; settings: ImapSettings } | { ok: false; field: string };
 
 export function parseImapSettings(input: ConnectorConfigurationInput): ImapSettingsResult {
