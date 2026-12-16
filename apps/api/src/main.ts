@@ -28,6 +28,8 @@ async function bootstrap(): Promise<void> {
   }
 
   const { AppModule } = await import('./app.module.js');
+  const { isPublicFormPath, parsePublicFormOrigins } =
+    await import('./shared/infrastructure/http/public-form-cors.js');
   const { initializeAuth } = await import('./shared/infrastructure/auth/better-auth.config.js');
   const { registerBetterAuthHttpRoutes } =
     await import('./shared/infrastructure/auth/register-better-auth-http-routes.js');
@@ -78,12 +80,25 @@ async function bootstrap(): Promise<void> {
     ],
   });
 
+  const webOrigin = process.env['WEB_ORIGIN'] ?? 'http://localhost:5173';
+  const publicFormOrigins = parsePublicFormOrigins(process.env['DOCUVATE_PUBLIC_FORM_ORIGINS']);
   app.enableCors({
-    origin: process.env['WEB_ORIGIN'] ?? 'http://localhost:5173',
-    credentials: true,
-    // @fastify/cors defaults to GET,HEAD,POST; the web app also sends PATCH/PUT/DELETE
-    // cross-origin in dev (VITE_API_URL=http://localhost:3001).
-    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    delegator: (req, callback) => {
+      // Public forms (for example the waitlist on the marketing site) may be posted from listed
+      // origins, without cookies. Everything else only answers the web app's origin.
+      const origin = req.headers.origin;
+      if (isPublicFormPath(req.url) && origin && publicFormOrigins.has(origin)) {
+        callback(null, { origin, credentials: false, methods: ['GET', 'POST', 'OPTIONS'] });
+        return;
+      }
+      callback(null, {
+        origin: webOrigin,
+        credentials: true,
+        // @fastify/cors defaults to GET,HEAD,POST; the web app also sends PATCH/PUT/DELETE
+        // cross-origin in dev (VITE_API_URL=http://localhost:3001).
+        methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      });
+    },
   });
 
   app.useGlobalPipes(

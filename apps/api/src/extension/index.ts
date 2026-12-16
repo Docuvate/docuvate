@@ -38,6 +38,13 @@ export { PgUserInvitationRepository } from '../modules/admin/infrastructure/pg-u
 export { INSTANCE_ROLE_MEMBER } from '../modules/auth/domain/instance-role.constants.js';
 export { createUserInvitationMailer } from '../modules/auth/infrastructure/mail/user-invitation-mailer.factory.js';
 
+// Transactional mail (confirmations, notices) with the instance's SMTP settings
+export {
+  createTransactionalMailer,
+  type TransactionalMail,
+  type TransactionalMailer,
+} from '../modules/auth/infrastructure/mail/transactional-mailer.js';
+
 // Domain ports: injection tokens and their interfaces
 export * from '../shared/domain/ports.js';
 export { PG_POOL } from '../shared/infrastructure/database/tokens.js';
