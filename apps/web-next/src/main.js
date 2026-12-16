@@ -1109,8 +1109,10 @@ const PLUGIN_ICON = { gmail: 'mail', outlook: 'mail', paperless: 'archive', home
 const pluginName = (p) => t(p.labelKey) || p.id;
 const OPTION_FIELDS = { after_import: [['delete', 'connectors.plugins.sftpFetch.afterImportDelete'], ['move', 'connectors.plugins.sftpFetch.afterImportMove']] };
 
+const FIELD_LABEL = { target_folder_id: 'Zielordner', label_ids: 'Labels' };
+const FIELD_HELP = { host_key_fingerprint: 'Fingerabdruck (SHA-256) des Hostschlüssels. Holen Sie ihn vom Server und vergleichen Sie ihn mit dem, den Ihr Server anzeigt.', label_ids: 'Diese Labels erhalten importierte Dokumente.' };
 function ConnectorSetup({ plugin, onDone, onClose }) {
-  const { A } = useApp();
+  const { S, A } = useApp();
   const fields = plugin.auth?.fields ?? [];
   const [name, setName] = useState(pluginName(plugin));
   const [vals, setVals] = useState(() => Object.fromEntries(fields.map((f) => [f.key, f.placeholderKey && f.type !== 'password' && f.required ? (t(f.placeholderKey) ?? '') : ''])));
@@ -1140,12 +1142,14 @@ function ConnectorSetup({ plugin, onDone, onClose }) {
       <p class="muted" style=${{ marginTop: 0 }}>${t(plugin.descriptionKey)}</p>
       ${notConfigured ? html`<div class="reason"><${Icon} n="info" /><span>Diese Anmeldung ist auf diesem Server noch nicht freigeschaltet. Die Administration muss dafür ${plugin.auth.oauth.missingEnvVars.join(', ')} setzen.</span></div>`
       : html`<div class="form-row"><label for="cs-name">Name</label><input id="cs-name" class="input" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>
-        ${fields.map((f) => html`<div key=${f.key} class="form-row" style=${{ alignItems: 'start' }}><label for=${'cs-' + f.key} style=${{ paddingTop: 6 }}>${t(f.labelKey) ?? f.key}${f.required ? ' *' : ''}</label><div>
-          ${OPTION_FIELDS[f.key] ? html`<select id=${'cs-' + f.key} class="input" value=${vals[f.key]} onChange=${(e) => set(f.key, e.target.value)}>${OPTION_FIELDS[f.key].map(([v, k]) => html`<option key=${v} value=${v}>${t(k)}</option>`)}</select>`
+        ${fields.map((f) => html`<div key=${f.key} class="form-row" style=${{ alignItems: 'start' }}><label for=${'cs-' + f.key} style=${{ paddingTop: 6 }}>${FIELD_LABEL[f.key] ?? t(f.labelKey) ?? f.key}${f.required ? ' *' : ''}</label><div>
+          ${f.key === 'target_folder_id' ? html`<select id=${'cs-' + f.key} class="input" value=${vals[f.key] || 'all'} onChange=${(e) => set(f.key, e.target.value === 'all' ? '' : e.target.value)}>${FOLDERS.map((x) => html`<option key=${x.id} value=${x.id}>${x.id === 'all' ? 'Kein Ordner' : x.name}</option>`)}</select>`
+          : f.key === 'label_ids' ? html`<div style=${{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>${S.tags.filter((x) => !x.isInbox).map((x) => { const on = String(vals[f.key] || '').split(',').includes(x.id); return html`<button type="button" key=${x.id} class=${'chip' + (on ? ' on' : '')} aria-pressed=${on} onClick=${() => { const ids = String(vals[f.key] || '').split(',').filter(Boolean); set(f.key, (on ? ids.filter((i) => i !== x.id) : [...ids, x.id]).join(',')); }}>${x.name}</button>`; })}</div>`
+          : OPTION_FIELDS[f.key] ? html`<select id=${'cs-' + f.key} class="input" value=${vals[f.key]} onChange=${(e) => set(f.key, e.target.value)}>${OPTION_FIELDS[f.key].map(([v, k]) => html`<option key=${v} value=${v}>${t(k)}</option>`)}</select>`
           : f.key === 'private_key' ? html`<textarea id=${'cs-' + f.key} class="input" rows="3" autocomplete="off" spellcheck="false" value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)}></textarea>`
           : html`<input id=${'cs-' + f.key} class="input" type=${f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} autocomplete=${f.secret ? 'new-password' : 'off'} required=${f.required && !(f.key === 'host_key_fingerprint')} placeholder=${f.placeholderKey ? t(f.placeholderKey) ?? '' : ''} value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)} />`}
           ${f.key === 'host_key_fingerprint' ? html`<button type="button" class="btn sm" style=${{ marginTop: 6 }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</button>` : null}
-          ${f.helpKey ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>${t(f.helpKey)}</div>` : null}</div></div>`)}
+          ${FIELD_HELP[f.key] || f.helpKey ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>${FIELD_HELP[f.key] ?? t(f.helpKey)}</div>` : null}</div></div>`)}
         ${error && html`<p class="signin-error" role="alert">${error}</p>`}
         <button class="btn primary" disabled=${busy || (plugin.id === 'sftp_fetch' && !vals.host_key_fingerprint)}>${oauth ? 'Anmelden und verbinden' : busy ? 'Wird geprüft …' : 'Verbinden'}</button>
         ${plugin.id === 'sftp_fetch' ? html`<p class="muted" style=${{ fontSize: 12 }}>Docuvate verbindet sich nur mit öffentlich erreichbaren Servern und prüft den Fingerabdruck bei jeder Verbindung.</p>` : null}`}
