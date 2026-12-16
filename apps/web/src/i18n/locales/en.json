@@ -1903,7 +1903,8 @@
       "emailAlreadyRegistered": "This email address already belongs to a user.",
       "invitationAlreadyPending": "An invitation for this email is already pending.",
       "cannotBanSelf": "You cannot suspend your own account.",
-      "cannotChangeOwnRole": "You cannot change your own role."
+      "cannotChangeOwnRole": "You cannot change your own role.",
+      "invitationMailFailed": "The invitation email could not be sent. Check the mail (SMTP) configuration and try again."
     },
     "hubTitle": "Administration",
     "hubLead": "Manage users and access on this instance.",

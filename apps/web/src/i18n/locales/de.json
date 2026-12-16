@@ -1903,7 +1903,8 @@
       "emailAlreadyRegistered": "Diese E-Mail-Adresse ist bereits registriert.",
       "invitationAlreadyPending": "Für diese E-Mail liegt bereits eine Einladung vor.",
       "cannotBanSelf": "Sie können Ihr eigenes Konto nicht sperren.",
-      "cannotChangeOwnRole": "Sie können Ihre eigene Rolle nicht ändern."
+      "cannotChangeOwnRole": "Sie können Ihre eigene Rolle nicht ändern.",
+      "invitationMailFailed": "Die Einladungs-Mail konnte nicht gesendet werden. Bitte Mail-Konfiguration (SMTP) prüfen und erneut versuchen."
     },
     "hubTitle": "Administration",
     "hubLead": "Nutzer und Zugriff auf dieser Instanz verwalten.",

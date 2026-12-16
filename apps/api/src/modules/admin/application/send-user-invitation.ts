@@ -1,5 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { Logger } from '@nestjs/common';
+
+import { ServiceUnavailableError } from '../../../shared/domain/errors.js';
 import type { InstanceRole } from '../../auth/domain/instance-role.constants.js';
 import type { UserInvitationMailerPort } from '../../auth/domain/invite-mailer.port.js';
 import {
@@ -31,14 +34,23 @@ export async function deliverUserInvitation(input: {
     tokenHash,
     expiresAt: invitationExpiresAt(),
   });
-  await input.mailer.sendInvitation({
-    to: input.email,
-    invitationId: invitation.id,
-    installationName: resolveInstallationDisplayName(),
-    invitedName: input.invitedName,
-    inviteUrl: buildInvitationAcceptUrl(token),
-    locale: resolveInvitationMailLocale(),
-    validityDays: resolveInvitationValidityDays(),
-  });
+  try {
+    await input.mailer.sendInvitation({
+      to: input.email,
+      invitationId: invitation.id,
+      installationName: resolveInstallationDisplayName(),
+      invitedName: input.invitedName,
+      inviteUrl: buildInvitationAcceptUrl(token),
+      locale: resolveInvitationMailLocale(),
+      validityDays: resolveInvitationValidityDays(),
+    });
+  } catch (error) {
+    // No mail, no invitation: otherwise the row stays pending and every retry fails with 422.
+    await input.invitations.revokeById(invitation.id);
+    new Logger('UserInvitation').error(
+      `invitation mail failed: ${error instanceof Error ? error.message : String(error)}`
+    );
+    throw new ServiceUnavailableError('admin.errors.invitationMailFailed');
+  }
   return { invitationId: invitation.id };
 }
