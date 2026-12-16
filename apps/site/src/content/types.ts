@@ -48,12 +48,31 @@ export type LandingContent = {
   beta: {
     heading: string;
     body: string;
-    mailSubject: string;
-    mailBody: string;
-    cta: string;
-    note: string;
     signInPrompt: string;
     signIn: string;
+    form: {
+      email: string;
+      name: string;
+      kindLegend: string;
+      kindPrivate: string;
+      kindCompany: string;
+      company: string;
+      volume: string;
+      volumeOptions: { value: string; label: string }[];
+      useCase: string;
+      useCasePlaceholder: string;
+      consentBefore: string;
+      consentLink: string;
+      consentAfter: string;
+      submit: string;
+      sending: string;
+      done: string;
+      error: string;
+      tooMany: string;
+      confirmed: string;
+      removed: string;
+      invalid: string;
+    };
   };
 };
 

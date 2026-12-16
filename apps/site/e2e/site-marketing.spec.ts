@@ -27,15 +27,15 @@ test.describe('site marketing anchors', () => {
     await initDeLight(page);
   });
 
-  test('beta CTAs target the beta section, which mails and links to the app', async ({ page }) => {
+  test('beta CTAs target the beta section, with the waitlist form and a sign-in link', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
     await expect(page.locator('.lp-hero .landing-btn-primary')).toHaveAttribute('href', '/#beta');
     await expect(page.locator('.header-cta')).toHaveAttribute('href', '/#beta');
-    await expect(page.locator('#beta a.btn-primary')).toHaveAttribute(
-      'href',
-      /^mailto:hello@docuvate\.de\?subject=/
-    );
+    await expect(page.locator('#beta form input[type="email"]')).toBeVisible();
+    await expect(page.locator('#beta form input[name="consent"]')).toHaveAttribute('required', '');
     await expect(page.locator('#beta a[href="https://app.docuvate.de/"]')).toBeVisible();
     await page.goto('/docs/api');
     await expect(page.locator('.header-cta')).toHaveAttribute('href', '/#beta');

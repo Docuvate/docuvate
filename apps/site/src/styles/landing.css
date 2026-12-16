@@ -820,3 +820,128 @@
     animation: none;
   }
 }
+
+/* ---------- waitlist form (on the dark band) ---------- */
+.lp-wl {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.6rem;
+  max-width: 38rem;
+}
+
+.lp-wl label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: oklch(88% 0.01 85deg);
+}
+
+.lp-wl input:not([type='radio'], [type='checkbox']),
+.lp-wl select,
+.lp-wl textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid oklch(96% 0.01 85deg / 22%);
+  border-radius: var(--dv-radius-md);
+  background: oklch(20% 0.012 75deg);
+  color: oklch(96% 0.01 85deg);
+  font: inherit;
+  font-weight: 400;
+}
+
+.lp-wl input:focus-visible,
+.lp-wl select:focus-visible,
+.lp-wl textarea:focus-visible {
+  outline: 2px solid oklch(78% 0.13 45deg);
+  outline-offset: 1px;
+}
+
+.lp-wl textarea {
+  resize: vertical;
+}
+
+.lp-wl-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.9rem;
+}
+
+.lp-wl-kind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lp-wl-kind legend {
+  width: 100%;
+  margin-bottom: 0.3rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: oklch(88% 0.01 85deg);
+}
+
+.lp-wl-kind label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid oklch(96% 0.01 85deg / 22%);
+  border-radius: var(--dv-radius-md);
+  cursor: pointer;
+}
+
+.lp-wl-kind label.is-on {
+  border-color: oklch(70% 0.15 45deg);
+  background: oklch(56% 0.19 38deg / 18%);
+}
+
+.lp-wl-consent {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-weight: 400 !important;
+  font-size: 0.84rem !important;
+  line-height: 1.5;
+}
+
+.lp-wl-consent input {
+  margin-top: 0.2rem;
+  flex: none;
+}
+
+.lp-wl-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.lp-wl .btn {
+  justify-self: start;
+}
+
+.lp-wl-msg {
+  margin: 1.2rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--dv-radius-md);
+  font-size: 0.95rem;
+}
+
+.lp-wl .lp-wl-msg {
+  margin: 0;
+}
+
+.lp-beta .lp-wl-ok {
+  background: oklch(72% 0.12 160deg / 16%);
+  color: oklch(90% 0.06 160deg);
+}
+
+.lp-beta .lp-wl-err {
+  background: oklch(60% 0.18 25deg / 18%);
+  color: oklch(88% 0.06 25deg);
+}

@@ -42,6 +42,12 @@ export const deContent: SiteContent = {
         'Diese Marketing-Website ist eine statische Seite, die über GitHub Pages (GitHub, Inc., USA) ausgeliefert wird. Beim Aufruf können technische Daten wie IP-Adressen in Server-Logfiles verarbeitet werden. Details: https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement',
         'Rechtsgrundlage für den Betrieb dieser Informationsseite ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer erreichbaren Produkt- und Dokumentationspräsenz).',
         'Speicherdauer: Logdaten beim Hosting-Anbieter richten sich nach dessen Richtlinien; wir speichern auf dieser Site keine Besucherprofile.',
+        'Warteliste: Wenn Sie sich auf docuvate.de in die Warteliste eintragen, verarbeiten wir Ihre E-Mail-Adresse und Ihre freiwilligen Angaben (Name, Unternehmen, privat oder geschäftlich, ungefähre Dokumentmenge, Freitext zu Ihren Dokumenten), die Sprache, die verweisende Website sowie die Zeitpunkte Ihrer Einwilligung und Bestätigung. Zweck ist, Sie zur Closed Beta einzuladen und den Bedarf einzuschätzen. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Sie per Bestätigungslink erteilen (Double-Opt-in) und jederzeit über den Link in der Mail oder per Mail an uns widerrufen können. Unbestätigte Anmeldungen löschen wir nach 30 Tagen, bestätigte, sobald Sie sich austragen, spätestens 12 Monate nach Ende der Closed Beta. Die Daten werden auf den Servern von Docuvate Cloud gespeichert (siehe unten); wir geben sie nicht an Dritte weiter und schicken Ihnen keine Werbung.',
+        'Docuvate Cloud (app.docuvate.de): Für die Nutzung verarbeiten wir Ihre Kontodaten (Name, E-Mail-Adresse, Passwort als Hash, Anmeldesitzungen, Rolle im Arbeitsbereich), die von Ihnen hochgeladenen oder importierten Dokumente samt der daraus erkannten Inhalte und Ihrer Korrekturen sowie die Zugangsdaten verbundener Dienste, die verschlüsselt gespeichert werden. Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO). Verarbeiten Sie in Docuvate personenbezogene Daten Dritter für Ihr Unternehmen, schließen wir auf Anfrage einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO).',
+        'Hosting: Docuvate Cloud wird in Rechenzentren in Deutschland bei der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, betrieben. Die Dokumentenerkennung läuft vollständig auf diesen Servern; Dokumente werden nicht an externe KI-Dienste übermittelt. Sicherungen der Datenbank bewahren wir 14 Tage auf.',
+        'E-Mails: Einladungen, Bestätigungen und Mails zum Zurücksetzen des Passworts versenden wir über den Mailserver unseres E-Mail-Dienstleisters.',
+        'Verbundene Dienste: Verbinden Sie ein Postfach (Gmail, Microsoft Outlook, IMAP) oder einen Speicher, ruft Docuvate in Ihrem Auftrag nur Anhänge und Dateien ab und verändert dort nichts. Für die Anmeldung bei Google oder Microsoft gelten zusätzlich deren Datenschutzbestimmungen. Sie können eine Verbindung jederzeit trennen.',
+        'Cookies in der App: app.docuvate.de setzt nur ein technisch notwendiges Sitzungscookie für die Anmeldung (§ 25 Abs. 2 TDDDG); es gibt kein Tracking.',
         'Sie haben Rechte nach Art. 15 bis 21 DSGVO (Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch, Datenübertragbarkeit) sowie das Recht, sich bei einer Aufsichtsbehörde zu beschweren.',
         'Lokale Speicherung: Im Browser speichern wir nur Ihre Wahl für Sprache (`docuvate-site-locale`) und Farbschema (`docuvate-site-theme`) in localStorage, damit Einstellungen beim nächsten Besuch erhalten bleiben.',
         'Wir setzen keine eigenen Cookies ein und nutzen kein Tracking oder Analytics durch Docuvate.',
@@ -93,7 +99,7 @@ export const deContent: SiteContent = {
       titleLine1: 'Aus Papier werden',
       titleAccent: 'verlässliche Daten.',
       lead: 'Docuvate liest Rechnungen, Verträge und Belege, schlägt Betrag, Datum, Absender und Tabellen vor und zeigt zu jedem Wert die Stelle im Original. Sie bestätigen, Docuvate merkt sich das.',
-      primaryCta: 'Beta-Zugang anfragen',
+      primaryCta: 'Auf die Warteliste',
       secondaryCta: 'So funktioniert es',
       signIn: 'Bereits eingeladen? Anmelden',
       facts: ['Läuft auf CPU, ohne GPU', 'Keine Cloud-KI nötig', 'Selbst hostbar'],
@@ -221,9 +227,9 @@ export const deContent: SiteContent = {
         points: [
           'Betrieb, Updates und Backups durch uns',
           'Arbeitsbereiche mit Team und Rollen',
-          'Während der Beta kostenlos, auf Einladung',
+          'Während der Beta kostenlos, Einladung über die Warteliste',
         ],
-        cta: 'Beta-Zugang anfragen',
+        cta: 'Auf die Warteliste',
       },
       community: {
         title: 'Community Edition',
@@ -243,7 +249,7 @@ export const deContent: SiteContent = {
         {
           question: 'Was bedeutet Closed Beta?',
           answer:
-            'Wir laden Nutzerinnen und Nutzer schrittweise ein, damit wir jedem Feedback nachgehen können. Schreiben Sie uns kurz, welche Dokumente Sie strukturieren möchten; Sie erhalten dann eine Einladung per E-Mail.',
+            'Wir laden Nutzerinnen und Nutzer schrittweise ein, damit wir jedem Feedback nachgehen können. Tragen Sie sich in die Warteliste ein; sobald ein Platz frei ist, erhalten Sie eine Einladung per E-Mail.',
         },
         {
           question: 'Brauche ich eine GPU oder ein KI-Abo?',
@@ -268,15 +274,43 @@ export const deContent: SiteContent = {
       ],
     },
     beta: {
-      heading: 'Mit Ihren eigenen Dokumenten ausprobieren',
-      body: 'Schreiben Sie uns, welche Dokumente Sie strukturieren möchten. Wir melden uns mit einer Einladung für app.docuvate.de.',
-      mailSubject: 'Beta-Zugang Docuvate',
-      mailBody:
-        'Hallo Docuvate-Team,\n\nich möchte Docuvate in der Closed Beta testen.\n\nWelche Dokumente: \nUngefähre Menge pro Monat: \nPrivat oder für ein Unternehmen: \n\nViele Grüße',
-      cta: 'Beta-Zugang per E-Mail anfragen',
-      note: 'Wir verwenden Ihre Angaben nur, um Ihnen die Einladung zu schicken.',
+      heading: 'Auf die Warteliste',
+      body: 'Wir laden schrittweise ein. Sagen Sie uns kurz, welche Dokumente Sie strukturieren möchten; wenn ein Platz frei ist, erhalten Sie eine Einladung für app.docuvate.de.',
       signInPrompt: 'Schon eingeladen?',
       signIn: 'Bei app.docuvate.de anmelden',
+      form: {
+        email: 'E-Mail',
+        name: 'Name (optional)',
+        kindLegend: 'Für wen?',
+        kindPrivate: 'Privat',
+        kindCompany: 'Unternehmen',
+        company: 'Unternehmen (optional)',
+        volume: 'Dokumente pro Monat',
+        volumeOptions: [
+          { value: '', label: 'Keine Angabe' },
+          { value: 'lt50', label: 'Weniger als 50' },
+          { value: '50to500', label: '50 bis 500' },
+          { value: '500to5000', label: '500 bis 5.000' },
+          { value: 'gt5000', label: 'Mehr als 5.000' },
+        ],
+        useCase: 'Welche Dokumente? (optional)',
+        useCasePlaceholder: 'Zum Beispiel Eingangsrechnungen, Nebenkostenabrechnungen, Verträge',
+        consentBefore:
+          'Ich möchte auf die Warteliste und eine Einladung per E-Mail erhalten. Hinweise in der ',
+        consentLink: 'Datenschutzerklärung',
+        consentAfter: '. Austragen geht jederzeit über den Link in der Mail.',
+        submit: 'Auf die Warteliste',
+        sending: 'Wird gesendet …',
+        done: 'Fast geschafft: Wir haben Ihnen eine Mail geschickt. Bitte bestätigen Sie den Link darin.',
+        error:
+          'Das hat nicht geklappt. Bitte versuchen Sie es später noch einmal oder schreiben Sie an hello@docuvate.de.',
+        tooMany:
+          'Zu viele Anmeldungen von Ihrem Anschluss. Bitte versuchen Sie es später noch einmal.',
+        confirmed:
+          'Danke, Ihre Anmeldung ist bestätigt. Wir melden uns, sobald ein Platz frei ist.',
+        removed: 'Ihre Angaben wurden gelöscht.',
+        invalid: 'Dieser Link ist ungültig oder wurde schon verwendet.',
+      },
     },
   },
   docs: {

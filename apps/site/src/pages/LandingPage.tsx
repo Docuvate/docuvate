@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FaqItem } from '../components/FaqItem';
+import { WaitlistForm } from '../components/WaitlistForm';
 import { useLocale } from '../context/LocaleContext';
 import type { LandingContent, LandingIcon } from '../content/types';
 import '../styles/landing.css';
@@ -143,9 +144,8 @@ function HeroDemo({ demo }: { demo: LandingContent['demo'] }) {
 }
 
 export function LandingPage() {
-  const { content, localizePath } = useLocale();
+  const { content, locale, localizePath } = useLocale();
   const l = content.landing;
-  const mailto = `mailto:${content.footer.contactEmail}?subject=${encodeURIComponent(l.beta.mailSubject)}&body=${encodeURIComponent(l.beta.mailBody)}`;
   const betaAnchor = localizePath('/#beta');
 
   return (
@@ -320,13 +320,11 @@ export function LandingPage() {
           <div className="lp-beta-copy">
             <h2 id="beta-heading">{l.beta.heading}</h2>
             <p>{l.beta.body}</p>
-            <div className="lp-actions">
-              <a className="btn btn-primary btn-lg landing-btn-primary" href={mailto}>
-                <Mail size={18} aria-hidden="true" />
-                {l.beta.cta}
-              </a>
-            </div>
-            <p className="lp-beta-note">{l.beta.note}</p>
+            <WaitlistForm
+              form={l.beta.form}
+              locale={locale === 'en' ? 'en' : 'de'}
+              privacyPath={localizePath('/datenschutz')}
+            />
             <p className="lp-beta-signin">
               {l.beta.signInPrompt} <a href={APP_URL}>{l.beta.signIn}</a>
             </p>
