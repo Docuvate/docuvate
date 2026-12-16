@@ -58,7 +58,7 @@ const optionalText = z
   .optional();
 
 /** Mail settings from the environment, cleaned up. Messages never include the password. */
-export const mailEnvSchema = z.object({
+const mailEnvSchema = z.object({
   SMTP_URL: optionalText.transform((v, ctx) => {
     if (v === undefined) return undefined;
     const normalized = normalizeSmtpUrl(v);
@@ -74,7 +74,7 @@ export const mailEnvSchema = z.object({
   MAIL_FROM: optionalText,
 });
 
-export interface MailEnv {
+interface MailEnv {
   smtpUrl?: string;
   mailFrom?: string;
 }
