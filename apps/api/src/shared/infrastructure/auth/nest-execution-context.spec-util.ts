@@ -15,7 +15,7 @@ function httpNext(): void {
 }
 
 export function httpExecutionContext(
-  request: Partial<Pick<AuthenticatedRequest, 'authSubject' | 'headers'>>
+  request: Partial<Pick<AuthenticatedRequest, 'authSubject' | 'headers' | 'method' | 'url'>>
 ): ExecutionContext {
   return {
     getClass: () => EmptyHttpController,

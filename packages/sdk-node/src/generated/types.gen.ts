@@ -219,6 +219,18 @@ export type ConfirmLabelRecommendationBlocklistPatternRequestDto = {
     pattern: string;
 };
 
+export type CreateAccessTokenRequestDto = {
+    name: string;
+    /**
+     * `read`: GET routes and read-only MCP tools. `write`: may also change documents.
+     */
+    scope: 'read' | 'write';
+    /**
+     * Days until the token stops working; omit for no expiry.
+     */
+    expiresInDays?: number;
+};
+
 export type CreateAdminOidcProviderRequestDto = {
     providerId: string;
     displayName: string;
@@ -1109,7 +1121,7 @@ export type SavedDocumentViewDtoClass = {
     ownerUserId: string;
     searchQuery: string;
     sort: 'createdAt' | 'updatedAt' | 'title' | 'documentDate';
-    order: 'asc' | 'desc';
+    order: 'desc' | 'asc';
     viewMode: 'klassisch' | 'karten' | 'fokus';
     filterMode: 'query' | 'ui';
     listScope: 'all' | 'folder';
@@ -1350,6 +1362,70 @@ export type WorkspaceMlSettingsResponseDto = {
     fieldAcceptance: 'cautious' | 'normal' | 'generous';
     editable: boolean;
 };
+
+export type ListAccessTokensData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/access-tokens';
+};
+
+export type ListAccessTokensErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListAccessTokensError = ListAccessTokensErrors[keyof ListAccessTokensErrors];
+
+export type ListAccessTokensResponses = {
+    200: unknown;
+};
+
+export type CreateAccessTokenData = {
+    body: CreateAccessTokenRequestDto;
+    path?: never;
+    query?: never;
+    url: '/access-tokens';
+};
+
+export type CreateAccessTokenErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type CreateAccessTokenError = CreateAccessTokenErrors[keyof CreateAccessTokenErrors];
+
+export type CreateAccessTokenResponses = {
+    201: unknown;
+};
+
+export type RevokeAccessTokenData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/access-tokens/{id}';
+};
+
+export type RevokeAccessTokenErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type RevokeAccessTokenError = RevokeAccessTokenErrors[keyof RevokeAccessTokenErrors];
+
+export type RevokeAccessTokenResponses = {
+    204: void;
+};
+
+export type RevokeAccessTokenResponse = RevokeAccessTokenResponses[keyof RevokeAccessTokenResponses];
 
 export type GetAdminAccessData = {
     body?: never;
@@ -4475,6 +4551,66 @@ export type DismissLabelRecommendationResponses = {
 };
 
 export type DismissLabelRecommendationResponse = DismissLabelRecommendationResponses[keyof DismissLabelRecommendationResponses];
+
+export type McpEndSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/mcp';
+};
+
+export type McpEndSessionErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type McpEndSessionError = McpEndSessionErrors[keyof McpEndSessionErrors];
+
+export type McpEndSessionResponses = {
+    200: unknown;
+};
+
+export type McpStreamData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/mcp';
+};
+
+export type McpStreamErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type McpStreamError = McpStreamErrors[keyof McpStreamErrors];
+
+export type McpStreamResponses = {
+    200: unknown;
+};
+
+export type McpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/mcp';
+};
+
+export type McpErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type McpError = McpErrors[keyof McpErrors];
+
+export type McpResponses = {
+    201: unknown;
+};
 
 export type FamiliesData = {
     body?: never;

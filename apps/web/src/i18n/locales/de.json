@@ -2925,5 +2925,11 @@
     "neverPublished": "Noch keine Revision veröffentlicht.",
     "diffTitle": "Unterschied Rev. {{from}} → Rev. {{to}}",
     "unchanged": "unverändert"
+  },
+  "accessTokens": {
+    "errors": {
+      "signInRequired": "Zugriffsschlüssel können nur angemeldet verwaltet werden.",
+      "limit": "Sie haben die Höchstzahl an Zugriffsschlüsseln erreicht. Widerrufen Sie einen, bevor Sie einen neuen anlegen."
+    }
   }
 }

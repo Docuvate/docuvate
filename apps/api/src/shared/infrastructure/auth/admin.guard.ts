@@ -11,6 +11,10 @@ export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const subject = req.authSubject;
+    // Administration needs a signed-in person, never an access token.
+    if (req.tokenScope) {
+      throw new ForbiddenError();
+    }
     if (!subject || !subjectIsInstanceAdministrator(subject)) {
       throw new ForbiddenError();
     }

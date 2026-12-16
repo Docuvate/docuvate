@@ -78,6 +78,7 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'ExtractionSchemas20261212120000',
   'DocumentDataRevisions20261212130000',
   'DocumentRegionBlocks20261215120000',
+  'PersonalAccessTokens20261216120000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -323,6 +324,8 @@ export async function migrationSchemaPresent(
       return regClassExists(runner, 'public.document_data_revision_values');
     case 'DocumentRegionBlocks20261215120000':
       return regClassExists(runner, 'public.document_region_blocks');
+    case 'PersonalAccessTokens20261216120000':
+      return regClassExists(runner, 'public.personal_access_tokens');
     default:
       return false;
   }

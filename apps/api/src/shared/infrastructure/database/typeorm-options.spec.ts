@@ -75,6 +75,7 @@ import { FieldSuggestionDecisionUserText20261107120000 } from './migrations/2026
 import { ExtractionSchemas20261212120000 } from './migrations/20261212120000-extraction-schemas.js';
 import { DocumentDataRevisions20261212130000 } from './migrations/20261212130000-document-data-revisions.js';
 import { DocumentRegionBlocks20261215120000 } from './migrations/20261215120000-document-region-blocks.js';
+import { PersonalAccessTokens20261216120000 } from './migrations/20261216120000-personal-access-tokens.js';
 import { buildTypeOrmOptions } from './typeorm-options.js';
 
 const EXPECTED_MIGRATIONS = [
@@ -149,6 +150,7 @@ const EXPECTED_MIGRATIONS = [
   ExtractionSchemas20261212120000,
   DocumentDataRevisions20261212130000,
   DocumentRegionBlocks20261215120000,
+  PersonalAccessTokens20261216120000,
 ];
 
 describe('buildTypeOrmOptions', () => {

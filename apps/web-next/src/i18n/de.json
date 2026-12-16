@@ -368,5 +368,11 @@
    "authFailed": "Anmeldung fehlgeschlagen",
    "dailyLimit": "Tageslimit für dieses Scan-Konto erreicht."
   }
+ },
+ "accessTokens": {
+  "errors": {
+   "signInRequired": "Zugriffsschlüssel können nur angemeldet verwaltet werden.",
+   "limit": "Sie haben die Höchstzahl an Zugriffsschlüsseln erreicht. Widerrufen Sie einen, bevor Sie einen neuen anlegen."
+  }
  }
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { InstallationMembershipService } from '../../../modules/auth/infrastructure/installation-membership.service.js';
 import { AuthGuard } from './auth.guard.js';
 import { httpExecutionContext } from './nest-execution-context.spec-util.js';
+import { PersonalAccessTokenRepository } from './personal-access-tokens.js';
 import { ServiceApiKeyRegistry } from './service-api-key.registry.js';
 
 describe('AuthGuard', () => {
@@ -41,13 +42,20 @@ describe('AuthGuard', () => {
           useFactory: (
             registry: ServiceApiKeyRegistry,
             reflectorService: Reflector,
-            membership: InstallationMembershipService
-          ) => new AuthGuard(registry, reflectorService, membership),
-          inject: [ServiceApiKeyRegistry, Reflector, InstallationMembershipService],
+            membership: InstallationMembershipService,
+            tokens: PersonalAccessTokenRepository
+          ) => new AuthGuard(registry, reflectorService, membership, tokens),
+          inject: [
+            ServiceApiKeyRegistry,
+            Reflector,
+            InstallationMembershipService,
+            PersonalAccessTokenRepository,
+          ],
         },
         { provide: ServiceApiKeyRegistry, useValue: apiKeys },
         { provide: Reflector, useValue: reflector },
         { provide: InstallationMembershipService, useValue: installationMembership },
+        { provide: PersonalAccessTokenRepository, useValue: { resolve: vi.fn() } },
       ],
     }).compile();
     const guard = moduleRef.get(AuthGuard);
@@ -57,5 +65,84 @@ describe('AuthGuard', () => {
     });
 
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  describe('personal access tokens', () => {
+    const readToken = {
+      id: 'tok-1',
+      scope: 'read' as const,
+      user: { id: 'user-1', email: 'u@example.com', name: 'U' },
+    };
+    async function guardWith(token: typeof readToken | null): Promise<AuthGuard> {
+      const moduleRef = await Test.createTestingModule({
+        providers: [
+          {
+            provide: AuthGuard,
+            useFactory: (
+              registry: ServiceApiKeyRegistry,
+              reflectorService: Reflector,
+              membership: InstallationMembershipService,
+              tokens: PersonalAccessTokenRepository
+            ) => new AuthGuard(registry, reflectorService, membership, tokens),
+            inject: [
+              ServiceApiKeyRegistry,
+              Reflector,
+              InstallationMembershipService,
+              PersonalAccessTokenRepository,
+            ],
+          },
+          { provide: ServiceApiKeyRegistry, useValue: new ServiceApiKeyRegistry() },
+          { provide: Reflector, useValue: { getAllAndOverride: vi.fn(() => false) } },
+          {
+            provide: InstallationMembershipService,
+            useValue: {
+              loadForUser: vi.fn().mockResolvedValue({ userId: 'user-1', suspended: false }),
+              instanceRoleFor: vi.fn(() => 'member'),
+            },
+          },
+          {
+            provide: PersonalAccessTokenRepository,
+            useValue: { resolve: vi.fn().mockResolvedValue(token) },
+          },
+        ],
+      }).compile();
+      return moduleRef.get(AuthGuard);
+    }
+    const request = (method: string, url: string) => ({
+      method,
+      url,
+      headers: { authorization: 'Bearer dvt_abcdefghijklmnopqrstuvwxyz' },
+    });
+
+    it('lets a read token read', async () => {
+      const req = request('GET', '/v1/documents');
+      const guard = await guardWith(readToken);
+      await expect(guard.canActivate(httpExecutionContext(req))).resolves.toBe(true);
+      expect(req).toMatchObject({
+        tokenScope: 'read',
+        authSession: { session: { id: 'pat:tok-1' } },
+      });
+    });
+
+    it('refuses changes with a read token', async () => {
+      const guard = await guardWith(readToken);
+      await expect(
+        guard.canActivate(httpExecutionContext(request('PATCH', '/v1/documents/x')))
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('lets a read token call the MCP endpoint', async () => {
+      const guard = await guardWith(readToken);
+      await expect(
+        guard.canActivate(httpExecutionContext(request('POST', '/v1/mcp')))
+      ).resolves.toBe(true);
+    });
+
+    it('rejects unknown, revoked or expired tokens', async () => {
+      const guard = await guardWith(null);
+      await expect(
+        guard.canActivate(httpExecutionContext(request('GET', '/v1/documents')))
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
   });
 });

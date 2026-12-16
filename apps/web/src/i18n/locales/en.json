@@ -2925,5 +2925,11 @@
     "neverPublished": "No revision published yet.",
     "diffTitle": "Difference rev. {{from}} → rev. {{to}}",
     "unchanged": "unchanged"
+  },
+  "accessTokens": {
+    "errors": {
+      "signInRequired": "Access tokens can only be managed while signed in.",
+      "limit": "You have reached the maximum number of access tokens. Revoke one before creating another."
+    }
   }
 }

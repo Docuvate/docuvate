@@ -114,6 +114,13 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
     const requestId = requestIdFromFastify(request);
 
     const problem = problemForException(exception, requestId);
+    if (problem.status >= 500) {
+      // Unexpected failures must be traceable from the request id the client sees.
+      request.log.error(
+        { err: exception, requestId, method: request.method, url: request.url.split('?')[0] },
+        'unhandled error'
+      );
+    }
 
     void reply
       .header('content-type', PROBLEM_DETAILS_MEDIA_TYPE)
