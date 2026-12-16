@@ -39,6 +39,12 @@ export class SftpIngressServiceAuthenticateDto {
   @IsString()
   @MaxLength(8192)
   publicKey?: string;
+
+  /** Address of the scanner as seen by sftp-ingest (rate limiting). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  clientIp?: string;
 }
 
 export class SftpIngressServiceResolveDto {

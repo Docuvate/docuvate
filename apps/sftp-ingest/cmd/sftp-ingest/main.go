@@ -35,6 +35,8 @@ func main() {
 		MaxFileBytes:              envInt64("DOCUVATE_SFTP_INGEST_MAX_BYTES", 26_214_400),
 		MaxPendingBytesPerAccount: envInt64("DOCUVATE_SFTP_MAX_PENDING_BYTES", 104_857_600),
 		MaxConnections:            int(envInt64("DOCUVATE_SFTP_MAX_CONNECTIONS", 64)),
+		MaxConnectionsPerIP:       int(envInt64("DOCUVATE_SFTP_MAX_CONNECTIONS_PER_IP", 8)),
+		MaxSessionsPerAccount:     int(envInt64("DOCUVATE_SFTP_MAX_SESSIONS_PER_ACCOUNT", 4)),
 		Limiter:                   security.NewLimiter(security.DefaultConfig()),
 	}
 	server, err := sftpadapter.NewServer(cfg, client, client, client, logger)

@@ -37,16 +37,19 @@ type Config struct {
 	MaxFileBytes              int64
 	MaxPendingBytesPerAccount int64
 	MaxConnections            int
+	MaxConnectionsPerIP       int
+	MaxSessionsPerAccount     int
 	Limiter                   *security.Limiter
 }
 
 type Server struct {
-	cfg            Config
-	creds          ports.CredentialStorePort
-	ingest         ports.IngestPort
-	audit          ports.AuditPort
-	logger         *slog.Logger
-	signer         gossh.Signer
+	cfg    Config
+	creds  ports.CredentialStorePort
+	ingest ports.IngestPort
+	audit  ports.AuditPort
+	logger *slog.Logger
+	signer gossh.Signer
+	conns  *connTracker
 }
 
 func NewServer(cfg Config, creds ports.CredentialStorePort, ingest ports.IngestPort, audit ports.AuditPort, logger *slog.Logger) (*Server, error) {
@@ -69,7 +72,16 @@ func NewServer(cfg Config, creds ports.CredentialStorePort, ingest ports.IngestP
 	if cfg.MaxConnections <= 0 {
 		cfg.MaxConnections = 64
 	}
-	return &Server{cfg: cfg, creds: creds, ingest: ingest, audit: audit, logger: logger, signer: signer}, nil
+	if cfg.MaxConnectionsPerIP <= 0 {
+		cfg.MaxConnectionsPerIP = 8
+	}
+	if cfg.MaxSessionsPerAccount <= 0 {
+		cfg.MaxSessionsPerAccount = 4
+	}
+	return &Server{
+		cfg: cfg, creds: creds, ingest: ingest, audit: audit, logger: logger, signer: signer,
+		conns: newConnTracker(cfg.MaxConnections, cfg.MaxConnectionsPerIP, cfg.MaxSessionsPerAccount),
+	}, nil
 }
 
 func (s *Server) HostKeyFingerprint() ports.HostKeyInfo {
@@ -84,6 +96,16 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 		PublicKeyHandler: s.publicKeyHandler,
 		MaxTimeout:       30 * time.Minute,
 		IdleTimeout:      5 * time.Minute,
+		// Bounded connections overall and per source address, checked before authentication, so
+		// one tenant or attacker cannot exhaust the server for every other tenant's scanners.
+		ConnCallback: func(_ gliderssh.Context, conn net.Conn) net.Conn {
+			tracked, ok := s.conns.admit(conn)
+			if !ok {
+				s.recordAudit("sftp.connection_refused", "", hostOnly(conn.RemoteAddr()), "")
+				return nil
+			}
+			return tracked
+		},
 		RequestHandlers: map[string]gliderssh.RequestHandler{
 			"tcpip-forward":                   denyForwardRequest,
 			"direct-tcpip":                    denyForwardRequest,
@@ -115,14 +137,21 @@ func (s *Server) handleSftp(sess gliderssh.Session) {
 		_ = sess.Exit(1)
 		return
 	}
-	username := security.NormalizeUsername(sess.User())
+	lockKey, _ := sess.Context().Value(ctxUserNorm).(string)
 	now := time.Now()
-	outcome := s.cfg.Limiter.RecordLogin(username, true, now)
+	outcome := s.cfg.Limiter.RecordLogin(lockKey, true, now)
 	if outcome == security.OutcomeLocked {
 		s.recordAudit("sftp.login_locked", sess.User(), remoteAddr(sess), accountID)
 		_ = sess.Exit(1)
 		return
 	}
+	release, ok := s.conns.openSession(accountID)
+	if !ok {
+		s.recordAudit("sftp.session_limit", sess.User(), remoteAddr(sess), accountID)
+		_ = sess.Exit(1)
+		return
+	}
+	defer release()
 	s.recordAudit("sftp.login_ok", sess.User(), remoteAddr(sess), accountID)
 	root := filepath.Join(s.cfg.DataDir, accountID)
 	_ = os.MkdirAll(root, 0o700)
@@ -163,7 +192,9 @@ func (s *Server) publicKeyHandler(ctx gliderssh.Context, key gliderssh.PublicKey
 func (s *Server) attemptLogin(ctx gliderssh.Context, password, publicKey string, recordFailures bool) bool {
 	ip := remoteIP(ctx)
 	now := time.Now()
-	username := security.NormalizeUsername(ctx.User())
+	// Lockouts are per username and source address: failed attempts from elsewhere must not lock
+	// out the tenant's own scanner (that would be a cross-tenant denial of service).
+	username := security.LockoutKey(ctx.User(), ip)
 	if !s.cfg.Limiter.CheckIP(ip, now) {
 		s.recordAudit("sftp.login_locked", ctx.User(), ip, "")
 		return false

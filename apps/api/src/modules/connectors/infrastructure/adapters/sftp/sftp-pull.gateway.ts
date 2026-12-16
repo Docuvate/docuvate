@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { resolveSftpIngestServiceKey } from '../../../../../shared/infrastructure/auth/sftp-ingest-service-key.js';
+import { currentTenant } from '../../../../../shared/infrastructure/tenant-context.js';
 import type { ConnectorConfigurationInput } from '../../../domain/connector.types.js';
 import { assertConnectorHostAllowed } from '../shared/connector-network-guard.js';
 import { parseSftpListResponse, parseSftpProbeResponse } from './sftp-pull-response.js';
@@ -21,7 +22,11 @@ function serviceKey(): string {
 
 function headers(): Record<string, string> {
   const key = serviceKey();
-  return key ? { 'X-Docuvate-Api-Key': key } : {};
+  // sftp-ingest bounds concurrent pulls and host-key probes per tenant.
+  const tenant = currentTenant() ?? 'system';
+  return key
+    ? { 'X-Docuvate-Api-Key': key, 'X-Docuvate-Tenant': tenant }
+    : { 'X-Docuvate-Tenant': tenant };
 }
 
 function readConfigString(input: ConnectorConfigurationInput, key: string): string {

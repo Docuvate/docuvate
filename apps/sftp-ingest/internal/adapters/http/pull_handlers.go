@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"path"
 	"strconv"
 	"sync"
 	"time"
@@ -22,15 +23,17 @@ type pullProbeRequest struct {
 	PrivateKey string `json:"privateKey"`
 }
 
+// Host-key probes per tenant (keyed by tenant: every request comes from the API pod).
 var probeLimiter = newIPRateLimiter(10, time.Minute)
 
 func PullProbeHandler(apiKey string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(r, apiKey) {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		tenant, release, ok := admitPull(w, r, apiKey)
+		if !ok {
 			return
 		}
-		if !probeLimiter.allow(clientIP(r)) {
+		defer release()
+		if !probeLimiter.allow(tenant) {
 			http.Error(w, "rate limited", http.StatusTooManyRequests)
 			return
 		}
@@ -60,10 +63,11 @@ type pullListRequest struct {
 
 func PullListHandler(apiKey string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(r, apiKey) {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		_, release, ok := admitPull(w, r, apiKey)
+		if !ok {
 			return
 		}
+		defer release()
 		var body pullListRequest
 		if err := decodeJSON(w, r, &body); err != nil {
 			http.Error(w, "bad request", http.StatusBadRequest)
@@ -72,6 +76,9 @@ func PullListHandler(apiKey string) http.HandlerFunc {
 		limit := body.Limit
 		if limit <= 0 {
 			limit = 20
+		}
+		if limit > 500 {
+			limit = 500
 		}
 		files, err := pull.ListFiles(pull.Config{
 			Host: body.Host, Port: body.Port, Username: body.Username,
@@ -93,10 +100,11 @@ type pullFetchRequest struct {
 
 func PullFetchHandler(apiKey string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(r, apiKey) {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		_, release, ok := admitPull(w, r, apiKey)
+		if !ok {
 			return
 		}
+		defer release()
 		var body pullFetchRequest
 		if err := decodeJSON(w, r, &body); err != nil {
 			http.Error(w, "bad request", http.StatusBadRequest)
@@ -127,10 +135,11 @@ type pullPostProcessRequest struct {
 
 func PullPostProcessHandler(apiKey string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(r, apiKey) {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		_, release, ok := admitPull(w, r, apiKey)
+		if !ok {
 			return
 		}
+		defer release()
 		var body pullPostProcessRequest
 		if err := decodeJSON(w, r, &body); err != nil {
 			http.Error(w, "bad request", http.StatusBadRequest)
@@ -143,7 +152,7 @@ func PullPostProcessHandler(apiKey string) http.HandlerFunc {
 		}
 		var err error
 		if body.AfterImport == "move" {
-			err = pull.MoveRemote(cfg, body.Ref, body.ArchivePath, body.Filename)
+			err = pull.MoveRemote(cfg, body.Ref, body.ArchivePath, path.Base(body.Filename))
 		} else {
 			err = pull.DeleteRemote(cfg, body.Ref)
 		}
@@ -182,26 +191,6 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dest interface{}) error 
 	return nil
 }
 
-func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		return xff
-	}
-	host, _, _ := splitHostPort(r.RemoteAddr)
-	return host
-}
-
-func splitHostPort(addr string) (string, string, error) {
-	if addr == "" {
-		return "", "", nil
-	}
-	for i := len(addr) - 1; i >= 0; i-- {
-		if addr[i] == ':' {
-			return addr[:i], addr[i+1:], nil
-		}
-	}
-	return addr, "", nil
-}
-
 type ipRateLimiter struct {
 	mu      sync.Mutex
 	max     int
@@ -223,6 +212,13 @@ func (l *ipRateLimiter) allow(ip string) bool {
 	now := time.Now()
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if len(l.buckets) > 10_000 {
+		for k, v := range l.buckets {
+			if now.After(v.until) {
+				delete(l.buckets, k)
+			}
+		}
+	}
 	b, ok := l.buckets[ip]
 	if !ok || now.After(b.until) {
 		l.buckets[ip] = struct {

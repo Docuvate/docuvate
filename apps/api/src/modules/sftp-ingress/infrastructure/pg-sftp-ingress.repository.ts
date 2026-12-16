@@ -217,6 +217,15 @@ export class PgSftpIngressAccountRepository implements SftpIngressAccountReposit
 export class PgSftpIngressEventRepository implements SftpIngressEventRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
+  async countForAccountSince(accountId: string, since: Date): Promise<number> {
+    const { rows } = await this.pool.query(
+      `SELECT count(*)::int AS n FROM sftp_ingress_events WHERE account_id = $1 AND created_at >= $2`,
+      [accountId, since]
+    );
+    const row = requireRecord(rows[0]);
+    return typeof row.n === 'number' ? row.n : Number(row.n ?? 0);
+  }
+
   async listForAccount(
     accountId: string,
     userId: string,

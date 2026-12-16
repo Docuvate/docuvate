@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthInvitationsModule } from './modules/auth/auth-invitations.module.js';
@@ -29,6 +30,7 @@ import { AuthModule } from './shared/infrastructure/auth/auth.module.js';
 import { AuthorizationModule } from './shared/infrastructure/authorization/authorization.module.js';
 import { DatabaseModule } from './shared/infrastructure/database/database.module.js';
 import { ExtensionHostModule } from './shared/infrastructure/extensions/extension-host.module.js';
+import { TenantContextInterceptor } from './shared/infrastructure/tenant-context.js';
 @Module({
   imports: [
     ExtensionHostModule.register(),
@@ -59,6 +61,7 @@ import { ExtensionHostModule } from './shared/infrastructure/extensions/extensio
     WorkspaceModule,
     SftpIngressModule,
   ],
+  providers: [{ provide: APP_INTERCEPTOR, useClass: TenantContextInterceptor }],
 })
 // Nest requires a module class token; this module has no instance state.
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest @Module() host

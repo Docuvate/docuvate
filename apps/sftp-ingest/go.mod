@@ -1,11 +1,11 @@
 module github.com/docuvate/sftp-ingest
 
-go 1.26.9
+go 1.26.12
 
 require (
 	github.com/gliderlabs/ssh v0.3.8
 	github.com/jackc/pgx/v5 v5.7.2
-	github.com/pkg/sftp v1.13.11
+	github.com/pkg/sftp v1.13.13
 	golang.org/x/crypto v0.57.0
 )
 
