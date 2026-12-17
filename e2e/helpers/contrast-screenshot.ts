@@ -98,7 +98,8 @@ export async function waitForContrastPageReady(
   }
 
   if (slug === 'document-detail' || slug === 'document-detail-de') {
-    const detailUrl = new URL(documentDetailPath, webOrigin).href;
+    // Joined as text: `new URL('/documents/…', '…/classic')` would drop the /classic prefix.
+    const detailUrl = `${webOrigin.replace(/\/$/, '')}${documentDetailPath}`;
     await expect(page).toHaveURL(detailUrl);
     await page.locator('.document-detail-page').waitFor({ state: 'visible', timeout: 60_000 });
     await page.locator('.document-detail-back-icon').waitFor({ state: 'visible', timeout: 60_000 });
