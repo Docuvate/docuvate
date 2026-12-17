@@ -74,6 +74,8 @@
   const REPO = 'Docuvate/docuvate.github.io';
   const RAW = `https://raw.githubusercontent.com/${REPO}/status-data/`;
   const DAYS = 90;
+  const STALE_MIN = 20;
+  const ageStr = (m) => m < 60 ? m + ' Min.' : Math.floor(m / 60) + ' Std. ' + (m % 60) + ' Min.';
   const LABEL = { up: 'In Betrieb', degraded: 'Einzelne Prüfung fehlgeschlagen', down: 'Gestört' };
   const fmtTime = (iso) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -97,9 +99,12 @@
     const checks = Object.entries(status.checks);
     const worst = checks.some(([, c]) => c.state === 'down') ? 'down' : checks.some(([, c]) => c.state === 'degraded') ? 'degraded' : 'up';
     const banner = document.getElementById('banner');
-    banner.className = 'banner ' + worst;
-    banner.textContent = worst === 'up' ? 'Alle Systeme in Betrieb' : worst === 'down' ? 'Störung in einem oder mehreren Bereichen' : 'Einzelne Prüfung fehlgeschlagen, wird beobachtet';
-    banner.appendChild(el('small', null, 'Letzte Prüfung: ' + fmtTime(status.updated)));
+    const ageMin = Math.max(0, Math.round((Date.now() - new Date(status.updated).getTime()) / 60000));
+    const stale = ageMin > STALE_MIN;
+    banner.className = 'banner ' + (stale ? 'unknown' : worst);
+    banner.textContent = stale ? 'Statusdaten veraltet' : worst === 'up' ? 'Alle Systeme in Betrieb' : worst === 'down' ? 'Störung in einem oder mehreren Bereichen' : 'Einzelne Prüfung fehlgeschlagen, wird beobachtet';
+    banner.appendChild(el('small', null, (stale ? 'Die letzte Prüfung liegt ' + ageStr(ageMin) + ' zurück (' : 'Letzte Prüfung: vor ' + ageStr(ageMin) + ' (') + fmtTime(status.updated) + ')'
+      + (stale ? ' – der aktuelle Zustand ist unbekannt.' : '')));
 
     const list = document.getElementById('checks');
     list.replaceChildren();
@@ -107,14 +112,15 @@
     for (const [id, c] of checks) {
       const row = el('div', 'row');
       const head = el('div', 'head');
-      head.append(el('span', 'name', c.name), el('span', 'state ' + c.state, LABEL[c.state]));
-      let ok = 0, total = 0, ms = 0, okCount = 0;
+      head.append(el('span', 'name', c.name), stale ? el('span', 'state', 'Unbekannt') : el('span', 'state ' + c.state, LABEL[c.state]));
+      let ok = 0, total = 0, ms = 0, okCount = 0, measured = 0;
       const bars = el('div', 'bars');
+      const firstDay = dl.find((d) => days[d]?.[id]);
       for (const d of dl) {
         const b = days[d]?.[id];
         const i = el('i');
         if (b) {
-          ok += b.ok; total += b.total; ms += b.ms; okCount += b.ok;
+          measured++; ok += b.ok; total += b.total; ms += b.ms; okCount += b.ok;
           const share = b.ok / b.total;
           i.className = share >= 0.999 ? 'up' : share >= 0.95 ? 'degraded' : 'down';
           i.title = `${new Date(d).toLocaleDateString('de-DE')}: ${(share * 100).toFixed(2)} % verfügbar`;
@@ -123,8 +129,9 @@
       }
       const uptime = total ? (ok / total * 100).toFixed(2).replace('.', ',') + ' % verfügbar' : 'noch keine Daten';
       const avg = okCount ? ` · Ø ${Math.round(ms / okCount)} ms` : '';
-      const meta = el('div', 'meta', `${uptime} in ${DAYS} Tagen${avg}` + (c.state !== 'up' && c.reason ? ` · ${c.reason} seit ${fmtTime(c.since)}` : ''));
-      const axis = el('div', 'axis'); axis.append(el('span', null, `vor ${DAYS} Tagen`), el('span', null, 'heute'));
+      const span = measured === 1 ? 'seit heute' : `in den letzten ${measured} Tagen`;
+      const meta = el('div', 'meta', `${uptime} ${total ? span : ''}${avg}` + (c.state !== 'up' && c.reason ? ` · ${c.reason} seit ${fmtTime(c.since)}` : ''));
+      const axis = el('div', 'axis'); axis.append(el('span', null, 'Messung seit ' + (firstDay ? new Date(firstDay).toLocaleDateString('de-DE') : 'heute')), el('span', null, 'heute'));
       row.append(head, meta, bars, axis);
       list.appendChild(row);
     }
