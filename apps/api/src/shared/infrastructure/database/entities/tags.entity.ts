@@ -35,6 +35,15 @@ export class TagsEntity {
   @Column('text', { name: 'color', nullable: true })
   color: string | null;
 
+  @Column('text', { name: 'description', default: () => "''" })
+  description: string;
+
+  @Column('text', { name: 'catalog_id', nullable: true })
+  catalogId: string | null;
+
+  @Column('integer', { name: 'catalog_version', nullable: true })
+  catalogVersion: number | null;
+
   @Column('boolean', { name: 'is_inbox', default: () => 'false' })
   isInbox: boolean;
 

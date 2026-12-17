@@ -16,7 +16,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  IsUUID,
   Matches,
   MaxLength,
   Min,
@@ -101,47 +100,6 @@ export class CreateExtractionSchemaRequestDto {
   @ValidateNested()
   @Type(() => SchemaCatalogOriginDto)
   catalog?: SchemaCatalogOriginDto;
-}
-
-export class SubmitSchemaRequestDto {
-  @IsUUID()
-  schemaId!: string;
-
-  @IsString()
-  @MaxLength(40)
-  category!: string;
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(6)
-  @IsString({ each: true })
-  @MaxLength(30, { each: true })
-  tags?: string[];
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  authorName?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  note?: string;
-
-  @IsOptional()
-  @IsString()
-  @Matches(/^c-[a-z0-9]{8,32}$/)
-  replacesEntryId?: string;
-}
-
-export class ReviewSchemaSubmissionRequestDto {
-  @IsIn(['publish', 'reject'])
-  decision!: 'publish' | 'reject';
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  note?: string;
 }
 
 export class UpdateExtractionSchemaRequestDto {

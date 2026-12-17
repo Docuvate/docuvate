@@ -19,7 +19,7 @@ import { DocsCompareIndexRedirect } from './pages/DocsCompareIndexRedirect';
 import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { localeFromPathname } from './lib/routes';
-import { SchemaDetailPage, SchemasPage } from './pages/SchemasPage';
+import { LabelSetDetailPage, MarketplacePage, SchemaDetailPage } from './pages/MarketplacePage';
 
 function SiteRoutes() {
   const location = useLocation();
@@ -43,7 +43,10 @@ function SiteRoutes() {
           <Route path="/docs/vergleiche/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/docs/api" element={<DocsApiPage />} />
           <Route path="/docs/sdks" element={<DocsSdksPage />} />
-          <Route path="/schemas" element={<SchemasPage />} />
+          <Route path="/marktplatz" element={<MarketplacePage tab="schemas" />} />
+          <Route path="/marktplatz/labels" element={<MarketplacePage tab="labels" />} />
+          <Route path="/schemas" element={<MarketplacePage tab="schemas" />} />
+          <Route path="/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/schemas/:id" element={<SchemaDetailPage />} />
           <Route path="/impressum" element={<ImprintPage />} />
           <Route path="/datenschutz" element={<PrivacyPage />} />
@@ -62,7 +65,10 @@ function SiteRoutes() {
           <Route path="/en/docs/comparisons/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/en/docs/api" element={<DocsApiPage />} />
           <Route path="/en/docs/sdks" element={<DocsSdksPage />} />
-          <Route path="/en/schemas" element={<SchemasPage />} />
+          <Route path="/en/marktplatz" element={<MarketplacePage tab="schemas" />} />
+          <Route path="/en/marktplatz/labels" element={<MarketplacePage tab="labels" />} />
+          <Route path="/en/schemas" element={<MarketplacePage tab="schemas" />} />
+          <Route path="/en/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/en/schemas/:id" element={<SchemaDetailPage />} />
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />

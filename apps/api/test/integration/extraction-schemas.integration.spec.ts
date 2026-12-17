@@ -6,16 +6,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { DataViewService } from '../../src/modules/extraction-schemas/application/data-view.service.js';
 import { ExtractionSchemaService } from '../../src/modules/extraction-schemas/application/extraction-schema.use-cases.js';
-import { SchemaCatalogService } from '../../src/modules/extraction-schemas/application/schema-catalog.service.js';
 import { PgDataViewRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-data-view.repository.js';
 import { PgExtractionSchemaRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
-import { PgSchemaCatalogRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-schema-catalog.repository.js';
+import { MarketplaceService } from '../../src/modules/marketplace/application/marketplace.service.js';
+import { PgMarketplaceRepository } from '../../src/modules/marketplace/infrastructure/pg-marketplace.repository.js';
 import type {
   ListRecognizedFieldsUseCase,
   ReplaceRecognizedFieldsUseCase,
 } from '../../src/modules/recognized-fields/application/recognized-field.use-cases.js';
 import { PgRecognizedFieldRepository } from '../../src/modules/recognized-fields/infrastructure/pg-recognized-field.repository.js';
 import { PgSchemaFieldContextReader } from '../../src/modules/recognized-fields/infrastructure/pg-schema-field-context.reader.js';
+import { PgTaxonomyRepository } from '../../src/modules/taxonomy/infrastructure/pg-taxonomy.repository.js';
 import { withTenantPgClient } from '../../src/shared/infrastructure/database/tenant-pg.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 import {
@@ -65,7 +66,11 @@ describe('extraction schemas (Postgres)', () => {
     repository,
     listFields as unknown as ListRecognizedFieldsUseCase,
     replaceFields as unknown as ReplaceRecognizedFieldsUseCase,
-    new SchemaCatalogService(new PgSchemaCatalogRepository(pool), repository)
+    new MarketplaceService(
+      new PgMarketplaceRepository(pool),
+      repository,
+      new PgTaxonomyRepository(pool)
+    )
   );
   let userA: string;
   let userB: string;

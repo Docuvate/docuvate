@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
+import { BUILTIN_LABEL_SETS, BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
 
 /** Routes rendered to static HTML; the sitemap reads the same list from the server build. */
 export const prerenderRoutes = [
@@ -42,9 +42,14 @@ export const prerenderRoutes = [
   '/en/impressum',
   '/en/datenschutz',
   '/en/license',
+  '/marktplatz',
+  '/en/marktplatz',
+  '/marktplatz/labels',
+  '/en/marktplatz/labels',
   '/schemas',
   '/en/schemas',
   ...BUILTIN_SCHEMA_CATALOG.flatMap((e) => [`/schemas/${e.id}`, `/en/schemas/${e.id}`]),
+  ...BUILTIN_LABEL_SETS.flatMap((e) => [`/labels/${e.id}`, `/en/labels/${e.id}`]),
 ];
 
 export type PrerenderRoute = (typeof prerenderRoutes)[number];

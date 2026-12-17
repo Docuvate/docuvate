@@ -59,7 +59,8 @@ export class ApplyCeLabelPropagationUseCase {
     let scores;
     try {
       scores = await this.ceMl.propagateLabelScores({
-        labelName: tag.name,
+        // Without confirmed documents the classifier matches on meaning: name plus description.
+        labelName: tag.description ? `${tag.name}: ${tag.description}` : tag.name,
         passageVectors: rows.map((row) => row.embedding),
         passageTexts,
         seedDocumentIndices: seedIndices,

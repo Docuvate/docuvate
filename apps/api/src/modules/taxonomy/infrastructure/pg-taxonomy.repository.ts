@@ -130,8 +130,9 @@ export class PgTaxonomyRepository implements TaxonomyRepository {
     }
     const id = crypto.randomUUID();
     const result = await this.pool.query(
-      `INSERT INTO tags (id, user_id, name, color, is_inbox, matching_algorithm, match_text)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      `INSERT INTO tags (id, user_id, name, color, is_inbox, matching_algorithm, match_text,
+                         description, catalog_id, catalog_version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
       [
         id,
         userId,
@@ -140,6 +141,9 @@ export class PgTaxonomyRepository implements TaxonomyRepository {
         options.isInbox ?? false,
         options.matchingAlgorithm ?? 'none',
         options.match?.trim() ?? '',
+        (options.description ?? '').trim().slice(0, 500),
+        options.catalog?.id ?? null,
+        options.catalog?.version ?? null,
       ]
     );
     return this.mapTag(requireRecord(result.rows[0]));
@@ -168,6 +172,8 @@ export class PgTaxonomyRepository implements TaxonomyRepository {
          is_inbox = COALESCE($5, is_inbox),
          matching_algorithm = COALESCE($6, matching_algorithm),
          match_text = COALESCE($7, match_text),
+         description = COALESCE($8, description),
+         catalog_version = CASE WHEN catalog_id IS NULL THEN catalog_version ELSE COALESCE($9, catalog_version) END,
          updated_at = now()
        WHERE id = $1 AND user_id = $2 RETURNING *`,
       [
@@ -178,6 +184,8 @@ export class PgTaxonomyRepository implements TaxonomyRepository {
         patch.isInbox ?? null,
         patch.matchingAlgorithm ?? null,
         patch.match?.trim() ?? null,
+        patch.description === undefined ? null : patch.description.trim().slice(0, 500),
+        patch.catalog?.version ?? null,
       ]
     );
     return this.mapTag(requireRecord(result.rows[0]));
@@ -487,12 +495,15 @@ export class PgTaxonomyRepository implements TaxonomyRepository {
     is_inbox: boolean;
     matching_algorithm: string;
     match_text: string;
+    description?: string;
   }): TagEntity {
     return {
       id: row.id,
       userId: row.user_id,
       name: row.name,
       color: row.color,
+      description: row.description ?? '',
+      catalog: null,
       isInbox: row.is_inbox,
       matchingAlgorithm: this.parseMatchingAlgorithm(row.matching_algorithm),
       match: row.match_text,
@@ -515,6 +526,14 @@ export class PgTaxonomyRepository implements TaxonomyRepository {
       userId: parseString(row.user_id),
       name: parseString(row.name),
       color: parseOptionalString(row.color),
+      description: typeof row.description === 'string' ? row.description : '',
+      catalog:
+        typeof row.catalog_id === 'string'
+          ? {
+              id: row.catalog_id,
+              version: typeof row.catalog_version === 'number' ? row.catalog_version : 1,
+            }
+          : null,
       isInbox: parseBoolean(row.is_inbox),
       matchingAlgorithm: parseEnum(row.matching_algorithm, MATCHING_ALGORITHMS, 'none'),
       match: parseString(row.match_text),

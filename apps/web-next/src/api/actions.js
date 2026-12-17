@@ -80,23 +80,35 @@ export function activateSchemaVersion(id, version) {
   return api(`/extraction-schemas/${id}/activate`, { method: 'POST', body: { version } });
 }
 
-/* Schema marketplace */
-export function getSchemaMarket() {
-  return api('/schema-catalog');
+/* Marketplace: schemas and label sets */
+export function getMarketplace() {
+  return api('/marketplace');
 }
 
-export function submitSchema(body) {
-  return api('/schema-catalog/submissions', { method: 'POST', body });
+export function adoptLabelSet(id, labels) {
+  return api(`/marketplace/label-sets/${encodeURIComponent(id)}/adopt`, { method: 'POST', body: labels ? { labels } : {} });
 }
 
-export function mySchemaSubmissions() {
-  return api('/schema-catalog/submissions/mine');
+export function submitToMarketplace(body) {
+  return api('/marketplace/submissions', { method: 'POST', body });
 }
 
-export function pendingSchemaSubmissions() {
-  return api('/schema-catalog/submissions/pending');
+export function myMarketplaceSubmissions() {
+  return api('/marketplace/submissions/mine');
 }
 
-export function reviewSchemaSubmission(id, decision, note) {
-  return api(`/schema-catalog/submissions/${id}/review`, { method: 'POST', body: { decision, note } });
+export function pendingMarketplaceSubmissions() {
+  return api('/marketplace/submissions/pending');
+}
+
+export function reviewMarketplaceSubmission(id, decision, note) {
+  return api(`/marketplace/submissions/${id}/review`, { method: 'POST', body: { decision, note } });
+}
+
+export function patchLabel(id, body) {
+  return api(`/tags/${id}`, { method: 'PATCH', body });
+}
+
+export function listTags() {
+  return api('/tags');
 }

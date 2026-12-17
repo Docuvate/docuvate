@@ -10,6 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
+import { MarketplaceService } from '../../marketplace/application/marketplace.service.js';
 import {
   ListRecognizedFieldsUseCase,
   ReplaceRecognizedFieldsUseCase,
@@ -27,7 +28,6 @@ import {
   planRecognizedFields,
 } from '../domain/extraction-schema.js';
 import { PgExtractionSchemaRepository } from '../infrastructure/pg-extraction-schema.repository.js';
-import { SchemaCatalogService } from './schema-catalog.service.js';
 
 function toExtractionSchemaDto(record: ExtractionSchemaRecord): ExtractionSchemaDto {
   const active = activeDefinition(record);
@@ -53,7 +53,7 @@ export class ExtractionSchemaService {
     private readonly schemas: PgExtractionSchemaRepository,
     private readonly listFields: ListRecognizedFieldsUseCase,
     private readonly replaceFields: ReplaceRecognizedFieldsUseCase,
-    private readonly catalog: SchemaCatalogService
+    private readonly marketplace: MarketplaceService
   ) {}
 
   async list(tenantId: string): Promise<ExtractionSchemaDto[]> {
@@ -71,8 +71,8 @@ export class ExtractionSchemaService {
   ): Promise<ExtractionSchemaDto> {
     let catalog: { id: string; version: number } | null = null;
     if (body.catalog) {
-      const current = await this.catalog.currentVersion(body.catalog.id);
-      if (current === null) throw new ValidationError('schemaCatalog.errors.unknownEntry');
+      const current = await this.marketplace.currentVersion('schema', body.catalog.id);
+      if (current === null) throw new ValidationError('marketplace.errors.unknownEntry');
       catalog = { id: body.catalog.id, version: Math.min(body.catalog.version, current) };
     }
     const id = await this.schemas.create(tenantId, {

@@ -99,7 +99,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </Link>
           <nav className="site-nav" aria-label="Primary">
             {navLink('docs', '/docs', content.nav.docs)}
-            {navLink('schemas', '/schemas', content.nav.schemas)}
+            {navLink('marketplace', '/marktplatz', content.nav.marketplace)}
             {navLink('comparisons', compareHub, content.nav.comparisons)}
             <Link to={localizePath('/#editions-heading')}>{content.nav.editions}</Link>
             {navLink('api', '/docs/api', content.nav.api)}
@@ -140,7 +140,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <div className="site-footer-links site-footer-links-col">
               <Link to={localizePath('/')}>{locale === 'de' ? 'Startseite' : 'Home'}</Link>
               <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
-              <Link to={localizePath('/schemas')}>{content.nav.schemas}</Link>
+              <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>
               <Link to={localizePath('/#features-heading')}>
                 {locale === 'de' ? 'Funktionen' : 'Features'}
               </Link>

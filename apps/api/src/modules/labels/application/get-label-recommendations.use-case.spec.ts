@@ -62,6 +62,8 @@ describe('GetLabelRecommendationsUseCase', () => {
       isInbox: false,
       matchingAlgorithm: 'none',
       match: '',
+      description: '',
+      catalog: null,
     });
     const rows = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((documentId, index) => ({
       documentId,

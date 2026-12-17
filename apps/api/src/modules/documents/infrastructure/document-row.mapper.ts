@@ -89,6 +89,8 @@ function mapTagFromJson(raw: Record<string, unknown>): TagEntity {
     userId: parseString(userIdRaw),
     name: parseString(raw.name),
     color: parseOptionalString(raw.color),
+    description: typeof raw.description === 'string' ? raw.description : '',
+    catalog: null,
     isInbox: parseBoolean(isInboxRaw),
     matchingAlgorithm: parseEnum(raw.matching_algorithm, MATCHING_ALGORITHMS, 'none'),
     match: parseString(matchRaw),

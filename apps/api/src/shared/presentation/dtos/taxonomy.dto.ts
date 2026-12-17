@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { CreateTagRequest, TagDto, UpdateTagRequest } from '@docuvate/contracts';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsBoolean, IsNumber, IsOptional, IsString, Max, MaxLength,Min } from 'class-validator';
 
 import { MatchingAlgorithmFieldsDto } from './common.dto.js';
 
@@ -17,6 +17,11 @@ export class CreateTagRequestDto extends MatchingAlgorithmFieldsDto implements C
   @IsOptional()
   @IsBoolean()
   isInbox?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
 }
 
 export class UpdateTagRequestDto extends MatchingAlgorithmFieldsDto implements UpdateTagRequest {
@@ -31,6 +36,11 @@ export class UpdateTagRequestDto extends MatchingAlgorithmFieldsDto implements U
   @IsOptional()
   @IsBoolean()
   isInbox?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
 }
 
 export class TagListResponseDto {

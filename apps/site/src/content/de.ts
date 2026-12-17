@@ -10,7 +10,7 @@ export const deContent: SiteContent = {
     sdks: 'SDKs',
     github: 'GitHub',
     comparisons: 'Vergleiche',
-    schemas: 'Schemas',
+    marketplace: 'Marktplatz',
     editions: 'Editionen',
   },
   footer: {

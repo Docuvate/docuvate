@@ -8,10 +8,7 @@ import type {
   UpdateCorrespondentRequest,
   UpdateTagRequest,
 } from '@docuvate/contracts';
-import {
-  TAG_SEARCH_DEFAULT_LIMIT,
-  TAG_SEARCH_MAX_LIMIT,
-} from '@docuvate/contracts';
+import { TAG_SEARCH_DEFAULT_LIMIT, TAG_SEARCH_MAX_LIMIT } from '@docuvate/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
@@ -110,6 +107,7 @@ export class CreateTagUseCase {
     assertTagNameNotNearDuplicate(body.name, existing);
     return this.taxonomy.createTag(userId, body.name, {
       color: body.color ?? null,
+      description: body.description,
       isInbox: body.isInbox,
       matchingAlgorithm: algo(body.matchingAlgorithm),
       match: body.match,
@@ -128,6 +126,7 @@ export class UpdateTagUseCase {
     return this.taxonomy.updateTag(id, userId, {
       name: body.name,
       color: body.color,
+      description: body.description,
       isInbox: body.isInbox,
       matchingAlgorithm: body.matchingAlgorithm,
       match: body.match,

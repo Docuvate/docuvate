@@ -25,6 +25,8 @@ function tag(id: string, isInbox = false): TagEntity {
     isInbox,
     matchingAlgorithm: 'none',
     match: '',
+    description: '',
+    catalog: null,
   };
 }
 

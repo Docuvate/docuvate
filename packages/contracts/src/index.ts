@@ -5,6 +5,8 @@ export * from './password-policy.js';
 export * from './auth-sign-in.js';
 export * from './cursor-list.js';
 export * from './schema-catalog.js';
+export * from './label-catalog.js';
+export * from './marketplace.js';
 import type { CursorListResponse } from './cursor-list.js';
 import type { ConnectorSourceScopeDto } from './connector-source-scope.js';
 export type { SavedDocumentViewFieldFilterDto } from './saved-view-field-filter.js';
@@ -470,6 +472,10 @@ export interface TagDto {
   id: string;
   name: string;
   color?: string;
+  /** What documents with this label look like; used as meaning before confirmations exist. */
+  description: string;
+  /** Marketplace label set this label came from. */
+  catalog: { id: string; version: number } | null;
   isInbox: boolean;
   matchingAlgorithm?: MatchingAlgorithm;
   match?: string;
@@ -685,6 +691,7 @@ export interface DocumentBulkRequest {
 export interface CreateTagRequest {
   name: string;
   color?: string;
+  description?: string;
   isInbox?: boolean;
   matchingAlgorithm?: MatchingAlgorithm;
   match?: string;
@@ -693,6 +700,7 @@ export interface CreateTagRequest {
 export interface UpdateTagRequest {
   name?: string;
   color?: string | null;
+  description?: string;
   isInbox?: boolean;
   matchingAlgorithm?: MatchingAlgorithm;
   match?: string;

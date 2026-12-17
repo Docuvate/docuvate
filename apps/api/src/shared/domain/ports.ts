@@ -147,6 +147,10 @@ export interface DocumentRepository {
 
 export interface TagWriteOptions {
   color?: string | null;
+  /** What documents with this label look like (meaning for the classifier). */
+  description?: string;
+  /** Marketplace label set the label comes from (create only). */
+  catalog?: { id: string; version: number } | null;
   isInbox?: boolean;
   matchingAlgorithm?: MatchingAlgorithm;
   match?: string;

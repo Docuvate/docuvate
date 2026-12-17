@@ -81,6 +81,7 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'PersonalAccessTokens20261216120000',
   'MailConnectors20261216170000',
   'SchemaCatalog20261217100000',
+  'MarketplaceLabels20261217140000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -331,7 +332,12 @@ export async function migrationSchemaPresent(
     case 'MailConnectors20261216170000':
       return regClassExists(runner, 'public.connector_oauth_apps');
     case 'SchemaCatalog20261217100000':
-      return regClassExists(runner, 'public.schema_catalog_entries');
+      return (
+        (await regClassExists(runner, 'public.schema_catalog_entries')) ||
+        regClassExists(runner, 'public.marketplace_entries')
+      );
+    case 'MarketplaceLabels20261217140000':
+      return regClassExists(runner, 'public.label_catalog_adoptions');
     default:
       return false;
   }

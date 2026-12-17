@@ -1,15 +1,16 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions -- partial use-case doubles */
-import { BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
+import { BUILTIN_LABEL_SETS, BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ExtractionSchemaService } from '../../src/modules/extraction-schemas/application/extraction-schema.use-cases.js';
-import { SchemaCatalogService } from '../../src/modules/extraction-schemas/application/schema-catalog.service.js';
 import { PgExtractionSchemaRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
-import { PgSchemaCatalogRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-schema-catalog.repository.js';
+import { MarketplaceService } from '../../src/modules/marketplace/application/marketplace.service.js';
+import { PgMarketplaceRepository } from '../../src/modules/marketplace/infrastructure/pg-marketplace.repository.js';
 import type {
   ListRecognizedFieldsUseCase,
   ReplaceRecognizedFieldsUseCase,
 } from '../../src/modules/recognized-fields/application/recognized-field.use-cases.js';
+import { PgTaxonomyRepository } from '../../src/modules/taxonomy/infrastructure/pg-taxonomy.repository.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 import {
   deleteSyntheticUser,
@@ -17,11 +18,11 @@ import {
   newIsolationUserId,
 } from './pg-test-isolation.js';
 
-describe('schema marketplace (Postgres)', () => {
+describe('marketplace (Postgres)', () => {
   const pool = getIntegrationPool();
   const schemas = new PgExtractionSchemaRepository(pool);
-  const catalogRepo = new PgSchemaCatalogRepository(pool);
-  const catalog = new SchemaCatalogService(catalogRepo, schemas);
+  const taxonomy = new PgTaxonomyRepository(pool);
+  const catalog = new MarketplaceService(new PgMarketplaceRepository(pool), schemas, taxonomy);
   const noFields = { execute: () => Promise.resolve([]) } as unknown as ListRecognizedFieldsUseCase;
   const noReplace = {
     execute: () => Promise.resolve([]),
@@ -43,7 +44,7 @@ describe('schema marketplace (Postgres)', () => {
   });
 
   afterAll(async () => {
-    await pool.query(`DELETE FROM schema_catalog_entries WHERE submitted_by = ANY($1)`, [
+    await pool.query(`DELETE FROM marketplace_entries WHERE submitted_by = ANY($1)`, [
       [userA, userB],
     ]);
     await deleteSyntheticUser(pool, userA);
@@ -53,7 +54,7 @@ describe('schema marketplace (Postgres)', () => {
 
   it('records origin and counts adoptions per workspace', async () => {
     const entry = BUILTIN_SCHEMA_CATALOG[0];
-    const before = (await catalog.market()).entries.find((e) => e.id === entry.id)?.adoptions ?? 0;
+    const before = (await catalog.list()).schemas.find((e) => e.id === entry.id)?.adoptions ?? 0;
     const a = await service.create(userA, {
       name: entry.name,
       icon: entry.icon,
@@ -70,7 +71,7 @@ describe('schema marketplace (Postgres)', () => {
       icon: entry.icon,
       catalog: { id: entry.id, version: 1 },
     });
-    const after = (await catalog.market()).entries.find((e) => e.id === entry.id)?.adoptions ?? 0;
+    const after = (await catalog.list()).schemas.find((e) => e.id === entry.id)?.adoptions ?? 0;
     expect(after - before).toBe(2);
 
     await expect(
@@ -101,9 +102,10 @@ describe('schema marketplace (Postgres)', () => {
       },
     });
     await expect(
-      catalog.submit(userB, userB, { schemaId: own.id, category: 'privat' })
+      catalog.submit(userB, userB, { kind: 'schema', schemaId: own.id, category: 'privat' })
     ).rejects.toThrow();
     const sub = await catalog.submit(userA, userA, {
+      kind: 'schema',
       schemaId: own.id,
       category: 'privat',
       tags: ['steuer'],
@@ -119,36 +121,86 @@ describe('schema marketplace (Postgres)', () => {
         examples: [],
       },
     ]);
-    expect((await catalog.market()).entries.some((e) => e.id === sub.id)).toBe(false);
+    expect((await catalog.list()).schemas.some((e) => e.id === sub.id)).toBe(false);
     expect((await catalog.pending()).some((p) => p.id === sub.id)).toBe(true);
 
     await catalog.review(sub.id, userB, 'publish', 'danke');
-    const published = (await catalog.market()).entries.find((e) => e.id === sub.id);
+    const published = (await catalog.list()).schemas.find((e) => e.id === sub.id);
     expect(published).toMatchObject({ source: 'community', version: 1 });
     await expect(catalog.review(sub.id, userB, 'reject', '')).rejects.toThrow();
 
     // Only the original author may publish a new version.
     await expect(
       catalog.submit(userB, userB, {
+        kind: 'schema',
         schemaId: own.id,
         category: 'privat',
         replacesEntryId: sub.id,
       })
     ).rejects.toThrow();
     const next = await catalog.submit(userA, userA, {
+      kind: 'schema',
       schemaId: own.id,
       category: 'privat',
       replacesEntryId: sub.id,
     });
     await catalog.review(next.id, userB, 'publish', '');
-    expect((await catalog.market()).entries.find((e) => e.id === sub.id)?.version).toBe(2);
+    expect((await catalog.list()).schemas.find((e) => e.id === sub.id)?.version).toBe(2);
     expect((await catalog.mine(userA)).find((s) => s.id === next.id)?.status).toBe('merged');
 
-    const third = await catalog.submit(userA, userA, { schemaId: own.id, category: 'privat' });
+    const third = await catalog.submit(userA, userA, {
+      kind: 'schema',
+      schemaId: own.id,
+      category: 'privat',
+    });
     await catalog.review(third.id, userB, 'reject', 'doppelt');
     expect((await catalog.mine(userA)).find((s) => s.id === third.id)).toMatchObject({
       status: 'rejected',
       reviewNote: 'doppelt',
     });
+  });
+
+  it('adopts label sets without duplicating existing labels and shares labels as a set', async () => {
+    const set = BUILTIN_LABEL_SETS.find((x) => x.id === 'steuer');
+    if (!set) throw new Error('missing set');
+    // An existing label with nearly the same name and no description.
+    const own = await taxonomy.createTag(userA, 'spenden');
+    const first = await catalog.adoptLabelSet(userA, set.id);
+    expect(first).toEqual({ created: set.labels.length - 1, updated: 1, skipped: 0 });
+    const tags = await taxonomy.listTags(userA);
+    const spenden = tags.find((t) => t.id === own.id);
+    expect(spenden?.name).toBe('spenden');
+    expect(spenden?.description).toContain('Zuwendungsbestätigungen');
+    const werbung = tags.find((t) => t.name === 'Werbungskosten');
+    expect(werbung?.catalog).toEqual({ id: 'steuer', version: 1 });
+    expect(werbung?.color).toBe(set.labels[0]?.color);
+    expect(
+      (await catalog.list()).labelSets.find((x) => x.id === 'steuer')?.adoptions
+    ).toBeGreaterThan(0);
+
+    const again = await catalog.adoptLabelSet(userA, set.id);
+    expect(again).toEqual({ created: 0, updated: 0, skipped: set.labels.length });
+    await expect(catalog.adoptLabelSet(userA, 'nope')).rejects.toThrow();
+
+    const sub = await catalog.submit(userA, userA, {
+      kind: 'labels',
+      name: 'Meine Steuer',
+      category: 'privat',
+      labelIds: [werbung?.id ?? '', own.id],
+    });
+    expect(sub.labels.map((l) => l.name).sort()).toEqual(['Werbungskosten', 'spenden']);
+    await catalog.review(sub.id, userB, 'publish', '');
+    const shared = (await catalog.list()).labelSets.find((x) => x.id === sub.id);
+    expect(shared).toMatchObject({ source: 'community', version: 1 });
+    const forB = await catalog.adoptLabelSet(userB, sub.id, ['Werbungskosten']);
+    expect(forB.created).toBe(1);
+    await expect(
+      catalog.submit(userA, userA, {
+        kind: 'labels',
+        name: 'Leer',
+        category: 'privat',
+        labelIds: [],
+      })
+    ).rejects.toThrow();
   });
 });

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
+import { BUILTIN_LABEL_SETS, BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
 
 import { getContent } from '../content';
 import { getDocsExtended } from '../content/docsExtended';
@@ -65,18 +65,40 @@ export function pageMetaForPath(pathname: string): PageHelmet {
     }
   }
 
-  if (path === '/schemas') {
+  if (path === '/marktplatz' || path === '/schemas' || path === '/marktplatz/labels') {
+    const labelsTab = path === '/marktplatz/labels';
     return {
       ...base,
-      title: locale === 'de' ? 'Schema-Galerie | Docuvate' : 'Schema gallery | Docuvate',
+      // /schemas is the earlier address of the schema tab.
+      canonicalPath: withTrailingSlashPath(
+        `${locale === 'en' ? '/en' : ''}${labelsTab ? '/marktplatz/labels' : '/marktplatz'}`
+      ),
+      title: labelsTab
+        ? locale === 'de'
+          ? 'Label-Sets im Marktplatz | Docuvate'
+          : 'Label sets in the marketplace | Docuvate'
+        : locale === 'de'
+          ? 'Marktplatz: Schemas und Label-Sets | Docuvate'
+          : 'Marketplace: schemas and label sets | Docuvate',
       description:
         locale === 'de'
-          ? `${BUILTIN_SCHEMA_CATALOG.length} fertige Schemas für Rechnungen, Verträge, Zählerstände und mehr. In Docuvate übernehmen und anpassen.`
-          : `${BUILTIN_SCHEMA_CATALOG.length} ready-made schemas for invoices, contracts, meter readings and more. Adopt them in Docuvate and adapt them.`,
+          ? `${BUILTIN_SCHEMA_CATALOG.length} fertige Schemas und ${BUILTIN_LABEL_SETS.length} Label-Sets für Rechnungen, Verträge, Steuer, Vermietung und mehr. In Docuvate übernehmen und anpassen.`
+          : `${BUILTIN_SCHEMA_CATALOG.length} ready-made schemas and ${BUILTIN_LABEL_SETS.length} label sets for invoices, contracts, tax, rentals and more. Adopt them in Docuvate and adapt them.`,
+    };
+  }
+  const labelMatch = /^\/labels\/([^/]+)$/.exec(path);
+  const labelSet = labelMatch ? BUILTIN_LABEL_SETS.find((e) => e.id === labelMatch[1]) : undefined;
+  if (labelSet) {
+    return {
+      ...base,
+      title: `${labelSet.name}: Label-Set ${locale === 'de' ? 'mit' : 'with'} ${labelSet.labels.length} Labels | Docuvate`,
+      description: labelSet.description,
     };
   }
   const schemaMatch = /^\/schemas\/([^/]+)$/.exec(path);
-  const schemaEntry = schemaMatch ? BUILTIN_SCHEMA_CATALOG.find((e) => e.id === schemaMatch[1]) : undefined;
+  const schemaEntry = schemaMatch
+    ? BUILTIN_SCHEMA_CATALOG.find((e) => e.id === schemaMatch[1])
+    : undefined;
   if (schemaEntry) {
     return {
       ...base,

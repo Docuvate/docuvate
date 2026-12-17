@@ -36,53 +36,8 @@ export interface SchemaCatalogEntry {
 
 export const SCHEMA_CATALOG_LICENSE = 'CC-BY-4.0';
 
-/** A schema in the marketplace: shipped with Docuvate or published from a submission. */
-export interface SchemaMarketEntryDto extends SchemaCatalogEntry {
-  source: 'builtin' | 'community';
-  /** Workspaces on this server that adopted it. */
-  adoptions: number;
-}
-
-export interface SchemaMarketDto {
-  categories: SchemaCatalogCategory[];
-  entries: SchemaMarketEntryDto[];
-}
-
-export type SchemaSubmissionStatus = 'pending' | 'published' | 'rejected' | 'merged';
-
-export interface SchemaSubmissionDto {
-  id: string;
-  name: string;
-  description: string;
-  icon: ExtractionSchemaIcon;
-  category: string;
-  tags: string[];
-  fields: SchemaCatalogField[];
-  authorName: string;
-  note: string;
-  status: SchemaSubmissionStatus;
-  /** Published entry this submission updates (a new version of it). */
-  replacesEntryId: string | null;
-  reviewNote: string;
-  createdAt: string;
-  reviewedAt: string | null;
-}
-
-export interface SubmitSchemaRequest {
-  schemaId: string;
-  category: string;
-  tags?: string[];
-  authorName?: string;
-  note?: string;
-  replacesEntryId?: string;
-}
-
-export interface ReviewSchemaSubmissionRequest {
-  decision: 'publish' | 'reject';
-  note?: string;
-}
-
-export const SCHEMA_CATALOG_CATEGORIES: readonly SchemaCatalogCategory[] = [
+/** Categories shared by schemas and label sets in the marketplace. */
+export const MARKETPLACE_CATEGORIES: readonly SchemaCatalogCategory[] = [
   {
     id: 'finanzen',
     label: 'Finanzen',

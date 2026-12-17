@@ -520,3 +520,9 @@ body.mobile-nav-open {
     width: min(100% - var(--dv-space-2xl) * 2, 72rem);
   }
 }
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .site-nav {
+    gap: var(--dv-space-sm);
+  }
+}

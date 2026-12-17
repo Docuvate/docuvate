@@ -102,11 +102,11 @@ const FIELD_TYPES = [
 const typeOf = (id) => FIELD_TYPES.find((t) => t.id === id) || FIELD_TYPES[0];
 const sf = (id, name, type, req = false, extra = {}) => ({ id, name, key: id, type, required: req, card: 'one', desc: '', pos: [], neg: [], norm: '', valid: '', policy: 'review-below', threshold: 0.85, evidence: true, ...extra });
 let SCHEMAS = [];
-/* Schema marketplace: shipped and community schemas from the API, with adoption counts. */
-let catalogPromise = null;
-const loadSchemaCatalog = (fresh = false) => {
-  if (fresh) catalogPromise = null;
-  return (catalogPromise ??= Api.getSchemaMarket().then((m) => ({ categories: m.categories, schemas: m.entries })).catch((e) => { catalogPromise = null; throw e; }));
+/* Marketplace: shipped and community schemas and label sets from the API, with adoption counts. */
+let marketPromise = null;
+const loadMarketplace = (fresh = false) => {
+  if (fresh) marketPromise = null;
+  return (marketPromise ??= Api.getMarketplace().catch((e) => { marketPromise = null; throw e; }));
 };
 const CATALOG_TYPE_LABEL = { text: 'Text', date: 'Datum', decimal: 'Zahl', currency: 'Geldbetrag' };
 const catalogFrom = (c) => ({ desc: c.description, fields: c.fields.map((f) => sf(f.key, f.label, f.type, f.required, { desc: f.description || '', pos: f.examples || [] })), assign: { labelIds: [] } });
@@ -119,122 +119,187 @@ function catalogDiff(s, entry) {
   return { added, renamed };
 }
 const SUBMISSION_STATUS = { pending: ['In Prüfung', 'b-warn'], published: ['Veröffentlicht', 'b-ok'], merged: ['Übernommen', 'b-ok'], rejected: ['Abgelehnt', 'b-err'] };
+const CC_BY = html`<a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a>`;
+const usesLabel = (n) => (n === 1 ? '1 Arbeitsbereich' : `${fmtNum(n)} Arbeitsbereiche`);
+const labelKey = (n) => n.trim().toLowerCase();
+/* State of a label set in this workspace: which of its labels exist, and whether a newer version adds some. */
+function labelSetState(set, tags) {
+  const have = new Map(tags.map((t) => [labelKey(t.name), t]));
+  const present = set.labels.filter((l) => have.has(labelKey(l.name)));
+  const fromSet = tags.filter((t) => t.catalog?.id === set.id);
+  const outdated = fromSet.length > 0 && fromSet.some((t) => t.catalog.version < set.version);
+  return { present, missing: set.labels.filter((l) => !have.has(labelKey(l.name))), adopted: fromSet.length > 0, outdated };
+}
+const Swatch = ({ c }) => html`<span class="lbl-dot" style=${{ background: c || 'var(--muted)' }}></span>`;
 
-function SubmitSchemaDialog({ onClose, initialSchemaId, categories }) {
+function SubmitDialog({ onClose, initialKind = 'schema', initialSchemaId, categories }) {
   const { S, A } = useApp();
-  const mineFromGallery = (sc) => sc?.catalog && sc.catalog.id.startsWith('c-') ? sc.catalog.id : '';
+  const myLabels = S.tags.filter((t) => !t.isInbox);
+  const [kind, setKind] = useState(initialKind);
   const [schemaId, setSchemaId] = useState(initialSchemaId || S.schemas.find((x) => x.fields.length)?.id || '');
+  const [labelIds, setLabelIds] = useState([]);
+  const [setName, setSetName] = useState('');
+  const [setDesc, setSetDesc] = useState('');
   const [category, setCategory] = useState(categories[0]?.id || 'privat');
   const [tags, setTags] = useState('');
   const [author, setAuthor] = useState(S.user?.name ?? '');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const sc = S.schemas.find((x) => x.id === schemaId);
+  const replaces = kind === 'schema' && sc?.catalog?.id.startsWith('c-') ? sc.catalog.id : '';
+  const ready = kind === 'schema' ? !!sc : labelIds.length > 0 && setName.trim();
+  const toggle = (id) => setLabelIds(labelIds.includes(id) ? labelIds.filter((x) => x !== id) : [...labelIds, id]);
   async function send() {
     setBusy(true);
+    const common = { kind, category, tags: tags.split(',').map((t) => t.trim()).filter(Boolean), authorName: author.trim(), note: note.trim() };
     try {
-      const replaces = mineFromGallery(sc);
-      await Api.submitSchema({ schemaId, category, tags: tags.split(',').map((t) => t.trim()).filter(Boolean), authorName: author.trim(), note: note.trim(), ...(replaces ? { replacesEntryId: replaces } : {}) });
+      await Api.submitToMarketplace(kind === 'schema' ? { ...common, schemaId, ...(replaces ? { replacesEntryId: replaces } : {}) } : { ...common, labelIds, name: setName.trim(), description: setDesc.trim(), icon: 'package' });
       A.toast('Eingereicht. Sie sehen den Status unter „Meine Einreichungen“.'); onClose(true);
     } catch (e) {
-      A.toast(e.message.includes('notYourEntry') ? 'Dieses Galerie-Schema stammt von jemand anderem. Speichern Sie es als Kopie, um es neu einzureichen.' : e.message.includes('tooManyPending') ? 'Sie haben schon fünf Einreichungen in Prüfung.' : 'Nicht eingereicht: ' + e.message);
+      A.toast(e.message.includes('notYourEntry') ? 'Dieser Eintrag stammt von jemand anderem. Speichern Sie eine Kopie, um sie einzureichen.' : e.message.includes('tooManyPending') ? 'Sie haben schon fünf Einreichungen in Prüfung.' : 'Nicht eingereicht: ' + e.message);
       setBusy(false);
     }
   }
-  return html`<div class="scrim" onMouseDown=${(e) => e.target === e.currentTarget && onClose(false)}><div class="palette" role="dialog" aria-modal="true" aria-label="Schema einreichen" style=${{ padding: 16, maxWidth: 520 }}>
-    <div style=${{ display: 'flex', alignItems: 'center', marginBottom: 12 }}><b style=${{ fontSize: 15 }}>Schema für die Galerie einreichen</b><button class="icon-btn" style=${{ marginLeft: 'auto' }} onClick=${() => onClose(false)} aria-label="Schließen"><${Icon} n="x" /></button></div>
+  return html`<div class="scrim" onMouseDown=${(e) => e.target === e.currentTarget && onClose(false)}><div class="palette" role="dialog" aria-modal="true" aria-label="Für den Marktplatz einreichen" style=${{ padding: 16, maxWidth: 540 }}>
+    <div style=${{ display: 'flex', alignItems: 'center', marginBottom: 12 }}><b style=${{ fontSize: 15 }}>Für den Marktplatz einreichen</b><button class="icon-btn" style=${{ marginLeft: 'auto' }} onClick=${() => onClose(false)} aria-label="Schließen"><${Icon} n="x" /></button></div>
     <div class="cs-form">
-      <div class="form-row"><label for="sub-schema">Schema</label><select id="sub-schema" class="input" value=${schemaId} onChange=${(e) => setSchemaId(e.target.value)}>${S.schemas.filter((x) => x.fields.length).map((x) => html`<option key=${x.id} value=${x.id}>${x.name} · ${x.fields.length} Felder</option>`)}</select></div>
-      ${mineFromGallery(sc) ? html`<p class="muted" style=${{ fontSize: 12, margin: 0 }}>Dieses Schema stammt aus der Galerie. Wenn Sie es selbst eingereicht haben, wird daraus eine neue Version.</p>` : null}
+      <div class="seg" role="group" aria-label="Art">${[['schema', 'Schema'], ['labels', 'Label-Set']].map(([k, l]) => html`<button key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}>${l}</button>`)}</div>
+      ${kind === 'schema' ? html`
+        <div class="form-row"><label for="sub-schema">Schema</label><select id="sub-schema" class="input" value=${schemaId} onChange=${(e) => setSchemaId(e.target.value)}>${S.schemas.filter((x) => x.fields.length).map((x) => html`<option key=${x.id} value=${x.id}>${x.name} · ${x.fields.length} Felder</option>`)}</select></div>
+        ${replaces ? html`<p class="muted" style=${{ fontSize: 12, margin: 0 }}>Dieses Schema stammt aus dem Marktplatz. Wenn Sie es selbst eingereicht haben, wird daraus eine neue Version.</p>` : null}`
+      : html`
+        <div class="form-row"><label for="sub-name">Name des Sets</label><input id="sub-name" class="input" maxlength="80" placeholder="z. B. Hundehaltung" value=${setName} onInput=${(e) => setSetName(e.target.value)} /></div>
+        <div class="form-row"><label for="sub-desc">Wofür?</label><input id="sub-desc" class="input" maxlength="500" value=${setDesc} onInput=${(e) => setSetDesc(e.target.value)} /></div>
+        <div class="form-row"><label>Labels (${labelIds.length})</label><div class="lbl-pick">${myLabels.length ? myLabels.map((t) => html`<label key=${t.id} class="lbl-opt"><input type="checkbox" checked=${labelIds.includes(t.id)} onChange=${() => toggle(t.id)} /><${Swatch} c=${t.color} />${t.name}${t.description ? '' : html`<span class="muted" title="Ohne Beschreibung erkennt Docuvate das Label erst nach ein paar Bestätigungen.">· ohne Beschreibung</span>`}</label>`) : html`<span class="muted">Noch keine Labels angelegt.</span>`}</div></div>`}
       <div class="form-row"><label for="sub-cat">Kategorie</label><select id="sub-cat" class="input" value=${category} onChange=${(e) => setCategory(e.target.value)}>${categories.map((c) => html`<option key=${c.id} value=${c.id}>${c.label}</option>`)}</select></div>
       <div class="form-row"><label for="sub-tags">Stichwörter</label><input id="sub-tags" class="input" placeholder="z. B. Steuer, Hund" value=${tags} onInput=${(e) => setTags(e.target.value)} /></div>
       <div class="form-row"><label for="sub-author">Angezeigt als</label><input id="sub-author" class="input" maxlength="80" value=${author} onInput=${(e) => setAuthor(e.target.value)} /></div>
       <div class="form-row"><label for="sub-note">Hinweis für die Prüfung</label><textarea id="sub-note" class="input" rows="3" maxlength="1000" placeholder="Für welche Dokumente ist es gedacht?" value=${note} onInput=${(e) => setNote(e.target.value)}></textarea></div>
-      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Eingereicht werden nur Name, Beschreibung und Felddefinitionen. Beispielwerte, Dokumente und Zuordnungen bleiben in Ihrem Arbeitsbereich. Mit dem Einreichen stellen Sie das Schema unter <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
+      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Eingereicht werden nur Namen, Beschreibungen, Farben und Felddefinitionen. Dokumente, Beispielwerte und Zuordnungen bleiben in Ihrem Arbeitsbereich. Mit dem Einreichen stellen Sie den Eintrag unter ${CC_BY}.</p>
     </div>
-    <div style=${{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}><button class="btn" onClick=${() => onClose(false)}>Abbrechen</button><button class="btn primary" disabled=${busy || !sc} onClick=${send}><${Icon} n="send" s=${14} />Einreichen</button></div>
+    <div style=${{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}><button class="btn" onClick=${() => onClose(false)}>Abbrechen</button><button class="btn primary" disabled=${busy || !ready} onClick=${send}><${Icon} n="send" s=${14} />Einreichen</button></div>
   </div></div>`;
 }
 
 function MySubmissions({ refresh }) {
   const [list, setList] = useState(null);
-  useEffect(() => { Api.mySchemaSubmissions().then(setList).catch(() => setList([])); }, [refresh]);
+  useEffect(() => { Api.myMarketplaceSubmissions().then(setList).catch(() => setList([])); }, [refresh]);
   if (!list?.length) return null;
   return html`<div class="gal-mine"><div class="section-t">Meine Einreichungen</div>
-    ${list.map((x) => { const [l, b] = SUBMISSION_STATUS[x.status]; return html`<div key=${x.id} class="gal-sub"><${Icon} n=${x.icon} s=${15} /><span style=${{ fontWeight: 600 }}>${x.name}</span><span class="muted" style=${{ fontSize: 12 }}>${new Date(x.createdAt).toLocaleDateString('de-DE')}</span><span class=${'badge ' + b} style=${{ marginLeft: 'auto' }}>${l}</span>${x.reviewNote ? html`<div class="muted gal-sub-note">${x.reviewNote}</div>` : null}</div>`; })}
+    ${list.map((x) => { const [l, b] = SUBMISSION_STATUS[x.status]; return html`<div key=${x.id} class="gal-sub"><${Icon} n=${x.kind === 'labels' ? 'tags' : x.icon} s=${15} /><span style=${{ fontWeight: 600 }}>${x.name}</span><span class="muted" style=${{ fontSize: 12 }}>${x.kind === 'labels' ? 'Label-Set' : 'Schema'} · ${new Date(x.createdAt).toLocaleDateString('de-DE')}</span><span class=${'badge ' + b} style=${{ marginLeft: 'auto' }}>${l}</span>${x.reviewNote ? html`<div class="muted gal-sub-note">${x.reviewNote}</div>` : null}</div>`; })}
   </div>`;
 }
 
-function SchemaReview() {
+function MarketReview() {
   const { A } = useApp();
   const [list, setList] = useState(null);
+  const [cats, setCats] = useState([]);
   const [notes, setNotes] = useState({});
-  const load = () => Api.pendingSchemaSubmissions().then(setList).catch((e) => { setList([]); A.toast(e.message); });
-  useEffect(() => { load(); }, []);
+  const load = () => Api.pendingMarketplaceSubmissions().then(setList).catch((e) => { setList([]); A.toast(e.message); });
+  useEffect(() => { load(); loadMarketplace().then((m) => setCats(m.categories)).catch(() => {}); }, []);
+  const catLabel = (id) => cats.find((c) => c.id === id)?.label ?? id;
   async function decide(x, decision) {
-    try { await Api.reviewSchemaSubmission(x.id, decision, notes[x.id] ?? ''); A.toast(decision === 'publish' ? `„${x.name}“ ist jetzt in der Galerie.` : 'Abgelehnt.'); loadSchemaCatalog(true); load(); }
+    try { await Api.reviewMarketplaceSubmission(x.id, decision, notes[x.id] ?? ''); A.toast(decision === 'publish' ? `„${x.name}“ ist jetzt im Marktplatz.` : 'Abgelehnt.'); loadMarketplace(true); load(); }
     catch (e) { A.toast('Nicht gespeichert: ' + e.message); }
   }
   if (!list) return html`<p class="muted">Wird geladen …</p>`;
-  if (!list.length) return html`<div class="empty"><h3>Nichts zu prüfen</h3><p>Neue Einreichungen aus der Schema-Galerie erscheinen hier.</p></div>`;
+  if (!list.length) return html`<div class="empty"><h3>Nichts zu prüfen</h3><p>Neue Einreichungen aus dem Marktplatz erscheinen hier.</p></div>`;
   return html`<div style=${{ display: 'grid', gap: 12 }}>${list.map((x) => html`<div key=${x.id} class="card" style=${{ padding: 14, display: 'grid', gap: 8 }}>
-    <div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Icon} n=${x.icon} /><b>${x.name}</b><span class="muted" style=${{ fontSize: 12 }}>${x.category} · von ${x.authorName || 'ohne Namen'} · ${new Date(x.createdAt).toLocaleDateString('de-DE')}</span>${x.replacesEntryId ? html`<span class="badge b-neutral" style=${{ marginLeft: 'auto' }}>Neue Version</span>` : null}</div>
+    <div style=${{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><${Icon} n=${x.kind === 'labels' ? 'tags' : x.icon} /><b>${x.name}</b><span class="muted" style=${{ fontSize: 12 }}>${x.kind === 'labels' ? 'Label-Set' : 'Schema'} · ${catLabel(x.category)} · von ${x.authorName || 'ohne Namen'} · ${new Date(x.createdAt).toLocaleDateString('de-DE')}</span>${x.replacesEntryId ? html`<span class="badge b-neutral" style=${{ marginLeft: 'auto' }}>Neue Version</span>` : null}</div>
     ${x.description ? html`<div class="t2" style=${{ fontSize: 13 }}>${x.description}</div>` : null}
     ${x.note ? html`<div class="reason"><${Icon} n="message-square" /><span>${x.note}</span></div>` : null}
-    <table class="gal-fields"><tbody>${x.fields.map((f) => html`<tr key=${f.key}><td><b>${f.label}</b>${f.required ? ' *' : ''}<span class="muted"> · ${f.key}</span>${f.description ? html`<div class="muted" style=${{ fontSize: 12 }}>${f.description}</div>` : null}</td><td class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}</td></tr>`)}</tbody></table>
+    ${x.kind === 'labels'
+      ? html`<table class="gal-fields"><tbody>${x.labels.map((l) => html`<tr key=${l.name}><td><${Swatch} c=${l.color} /> <b>${l.name}</b>${l.description ? html`<div class="muted" style=${{ fontSize: 12 }}>${l.description}</div>` : html`<div class="muted" style=${{ fontSize: 12 }}>ohne Beschreibung</div>`}</td></tr>`)}</tbody></table>`
+      : html`<table class="gal-fields"><tbody>${x.fields.map((f) => html`<tr key=${f.key}><td><b>${f.label}</b>${f.required ? ' *' : ''}<span class="muted"> · ${f.key}</span>${f.description ? html`<div class="muted" style=${{ fontSize: 12 }}>${f.description}</div>` : null}</td><td class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}</td></tr>`)}</tbody></table>`}
     <input class="input" placeholder="Notiz an die einreichende Person (optional)" value=${notes[x.id] ?? ''} onInput=${(e) => setNotes({ ...notes, [x.id]: e.target.value })} />
     <div style=${{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button class="btn" onClick=${() => decide(x, 'reject')}>Ablehnen</button><button class="btn primary" onClick=${() => decide(x, 'publish')}><${Icon} n="check" s=${14} />Veröffentlichen</button></div>
   </div>`)}</div>`;
 }
 
-function SchemaGallery() {
+function Marketplace({ tab: initialTab = 'schemas' }) {
   const { S, A } = useApp();
-  const [cat, setCat] = useState(null);
+  const [market, setMarket] = useState(null);
+  const [tab, setTab] = useState(initialTab);
   const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
+  const [pick, setPick] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [submit, setSubmit] = useState(false);
   const [subRefresh, setSubRefresh] = useState(0);
-  useEffect(() => { loadSchemaCatalog(true).then((c) => { setCat(c); const want = queryParam('schema'); if (want) setOpen(c.schemas.find((x) => x.id === want) ?? null); }).catch((e) => setError(e.message)); }, []);
-  const [filter, setFilter] = useState('all');
-  const show = (c) => { setOpen(c); history.replaceState(null, '', BASE + 'schemas/gallery' + (c ? '?schema=' + encodeURIComponent(c.id) : '')); };
+  useEffect(() => {
+    loadMarketplace(true).then((m) => {
+      setMarket(m);
+      const want = queryParam('schema') || queryParam('labels');
+      if (want) { const t = queryParam('labels') ? 'labels' : 'schemas'; setTab(t); const e = (t === 'labels' ? m.labelSets : m.schemas).find((x) => x.id === want); if (e) show(e, t); }
+    }).catch((e) => setError(e.message));
+  }, []);
+  const show = (e, t = tab) => {
+    setOpen(e ? { ...e, kind: t } : null);
+    if (e && t === 'labels') setPick(labelSetState(e, S.tags).missing.map((l) => l.name));
+    history.replaceState(null, '', BASE + 'marketplace' + (t === 'labels' ? '/labels' : '') + (e ? `?${t === 'labels' ? 'labels' : 'schema'}=` + encodeURIComponent(e.id) : ''));
+  };
+  const switchTab = (t) => { setTab(t); setOpen(null); setFilter('all'); history.replaceState(null, '', BASE + 'marketplace' + (t === 'labels' ? '/labels' : '')); };
   const existing = (c) => S.schemas.find((x) => x.catalog?.id === c.id) ?? S.schemas.find((x) => x.name.trim().toLowerCase() === c.name.toLowerCase());
-  const list = !cat ? [] : cat.schemas.filter((c) => (filter === 'all' || c.category === filter) && (!q.trim() || [c.name, c.description, ...c.tags, ...c.fields.map((f) => f.label)].join(' ').toLowerCase().includes(q.trim().toLowerCase())));
-  async function adopt(c) {
+  const entries = !market ? [] : tab === 'labels' ? market.labelSets : market.schemas;
+  const text = (c) => [c.name, c.description, ...c.tags, ...(tab === 'labels' ? c.labels.map((l) => l.name) : c.fields.map((f) => f.label))].join(' ').toLowerCase();
+  const list = entries.filter((c) => (filter === 'all' || c.category === filter) && (!q.trim() || text(c).includes(q.trim().toLowerCase())));
+  const catLabel = (id) => market?.categories.find((x) => x.id === id)?.label ?? id;
+  async function adoptSchema(c) {
     setBusy(true);
     const id = await A.newSchema(c.name, c.icon, catalogFrom(c), catalogRef(c));
     setBusy(false);
-    if (id) { loadSchemaCatalog(true); A.toast(`„${c.name}“ übernommen. Weisen Sie jetzt Dokumente zu.`); nav('schema/' + id + '/assign'); }
+    if (id) { loadMarketplace(true); A.toast(`„${c.name}“ übernommen. Weisen Sie jetzt Dokumente zu.`); nav('schema/' + id + '/assign'); }
   }
-  const catLabel = (id) => cat?.categories.find((x) => x.id === id)?.label ?? id;
-  const uses = (n) => (n === 1 ? '1 Arbeitsbereich' : `${fmtNum(n)} Arbeitsbereiche`);
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas', href: BASE + 'schemas' }, { t: 'Galerie' }]} />
+  async function adoptLabels(c, names) {
+    setBusy(true);
+    const r = await A.adoptLabelSet(c.id, names);
+    setBusy(false);
+    if (r) { loadMarketplace(true).then(setMarket).catch(() => {}); show(null); }
+  }
+  const counts = { schemas: market?.schemas.length ?? 0, labels: market?.labelSets.length ?? 0 };
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Marktplatz' }]} />
   <div class="content"><div class="pad">
-    <div class="ph"><div><h1>Schema-Galerie</h1><p>Fertige Schemas für häufige Dokumente. Übernehmen, an die eigenen Dokumente anpassen, fertig. Jedes Schema landet als Kopie in Ihrem Arbeitsbereich; neue Versionen bietet Docuvate Ihnen an.</p></div>
-      <div class="act"><button class="btn" disabled=${!S.schemas.some((x) => x.fields.length)} title=${S.schemas.some((x) => x.fields.length) ? '' : 'Legen Sie zuerst ein Schema mit Feldern an'} onClick=${() => setSubmit(true)}><${Icon} n="share-2" />Eigenes Schema einreichen</button></div></div>
+    <div class="ph"><div><h1>Marktplatz</h1><p>Fertige Schemas und Label-Sets für häufige Dokumente. Übernehmen, anpassen, fertig. Alles landet als Kopie in Ihrem Arbeitsbereich; neue Versionen bietet Docuvate Ihnen an.</p></div>
+      <div class="act"><button class="btn" onClick=${() => setSubmit(true)}><${Icon} n="share-2" />Eigenes einreichen</button></div></div>
+    <div class="se-tabs gal-tabs" role="tablist">${[['schemas', 'Schemas'], ['labels', 'Label-Sets']].map(([k, l]) => html`<button key=${k} role="tab" aria-selected=${tab === k} class=${'rtab' + (tab === k ? ' on' : '')} onClick=${() => switchTab(k)}>${l}${market ? html` <span class="muted num">${counts[k]}</span>` : null}</button>`)}</div>
     <${MySubmissions} refresh=${subRefresh} />
-    ${error ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>${error}</span></div>` : !cat ? html`<p class="muted">Wird geladen …</p>` : html`
+    ${error ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>${error}</span></div>` : !market ? html`<p class="muted">Wird geladen …</p>` : html`
     <div class="gal-filter">
-      <div class="search-inline"><${Icon} n="search" s=${14} /><input class="input" type="search" placeholder="Suchen, z. B. Rechnung oder Zählerstand" aria-label="Galerie durchsuchen" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
-      <div class="chips">${[{ id: 'all', label: 'Alle' }, ...cat.categories].map((c) => html`<button key=${c.id} class=${'chip' + (filter === c.id ? ' on' : '')} aria-pressed=${filter === c.id} onClick=${() => setFilter(c.id)}>${c.label}</button>`)}</div>
+      <div class="search-inline"><${Icon} n="search" s=${14} /><input class="input" type="search" placeholder=${tab === 'labels' ? 'Suchen, z. B. Steuer oder Vermietung' : 'Suchen, z. B. Rechnung oder Zählerstand'} aria-label="Marktplatz durchsuchen" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
+      <div class="chips">${[{ id: 'all', label: 'Alle' }, ...market.categories.filter((c) => entries.some((e) => e.category === c.id))].map((c) => html`<button key=${c.id} class=${'chip' + (filter === c.id ? ' on' : '')} aria-pressed=${filter === c.id} onClick=${() => setFilter(c.id)}>${c.label}</button>`)}</div>
     </div>
-    ${list.length ? html`<div class="sch-list">${list.map((c) => { const have = existing(c); const outdated = have?.catalog?.id === c.id && have.catalog.version < c.version; return html`<button key=${c.id} class="sch gal-card" onClick=${() => show(c)}>
-      <div class="top-row"><span class="ic"><${Icon} n=${c.icon} /></span><div style=${{ flex: 1, textAlign: 'left' }}><div style=${{ fontWeight: 650 }}>${c.name}</div><div class="muted" style=${{ fontSize: 12 }}>${catLabel(c.category)} · ${c.fields.length} Felder${c.source === 'community' ? ' · Community' : ''}</div></div>${outdated ? html`<span class="badge b-warn">Update</span>` : have ? html`<span class="badge b-ok">Vorhanden</span>` : null}</div>
+    ${list.length ? html`<div class="sch-list">${list.map((c) => {
+      let badge = null;
+      if (tab === 'labels') { const st = labelSetState(c, S.tags); badge = st.outdated ? html`<span class="badge b-warn">Update</span>` : !st.missing.length ? html`<span class="badge b-ok">Vorhanden</span>` : st.present.length ? html`<span class="badge b-neutral">${st.present.length}/${c.labels.length}</span>` : null; }
+      else { const have = existing(c); badge = have?.catalog?.id === c.id && have.catalog.version < c.version ? html`<span class="badge b-warn">Update</span>` : have ? html`<span class="badge b-ok">Vorhanden</span>` : null; }
+      return html`<button key=${c.id} class="sch gal-card" onClick=${() => show(c)}>
+      <div class="top-row"><span class="ic"><${Icon} n=${c.icon} /></span><div style=${{ flex: 1, textAlign: 'left' }}><div style=${{ fontWeight: 650 }}>${c.name}</div><div class="muted" style=${{ fontSize: 12 }}>${catLabel(c.category)} · ${tab === 'labels' ? `${c.labels.length} Labels` : `${c.fields.length} Felder`}${c.source === 'community' ? ' · Community' : ''}</div></div>${badge}</div>
       <div class="t2" style=${{ fontSize: 12.5, textAlign: 'left' }}>${c.description}</div>
-      <div class="gal-tags">${c.tags.map((t) => html`<span key=${t} class="badge b-neutral">${t}</span>`)}${c.adoptions ? html`<span class="muted gal-uses"><${Icon} n="users" s=${12} />${uses(c.adoptions)}</span>` : null}</div>
-    </button>`; })}</div>` : html`<div class="empty"><h3>Nichts gefunden</h3><p>Versuchen Sie einen anderen Begriff oder reichen Sie Ihr eigenes Schema ein.</p></div>`}`}
+      ${tab === 'labels' ? html`<div class="gal-tags">${c.labels.slice(0, 5).map((l) => html`<span key=${l.name} class="chip lbl-chip"><${Swatch} c=${l.color} />${l.name}</span>`)}${c.labels.length > 5 ? html`<span class="muted" style=${{ fontSize: 12 }}>+${c.labels.length - 5}</span>` : null}</div>` : null}
+      <div class="gal-tags">${c.tags.map((t) => html`<span key=${t} class="badge b-neutral">${t}</span>`)}${c.adoptions ? html`<span class="muted gal-uses"><${Icon} n="users" s=${12} />${usesLabel(c.adoptions)}</span>` : null}</div>
+    </button>`; })}</div>` : html`<div class="empty"><h3>Nichts gefunden</h3><p>Versuchen Sie einen anderen Begriff oder reichen Sie Ihr eigenes ein.</p></div>`}`}
   </div></div>
-  ${open && html`<div class="drawer" role="dialog" aria-label=${open.name}><div class="dh"><${Icon} n=${open.icon} />${open.name}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${() => show(null)}><${Icon} n="x" /></button></div>
+  ${open && open.kind === 'schemas' && html`<div class="drawer" role="dialog" aria-label=${open.name}><div class="dh"><${Icon} n=${open.icon} />${open.name}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${() => show(null)}><${Icon} n="x" /></button></div>
     <div class="db cs-form">
       <p class="muted" style=${{ margin: 0 }}>${open.description}</p>
-      <div class="muted" style=${{ fontSize: 12 }}>${catLabel(open.category)} · Version ${open.version} · von ${open.author}${open.adoptions ? ' · in ' + uses(open.adoptions) : ''}</div>
+      <div class="muted" style=${{ fontSize: 12 }}>${catLabel(open.category)} · Version ${open.version} · von ${open.author}${open.adoptions ? ' · in ' + usesLabel(open.adoptions) : ''}</div>
       <table class="gal-fields"><thead><tr><th>Feld</th><th>Typ</th></tr></thead><tbody>${open.fields.map((f) => html`<tr key=${f.key}><td><b>${f.label}</b>${f.required ? html`<span class="muted"> *</span>` : null}${f.description ? html`<div class="muted" style=${{ fontSize: 12 }}>${f.description}</div>` : null}</td><td class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}</td></tr>`)}</tbody></table>
-      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>* Pflichtfeld. Felder können Sie nach dem Übernehmen umbenennen, ergänzen oder löschen. Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
+      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>* Pflichtfeld. Felder können Sie nach dem Übernehmen umbenennen, ergänzen oder löschen. Lizenz: ${CC_BY}.</p>
     </div>
-    <div class="df">${existing(open) ? html`<a class="btn" href=${BASE + 'schema/' + existing(open).id}>Vorhandenes öffnen</a>` : null}<button class="btn primary" disabled=${busy} onClick=${() => adopt(open)}>${existing(open) ? 'Noch einmal übernehmen' : 'Übernehmen'}</button></div>
+    <div class="df">${existing(open) ? html`<a class="btn" href=${BASE + 'schema/' + existing(open).id}>Vorhandenes öffnen</a>` : null}<button class="btn primary" disabled=${busy} onClick=${() => adoptSchema(open)}>${existing(open) ? 'Noch einmal übernehmen' : 'Übernehmen'}</button></div>
   </div>`}
-  ${submit && cat && html`<${SubmitSchemaDialog} categories=${cat.categories} onClose=${(sent) => { setSubmit(false); if (sent) setSubRefresh((n) => n + 1); }} />`}
+  ${open && open.kind === 'labels' && (() => { const st = labelSetState(open, S.tags); const has = new Set(st.present.map((l) => labelKey(l.name))); return html`<div class="drawer" role="dialog" aria-label=${open.name}><div class="dh"><${Icon} n=${open.icon} />${open.name}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${() => show(null)}><${Icon} n="x" /></button></div>
+    <div class="db cs-form">
+      <p class="muted" style=${{ margin: 0 }}>${open.description}</p>
+      <div class="muted" style=${{ fontSize: 12 }}>${catLabel(open.category)} · Version ${open.version} · von ${open.author}${open.adoptions ? ' · in ' + usesLabel(open.adoptions) : ''}</div>
+      <div class="lbl-list">${open.labels.map((l) => { const exists = has.has(labelKey(l.name)); return html`<label key=${l.name} class=${'lbl-row' + (exists ? ' have' : '')}><input type="checkbox" disabled=${exists} checked=${exists || pick.includes(l.name)} onChange=${() => setPick(pick.includes(l.name) ? pick.filter((x) => x !== l.name) : [...pick, l.name])} /><div><div><${Swatch} c=${l.color} /> <b>${l.name}</b>${exists ? html` <span class="badge b-ok">vorhanden</span>` : null}</div><div class="muted" style=${{ fontSize: 12 }}>${l.description}</div></div></label>`; })}</div>
+      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Die Beschreibung sagt Docuvate, wofür ein Label steht. So kommen erste Vorschläge, bevor Sie Dokumente bestätigt haben. Vorhandene Labels behalten Namen und Farbe. Lizenz: ${CC_BY}.</p>
+    </div>
+    <div class="df">${st.outdated ? html`<button class="btn" disabled=${busy} onClick=${() => adoptLabels(open)}>Auf Version ${open.version} aktualisieren</button>` : null}<button class="btn primary" disabled=${busy || !pick.length} onClick=${() => adoptLabels(open, pick)}>${pick.length ? `${pick.length} Label${pick.length === 1 ? '' : 's'} übernehmen` : 'Alles vorhanden'}</button></div>
+  </div>`; })()}
+  ${submit && market && html`<${SubmitDialog} initialKind=${tab === 'labels' ? 'labels' : 'schema'} categories=${market.categories} onClose=${(sent) => { setSubmit(false); if (sent) setSubRefresh((n) => n + 1); }} />`}
   </${Fragment}>`;
 }
 
@@ -312,7 +377,7 @@ function fmtVal(fl) {
 /* ---------- sidebar ---------- */
 const NAV = [
   { h: 'Arbeitsbereich', items: [['overview', 'Übersicht', 'layout-dashboard'], ['inbox', 'Eingang', 'inbox', 'open'], ['documents', 'Dokumente', 'files'], ['review', 'Prüfen', 'list-checks', 'review'], ['duplicates', 'Duplikate', 'copy', 'dup']] },
-  { h: 'Wissen', items: [['data', 'Datenansichten', 'table-2'], ['schemas', 'Schemas', 'blocks'], ['labels', 'Labels', 'tags']] },
+  { h: 'Wissen', items: [['data', 'Datenansichten', 'table-2'], ['schemas', 'Schemas', 'blocks'], ['labels', 'Labels', 'tags'], ['marketplace', 'Marktplatz', 'store']] },
   { h: 'System', items: [['connectors', 'Konnektoren', 'plug'], ['settings', 'Einstellungen', 'settings']] },
 ];
 function Sidebar() {
@@ -685,11 +750,15 @@ function Duplicates() {
 function LabelsScreen() {
   const { S, A } = useApp();
   const [name, setName] = useState(null);
+  const tags = S.tags.filter((t) => !t.isInbox);
+  const saveDesc = (t, v) => { if (v.trim() !== (t.description || '')) A.updateLabel(t.id, { description: v.trim() }); };
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Labels' }]} /><div class="content"><div class="pad">
-    <div class="ph"><div><h1>Labels</h1><p>Labels ordnen Dokumente und können Schemas zuweisen. Vorschläge lernt Docuvate aus Ihren Bestätigungen.</p></div><div class="act">${name === null ? html`<button class="btn" onClick=${() => setName('')}><${Icon} n="plus" />Label</button>` : html`<form style=${{ display: 'flex', gap: 6 }} onSubmit=${async (e) => { e.preventDefault(); if (name.trim()) await A.createLabel(name.trim()); setName(null); }}><input class="input" autoFocus aria-label="Name des neuen Labels" placeholder="Name" value=${name} onInput=${(e) => setName(e.target.value)} onKeyDown=${(e) => e.key === 'Escape' && setName(null)} /><button class="btn primary">Anlegen</button></form>`}</div></div>
-    ${LABELS.length ? html`<section class="panel"><table class="grid"><thead><tr><th>Label</th><th class="r">Dokumente</th><th>Weist Schema zu</th></tr></thead><tbody>
-      ${LABELS.map((l) => { const sch = S.schemas.find((x) => x.assign.labels.includes(l)); return html`<tr key=${l}><td><span class="chip">${l}</span></td><td class="r num">${S.docs.filter((d) => d.labels.includes(l)).length}</td><td>${sch ? html`<a href=${BASE + 'schema/' + sch.id}>${sch.name}</a>` : html`<span class="muted">—</span>`}</td></tr>`; })}
-    </tbody></table></section>` : html`<div class="empty"><div class="ico"><${Icon} n="tags" s=${22} /></div><h3>Noch keine Labels</h3><p>Legen Sie ein Label an oder bestätigen Sie Vorschläge im Eingang.</p></div>`}</div></div></${Fragment}>`;
+    <div class="ph"><div><h1>Labels</h1><p>Labels ordnen Dokumente und können Schemas zuweisen. Die Beschreibung sagt Docuvate, wofür ein Label steht; danach lernt es aus Ihren Bestätigungen.</p></div><div class="act"><a class="btn" href=${BASE + 'marketplace/labels'}><${Icon} n="store" />Label-Sets</a>${name === null ? html`<button class="btn" onClick=${() => setName('')}><${Icon} n="plus" />Label</button>` : html`<form style=${{ display: 'flex', gap: 6 }} onSubmit=${async (e) => { e.preventDefault(); if (name.trim()) await A.createLabel(name.trim()); setName(null); }}><input class="input" autoFocus aria-label="Name des neuen Labels" placeholder="Name" value=${name} onInput=${(e) => setName(e.target.value)} onKeyDown=${(e) => e.key === 'Escape' && setName(null)} /><button class="btn primary">Anlegen</button></form>`}</div></div>
+    ${tags.length ? html`<section class="panel"><table class="grid"><thead><tr><th>Label</th><th>Bedeutung</th><th class="r">Dokumente</th><th>Weist Schema zu</th></tr></thead><tbody>
+      ${tags.map((t) => { const sch = S.schemas.find((x) => x.assign.labels.includes(t.name)); return html`<tr key=${t.id}><td style=${{ whiteSpace: 'nowrap' }}><span class="chip lbl-chip"><${Swatch} c=${t.color} />${t.name}</span></td>
+        <td><input class="input lbl-desc" aria-label=${'Bedeutung von ' + t.name} placeholder="Wofür steht das Label? z. B. Rechnungen von Handwerkern" maxlength="500" defaultValue=${t.description || ''} key=${t.id + (t.description || '')} onBlur=${(e) => saveDesc(t, e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter') e.target.blur(); }} /></td>
+        <td class="r num">${S.docs.filter((d) => d.labels.includes(t.name)).length}</td><td>${sch ? html`<a href=${BASE + 'schema/' + sch.id}>${sch.name}</a>` : html`<span class="muted">—</span>`}</td></tr>`; })}
+    </tbody></table></section>` : html`<div class="empty"><div class="ico"><${Icon} n="tags" s=${22} /></div><h3>Noch keine Labels</h3><p>Übernehmen Sie ein fertiges Label-Set, legen Sie ein Label an oder bestätigen Sie Vorschläge im Eingang.</p><a class="btn primary" href=${BASE + 'marketplace/labels'}><${Icon} n="store" />Label-Sets ansehen</a></div>`}</div></div></${Fragment}>`;
 }
 
 /* ---------- document editor ---------- */
@@ -1046,12 +1115,12 @@ function SchemaLibrary({ sub }) {
   const { S, A } = useApp();
   const [newOpen, setNewOpen] = useState(sub === 'new');
   const [catalog, setCatalog] = useState(null);
-  useEffect(() => { if (newOpen && !catalog) loadSchemaCatalog().then(setCatalog).catch(() => setCatalog({ schemas: [] })); }, [newOpen]);
+  useEffect(() => { if (newOpen && !catalog) loadMarketplace().then(setCatalog).catch(() => setCatalog({ schemas: [] })); }, [newOpen]);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas' }]} />
   <div class="content"><div class="pad">
     <div class="ph"><div><h1>Schemas</h1><p>Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft.</p></div>
-      <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields)) throw new Error('Keine Docuvate-Schemadatei'); const labelIds = (j.labels || []).map((n) => S.tags.find((t) => t.name === n)?.id).filter(Boolean); const id = await A.newSchema(j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''), j.icon, { desc: j.description || '', fields: j.draft.fields.map((x) => ({ key: x.key, name: x.label, type: { number: 'decimal' }[x.fieldType] || x.fieldType, required: x.required, desc: x.description, pos: x.positiveExamples || [], neg: x.negativeExamples || [], showInFilter: x.showInFilter })), assign: { labelIds } }); if (id) nav('schema/' + id); } catch (err) { A.toast('Import fehlgeschlagen: ' + err.message); } }} /></label><a class="btn" href=${BASE + 'schemas/gallery'}><${Icon} n="layout-grid" />Galerie</a><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
-    ${S.schemas.length ? null : html`<div class="empty"><h3>Noch kein Schema</h3><p>Beginnen Sie mit einem fertigen Schema aus der Galerie, etwa für Rechnungen oder Verträge.</p><a class="btn primary" href=${BASE + 'schemas/gallery'}><${Icon} n="layout-grid" />Zur Galerie</a></div>`}
+      <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields)) throw new Error('Keine Docuvate-Schemadatei'); const labelIds = (j.labels || []).map((n) => S.tags.find((t) => t.name === n)?.id).filter(Boolean); const id = await A.newSchema(j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''), j.icon, { desc: j.description || '', fields: j.draft.fields.map((x) => ({ key: x.key, name: x.label, type: { number: 'decimal' }[x.fieldType] || x.fieldType, required: x.required, desc: x.description, pos: x.positiveExamples || [], neg: x.negativeExamples || [], showInFilter: x.showInFilter })), assign: { labelIds } }); if (id) nav('schema/' + id); } catch (err) { A.toast('Import fehlgeschlagen: ' + err.message); } }} /></label><a class="btn" href=${BASE + 'marketplace'}><${Icon} n="store" />Marktplatz</a><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
+    ${S.schemas.length ? null : html`<div class="empty"><h3>Noch kein Schema</h3><p>Beginnen Sie mit einem fertigen Schema aus dem Marktplatz, etwa für Rechnungen oder Verträge.</p><a class="btn primary" href=${BASE + 'marketplace'}><${Icon} n="store" />Zum Marktplatz</a></div>`}
     <div class="sch-list">${S.schemas.map((s) => html`<a key=${s.id} class="sch" href=${BASE + 'schema/' + s.id} style=${{ textDecoration: 'none' }}>
       <div class="top-row"><span class="ic"><${Icon} n=${s.icon} /></span><div style=${{ flex: 1 }}><div style=${{ fontWeight: 650 }}>${s.name}</div><div class="muted" style=${{ fontSize: 12 }}>Version ${s.version}</div></div><span class=${'badge ' + (s.active ? 'b-ok' : 'b-neutral')}>${s.active ? 'Aktiv' : 'Entwurf'}</span></div>
       <div class="t2" style=${{ fontSize: 12.5 }}>${s.desc}</div>
@@ -1064,8 +1133,8 @@ function SchemaLibrary({ sub }) {
     <div style=${{ display: 'grid', gap: 8 }}>
       <button class="cand" onClick=${() => { setNewOpen(false); nav('schemas/wizard'); }}><${Icon} n="wand-sparkles" c="var(--accent-h)" /><div><b>Aus Beispieldokumenten</b><div class="muted" style=${{ fontSize: 12 }}>Docuvate schlägt die Felder vor, die es darin findet. Sie entscheiden.</div></div></button>
       <button class="cand" onClick=${async () => { const id = await A.newSchema('Neues Schema'); setNewOpen(false); if (id) nav('schema/' + id); }}><${Icon} n="square-plus" /><div><b>Leer beginnen</b><div class="muted" style=${{ fontSize: 12 }}>Felder selbst anlegen.</div></div></button>
-      <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Aus der Galerie<a href=${BASE + 'schemas/gallery'} style=${{ marginLeft: 'auto', fontWeight: 500 }} onClick=${() => setNewOpen(false)}>Alle ansehen</a></div>
-      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>${(catalog?.schemas ?? []).slice(0, 6).map((t) => html`<button key=${t.id} class="cand" onClick=${async () => { const id = await A.newSchema(t.name, t.icon, catalogFrom(t), catalogRef(t)); setNewOpen(false); if (id) { loadSchemaCatalog(true); nav('schema/' + id + '/assign'); } }}><${Icon} n=${t.icon} />${t.name}</button>`)}</div>
+      <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Aus dem Marktplatz<a href=${BASE + 'marketplace'} style=${{ marginLeft: 'auto', fontWeight: 500 }} onClick=${() => setNewOpen(false)}>Alle ansehen</a></div>
+      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>${(catalog?.schemas ?? []).slice(0, 6).map((t) => html`<button key=${t.id} class="cand" onClick=${async () => { const id = await A.newSchema(t.name, t.icon, catalogFrom(t), catalogRef(t)); setNewOpen(false); if (id) { loadMarketplace(true); nav('schema/' + id + '/assign'); } }}><${Icon} n=${t.icon} />${t.name}</button>`)}</div>
       <div class="section-t">Vorhandenes kopieren</div>
       <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>${S.schemas.map((s) => html`<button key=${s.id} class="chip" onClick=${async () => { const id = await A.newSchema(s.name + ' (Kopie)', s.icon, s); setNewOpen(false); if (id) nav('schema/' + id); }}>${s.name}</button>`)}</div>
     </div></div></div>`}
@@ -1081,7 +1150,7 @@ function SchemaEditor({ id, sub }) {
   const [market, setMarket] = useState(null);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
-  useEffect(() => { loadSchemaCatalog().then(setMarket).catch(() => {}); }, []);
+  useEffect(() => { loadMarketplace().then(setMarket).catch(() => {}); }, []);
   if (!s) return html`<div class="empty"><h3>Schema nicht gefunden</h3><a class="btn" href=${BASE + 'schemas'}>Zur Übersicht</a></div>`;
   const upd = (patch) => A.updateSchema(s.id, { ...patch, dirty: true });
   const sel = s.fields.find((x) => x.id === selId);
@@ -1102,11 +1171,11 @@ function SchemaEditor({ id, sub }) {
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
         ${s.dirty ? html`<span class="badge b-warn">Entwurf v${s.versions.length + 1}</span>` : s.active ? html`<span class="badge b-ok">v${s.version} aktiv</span>` : html`<span class="badge b-neutral">nicht aktiv</span>`}
         <button class="btn sm" onClick=${exportJson}><${Icon} n="download" s=${14} />Export</button>
-        <button class="btn sm" disabled=${!s.fields.length} title="Für die Schema-Galerie einreichen" onClick=${() => setSubmitOpen(true)}><${Icon} n="share-2" s=${14} />Einreichen</button>
+        <button class="btn sm" disabled=${!s.fields.length} title="Für den Marktplatz einreichen" onClick=${() => setSubmitOpen(true)}><${Icon} n="share-2" s=${14} />Einreichen</button>
         <button class="btn sm primary" disabled=${!s.dirty || !s.fields.length} title=${!s.fields.length ? 'Mindestens ein Feld anlegen' : s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}><${Icon} n="rocket" s=${14} />v${s.versions.length + 1} aktivieren</button>
       </span>
     </div>
-    ${update ? html`<div class="se-update" role="status"><${Icon} n="sparkles" s=${15} c="var(--accent-h)" /><span>Die Galerie hat Version ${update.version} von „${update.name}“${diff.added.length ? ` mit ${diff.added.length} neuen Feld${diff.added.length === 1 ? '' : 'ern'}` : ''}.</span>
+    ${update ? html`<div class="se-update" role="status"><${Icon} n="sparkles" s=${15} c="var(--accent-h)" /><span>Der Marktplatz hat Version ${update.version} von „${update.name}“${diff.added.length ? ` mit ${diff.added.length} neuen Feld${diff.added.length === 1 ? '' : 'ern'}` : ''}.</span>
       <button class="btn sm" onClick=${() => setDiffOpen(!diffOpen)} aria-expanded=${diffOpen}>Änderungen</button><button class="btn sm primary" onClick=${() => A.applyCatalogUpdate(s.id, update)}>Aktualisieren</button>
       ${diffOpen ? html`<div class="se-diff">${diff.added.map((f) => html`<div key=${'a' + f.key}><span class="badge b-ok">neu</span> <b>${f.label}</b> <span class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}${f.description ? ' · ' + f.description : ''}</span></div>`)}${diff.renamed.map((f) => html`<div key=${'r' + f.key}><span class="badge b-neutral">umbenannt</span> ${s.fields.find((x) => x.key === f.key).name} → <b>${f.label}</b> <span class="muted">(Ihr Name bleibt)</span></div>`)}${!diff.added.length && !diff.renamed.length ? html`<div class="muted">Nur Beschreibungen geändert. Ihre Felder bleiben unverändert.</div>` : null}<div class="muted" style=${{ fontSize: 12 }}>Beim Aktualisieren kommen neue Felder dazu. Ihre eigenen Felder und Namen bleiben.</div></div>` : null}
     </div>` : null}
@@ -1128,7 +1197,7 @@ function SchemaEditor({ id, sub }) {
           : html`<p class="muted" style=${{ fontSize: 12 }}>Noch kein Dokument mit diesem Schema. Weisen Sie unter „Zuordnung“ ein Label zu.</p>`}
         </div></aside>
     </div>`}</div>
-  </div>${submitOpen && html`<${SubmitSchemaDialog} initialSchemaId=${s.id} categories=${market?.categories ?? []} onClose=${() => setSubmitOpen(false)} />`}
+  </div>${submitOpen && html`<${SubmitDialog} initialSchemaId=${s.id} categories=${market?.categories ?? []} onClose=${() => setSubmitOpen(false)} />`}
   </${Fragment}>`;
 }
 
@@ -1715,7 +1784,7 @@ function Settings({ sub, area = 'settings' }) {
   useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); loadWebExtension().then((m) => setExts(m?.settingsSections ?? [])); }, []);
   const save = async (patch) => { const prev = cfg; setCfg({ ...cfg, ...patch }); try { setCfg(await Api.patchSettings(patch)); A.toast('Gespeichert.'); } catch (e) { setCfg(prev); A.toast('Nicht gespeichert: ' + e.message); } };
   const SETTINGS_CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...exts.filter((x) => x.scope !== 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])];
-  const ADMIN_CATS = admin ? [['admin', 'Benutzer der Instanz', 'users'], ['schema-review', 'Schema-Einreichungen', 'layout-grid'], ...exts.filter((x) => x.scope === 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])] : [];
+  const ADMIN_CATS = admin ? [['admin', 'Benutzer der Instanz', 'users'], ['marketplace-review', 'Marktplatz-Einreichungen', 'store'], ...exts.filter((x) => x.scope === 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])] : [];
   const seg = (k) => (k === 'admin' ? 'users' : k.replace(/^ext:/, ''));
   const CATS = area === 'admin' ? ADMIN_CATS : SETTINGS_CATS;
   // Old links such as /settings/waitlist lead to the administration area.
@@ -1732,7 +1801,7 @@ function Settings({ sub, area = 'settings' }) {
       <${AccountSecurity} />`,
     api: html`<${ApiAccess} />`,
     admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
-    'schema-review': html`<${SchemaReview} />`,
+    'marketplace-review': html`<${MarketReview} />`,
   }[cat] ?? (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat) ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />` : null);
   const areaTitle = area === 'admin' ? 'Administration' : 'Einstellungen';
   if (area === 'admin' && !admin) return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }]} /><div class="content"><div class="pad"><p class="muted">${admin === null ? 'Wird geladen …' : 'Nur für die Administration dieses Servers.'}</p></div></div></${Fragment}>`;
@@ -1906,6 +1975,7 @@ function App({ session, workspace, onSignedOut }) {
   const jobs = useMemo(() => docs.filter((d) => ['uploaded', 'queued', 'processing', 'failed'].includes(d.state)).slice(0, 8).map((d) => ({ id: d.id, title: d.state === 'failed' ? `${d.title}: Analyse fehlgeschlagen` : `${d.title} wird analysiert`, when: d.state === 'failed' ? (d.note || '') : 'läuft', state: d.state === 'failed' ? 'failed' : undefined })), [docs]);
   const showToast = (text, undo) => { setToast({ text, undo, id: uid() }); };
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4500); return () => clearTimeout(t); }, [toast]);
+  const refreshTags = async () => { const r = await Api.listTags(); workspace.tags = r.items ?? []; LABELS = workspace.tags.filter((t) => !t.isInbox).map((t) => t.name); setFolderRev((n) => n + 1); };
   const reload = async (id) => { const fresh = await loadDocument(id, schemas); setDocs((ds) => ds.map((d) => (d.id === id ? fresh : d))); return fresh; };
   const guard = async (fn) => { try { await fn(); } catch (e) { showToast(`Nicht gespeichert: ${e.message || 'Fehler'}`); } };
   // Documents in analysis are refreshed in the background until they settle.
@@ -1961,6 +2031,18 @@ function App({ session, workspace, onSignedOut }) {
     async createFolder(name, parentId) {
       try { const f = await Api.createFolder(name, parentId); const node = { id: f.id, name: f.name, icon: 'folder' }; const parent = parentId && FOLDERS.find((x) => x.id === parentId); if (parent) parent.children = [...(parent.children || []), node]; else FOLDERS.push(node); setFolderRev((r) => r + 1); showToast(`Ordner „${f.name}“ angelegt.`); return f.id; }
       catch (e) { showToast(`Ordner nicht angelegt: ${e.message}`); return null; }
+    },
+    async adoptLabelSet(id, names) {
+      try {
+        const r = await Api.adoptLabelSet(id, names);
+        await refreshTags();
+        showToast([r.created && `${r.created} Label${r.created === 1 ? '' : 's'} angelegt`, r.updated && `${r.updated} ergänzt`].filter(Boolean).join(', ') + '. Erste Vorschläge kommen im Hintergrund.');
+        return r;
+      } catch (e) { showToast('Nicht übernommen: ' + e.message); return null; }
+    },
+    async updateLabel(id, patch) {
+      try { const t = await Api.patchLabel(id, patch); workspace.tags = workspace.tags.map((x) => (x.id === id ? t : x)); setFolderRev((r) => r + 1); return t; }
+      catch (e) { showToast('Label nicht gespeichert: ' + e.message); return null; }
     },
     async createLabel(name) {
       try { const t = await Api.createLabel(name); workspace.tags.push(t); LABELS.push(t.name); setFolderRev((r) => r + 1); showToast(`Label „${t.name}“ angelegt.`); }
@@ -2047,7 +2129,8 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'duplicates') screen = html`<${Duplicates} />`;
   else if (r0 === 'data') screen = html`<${DataViews} key=${r1} sub=${r1} />`;
   else if (r0 === 'schemas' && r1 === 'wizard') screen = html`<${SchemaWizard} />`;
-  else if (r0 === 'schemas' && r1 === 'gallery') screen = html`<${SchemaGallery} />`;
+  else if (r0 === 'schemas' && r1 === 'gallery') screen = html`<${Marketplace} key="m-s" tab="schemas" />`;
+  else if (r0 === 'marketplace') screen = html`<${Marketplace} key=${'m-' + (r1 || 'schemas')} tab=${r1 === 'labels' ? 'labels' : 'schemas'} />`;
   else if (r0 === 'schemas') screen = html`<${SchemaLibrary} sub=${r1} />`;
   else if (r0 === 'schema') screen = html`<${SchemaEditor} key=${r1} id=${r1} sub=${r2} />`;
   else if (r0 === 'labels') screen = html`<${LabelsScreen} />`;

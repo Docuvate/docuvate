@@ -227,3 +227,64 @@
   font-weight: 400;
   opacity: 0.7;
 }
+
+.schemas-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0 0 1.25rem;
+  border-bottom: 1px solid var(--landing-card-border);
+}
+
+.schemas-tabs a {
+  margin-bottom: -1px;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 2px solid transparent;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  opacity: 0.75;
+}
+
+.schemas-tabs a[aria-current='page'] {
+  border-bottom-color: var(--landing-vivid);
+  color: var(--landing-vivid-link);
+  opacity: 1;
+}
+
+.schemas-tabs span {
+  margin-left: 0.25rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.labels-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+}
+
+.labels-chip {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--landing-card-border);
+  border-radius: var(--dv-radius-chip);
+  font-size: 0.78rem;
+}
+
+.labels-more {
+  align-self: center;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.labels-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: var(--dv-radius-chip);
+  vertical-align: middle;
+}

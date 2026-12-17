@@ -30,6 +30,8 @@ function heavyEntity(index: number): DocumentEntity {
         userId: 'user-1',
         name: 'Invoice',
         color: '#336699',
+        description: '',
+        catalog: null,
         isInbox: false,
         matchingAlgorithm: 'none',
         match: '',

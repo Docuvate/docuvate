@@ -41,10 +41,10 @@ test.describe('site header nav active state', () => {
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('API');
   });
 
-  test('DE schema detail highlights only Schemas', async ({ page }) => {
+  test('DE schema detail highlights only Marktplatz', async ({ page }) => {
     await initLocale(page, 'de');
     await page.goto('/schemas/eingangsrechnung');
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Schemas');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Marktplatz');
   });
 });

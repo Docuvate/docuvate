@@ -16,6 +16,8 @@ export interface TagEntity {
   userId: string;
   name: string;
   color?: string | null;
+  description: string;
+  catalog: { id: string; version: number } | null;
   isInbox: boolean;
   matchingAlgorithm: MatchingAlgorithm;
   match: string;

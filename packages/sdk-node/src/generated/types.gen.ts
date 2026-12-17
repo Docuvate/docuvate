@@ -89,6 +89,10 @@ export type AdminUserResponseDto = {
     lastLoginAt?: string;
 };
 
+export type AdoptLabelSetRequestDto = {
+    labels?: Array<string>;
+};
+
 export type ApplyBlockCorrectionRequestDto = {
     id: string;
     op: 'create' | 'reanchor' | 'remove';
@@ -291,6 +295,7 @@ export type CreateTagRequestDto = {
     name: string;
     color?: string;
     isInbox?: boolean;
+    description?: string;
     matchingAlgorithm?: 'none' | 'any' | 'all' | 'exact' | 'regex';
     match?: string;
 };
@@ -1112,7 +1117,7 @@ export type ReplaceTagCustomFieldsRequestDto = {
     fields: Array<ReplaceTagCustomFieldItemDto>;
 };
 
-export type ReviewSchemaSubmissionRequestDto = {
+export type ReviewMarketplaceSubmissionRequestDto = {
     decision: 'publish' | 'reject';
     note?: string;
 };
@@ -1196,8 +1201,13 @@ export type StartMailOAuthRequestDto = {
     };
 };
 
-export type SubmitSchemaRequestDto = {
-    schemaId: string;
+export type SubmitMarketplaceRequestDto = {
+    kind: 'schema' | 'labels';
+    schemaId?: string;
+    labelIds?: Array<string>;
+    name?: string;
+    description?: string;
+    icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text' | 'landmark' | 'house' | 'gauge' | 'car' | 'heart-pulse' | 'package' | 'building-2' | 'hand-coins' | 'shopping-cart' | 'hammer' | 'calendar-clock' | 'briefcase' | 'flame' | 'receipt-euro';
     category: string;
     tags?: Array<string>;
     authorName?: string;
@@ -1352,6 +1362,7 @@ export type UpdateTagRequestDto = {
     name?: string;
     color?: string;
     isInbox?: boolean;
+    description?: string;
     matchingAlgorithm?: 'none' | 'any' | 'all' | 'exact' | 'regex';
     match?: string;
 };
@@ -4649,6 +4660,152 @@ export type DismissLabelRecommendationResponses = {
 
 export type DismissLabelRecommendationResponse = DismissLabelRecommendationResponses[keyof DismissLabelRecommendationResponses];
 
+export type GetMarketplaceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/marketplace';
+};
+
+export type GetMarketplaceErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetMarketplaceError = GetMarketplaceErrors[keyof GetMarketplaceErrors];
+
+export type GetMarketplaceResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetMarketplaceResponse = GetMarketplaceResponses[keyof GetMarketplaceResponses];
+
+export type AdoptLabelSetData = {
+    body: AdoptLabelSetRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/marketplace/label-sets/{id}/adopt';
+};
+
+export type AdoptLabelSetErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type AdoptLabelSetError = AdoptLabelSetErrors[keyof AdoptLabelSetErrors];
+
+export type AdoptLabelSetResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type AdoptLabelSetResponse = AdoptLabelSetResponses[keyof AdoptLabelSetResponses];
+
+export type SubmitToMarketplaceData = {
+    body: SubmitMarketplaceRequestDto;
+    path?: never;
+    query?: never;
+    url: '/marketplace/submissions';
+};
+
+export type SubmitToMarketplaceErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type SubmitToMarketplaceError = SubmitToMarketplaceErrors[keyof SubmitToMarketplaceErrors];
+
+export type SubmitToMarketplaceResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type SubmitToMarketplaceResponse = SubmitToMarketplaceResponses[keyof SubmitToMarketplaceResponses];
+
+export type ListMyMarketplaceSubmissionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/marketplace/submissions/mine';
+};
+
+export type ListMyMarketplaceSubmissionsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListMyMarketplaceSubmissionsError = ListMyMarketplaceSubmissionsErrors[keyof ListMyMarketplaceSubmissionsErrors];
+
+export type ListMyMarketplaceSubmissionsResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListMyMarketplaceSubmissionsResponse = ListMyMarketplaceSubmissionsResponses[keyof ListMyMarketplaceSubmissionsResponses];
+
+export type ListPendingMarketplaceSubmissionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/marketplace/submissions/pending';
+};
+
+export type ListPendingMarketplaceSubmissionsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListPendingMarketplaceSubmissionsError = ListPendingMarketplaceSubmissionsErrors[keyof ListPendingMarketplaceSubmissionsErrors];
+
+export type ListPendingMarketplaceSubmissionsResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListPendingMarketplaceSubmissionsResponse = ListPendingMarketplaceSubmissionsResponses[keyof ListPendingMarketplaceSubmissionsResponses];
+
+export type ReviewMarketplaceSubmissionData = {
+    body: ReviewMarketplaceSubmissionRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/marketplace/submissions/{id}/review';
+};
+
+export type ReviewMarketplaceSubmissionErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ReviewMarketplaceSubmissionError = ReviewMarketplaceSubmissionErrors[keyof ReviewMarketplaceSubmissionErrors];
+
+export type ReviewMarketplaceSubmissionResponses = {
+    204: void;
+};
+
+export type ReviewMarketplaceSubmissionResponse = ReviewMarketplaceSubmissionResponses[keyof ReviewMarketplaceSubmissionResponses];
+
 export type McpEndSessionData = {
     body?: never;
     path?: never;
@@ -5210,126 +5367,6 @@ export type UpdateSavedDocumentViewResponses = {
 };
 
 export type UpdateSavedDocumentViewResponse = UpdateSavedDocumentViewResponses[keyof UpdateSavedDocumentViewResponses];
-
-export type GetSchemaMarketData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/schema-catalog';
-};
-
-export type GetSchemaMarketErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type GetSchemaMarketError = GetSchemaMarketErrors[keyof GetSchemaMarketErrors];
-
-export type GetSchemaMarketResponses = {
-    200: {
-        [key: string]: unknown;
-    };
-};
-
-export type GetSchemaMarketResponse = GetSchemaMarketResponses[keyof GetSchemaMarketResponses];
-
-export type SubmitSchemaData = {
-    body: SubmitSchemaRequestDto;
-    path?: never;
-    query?: never;
-    url: '/schema-catalog/submissions';
-};
-
-export type SubmitSchemaErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type SubmitSchemaError = SubmitSchemaErrors[keyof SubmitSchemaErrors];
-
-export type SubmitSchemaResponses = {
-    201: {
-        [key: string]: unknown;
-    };
-};
-
-export type SubmitSchemaResponse = SubmitSchemaResponses[keyof SubmitSchemaResponses];
-
-export type ListMySchemaSubmissionsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/schema-catalog/submissions/mine';
-};
-
-export type ListMySchemaSubmissionsErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type ListMySchemaSubmissionsError = ListMySchemaSubmissionsErrors[keyof ListMySchemaSubmissionsErrors];
-
-export type ListMySchemaSubmissionsResponses = {
-    200: Array<{
-        [key: string]: unknown;
-    }>;
-};
-
-export type ListMySchemaSubmissionsResponse = ListMySchemaSubmissionsResponses[keyof ListMySchemaSubmissionsResponses];
-
-export type ListPendingSchemaSubmissionsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/schema-catalog/submissions/pending';
-};
-
-export type ListPendingSchemaSubmissionsErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type ListPendingSchemaSubmissionsError = ListPendingSchemaSubmissionsErrors[keyof ListPendingSchemaSubmissionsErrors];
-
-export type ListPendingSchemaSubmissionsResponses = {
-    200: Array<{
-        [key: string]: unknown;
-    }>;
-};
-
-export type ListPendingSchemaSubmissionsResponse = ListPendingSchemaSubmissionsResponses[keyof ListPendingSchemaSubmissionsResponses];
-
-export type ReviewSchemaSubmissionData = {
-    body: ReviewSchemaSubmissionRequestDto;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/schema-catalog/submissions/{id}/review';
-};
-
-export type ReviewSchemaSubmissionErrors = {
-    401: ProblemDetailsDto;
-    403: ProblemDetailsDto;
-    404: ProblemDetailsDto;
-    422: ProblemDetailsDto;
-};
-
-export type ReviewSchemaSubmissionError = ReviewSchemaSubmissionErrors[keyof ReviewSchemaSubmissionErrors];
-
-export type ReviewSchemaSubmissionResponses = {
-    204: void;
-};
-
-export type ReviewSchemaSubmissionResponse = ReviewSchemaSubmissionResponses[keyof ReviewSchemaSubmissionResponses];
 
 export type GlobalSearchData = {
     body?: never;

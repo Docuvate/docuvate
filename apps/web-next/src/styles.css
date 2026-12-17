@@ -380,3 +380,15 @@ details.adv summary{cursor:pointer;color:var(--text-2);padding:6px 0;font-size:1
 .se-update{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 12px 0;padding:8px 12px;border-radius:var(--r-s);background:var(--accent-soft)}
 .se-update>span{flex:1;min-width:200px}
 .se-diff{flex-basis:100%;display:grid;gap:6px;padding:8px 0 2px;font-size:13px}
+.gal-tabs{margin:0 0 14px;padding:0;border-bottom:1px solid var(--border)}
+.lbl-dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;vertical-align:middle}
+.lbl-chip{display:inline-flex;align-items:center;gap:6px}
+.lbl-list{display:grid;gap:2px}
+.lbl-row{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:var(--r-s);cursor:pointer}
+.lbl-row:hover{background:var(--elev)}
+.lbl-row.have{cursor:default;opacity:.75}
+.lbl-row input{margin-top:3px}
+.lbl-pick{display:grid;gap:4px;max-height:220px;overflow:auto;padding:6px;border:1px solid var(--border);border-radius:var(--r-s)}
+.lbl-opt{display:flex;align-items:center;gap:8px;font-size:13px}
+.lbl-desc{width:100%;min-width:220px;background:transparent;border-color:transparent}
+.lbl-desc:hover,.lbl-desc:focus{border-color:var(--border);background:var(--surface)}

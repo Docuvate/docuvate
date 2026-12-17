@@ -26,6 +26,8 @@ function tag(id: string, name: string): TagEntity {
     userId: USER,
     name,
     color: '#64748b',
+    description: '',
+    catalog: null,
     isInbox: false,
     matchingAlgorithm: 'any',
     match: name,

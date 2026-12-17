@@ -9,6 +9,8 @@ export function toTagDto(tag: TagEntity): TagDto {
     id: tag.id,
     name: tag.name,
     color: tag.color ?? undefined,
+    description: tag.description,
+    catalog: tag.catalog,
     isInbox: tag.isInbox,
     matchingAlgorithm: tag.matchingAlgorithm,
     match: tag.match,
