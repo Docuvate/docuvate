@@ -249,6 +249,7 @@ jobs:
           export CONTRAST_SCREENSHOT_DIR="${GITHUB_WORKSPACE}/contrast-screenshots"
           export CONTRAST_SCREENSHOT_PHASE=ci
           export CONTRAST_SCREENSHOT_REVIEW_ONLY=1
+          export CONTRAST_CLASSIC=1
           E2E_WEB_URL=http://localhost:5173/classic E2E_API_URL=http://localhost:3001 \
             pnpm --filter @docuvate/e2e exec playwright test contrast-token-screenshots \
             --config=playwright.contrast.config.ts

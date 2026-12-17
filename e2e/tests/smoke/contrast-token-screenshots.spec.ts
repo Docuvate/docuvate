@@ -102,9 +102,8 @@ async function writeManifest(entries: ManifestEntry[]): Promise<void> {
 }
 
 test.describe('Contrast workstream screenshots', () => {
-  // These screenshots cover the classic app's screens. Since web-next serves app routes
-  // (/documents, /review, … redirect into it), the classic screens are no longer reachable at
-  // their paths; contrast checks for web-next replace this suite (docs/web-next.md).
+  // These screenshots cover the classic app's screens, reachable under /classic/ (CI sets
+  // CONTRAST_CLASSIC=1 with E2E_WEB_URL=…/classic). web-next screens are not part of this suite.
   test.skip(
     process.env['CONTRAST_CLASSIC'] !== '1',
     'classic screens replaced by web-next; set CONTRAST_CLASSIC=1 against a classic dev server'
