@@ -7,13 +7,7 @@ import {
   PROBLEM_TYPE_ABOUT_BLANK,
   type ProblemDetails,
 } from '@docuvate/contracts';
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  HttpStatus,
-} from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
 import {
@@ -26,6 +20,7 @@ import {
   ValidationError,
 } from '../domain/errors.js';
 import { requestIdFromFastify } from '../infrastructure/http/request-id.js';
+import { reportServerError } from '../infrastructure/observability/error-reporting.js';
 import { buildProblemDetails, problemDetailForCode } from './problem-details.builder.js';
 import { RequestValidationException } from './request-validation.exception.js';
 
@@ -102,7 +97,11 @@ export function problemForException(exception: unknown, requestId: string): Prob
   if (exception instanceof HttpException) {
     return problemFromHttpException(exception, requestId);
   }
-  return problemDetailForCode(ERROR_CODES.INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR, requestId);
+  return problemDetailForCode(
+    ERROR_CODES.INTERNAL_ERROR,
+    HttpStatus.INTERNAL_SERVER_ERROR,
+    requestId
+  );
 }
 
 @Catch()
@@ -120,6 +119,11 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
         { err: exception, requestId, method: request.method, url: request.url.split('?')[0] },
         'unhandled error'
       );
+      reportServerError(exception, {
+        route: request.routeOptions.url,
+        method: request.method,
+        requestId,
+      });
     }
 
     void reply

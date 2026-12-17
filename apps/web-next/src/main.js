@@ -21,6 +21,7 @@ import { buildObjects, loadLayout, loadPages, pageText } from './editor/document
 import { editCell, loadRegions, overlap, regionToObject, removeObject, saveObject } from './editor/regions.js';
 
 import { api, onUnauthorized } from './api/client.js';
+import { installErrorReporting, reportError } from './error-reporting.js';
 import { loadWebExtension } from './extensions.js';
 import { authClient, getSession, initials, signIn, signInWithPasskey, signOut, verifySecondFactor } from './api/session.js';
 import * as Api from './api/actions.js';
@@ -30,6 +31,7 @@ import { loadDocument, loadWorkspace, mapSchema, markDuplicates, toDraft } from 
 
 const html = htm.bind(React.createElement);
 const BASE = import.meta.env.BASE_URL;
+installErrorReporting();
 
 
 
@@ -2143,9 +2145,20 @@ function App({ session, workspace, onSignedOut }) {
     ${toast && html`<div class="toast" role="status"><span>${toast.text}</span>${toast.undo ? html`<button class="btn sm" onClick=${() => { toast.undo(); setToast(null); }}>Rückgängig</button>` : null}<button class="icon-btn" aria-label="Schließen" onClick=${() => setToast(null)}><${Icon} n="x" s=${14} /></button></div>`}
   </${Ctx.Provider}>`;
 }
+
+/* A render error must not leave a blank page: report it, keep the user's place, offer a reload. */
+class CrashBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error) { reportError(error); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return html`<div class="empty" style=${{ marginTop: '18vh' }}><h3>Hier ist etwas schiefgelaufen</h3><p>Der Fehler wurde gemeldet. Ihre gespeicherten Daten sind nicht betroffen.</p><div style=${{ display: 'flex', gap: 8, justifyContent: 'center' }}><button class="btn primary" onClick=${() => location.reload()}>Neu laden</button><a class="btn" href=${BASE}>Zur Startseite</a></div></div>`;
+  }
+}
 {
   const boot = document.getElementById('boot');
-  try { createRoot(document.getElementById('root')).render(html`<${Root} />`); if (boot) boot.remove(); }
+  try { createRoot(document.getElementById('root')).render(html`<${CrashBoundary}><${Root} /></${CrashBoundary}>`); if (boot) boot.remove(); }
   catch (err) { if (boot) boot.textContent = 'Docuvate konnte nicht starten: ' + err.message; }
 }
 

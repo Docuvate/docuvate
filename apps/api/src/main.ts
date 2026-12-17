@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { initOtel } from '@docuvate/otel';
 initOtel({ serviceName: process.env['OTEL_SERVICE_NAME'] ?? 'docuvate-api' });
+import { initErrorReporting } from './shared/infrastructure/observability/error-reporting.js';
+initErrorReporting('docuvate-api');
 
 import './shared/infrastructure/http/fastify-raw-body.augmentation.js';
 
@@ -12,7 +14,13 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 
 import { DatabaseMigrationReadinessService } from './modules/health/database-migration-readiness.service.js';
+import { PG_POOL } from './shared/infrastructure/database/tokens.js';
 import { resolveRequestId } from './shared/infrastructure/http/request-id.js';
+import {
+  recordHttpRequest,
+  registerPoolMetrics,
+  startMetricsServer,
+} from './shared/infrastructure/observability/metrics.js';
 import { API_VERSION_PREFIX } from './shared/presentation/api-version.js';
 import { ProblemDetailsExceptionFilter } from './shared/presentation/problem-exception.filter.js';
 import { requestValidationExceptionFactory } from './shared/presentation/request-validation.exception.js';
@@ -42,6 +50,10 @@ async function bootstrap(): Promise<void> {
     requestIdHeader: 'x-request-id',
   });
   const fastifyPre = adapter.getInstance();
+  fastifyPre.addHook('onResponse', (req, reply, done) => {
+    recordHttpRequest(req.method, req.routeOptions.url, reply.statusCode, reply.elapsedTime / 1000);
+    done();
+  });
   fastifyPre.addContentTypeParser('application/json', { parseAs: 'buffer' }, (req, body, done) => {
     if (Buffer.isBuffer(body)) {
       req.rawBody = body;
@@ -121,6 +133,13 @@ async function bootstrap(): Promise<void> {
   const { buildOpenApiDocument } = await import('./openapi/build-openapi-document.js');
   const { OpenapiDocumentService } = await import('./openapi/openapi-document.service.js');
   app.get(OpenapiDocumentService).setDocument(buildOpenApiDocument(app));
+
+  // Prometheus metrics on their own port, never routed through the public ingress.
+  const metricsPort = process.env['METRICS_PORT'] ?? '9464';
+  if (metricsPort !== 'off') {
+    registerPoolMetrics(app.get(PG_POOL));
+    startMetricsServer(Number(metricsPort));
+  }
 
   const port = Number(process.env['PORT'] ?? 3001);
   await app.listen(port, '0.0.0.0');

@@ -392,3 +392,4 @@ details.adv summary{cursor:pointer;color:var(--text-2);padding:6px 0;font-size:1
 .lbl-opt{display:flex;align-items:center;gap:8px;font-size:13px}
 .lbl-desc{width:100%;min-width:220px;background:transparent;border-color:transparent}
 .lbl-desc:hover,.lbl-desc:focus{border-color:var(--border);background:var(--surface)}
+a.btn{text-decoration:none}
