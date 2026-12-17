@@ -4,7 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 
 import type { AuthorizationSubject } from '../../../shared/domain/authorization.js';
-import { ForbiddenError, ValidationError } from '../../../shared/domain/errors.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
 import { subjectIsInstanceAdministrator } from '../../../shared/domain/user-authorization-subject.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { assertInstallationInviteRoleAllowed } from '../../auth/domain/installation-authorization.js';
@@ -170,6 +170,10 @@ export class SetAdminUserRoleUseCase {
   }) {
     assertRoleChangeAllowed(input.role);
     const nextRole = normalizeInstanceRole(input.role);
+    const exists = await this.pool.query(`SELECT 1 FROM "user" WHERE id = $1`, [input.userId]);
+    if (!exists.rowCount) {
+      throw new NotFoundError('User not found');
+    }
     const currentRow = await this.pool.query<{ role: string }>(
       `SELECT role FROM installation_user_roles WHERE user_id = $1`,
       [input.userId]

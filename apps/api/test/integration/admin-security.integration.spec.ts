@@ -14,7 +14,7 @@ import {
   INSTANCE_ROLE_MEMBER,
 } from '../../src/modules/auth/domain/instance-role.constants.js';
 import type { AuthorizationSubject } from '../../src/shared/domain/authorization.js';
-import { ForbiddenError } from '../../src/shared/domain/errors.js';
+import { ForbiddenError, NotFoundError } from '../../src/shared/domain/errors.js';
 import { AdminGuard } from '../../src/shared/infrastructure/auth/admin.guard.js';
 import { httpExecutionContext } from '../../src/shared/infrastructure/auth/nest-execution-context.spec-util.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
@@ -65,6 +65,28 @@ describe('admin security (integration)', () => {
     expect(users.setRole).not.toHaveBeenCalled(); // eslint-disable-line @typescript-eslint/unbound-method -- vitest mock on port stub
     await pool.query(`DELETE FROM installation_user_roles WHERE user_id = 'self-admin'`);
     await pool.query(`DELETE FROM "user" WHERE id = 'self-admin'`);
+  });
+
+  it('changing the role of an unknown user is a 404, not a database error', async () => {
+    const setRole = vi.fn();
+    const users: UserAdministrationPort = {
+      listUsers: vi.fn(),
+      createUser: vi.fn(),
+      setRole,
+      banUser: vi.fn(),
+      unbanUser: vi.fn(),
+      revokeSessions: vi.fn(),
+    };
+    const useCase = new SetAdminUserRoleUseCase(users, pool);
+    await expect(
+      useCase.execute({
+        actorUserId: 'self-admin',
+        headers: new Headers(),
+        userId: 'no-such-user',
+        role: INSTANCE_ROLE_MEMBER,
+      })
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(setRole).not.toHaveBeenCalled();
   });
 
   it('last administrator cannot be demoted via policy guard', async () => {
