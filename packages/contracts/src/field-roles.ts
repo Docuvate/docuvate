@@ -49,6 +49,29 @@ export function fieldRoleFitsType(role: SchemaFieldRole, fieldType: string): boo
   return fieldType === 'currency' || fieldType === 'number' || fieldType === 'decimal';
 }
 
+/** Days before the date when a reminder is due (e-mail digest; alarms in the calendar feed). */
+export const DEADLINE_REMIND_DAYS: Record<DateFieldRole, number> = {
+  due: 3,
+  deadline: 3,
+  notice_deadline: 14,
+  term_end: 30,
+  valid_until: 14,
+  appointment: 1,
+};
+
+/** E-mail reminders of the signed-in person. */
+export interface DeadlineReminderSettingsDto {
+  enabled: boolean;
+  /** False when the instance cannot send mail; reminders then stay off. */
+  mailConfigured: boolean;
+  /** Address the reminders go to. */
+  email: string | null;
+}
+
+export interface UpdateDeadlineReminderSettingsRequest {
+  enabled: boolean;
+}
+
 /** One dated value with a date role, from the current values of a document. */
 export interface DeadlineDto {
   documentId: string;

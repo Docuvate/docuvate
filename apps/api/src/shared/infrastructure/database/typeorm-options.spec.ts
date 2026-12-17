@@ -81,6 +81,7 @@ import { SchemaCatalog20261217100000 } from './migrations/20261217100000-schema-
 import { MarketplaceLabels20261217140000 } from './migrations/20261217140000-marketplace-labels.js';
 import { AuditEvents20261217180000 } from './migrations/20261217180000-audit-events.js';
 import { CalendarFeeds20261218090000 } from './migrations/20261218090000-calendar-feeds.js';
+import { DeadlineReminders20261218120000 } from './migrations/20261218120000-deadline-reminders.js';
 import { buildTypeOrmOptions } from './typeorm-options.js';
 
 const EXPECTED_MIGRATIONS = [
@@ -161,6 +162,7 @@ const EXPECTED_MIGRATIONS = [
   MarketplaceLabels20261217140000,
   AuditEvents20261217180000,
   CalendarFeeds20261218090000,
+  DeadlineReminders20261218120000,
 ];
 
 describe('buildTypeOrmOptions', () => {

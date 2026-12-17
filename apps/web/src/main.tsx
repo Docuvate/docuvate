@@ -36,13 +36,27 @@ window.__DOCUVATE_BUILD_SHA__ = viteBuildSha ?? __DOCUVATE_BUILD_SHA__;
 
 const queryClient = createAppQueryClient();
 
-const router = createBrowserRouter([
-  {
-    path: '/*',
-    element: <App />,
-    errorElement: <RouteErrorFallback />,
-  },
-]);
+/**
+ * The classic app is served under /classic/ and, for the few screens the new app still links to,
+ * at their old paths (/settings/connectors/…). Routes resolve below whichever prefix served the page.
+ */
+const CLASSIC_PREFIX = '/classic';
+const basename =
+  window.location.pathname === CLASSIC_PREFIX ||
+  window.location.pathname.startsWith(`${CLASSIC_PREFIX}/`)
+    ? CLASSIC_PREFIX
+    : undefined;
+
+const router = createBrowserRouter(
+  [
+    {
+      path: '/*',
+      element: <App />,
+      errorElement: <RouteErrorFallback />,
+    },
+  ],
+  { basename }
+);
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

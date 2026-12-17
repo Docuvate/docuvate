@@ -1,18 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type { CalendarFeedDto, DeadlineListDto } from '@docuvate/contracts';
+import type {
+  CalendarFeedDto,
+  DeadlineListDto,
+  DeadlineReminderSettingsDto,
+} from '@docuvate/contracts';
 import {
+  Body,
   Controller,
   Delete,
   Get,
   HttpCode,
   Param,
   Post,
+  Put,
   Query,
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { IsString, Matches } from 'class-validator';
+import { IsBoolean, IsString, Matches } from 'class-validator';
 import type { FastifyReply } from 'fastify';
 
 import { NotFoundError } from '../../../shared/domain/errors.js';
@@ -29,6 +35,7 @@ import {
   ApiDocuvateRoute,
 } from '../../../shared/presentation/swagger/openapi-decorators.js';
 import { CalendarFeedService } from '../application/calendar-feed.service.js';
+import { DeadlineRemindersService } from '../application/deadline-reminders.service.js';
 import { DeadlinesService } from '../application/deadlines.service.js';
 
 class DeadlineRangeQueryDto {
@@ -116,5 +123,37 @@ export class CalendarIcsController {
       .header('Cache-Control', 'private, max-age=300')
       .header('X-Robots-Tag', 'noindex')
       .send(ics);
+  }
+}
+
+class UpdateDeadlineReminderSettingsRequestDto {
+  @IsBoolean()
+  enabled!: boolean;
+}
+
+/** The signed-in person's e-mail reminders for deadlines. */
+@ApiDocuvateController('schemas')
+@Controller('deadline-reminders')
+@UseGuards(AuthGuard)
+export class DeadlineRemindersController {
+  constructor(private readonly reminders: DeadlineRemindersService) {}
+
+  @Get()
+  @ApiDocuvateRoute({ operationId: 'getDeadlineReminders', summary: 'E-mail reminder settings' })
+  get(@Session() session: AuthSession): Promise<DeadlineReminderSettingsDto> {
+    return this.reminders.settings(actorIdOf(session));
+  }
+
+  @Put()
+  @Audited({ action: 'deadline-reminders.update' })
+  @ApiDocuvateRoute({
+    operationId: 'updateDeadlineReminders',
+    summary: 'Turn e-mail reminders for deadlines on or off',
+  })
+  update(
+    @Session() session: AuthSession,
+    @Body() body: UpdateDeadlineReminderSettingsRequestDto
+  ): Promise<DeadlineReminderSettingsDto> {
+    return this.reminders.update(actorIdOf(session), body.enabled);
   }
 }

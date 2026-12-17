@@ -1295,6 +1295,10 @@ export type UpdateConnectorInstallationRequestDto = {
     };
 };
 
+export type UpdateDeadlineReminderSettingsRequestDto = {
+    [key: string]: unknown;
+};
+
 export type UpdateDocumentRequestDto = {
     title?: string;
     documentDate?: string;
@@ -2739,6 +2743,54 @@ export type GetDashboardWidgetDocumentPreviewsResponses = {
 };
 
 export type GetDashboardWidgetDocumentPreviewsResponse = GetDashboardWidgetDocumentPreviewsResponses[keyof GetDashboardWidgetDocumentPreviewsResponses];
+
+export type GetDeadlineRemindersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/deadline-reminders';
+};
+
+export type GetDeadlineRemindersErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetDeadlineRemindersError = GetDeadlineRemindersErrors[keyof GetDeadlineRemindersErrors];
+
+export type GetDeadlineRemindersResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetDeadlineRemindersResponse = GetDeadlineRemindersResponses[keyof GetDeadlineRemindersResponses];
+
+export type UpdateDeadlineRemindersData = {
+    body: UpdateDeadlineReminderSettingsRequestDto;
+    path?: never;
+    query?: never;
+    url: '/deadline-reminders';
+};
+
+export type UpdateDeadlineRemindersErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type UpdateDeadlineRemindersError = UpdateDeadlineRemindersErrors[keyof UpdateDeadlineRemindersErrors];
+
+export type UpdateDeadlineRemindersResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type UpdateDeadlineRemindersResponse = UpdateDeadlineRemindersResponses[keyof UpdateDeadlineRemindersResponses];
 
 export type ListDeadlinesData = {
     body?: never;

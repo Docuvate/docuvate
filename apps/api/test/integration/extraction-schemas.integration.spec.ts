@@ -7,11 +7,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InstallationMembershipService } from '../../src/modules/auth/infrastructure/installation-membership.service.js';
 import { CalendarFeedService } from '../../src/modules/extraction-schemas/application/calendar-feed.service.js';
 import { DataViewService } from '../../src/modules/extraction-schemas/application/data-view.service.js';
+import { DeadlineRemindersService } from '../../src/modules/extraction-schemas/application/deadline-reminders.service.js';
 import { DeadlinesService } from '../../src/modules/extraction-schemas/application/deadlines.service.js';
 import { ExtractionSchemaService } from '../../src/modules/extraction-schemas/application/extraction-schema.use-cases.js';
+import { PersonScopeResolver } from '../../src/modules/extraction-schemas/application/person-scope.js';
 import { PgCalendarFeedRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-calendar-feed.repository.js';
 import { PgDataViewRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-data-view.repository.js';
 import { PgDeadlineRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-deadline.repository.js';
+import { PgDeadlineReminderRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-deadline-reminder.repository.js';
 import { PgExtractionSchemaRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
 import { MarketplaceService } from '../../src/modules/marketplace/application/marketplace.service.js';
 import { PgMarketplaceRepository } from '../../src/modules/marketplace/infrastructure/pg-marketplace.repository.js';
@@ -79,6 +82,7 @@ describe('extraction schemas (Postgres)', () => {
     )
   );
   let userA: string;
+  let suspendedUser = '';
   let userB: string;
 
   beforeAll(async () => {
@@ -421,14 +425,13 @@ describe('extraction schemas (Postgres)', () => {
     expect((await deadlines.list(userB, '2027-01-01', '2027-12-31')).items).toEqual([]);
     await expect(deadlines.list(userA, '2027-12-31', '2027-01-01')).rejects.toThrow();
 
-    const feeds = new CalendarFeedService(
-      new PgCalendarFeedRepository(pool),
-      deadlines,
+    const people = new PersonScopeResolver(
       {
-        loadForUser: () => Promise.resolve({ suspended: false }),
+        loadForUser: (id: string) => Promise.resolve({ suspended: id === suspendedUser }),
       } as unknown as InstallationMembershipService,
       { resolveScope: () => Promise.resolve(null) } as unknown as AuthExtensionHooks
     );
+    const feeds = new CalendarFeedService(new PgCalendarFeedRepository(pool), deadlines, people);
     const created = await feeds.create(userA);
     const token = /calendar\/([A-Za-z0-9_-]+)\.ics$/.exec(created.url ?? '')?.[1] ?? '';
     expect(token).toHaveLength(43);
@@ -447,6 +450,37 @@ describe('extraction schemas (Postgres)', () => {
     expect((await feeds.status(userA)).lastFetchedAt).not.toBeNull();
     await feeds.revoke(userA);
     expect(await feeds.render(renewedToken)).toBeNull();
+
+    // E-mail reminders: opt-in, once per deadline, retried after a failed send.
+    const reminderRepo = new PgDeadlineReminderRepository(pool);
+    const reminders = new DeadlineRemindersService(reminderRepo, deadlines, people);
+    const mails: { to: string; subject: string; text: string }[] = [];
+    const mailer = {
+      configured: true,
+      send: (m: { to: string; subject: string; text: string }) => {
+        mails.push(m);
+        return Promise.resolve();
+      },
+    };
+    const failing = { configured: true, send: () => Promise.reject(new Error('smtp down')) };
+    // 2027-06-16 08:00 Berlin: the notice deadline of 2027-06-30 is 14 days away.
+    const morning = new Date('2027-06-16T06:00:00Z');
+    expect(await reminders.runOnce(morning, mailer)).toBe(0);
+    await reminderRepo.setEnabled(userA, true);
+    expect(await reminders.runOnce(new Date('2027-06-16T04:00:00Z'), mailer)).toBe(0);
+    await expect(reminders.runOnce(morning, failing)).resolves.toBe(0);
+    expect(await reminders.runOnce(morning, mailer)).toBe(1);
+    expect(mails).toHaveLength(1);
+    expect(mails[0]?.to).toBe(`${userA}@example.test`);
+    expect(mails[0]?.text).toContain('Kündbar bis 30.06.2027 (in 14 Tagen): Mobilfunkvertrag');
+    expect(await reminders.runOnce(morning, mailer)).toBe(0);
+    suspendedUser = userA;
+    await reminderRepo.release(userA, [
+      { documentId: docId, fieldKey: 'kuendbar_bis', date: '2027-06-30' },
+    ]);
+    expect(await reminders.runOnce(morning, mailer)).toBe(0);
+    suspendedUser = '';
+    await reminderRepo.setEnabled(userA, false);
     await service.delete(userA, schema.id);
   });
 });

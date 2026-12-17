@@ -5,11 +5,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { CalendarFeedDto } from '@docuvate/contracts';
 import { Injectable } from '@nestjs/common';
 
-import { AuthExtensionHooks } from '../../../shared/infrastructure/auth/auth-extension-hooks.js';
-import { InstallationMembershipService } from '../../auth/infrastructure/installation-membership.service.js';
 import { deadlinesToIcs } from '../domain/ics.js';
 import { PgCalendarFeedRepository } from '../infrastructure/pg-calendar-feed.repository.js';
 import { DeadlinesService } from './deadlines.service.js';
+import { PersonScopeResolver } from './person-scope.js';
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const PAST_DAYS = 90;
@@ -43,8 +42,7 @@ export class CalendarFeedService {
   constructor(
     private readonly feeds: PgCalendarFeedRepository,
     private readonly deadlines: DeadlinesService,
-    private readonly membership: InstallationMembershipService,
-    private readonly hooks: AuthExtensionHooks
+    private readonly people: PersonScopeResolver
   ) {}
 
   async status(actorId: string): Promise<CalendarFeedDto> {
@@ -71,10 +69,8 @@ export class CalendarFeedService {
     if (!TOKEN.test(token)) return null;
     const owner = await this.feeds.ownerOf(hashToken(token));
     if (!owner) return null;
-    const membership = await this.membership.loadForUser(owner);
-    if (membership.suspended) return null;
-    const scope = await this.hooks.resolveScope(owner);
-    const tenantId = scope?.scopeId ?? owner;
+    const tenantId = await this.people.tenantOf(owner);
+    if (!tenantId) return null;
     const { items } = await this.deadlines.list(tenantId, isoDay(-PAST_DAYS), isoDay(FUTURE_DAYS));
     return deadlinesToIcs(items, { webOrigin: webOrigin() });
   }

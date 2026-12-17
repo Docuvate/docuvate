@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { type DeadlineDto, SCHEMA_FIELD_ROLE_LABELS } from '@docuvate/contracts';
+import {
+  DEADLINE_REMIND_DAYS,
+  type DeadlineDto,
+  SCHEMA_FIELD_ROLE_LABELS,
+} from '@docuvate/contracts';
 
 /** RFC 5545 text escaping. */
 function escapeText(value: string): string {
@@ -55,14 +59,6 @@ function formatAmount(amount: NonNullable<DeadlineDto['amount']>): string {
   return amount.currency ? `${n} ${amount.currency}` : n;
 }
 
-/** Days before the date when calendars that honour alarms in subscriptions should remind. */
-const REMIND_DAYS: Partial<Record<DeadlineDto['role'], number>> = {
-  due: 3,
-  deadline: 3,
-  notice_deadline: 14,
-  term_end: 30,
-};
-
 export function deadlinesToIcs(
   items: readonly DeadlineDto[],
   options: { webOrigin: string; now?: Date }
@@ -101,8 +97,8 @@ export function deadlinesToIcs(
       `URL:${link}`,
       'TRANSP:TRANSPARENT'
     );
-    const remind = REMIND_DAYS[item.role];
-    if (remind) {
+    const remind = DEADLINE_REMIND_DAYS[item.role];
+    if (remind > 0) {
       lines.push(
         'BEGIN:VALARM',
         'ACTION:DISPLAY',

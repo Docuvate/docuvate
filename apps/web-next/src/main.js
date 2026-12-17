@@ -6,7 +6,7 @@
 import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 
-import { fieldRoleFitsType, isDateFieldRole, SCHEMA_FIELD_ROLE_LABELS, SCHEMA_FIELD_ROLES } from '@docuvate/contracts';
+import { DEADLINE_REMIND_DAYS, fieldRoleFitsType, isDateFieldRole, SCHEMA_FIELD_ROLE_LABELS, SCHEMA_FIELD_ROLES } from '@docuvate/contracts';
 import htm from 'htm';
 import { icons as lucideIcons } from 'lucide';
 import React, {
@@ -1230,7 +1230,7 @@ function FieldDef({ fl, keys, upd, onDelete }) {
     <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><input class="input" style=${{ fontSize: 16, fontWeight: 650, height: 34 }} value=${fl.name} onInput=${(e) => upd({ name: e.target.value })} aria-label="Feldname" /><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Entfernen</button></div>
     <div class="form-row"><label for="fd-desc">Bedeutung</label><textarea id="fd-desc" class="input" rows="2" placeholder="Was genau ist gemeint – und was nicht?" value=${fl.desc} onInput=${(e) => upd({ desc: e.target.value })}></textarea></div>
     <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 6 }}>Datentyp</label><div class="typegrid">${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => html`<button key=${t.id} class=${fl.type === t.id ? 'on' : ''} aria-pressed=${fl.type === t.id} onClick=${() => upd({ type: t.id, ...(fl.role && !fieldRoleFitsType(fl.role, t.id) ? { role: null } : {}) })}><${Icon} n=${t.icon} s=${14} />${t.id === 'decimal' ? 'Zahl' : t.label}</button>`)}</div></div>
-    ${fl.type !== 'text' ? html`<div class="form-row"><label for="fd-role">Rolle</label><span style=${{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><select id="fd-role" class="input" style=${{ width: 190 }} value=${fl.role || ''} onChange=${(e) => upd({ role: e.target.value || null })}><option value="">Keine</option>${SCHEMA_FIELD_ROLES.filter((r) => fieldRoleFitsType(r, fl.type)).map((r) => html`<option key=${r} value=${r}>${SCHEMA_FIELD_ROLE_LABELS[r]}</option>`)}</select><span class="muted" style=${{ fontSize: 12 }}>${isDateFieldRole(fl.role) ? 'Erscheint unter Fristen und im Kalender-Abo.' : fl.role ? 'Wird bei Fristen desselben Dokuments als Betrag angezeigt.' : 'Wofür der Wert steht. Der Typ bleibt für Erkennung und Prüfung zuständig.'}</span></span></div>` : null}
+    ${fl.type !== 'text' ? html`<div class="form-row"><label for="fd-role">Rolle</label><span style=${{ display: 'grid', gap: 4, minWidth: 0 }}><select id="fd-role" class="input" style=${{ maxWidth: 220 }} value=${fl.role || ''} onChange=${(e) => upd({ role: e.target.value || null })}><option value="">Keine</option>${SCHEMA_FIELD_ROLES.filter((r) => fieldRoleFitsType(r, fl.type)).map((r) => html`<option key=${r} value=${r}>${SCHEMA_FIELD_ROLE_LABELS[r]}</option>`)}</select><span class="muted" style=${{ fontSize: 12 }}>${isDateFieldRole(fl.role) ? 'Erscheint unter Fristen und im Kalender-Abo.' : fl.role ? 'Wird bei Fristen desselben Dokuments als Betrag angezeigt.' : 'Wofür der Wert steht. Der Typ bleibt für Erkennung und Prüfung zuständig.'}</span></span></div>` : null}
     <div class="form-row"><label>Pflicht</label><span style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Toggle} on=${fl.required} set=${(v) => upd({ required: v })} label="Pflichtfeld" /><span class="muted" style=${{ fontSize: 12 }}>${fl.required ? 'Fehlt der Wert, landet das Dokument in „Prüfen“.' : 'Optional.'}</span></span></div>
     <div class="form-row"><label>Als Filter</label><${Toggle} on=${!!fl.showInFilter} set=${(v) => upd({ showInFilter: v })} label="In Filtern anbieten" /></div>
     <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 4 }}>Positive Beispiele</label><div><div class="ex">${fl.pos.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ pos: fl.pos.filter((x) => x !== p) })}>×</button></span>`)}</div><input class="input" placeholder="Beispielwert, Enter" value=${pos} onInput=${(e) => setPos(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && pos.trim()) { upd({ pos: [...new Set([...fl.pos, pos.trim()])] }); setPos(''); } }} /></div></div>
@@ -1731,6 +1731,18 @@ function DeadlineItem({ d, compact }) {
   </a>`;
 }
 
+/* E-mail reminders: one daily digest when a deadline's lead time starts (see DEADLINE_REMIND_DAYS). */
+function ReminderToggle() {
+  const { A } = useApp();
+  const [st, setSt] = useState(null);
+  useEffect(() => { api('/deadline-reminders').then(setSt).catch(() => setSt(null)); }, []);
+  if (!st) return null;
+  const lead = Object.entries(DEADLINE_REMIND_DAYS).filter(([r]) => r !== 'deadline' && r !== 'appointment').map(([r, d]) => `${SCHEMA_FIELD_ROLE_LABELS[r]} ${d} Tage`).join(', ');
+  const title = st.mailConfigured ? `Eine Mail an ${st.email ?? 'dich'}, sobald eine Frist näher rückt (${lead} vorher).` : 'Diese Instanz kann keine E-Mails senden.';
+  const set = async (v) => { try { const next = await api('/deadline-reminders', { method: 'PUT', body: { enabled: v } }); setSt(next); A.toast(next.enabled ? `Erinnerungen gehen an ${next.email}.` : 'Erinnerungen ausgeschaltet.'); } catch (e) { A.toast(e.message); } };
+  return html`<span title=${title} style=${{ display: 'inline-flex', alignItems: 'center', gap: 8, opacity: st.mailConfigured ? 1 : 0.6 }}><${Toggle} on=${st.enabled} set=${st.mailConfigured ? set : () => {}} label="Erinnerung per E-Mail" /><span>Erinnerung per E-Mail</span></span>`;
+}
+
 function CalendarFeedDialog({ onClose }) {
   const { A } = useApp();
   const [st, setSt] = useState(null);
@@ -1775,7 +1787,7 @@ function Deadlines() {
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Fristen' }]} />
   <div class="content"><div class="pad">
     <div class="ph"><div><h1>Fristen</h1><p>Fälligkeiten, Kündigungsfristen und Termine aus allen Dokumenten. Welche Felder hier erscheinen, legt ihre Rolle im Schema fest.</p></div>
-      <div class="act"><button class="btn" onClick=${() => setFeedOpen(true)}><${Icon} n="calendar-plus" />Im Kalender abonnieren</button></div></div>
+      <div class="act"><${ReminderToggle} /><button class="btn" onClick=${() => setFeedOpen(true)}><${Icon} n="calendar-plus" />Im Kalender abonnieren</button></div></div>
     ${empty ? html`<div class="empty"><div class="ico"><${Icon} n="calendar-clock" s=${22} /></div><h3>Noch keine Fristen</h3><p>Fristen entstehen aus Datumsfeldern mit einer Rolle wie „Fällig am“ oder „Kündbar bis“. Die Vorlagen für Rechnungen, Verträge, Versicherungen und Abos bringen sie mit.</p><a class="btn primary" href=${BASE + 'marketplace'}>Zum Marktplatz</a></div>` : html`
     <div class="dl-wrap">
       <section class="card dl-cal" aria-label="Monatskalender">
