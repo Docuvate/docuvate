@@ -202,6 +202,8 @@ export function LabelsPage() {
               id: item.tagId,
               name: item.proposedName ?? item.currentName ?? '',
               color: defaultLabelColor,
+              description: '',
+              catalog: null,
               isInbox: false,
               matchingAlgorithm: 'none',
               match: '',

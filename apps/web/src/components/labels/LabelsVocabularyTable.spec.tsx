@@ -81,6 +81,8 @@ function tag(partial: Pick<TagDto, 'id' | 'name'> & Partial<TagDto>): TagDto {
     id: partial.id,
     name: partial.name,
     color: partial.color ?? '#64748b',
+    description: partial.description ?? '',
+    catalog: partial.catalog ?? null,
     isInbox: partial.isInbox ?? false,
     matchingAlgorithm: partial.matchingAlgorithm ?? 'none',
     match: partial.match ?? '',
