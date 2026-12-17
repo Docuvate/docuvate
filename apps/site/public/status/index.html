@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Status · Docuvate</title>
+<meta name="description" content="Aktueller Betriebsstatus von Docuvate Cloud (app.docuvate.de), geprüft alle fünf Minuten von außerhalb." />
+<link rel="icon" href="https://docuvate.de/favicon.svg" type="image/svg+xml" />
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf8f5; --card: #ffffff; --text: #1c1917; --muted: #6b6560; --line: #e7e2dc;
+    --ok: #15803d; --warn: #b45309; --down: #b91c1c; --none: #d6d0c8; --accent: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171412; --card: #1f1b18; --text: #f5f1ec; --muted: #a59d94; --line: #342e29;
+      --ok: #22c55e; --warn: #f59e0b; --down: #ef4444; --none: #3a332d; --accent: #f97316; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+  header a { color: inherit; text-decoration: none; font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  header img { width: 26px; height: 26px; }
+  header span { color: var(--muted); font-weight: 400; }
+  .banner { border-radius: 12px; padding: 18px 20px; font-weight: 650; font-size: 17px; display: flex; gap: 12px; align-items: center; margin-bottom: 22px; color: #fff; }
+  .banner.up { background: var(--ok); } .banner.degraded { background: var(--warn); } .banner.down { background: var(--down); }
+  .banner.unknown { background: var(--none); color: var(--text); }
+  .banner small { display: block; font-weight: 400; font-size: 13px; opacity: .9; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .row { padding: 14px 18px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .head { display: flex; align-items: baseline; gap: 10px; }
+  .name { font-weight: 600; }
+  .state { margin-left: auto; font-size: 13px; font-weight: 600; }
+  .state.up { color: var(--ok); } .state.degraded { color: var(--warn); } .state.down { color: var(--down); }
+  .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .bars { display: flex; gap: 2px; margin-top: 10px; height: 26px; }
+  .bars i { flex: 1; border-radius: 2px; background: var(--none); }
+  .bars i.up { background: var(--ok); } .bars i.degraded { background: var(--warn); } .bars i.down { background: var(--down); }
+  .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+  h2 { font-size: 16px; margin: 30px 0 10px; }
+  .incident { padding: 12px 18px; border-top: 1px solid var(--line); }
+  .incident:first-child { border-top: 0; }
+  .incident a { color: var(--text); font-weight: 600; text-decoration: none; }
+  .incident a:hover { text-decoration: underline; }
+  .empty { padding: 14px 18px; color: var(--muted); }
+  footer { color: var(--muted); font-size: 13px; margin-top: 30px; line-height: 1.6; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="https://docuvate.de/"><img src="https://docuvate.de/favicon.svg" alt="" />Docuvate <span>Status</span></a>
+  </header>
+
+  <div id="banner" class="banner unknown" role="status">Status wird geladen …</div>
+  <section class="card" id="checks" aria-label="Komponenten"></section>
+
+  <h2>Störungen der letzten Zeit</h2>
+  <section class="card" id="incidents"><div class="empty">Wird geladen …</div></section>
+
+  <footer>
+    Geprüft alle fünf Minuten von außerhalb unseres Rechenzentrums (GitHub Actions); einzelne Prüfungen können
+    sich um einige Minuten verzögern. Eine Störung gilt nach zwei fehlgeschlagenen Prüfungen in Folge.
+    „Überwachung und Alarmierung“ zeigt, ob unsere interne Überwachung selbst läuft.<br />
+    Wie wir Docuvate betreiben und absichern: <a href="https://docuvate.de/vertrauen">docuvate.de/vertrauen</a> ·
+    Sicherheitslücke melden: <a href="mailto:hello@docuvate.de">hello@docuvate.de</a>
+  </footer>
+</main>
+<script>
+  const REPO = 'Docuvate/docuvate.github.io';
+  const RAW = `https://raw.githubusercontent.com/${REPO}/status-data/`;
+  const DAYS = 90;
+  const LABEL = { up: 'In Betrieb', degraded: 'Einzelne Prüfung fehlgeschlagen', down: 'Gestört' };
+  const fmtTime = (iso) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  async function load(name) {
+    const res = await fetch(RAW + name + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+    if (!res.ok) throw new Error(name + ': HTTP ' + res.status);
+    return res.json();
+  }
+
+  function dayList() {
+    const out = [];
+    for (let i = DAYS - 1; i >= 0; i--) out.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+    return out;
+  }
+
+  async function render() {
+    let status, days;
+    try { [status, days] = await Promise.all([load('status.json'), load('days.json')]); }
+    catch { document.getElementById('banner').textContent = 'Statusdaten gerade nicht abrufbar.'; return; }
+    const checks = Object.entries(status.checks);
+    const worst = checks.some(([, c]) => c.state === 'down') ? 'down' : checks.some(([, c]) => c.state === 'degraded') ? 'degraded' : 'up';
+    const banner = document.getElementById('banner');
+    banner.className = 'banner ' + worst;
+    banner.textContent = worst === 'up' ? 'Alle Systeme in Betrieb' : worst === 'down' ? 'Störung in einem oder mehreren Bereichen' : 'Einzelne Prüfung fehlgeschlagen, wird beobachtet';
+    banner.appendChild(el('small', null, 'Letzte Prüfung: ' + fmtTime(status.updated)));
+
+    const list = document.getElementById('checks');
+    list.replaceChildren();
+    const dl = dayList();
+    for (const [id, c] of checks) {
+      const row = el('div', 'row');
+      const head = el('div', 'head');
+      head.append(el('span', 'name', c.name), el('span', 'state ' + c.state, LABEL[c.state]));
+      let ok = 0, total = 0, ms = 0, okCount = 0;
+      const bars = el('div', 'bars');
+      for (const d of dl) {
+        const b = days[d]?.[id];
+        const i = el('i');
+        if (b) {
+          ok += b.ok; total += b.total; ms += b.ms; okCount += b.ok;
+          const share = b.ok / b.total;
+          i.className = share >= 0.999 ? 'up' : share >= 0.95 ? 'degraded' : 'down';
+          i.title = `${new Date(d).toLocaleDateString('de-DE')}: ${(share * 100).toFixed(2)} % verfügbar`;
+        } else i.title = `${new Date(d).toLocaleDateString('de-DE')}: keine Daten`;
+        bars.appendChild(i);
+      }
+      const uptime = total ? (ok / total * 100).toFixed(2).replace('.', ',') + ' % verfügbar' : 'noch keine Daten';
+      const avg = okCount ? ` · Ø ${Math.round(ms / okCount)} ms` : '';
+      const meta = el('div', 'meta', `${uptime} in ${DAYS} Tagen${avg}` + (c.state !== 'up' && c.reason ? ` · ${c.reason} seit ${fmtTime(c.since)}` : ''));
+      const axis = el('div', 'axis'); axis.append(el('span', null, `vor ${DAYS} Tagen`), el('span', null, 'heute'));
+      row.append(head, meta, bars, axis);
+      list.appendChild(row);
+    }
+  }
+
+  async function incidents() {
+    const box = document.getElementById('incidents');
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/issues?labels=st%C3%B6rung&state=all&per_page=10`);
+      const items = res.ok ? await res.json() : [];
+      box.replaceChildren();
+      if (!items.length) { box.appendChild(el('div', 'empty', 'Keine Störungen erfasst.')); return; }
+      for (const it of items) {
+        const row = el('div', 'incident');
+        const a = el('a', null, it.title); a.href = it.html_url;
+        const span = it.closed_at ? `${fmtTime(it.created_at)} bis ${fmtTime(it.closed_at)}` : `seit ${fmtTime(it.created_at)}, noch offen`;
+        row.append(a, el('div', 'meta', span));
+        box.appendChild(row);
+      }
+    } catch { box.replaceChildren(el('div', 'empty', 'Liste gerade nicht abrufbar.')); }
+  }
+
+  render(); incidents();
+  setInterval(render, 60000);
+</script>
+</body>
+</html>

@@ -288,3 +288,38 @@
   border-radius: var(--dv-radius-chip);
   vertical-align: middle;
 }
+
+.trust-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.trust-card {
+  padding: 1.25rem;
+  border: 1px solid var(--landing-card-border);
+  border-radius: 12px;
+  background: var(--landing-card-bg);
+  scroll-margin-top: 6rem;
+}
+
+.trust-card h2 {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.trust-card ul {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.trust-page .schemas-actions .btn {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}

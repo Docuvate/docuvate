@@ -149,6 +149,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </Link>
               <Link to={betaPath}>{content.landing.hero.primaryCta}</Link>
               <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
+              <Link to={localizePath('/vertrauen')}>{locale === 'de' ? 'Vertrauen' : 'Trust'}</Link>
+              <a href="/status/">Status</a>
             </div>
           </div>
           <div>

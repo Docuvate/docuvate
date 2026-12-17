@@ -65,6 +65,19 @@ export function pageMetaForPath(pathname: string): PageHelmet {
     }
   }
 
+  if (path === '/vertrauen') {
+    return {
+      ...base,
+      title:
+        locale === 'de'
+          ? 'Vertrauen: Betrieb, Backups und Sicherheit | Docuvate'
+          : 'Trust: operations, backups and security | Docuvate',
+      description:
+        locale === 'de'
+          ? 'Wo Docuvate Cloud Ihre Dokumente speichert, wie Arbeitsbereiche getrennt sind, wie oft wir sichern und Wiederherstellung testen, und wie Sie Sicherheitslücken melden.'
+          : 'Where Docuvate Cloud stores your documents, how workspaces are separated, how often we back up and test restores, and how to report vulnerabilities.',
+    };
+  }
   if (path === '/marktplatz' || path === '/schemas' || path === '/marktplatz/labels') {
     const labelsTab = path === '/marktplatz/labels';
     return {

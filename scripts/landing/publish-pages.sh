@@ -36,6 +36,10 @@ for item in "$SITE_DIST"/*; do
   fi
   cp -a "$item" "$STAGING/"
 done
+# The glob above skips dot-directories; /.well-known/security.txt must be published too.
+if [[ -d "$SITE_DIST/.well-known" ]]; then
+  cp -a "$SITE_DIST/.well-known" "$STAGING/"
+fi
 touch "$STAGING/.nojekyll"
 cp "$PAGES_README" "$STAGING/README.md"
 if [[ "$INCLUDE_CNAME" == "1" ]]; then
@@ -85,8 +89,8 @@ git fetch origin
 git checkout main
 git pull --ff-only origin main
 
-echo "== Replace working tree (keep .git) =="
-find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+echo "== Replace working tree (keep .git and .github: the status check workflow lives there) =="
+find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' -exec rm -rf {} +
 cp -a "$STAGING/." .
 
 git add -A

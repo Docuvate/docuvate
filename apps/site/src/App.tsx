@@ -20,6 +20,7 @@ import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { localeFromPathname } from './lib/routes';
 import { LabelSetDetailPage, MarketplacePage, SchemaDetailPage } from './pages/MarketplacePage';
+import { TrustPage } from './pages/TrustPage';
 
 function SiteRoutes() {
   const location = useLocation();
@@ -48,6 +49,7 @@ function SiteRoutes() {
           <Route path="/schemas" element={<MarketplacePage tab="schemas" />} />
           <Route path="/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/schemas/:id" element={<SchemaDetailPage />} />
+          <Route path="/vertrauen" element={<TrustPage />} />
           <Route path="/impressum" element={<ImprintPage />} />
           <Route path="/datenschutz" element={<PrivacyPage />} />
           <Route path="/lizenz" element={<LicensePage />} />
@@ -70,6 +72,7 @@ function SiteRoutes() {
           <Route path="/en/schemas" element={<MarketplacePage tab="schemas" />} />
           <Route path="/en/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/en/schemas/:id" element={<SchemaDetailPage />} />
+          <Route path="/en/vertrauen" element={<TrustPage />} />
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />
           <Route path="/en/license" element={<LicensePage />} />

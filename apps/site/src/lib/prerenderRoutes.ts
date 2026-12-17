@@ -42,6 +42,8 @@ export const prerenderRoutes = [
   '/en/impressum',
   '/en/datenschutz',
   '/en/license',
+  '/vertrauen',
+  '/en/vertrauen',
   '/marktplatz',
   '/en/marktplatz',
   '/marktplatz/labels',
