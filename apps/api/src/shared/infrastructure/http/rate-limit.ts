@@ -1,10 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { ERROR_CODES, PROBLEM_DETAILS_MEDIA_TYPE } from '@docuvate/contracts';
+import {
+  ERROR_CODES,
+  errorCodeI18nKey,
+  PROBLEM_DETAILS_MEDIA_TYPE,
+  PROBLEM_TYPE_ABOUT_BLANK,
+  type ProblemDetails,
+} from '@docuvate/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import IORedis from 'ioredis';
 
-import { buildProblemDetails } from '../../presentation/problem-details.builder.js';
 
 /**
  * Application-level request budget per client address, shared by all API replicas through Valkey
@@ -122,12 +127,15 @@ export function registerRateLimit(
     const exceeded = await exceededBudget(store, budgets, req.ip, req.method, req.url);
     if (!exceeded) return;
     const secondsLeft = WINDOW_SECONDS - (Math.floor(Date.now() / 1000) % WINDOW_SECONDS);
-    const problem = buildProblemDetails({
+    // Same shape as ProblemDetailsExceptionFilter; this hook runs before Nest's filters.
+    const problem: ProblemDetails = {
+      type: PROBLEM_TYPE_ABOUT_BLANK,
+      title: 'Too Many Requests',
       status: 429,
-      requestId: req.id,
       code: ERROR_CODES.RATE_LIMIT_EXCEEDED,
-      detail: ERROR_CODES.RATE_LIMIT_EXCEEDED,
-    });
+      detail: errorCodeI18nKey(ERROR_CODES.RATE_LIMIT_EXCEEDED),
+      requestId: req.id,
+    };
     await reply
       .code(429)
       .header('Retry-After', String(secondsLeft))
