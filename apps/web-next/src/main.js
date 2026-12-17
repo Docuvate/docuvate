@@ -314,6 +314,21 @@ const useApp = () => useContext(Ctx);
 /* Path routing: /documents, /doc/<id>, /settings/<area>. Same-origin links are intercepted so a click
  * changes the path without reloading the page; old #-links (from mails or bookmarks) are converted on load. */
 const pathOf = () => decodeURIComponent(location.pathname.slice(BASE.length - 1)).replace(/^\/+|\/+$/g, '');
+/*
+ * Deleting documents: they disappear at once and the API call follows after a short grace period,
+ * so "Rückgängig" in the toast can restore them without a trash. Leaving the page sends what is
+ * pending (keepalive), so nothing is half done.
+ */
+const DELETE_GRACE_MS = 6000;
+const pendingDeletes = new Set();
+function deleteDocumentNow(id, keepalive = false) {
+  return fetch(`/api/v1/documents/${id}`, { method: 'DELETE', credentials: 'include', keepalive }).then((r) => { if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`); });
+}
+window.addEventListener('pagehide', () => {
+  for (const p of pendingDeletes) { clearTimeout(p.timer); p.ids.forEach((id) => { deleteDocumentNow(id, true).catch(() => {}); }); }
+  pendingDeletes.clear();
+});
+
 function nav(path, { replace = false } = {}) {
   const target = BASE + path.replace(/^\/+/, '');
   if (location.pathname + location.search !== target) history[replace ? 'replaceState' : 'pushState'](null, '', target);
@@ -647,7 +662,7 @@ function Library({ sub }) {
         <button class="btn" onClick=${() => exportDocs(docs)}><${Icon} n="download" />Export</button>
       </div>
       ${filters.length ? html`<div class="filterbar">${filters.map((x) => html`<span key=${x.id} class="chip on">${x.l}<button aria-label="Filter entfernen" style=${{ border: 0, background: 'none', color: 'inherit', padding: 0, display: 'inline-flex' }} onClick=${() => setFilters(filters.filter((y) => y !== x))}><${Icon} n="x" s=${12} /></button></span>`)}<button class="btn sm ghost" onClick=${() => setFilters([])}>Zurücksetzen</button><button class="btn sm ghost" onClick=${() => A.toast('Ansicht gespeichert.')}><${Icon} n="bookmark-plus" s=${14} />Als Ansicht speichern</button></div>` : null}
-      ${sel.length ? html`<div class="batch"><b class="num">${sel.length} ausgewählt</b><select class="input" style=${{ width: 150, height: 28 }} aria-label="Label vergeben" value="" onChange=${async (e) => { const n = e.target.value; if (!n) return; for (const id of sel) { const d = S.docs.find((x) => x.id === id); if (d && !d.labels.includes(n)) await A.setLabels(id, [...d.labels, n]); } A.toast(`Label „${n}“ vergeben.`); }}><option value="">Label vergeben …</option>${LABELS.map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select><select class="input" style=${{ width: 160, height: 28 }} aria-label="Verschieben" value="" onChange=${async (e) => { const f = e.target.value; if (!f) return; await A.moveDocs(sel, f); setSel([]); }}><option value="">Verschieben nach …</option>${FOLDERS.map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select><button class="btn sm" onClick=${() => { sel.forEach((id) => A.retry(id)); setSel([]); }}><${Icon} n="refresh-cw" s=${14} />Neu analysieren</button><button class="btn sm" onClick=${() => exportDocs(S.docs.filter((d) => sel.includes(d.id)))}><${Icon} n="download" s=${14} />Export</button><button class="btn sm ghost" style=${{ marginLeft: 'auto' }} onClick=${() => setSel([])}>Auswahl aufheben</button></div>` : null}
+      ${sel.length ? html`<div class="batch"><b class="num">${sel.length} ausgewählt</b><select class="input" style=${{ width: 150, height: 28 }} aria-label="Label vergeben" value="" onChange=${async (e) => { const n = e.target.value; if (!n) return; for (const id of sel) { const d = S.docs.find((x) => x.id === id); if (d && !d.labels.includes(n)) await A.setLabels(id, [...d.labels, n]); } A.toast(`Label „${n}“ vergeben.`); }}><option value="">Label vergeben …</option>${LABELS.map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select><select class="input" style=${{ width: 160, height: 28 }} aria-label="Verschieben" value="" onChange=${async (e) => { const f = e.target.value; if (!f) return; await A.moveDocs(sel, f); setSel([]); }}><option value="">Verschieben nach …</option>${FOLDERS.map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select><button class="btn sm" onClick=${() => { sel.forEach((id) => A.retry(id)); setSel([]); }}><${Icon} n="refresh-cw" s=${14} />Neu analysieren</button><button class="btn sm" onClick=${() => exportDocs(S.docs.filter((d) => sel.includes(d.id)))}><${Icon} n="download" s=${14} />Export</button><button class="btn sm danger" onClick=${() => { A.deleteDocs(sel); setSel([]); }}><${Icon} n="trash-2" s=${14} />Löschen</button><button class="btn sm ghost" style=${{ marginLeft: 'auto' }} onClick=${() => setSel([])}>Auswahl aufheben</button></div>` : null}
       <div class="libbody">
         ${docs.length === 0 ? html`<div class="empty"><div class="ico"><${Icon} n=${q || filters.length ? 'search-x' : 'folder-open'} s=${22} /></div>${q || filters.length ? html`<h3>Keine Treffer</h3><p>Kein Dokument in „${folderName}“ passt zu Suche und Filtern.</p><button class="btn" onClick=${() => { setQ(''); setFilters([]); }}>Suche und Filter zurücksetzen</button>` : html`<h3>Dieser Ordner ist leer</h3><p>Ziehen Sie Dateien hierher oder verschieben Sie Dokumente aus der Bibliothek.</p><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />In diesen Ordner importieren</button>`}</div>`
         : view === 'gallery' ? html`<div class="gal">${docs.map((d) => html`<button key=${d.id} class=${'card' + (sel.includes(d.id) ? ' sel' : '')} onClick=${(e) => (e.ctrlKey || e.metaKey ? toggleSel(d.id) : setFocus(d.id))} onDblClick=${() => nav('doc/' + d.id)}><div class="thumb"><i class="h"></i><i></i><i style=${{ width: '80%' }}></i><i></i><i style=${{ width: '60%' }}></i></div><div style=${{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${d.title}</div><${Badge} state=${d.state} /></button>`)}</div>`
@@ -1006,6 +1021,7 @@ function Editor({ docId, focusKey }) {
       <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels im Reiter Start" onClick=${() => { setTab('home'); setRibbonOpen(true); }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
         <a class="btn sm" href=${BASE + 'review'}><${Icon} n="list-checks" s=${14} />Prüfen</a>
+        <button class="icon-btn" title="Dokument löschen" aria-label="Dokument löschen" onClick=${() => { A.deleteDocs([doc.id]); nav('documents'); }}><${Icon} n="trash-2" /></button>
       </span>
     </div>
     <div class=${'ribbon' + (ribbonOpen ? '' : ' collapsed')}>
@@ -2023,8 +2039,8 @@ function App({ session, workspace, onSignedOut }) {
   const open = useMemo(() => openItems(docs), [docs]);
   const reviewQueue = useMemo(() => { const q = []; for (const d of docs) for (const fl of d.fields) if (!d.dupOf && (fl.st === 'missing' || (fl.st === 'extracted' && fl.conf < 0.85))) q.push({ id: d.id + ':' + fl.key, docId: d.id, key: fl.key }); return q; }, []);
   const jobs = useMemo(() => docs.filter((d) => ['uploaded', 'queued', 'processing', 'failed'].includes(d.state)).slice(0, 8).map((d) => ({ id: d.id, title: d.state === 'failed' ? `${d.title}: Analyse fehlgeschlagen` : `${d.title} wird analysiert`, when: d.state === 'failed' ? (d.note || '') : 'läuft', state: d.state === 'failed' ? 'failed' : undefined })), [docs]);
-  const showToast = (text, undo) => { setToast({ text, undo, id: uid() }); };
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4500); return () => clearTimeout(t); }, [toast]);
+  const showToast = (text, undo, ms) => { setToast({ text, undo, ms, id: uid() }); };
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.ms ?? 4500); return () => clearTimeout(t); }, [toast]);
   const refreshTags = async () => { const r = await Api.listTags(); workspace.tags = r.items ?? []; LABELS = workspace.tags.filter((t) => !t.isInbox).map((t) => t.name); setFolderRev((n) => n + 1); };
   const reload = async (id) => { const fresh = await loadDocument(id, schemas); setDocs((ds) => ds.map((d) => (d.id === id ? fresh : d))); return fresh; };
   const guard = async (fn) => { try { await fn(); } catch (e) { showToast(`Nicht gespeichert: ${e.message || 'Fehler'}`); } };
@@ -2097,6 +2113,22 @@ function App({ session, workspace, onSignedOut }) {
     async createLabel(name) {
       try { const t = await Api.createLabel(name); workspace.tags.push(t); LABELS.push(t.name); setFolderRev((r) => r + 1); showToast(`Label „${t.name}“ angelegt.`); }
       catch (e) { showToast('Label nicht angelegt: ' + e.message); }
+    },
+    deleteDocs(ids) {
+      const order = docs.map((d) => d.id);
+      const removed = docs.filter((d) => ids.includes(d.id));
+      if (!removed.length) return;
+      const restore = (back) => setDocs((ds) => [...ds, ...back].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)));
+      setDocs((ds) => ds.filter((d) => !ids.includes(d.id)));
+      const pending = { ids: removed.map((d) => d.id) };
+      pending.timer = setTimeout(async () => {
+        pendingDeletes.delete(pending);
+        const results = await Promise.allSettled(pending.ids.map((id) => deleteDocumentNow(id)));
+        const failed = removed.filter((_, i) => results[i].status === 'rejected');
+        if (failed.length) { restore(failed); showToast(`${failed.length === 1 ? `„${failed[0].title}“ wurde` : `${failed.length} Dokumente wurden`} nicht gelöscht. Bitte erneut versuchen.`); }
+      }, DELETE_GRACE_MS);
+      pendingDeletes.add(pending);
+      showToast(removed.length === 1 ? `„${removed[0].title}“ gelöscht.` : `${removed.length} Dokumente gelöscht.`, () => { clearTimeout(pending.timer); pendingDeletes.delete(pending); restore(removed); }, DELETE_GRACE_MS - 500);
     },
     async moveDocs(ids, folderId) { await guard(async () => { await Api.moveDocuments(ids, folderId); await Promise.all(ids.map(reload)); showToast(`${ids.length} verschoben.`); }); },
     async updateDoc(id, patch) { await guard(async () => { await Api.patchDocument(id, patch); await reload(id); }); },

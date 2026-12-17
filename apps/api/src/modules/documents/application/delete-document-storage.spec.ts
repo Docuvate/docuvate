@@ -36,3 +36,20 @@ describe('deleteDocumentObjectKeys', () => {
     expect(deleteObject).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('deleteDocumentObjectKeys when storage fails', () => {
+  it('does not throw and still tries every key', async () => {
+    const deleteObject = vi.fn(() => Promise.reject(new Error('storage down')));
+    const storage = makeStorage(deleteObject);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await expect(
+      deleteDocumentObjectKeys(storage, {
+        storageKey: 'a.pdf',
+        previewStorageKey: 'a.png',
+        archivedStorageKey: 'a-archive.pdf',
+      })
+    ).resolves.toBeUndefined();
+    expect(deleteObject).toHaveBeenCalledTimes(3);
+    warn.mockRestore();
+  });
+});
