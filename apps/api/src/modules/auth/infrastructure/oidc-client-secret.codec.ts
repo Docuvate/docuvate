@@ -1,32 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
+import { openSecret, openSecretDetailed, sealSecret } from '../../../shared/infrastructure/crypto/secret-box.js';
 
-const SCRYPT_SALT = 'docuvate-installation-oidc-v1';
-
-function deriveKey(): Buffer {
-  const secret =
-    process.env['DOCUVATE_CONNECTOR_SECRETS_KEY'] ?? 'dev-insecure-connector-secrets-key-change-me';
-  return scryptSync(secret, SCRYPT_SALT, 32);
-}
+const PURPOSE = 'docuvate-installation-oidc-v1';
 
 export function encryptOidcClientSecret(clientSecret: string): Buffer {
-  const key = deriveKey();
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const plaintext = Buffer.from(clientSecret, 'utf8');
-  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return Buffer.concat([iv, tag, ciphertext]);
+  return sealSecret(Buffer.from(clientSecret, 'utf8'), PURPOSE);
 }
 
 export function decryptOidcClientSecret(blob: Buffer): string {
-  const iv = blob.subarray(0, 12);
-  const tag = blob.subarray(12, 28);
-  const ciphertext = blob.subarray(28);
-  const key = deriveKey();
-  const decipher = createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAuthTag(tag);
-  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-  return plaintext.toString('utf8');
+  return openSecret(blob, PURPOSE).toString('utf8');
+}
+
+/** For `secrets:reseal`: re-encrypts with the current key when the value used an old key or format. */
+export function resealOidcClientSecret(blob: Buffer): Buffer | null {
+  const opened = openSecretDetailed(blob, PURPOSE);
+  return opened.stale ? sealSecret(opened.plaintext, PURPOSE) : null;
 }

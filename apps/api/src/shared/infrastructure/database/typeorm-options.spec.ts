@@ -79,6 +79,7 @@ import { PersonalAccessTokens20261216120000 } from './migrations/20261216120000-
 import { MailConnectors20261216170000 } from './migrations/20261216170000-mail-connectors.js';
 import { SchemaCatalog20261217100000 } from './migrations/20261217100000-schema-catalog.js';
 import { MarketplaceLabels20261217140000 } from './migrations/20261217140000-marketplace-labels.js';
+import { AuditEvents20261217180000 } from './migrations/20261217180000-audit-events.js';
 import { buildTypeOrmOptions } from './typeorm-options.js';
 
 const EXPECTED_MIGRATIONS = [
@@ -157,6 +158,7 @@ const EXPECTED_MIGRATIONS = [
   MailConnectors20261216170000,
   SchemaCatalog20261217100000,
   MarketplaceLabels20261217140000,
+  AuditEvents20261217180000,
 ];
 
 describe('buildTypeOrmOptions', () => {

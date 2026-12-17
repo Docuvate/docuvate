@@ -1391,7 +1391,7 @@ export type UserSettingsResponseDto = {
     arenaWinnerEngine?: string;
     fieldExtractionConfidenceGateEnabled?: boolean;
     fieldExtractionRequiredLabelIds?: Array<string>;
-    themePreference?: 'light' | 'dark' | 'system';
+    themePreference?: 'system' | 'light' | 'dark';
     locale?: 'de' | 'en';
 };
 
@@ -1488,6 +1488,30 @@ export type GetAdminAccessResponses = {
 };
 
 export type GetAdminAccessResponse = GetAdminAccessResponses[keyof GetAdminAccessResponses];
+
+export type ListAuditEventsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/audit-events';
+};
+
+export type ListAuditEventsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListAuditEventsError = ListAuditEventsErrors[keyof ListAuditEventsErrors];
+
+export type ListAuditEventsResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type ListAuditEventsResponse = ListAuditEventsResponses[keyof ListAuditEventsResponses];
 
 export type GetAdminAuthSignInSettingsData = {
     body?: never;

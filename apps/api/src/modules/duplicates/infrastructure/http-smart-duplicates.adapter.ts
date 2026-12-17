@@ -3,6 +3,7 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
+import { workerSecret } from '../../../shared/infrastructure/crypto/runtime-secrets.js';
 import { workerApiUrl } from '../../../shared/infrastructure/worker/worker-api-path.js';
 
 const hitSchema = z.object({
@@ -31,7 +32,7 @@ export class HttpSmartDuplicatesAdapter {
   }
 
   private secret(): string {
-    return process.env['WORKER_SECRET'] ?? 'worker-shared-secret';
+    return workerSecret();
   }
 
   async detectCandidates(

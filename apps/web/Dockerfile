@@ -24,6 +24,7 @@ FROM nginx:alpine
 RUN apk add --no-cache wget
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY apps/web/nginx-routes.conf /etc/nginx/docuvate-routes.conf
+COPY apps/web/nginx-security-headers.conf /etc/nginx/docuvate-security-headers.conf
 COPY THIRD_PARTY_MODELS.md THIRD_PARTY_NOTICES.md third-party-models.manifest.json /opt/docuvate/
 # Docuvate (web-next) owns /. The classic app stays reachable under /classic/ (and for deep links
 # such as invitations, password reset and connector setup) until its last screens are rebuilt.

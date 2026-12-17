@@ -10,6 +10,9 @@ services:
     pull_policy: build
     environment:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-docuvate-ci-compose-better-auth-signing-key-2026}
+      # Test-only values; production installs generate their own (see .env.example).
+      WORKER_SECRET: ${WORKER_SECRET:-docuvate-ci-compose-worker-shared-key-2026}
+      DOCUVATE_CONNECTOR_SECRETS_KEY: ${DOCUVATE_CONNECTOR_SECRETS_KEY:-docuvate-ci-compose-connector-key-2026}
       DV_ALLOW_SIGNUP: 'true'
       WORKER_DEPENDENCY_TIMEOUT_MS: '2500'
       # Smoke profile may exercise layout compare UI (tenant resolves via env default).
@@ -17,6 +20,8 @@ services:
 
   worker:
     pull_policy: build
+    environment:
+      WORKER_SECRET: ${WORKER_SECRET:-docuvate-ci-compose-worker-shared-key-2026}
 
   web:
     pull_policy: build

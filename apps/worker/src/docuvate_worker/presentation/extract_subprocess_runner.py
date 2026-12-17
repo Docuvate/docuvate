@@ -47,6 +47,10 @@ from docuvate_worker.infrastructure.extract_memory.extract_subprocess_pool impor
     extract_pool_enabled,
     pooled_extract_child,
 )
+from docuvate_worker.infrastructure.extract_memory.input_limits import (
+    apply_image_pixel_limit,
+    assert_document_within_limits,
+)
 from docuvate_worker.infrastructure.extract_memory.retry_policy import (
     memory_retry_scope,
     with_memory_retry,
@@ -339,6 +343,7 @@ def run_extract_isolated(
     build_exact_fact_index: bool,
 ) -> ExtractionResult:
     configure_onnx_runtime_env()
+    assert_document_within_limits(content, mime_type)
     if _in_process_extract_allowed():
         logger.warning(
             "DOCUVATE_ALLOW_IN_PROCESS_EXTRACT=1: running extract in-process (not for production)"
@@ -372,6 +377,7 @@ def run_extract_isolated(
 
 def main() -> None:
     configure_onnx_runtime_env()
+    apply_image_pixel_limit()
     if os.environ.get("DOCUVATE_EXTRACT_CHILD_LOOP") == "1":
         for line in sys.stdin:
             stripped = line.strip()

@@ -15,14 +15,11 @@ import {
 } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 
-import type { AuthorizationSubject } from '../../../shared/domain/authorization.js';
-import { ForbiddenError } from '../../../shared/domain/errors.js';
-import { isInstanceAdmin } from '../../../shared/domain/user-authorization-subject.js';
+import { AdminGuard } from '../../../shared/infrastructure/auth/admin.guard.js';
 import {
   actorIdOf,
   AuthGuard,
   type AuthSession,
-  AuthSubject,
   Session,
 } from '../../../shared/infrastructure/auth/auth.guard.js';
 import { Public } from '../../../shared/infrastructure/auth/public.decorator.js';
@@ -61,20 +58,19 @@ export class ConnectorsOAuthController {
   ) {}
 
   @Get('apps')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AdminGuard)
   @ApiDocuvateAuth()
   @ApiDocuvateRoute({
     operationId: 'listMailOAuthApps',
     summary: 'Google and Microsoft client credentials of the mail connectors (administrators)',
   })
-  listApps(@AuthSubject() subject: AuthorizationSubject) {
-    this.requireInstanceAdmin(subject);
+  listApps() {
     return { apps: this.apps.list() };
   }
 
   @Put('apps/:provider')
   @HttpCode(204)
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AdminGuard)
   @ApiDocuvateAuth()
   @ApiDocuvateRoute({
     operationId: 'saveMailOAuthApp',
@@ -82,32 +78,22 @@ export class ConnectorsOAuthController {
   })
   async saveApp(
     @Session() session: AuthSession,
-    @AuthSubject() subject: AuthorizationSubject,
     @Param() params: MailOAuthAppProviderParamDto,
     @Body() body: SaveMailOAuthAppRequestDto
   ): Promise<void> {
-    this.requireInstanceAdmin(subject);
     await this.apps.save(params.provider, body.clientId, body.clientSecret, actorIdOf(session));
   }
 
   @Delete('apps/:provider')
   @HttpCode(204)
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, AdminGuard)
   @ApiDocuvateAuth()
   @ApiDocuvateRoute({
     operationId: 'deleteMailOAuthApp',
     summary: 'Remove client credentials entered in the app (administrators)',
   })
-  async deleteApp(
-    @AuthSubject() subject: AuthorizationSubject,
-    @Param() params: MailOAuthAppProviderParamDto
-  ): Promise<void> {
-    this.requireInstanceAdmin(subject);
+  async deleteApp(@Param() params: MailOAuthAppProviderParamDto): Promise<void> {
     await this.apps.clear(params.provider);
-  }
-
-  private requireInstanceAdmin(subject: AuthorizationSubject): void {
-    if (!isInstanceAdmin(subject)) throw new ForbiddenError('admin.errors.adminRequired');
   }
 
   @Post(':pluginId/start')

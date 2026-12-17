@@ -8,6 +8,7 @@ import {
   parseString,
   recordFromUnknown,
 } from '../../../../../shared/domain/row-parse.js';
+import { connectorSecretKeys } from '../../../../../shared/infrastructure/crypto/runtime-secrets.js';
 import type { ConnectorPluginId } from '../../../domain/connector.types.js';
 
 interface MailOAuthStatePayload {
@@ -22,14 +23,17 @@ interface MailOAuthStatePayload {
   issuedAtMs: number;
 }
 
-function stateSecret(): string {
-  return (
-    process.env['DOCUVATE_CONNECTOR_SECRETS_KEY'] ?? 'dev-insecure-connector-secrets-key-change-me'
-  );
+function sign(payloadB64: string, secret = connectorSecretKeys()[0] ?? ''): string {
+  return createHmac('sha256', secret).update(payloadB64).digest('base64url');
 }
 
-function sign(payloadB64: string): string {
-  return createHmac('sha256', stateSecret()).update(payloadB64).digest('base64url');
+/** Accepts state signed with the current or a previous key, so a key rotation does not break sign-ins in flight. */
+function signatureValid(payloadB64: string, signature: string): boolean {
+  const a = Buffer.from(signature);
+  return connectorSecretKeys().some((secret) => {
+    const b = Buffer.from(sign(payloadB64, secret));
+    return a.length === b.length && timingSafeEqual(a, b);
+  });
 }
 
 export function encodeMailOAuthState(payload: MailOAuthStatePayload): string {
@@ -43,10 +47,7 @@ export function decodeMailOAuthState(state: string): MailOAuthStatePayload | nul
   if (!payloadB64 || !signature) {
     return null;
   }
-  const expected = sign(payloadB64);
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+  if (!signatureValid(payloadB64, signature)) {
     return null;
   }
   try {

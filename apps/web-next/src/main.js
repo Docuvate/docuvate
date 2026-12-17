@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Docuvate Next web app. Started as a 1:1 port of the "Docuvate Next" prototype; the sample data
  * is replaced by the Docuvate API screen by screen (see docs/web-next.md). */
+// Self-hosted (no request to Google; allows a strict Content-Security-Policy).
+import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 
 import htm from 'htm';
@@ -1693,6 +1695,51 @@ function AccountSecurity() {
   </${Fragment}>`;
 }
 
+/* Audit log (Administration): who changed what, denied attempts and sign-ins. */
+const AUDIT_ACTIONS = [
+  [/^auth\.sign-in$/, 'Angemeldet'],
+  [/^access-token\.create$/, 'API-Token erstellt'],
+  [/^access-token\.revoke$/, 'API-Token widerrufen'],
+  [/^POST \/v1\/admin\/users$/, 'Person eingeladen'],
+  [/\/role$/, 'Rolle geändert'],
+  [/\/ban$/, 'Konto gesperrt'],
+  [/\/unban$/, 'Konto entsperrt'],
+  [/\/revoke-sessions$/, 'Alle Sitzungen beendet'],
+  [/\/resend-invitation$/, 'Einladung erneut gesendet'],
+  [/\/revoke-invitation$/, 'Einladung zurückgezogen'],
+  [/\/feature-flags$/, 'Funktionen geändert'],
+  [/password-policy$/, 'Passwortregeln geändert'],
+  [/oidc-providers/, 'Anmeldeanbieter geändert'],
+  [/marketplace\/submissions/, 'Marktplatz-Einreichung geprüft'],
+  [/connectors\/oauth\/apps/, 'Google- oder Microsoft-Zugang geändert'],
+  [/\/ml\//, 'Modellverwaltung'],
+];
+const auditLabel = (a) => (AUDIT_ACTIONS.find(([re]) => re.test(a)) || [null, a])[1];
+const AUDIT_OUTCOME = { success: ['b-ok', 'Erfolgreich'], denied: ['b-err', 'Abgelehnt'], failed: ['b-warn', 'Fehlgeschlagen'] };
+
+function AuditLog({ users }) {
+  const { A } = useApp();
+  const [items, setItems] = useState(null);
+  const [next, setNext] = useState(null);
+  const names = Object.fromEntries((users || []).map((u) => [u.id, u.name || u.email]));
+  const load = (before) => api('/admin/audit-events?limit=50' + (before ? '&before=' + encodeURIComponent(before) : ''))
+    .then((r) => { setItems((prev) => (before ? [...(prev || []), ...r.items] : r.items)); setNext(r.nextBefore); })
+    .catch((e) => { setItems((prev) => prev || []); A.toast(e.message); });
+  useEffect(() => { load(null); }, []);
+  if (!items) return html`<p class="muted">Wird geladen …</p>`;
+  if (!items.length) return html`<div class="empty"><h3>Noch keine Einträge</h3><p>Änderungen der Administration, API-Token und Anmeldungen erscheinen hier.</p></div>`;
+  return html`<p class="muted" style=${{ marginTop: 0 }}>Änderungen der Administration, abgelehnte Zugriffe, API-Token und Anmeldungen. Einträge lassen sich nicht ändern.</p>
+    <table class="gal-fields"><thead><tr><th>Zeit</th><th>Wer</th><th>Was</th><th>Ergebnis</th><th>Adresse</th></tr></thead><tbody>
+    ${items.map((e) => { const [cls, label] = AUDIT_OUTCOME[e.outcome] || ['b-neutral', e.outcome]; return html`<tr key=${e.id}>
+      <td class="num" style=${{ whiteSpace: 'nowrap', paddingRight: 12 }}>${new Date(e.occurredAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' })}</td>
+      <td style=${{ paddingRight: 12 }}>${e.actorId ? names[e.actorId] || e.actorId : '—'}${e.actorKind === 'token' ? html`<span class="muted"> · Token</span>` : null}</td>
+      <td style=${{ paddingRight: 12 }} title=${e.action}>${auditLabel(e.action)}${e.targetId ? html`<span class="muted"> · ${names[e.targetId] || e.targetId}</span>` : null}</td>
+      <td><span class=${'badge ' + cls}>${label}</span></td>
+      <td class="muted num">${e.clientAddress || '—'}</td></tr>`; })}
+    </tbody></table>
+    ${next ? html`<div style=${{ marginTop: 12 }}><button class="btn" onClick=${() => load(next)}>Ältere laden</button></div>` : null}`;
+}
+
 function Members({ users, reload }) {
   const { S, A } = useApp();
   const [form, setForm] = useState(null);
@@ -1786,7 +1833,7 @@ function Settings({ sub, area = 'settings' }) {
   useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); loadWebExtension().then((m) => setExts(m?.settingsSections ?? [])); }, []);
   const save = async (patch) => { const prev = cfg; setCfg({ ...cfg, ...patch }); try { setCfg(await Api.patchSettings(patch)); A.toast('Gespeichert.'); } catch (e) { setCfg(prev); A.toast('Nicht gespeichert: ' + e.message); } };
   const SETTINGS_CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...exts.filter((x) => x.scope !== 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])];
-  const ADMIN_CATS = admin ? [['admin', 'Benutzer der Instanz', 'users'], ['marketplace-review', 'Marktplatz-Einreichungen', 'store'], ...exts.filter((x) => x.scope === 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])] : [];
+  const ADMIN_CATS = admin ? [['admin', 'Benutzer der Instanz', 'users'], ['marketplace-review', 'Marktplatz-Einreichungen', 'store'], ['audit', 'Protokoll', 'scroll-text'], ...exts.filter((x) => x.scope === 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])] : [];
   const seg = (k) => (k === 'admin' ? 'users' : k.replace(/^ext:/, ''));
   const CATS = area === 'admin' ? ADMIN_CATS : SETTINGS_CATS;
   // Old links such as /settings/waitlist lead to the administration area.
@@ -1804,6 +1851,7 @@ function Settings({ sub, area = 'settings' }) {
     api: html`<${ApiAccess} />`,
     admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
     'marketplace-review': html`<${MarketReview} />`,
+    audit: html`<${AuditLog} users=${admin} />`,
   }[cat] ?? (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat) ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />` : null);
   const areaTitle = area === 'admin' ? 'Administration' : 'Einstellungen';
   if (area === 'admin' && !admin) return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }]} /><div class="content"><div class="pad"><p class="muted">${admin === null ? 'Wird geladen …' : 'Nur für die Administration dieses Servers.'}</p></div></div></${Fragment}>`;

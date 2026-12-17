@@ -8,6 +8,7 @@ import {
   parseOptionalString,
   parseString,
 } from '../../../shared/domain/row-parse.js';
+import { workerSecret } from '../../../shared/infrastructure/crypto/runtime-secrets.js';
 
 interface WorkerRetrainResult {
   versionTag: string;
@@ -37,7 +38,7 @@ export class HttpMlRetrainAdapter {
   }
 
   private secret(): string {
-    return process.env['WORKER_SECRET'] ?? 'worker-shared-secret';
+    return workerSecret();
   }
 
   async runRetrainStub(input: {

@@ -1,7 +1,7 @@
 {
   "font": {
     "family": {
-      "sans": { "value": "'Inter', 'Segoe UI', system-ui, sans-serif" },
+      "sans": { "value": "'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif" },
       "mono": { "value": "'IBM Plex Mono', ui-monospace, monospace" }
     },
     "size": {

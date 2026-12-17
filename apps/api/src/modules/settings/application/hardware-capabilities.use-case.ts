@@ -9,6 +9,7 @@ import {
   parseNumber,
   recordFromUnknown,
 } from '../../../shared/domain/row-parse.js';
+import { workerSecret } from '../../../shared/infrastructure/crypto/runtime-secrets.js';
 import { fetchWorkerDependency } from '../../../shared/infrastructure/worker/worker-dependency-fetch.js';
 
 const INFERENCE_DEVICES: readonly InferenceDeviceKind[] = ['cuda', 'mps', 'rocm', 'cpu'];
@@ -60,7 +61,7 @@ const CPU_FALLBACK: HardwareCapabilitiesDto = withDockerMemoryHints({
 @Injectable()
 export class GetHardwareCapabilitiesUseCase {
   private workerHeaders(): Record<string, string> {
-    const secret = process.env['WORKER_SECRET'] ?? 'worker-shared-secret';
+    const secret = workerSecret();
     return {
       'Content-Type': 'application/json',
       'X-Worker-Secret': secret,

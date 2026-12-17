@@ -258,8 +258,8 @@ kubectl -n docuvate create secret generic docuvate-secrets \
   --from-literal=BETTER_AUTH_SECRET=docuvate-kind-smoke-better-auth-signing-key-32 \
   --from-literal=MINIO_ACCESS_KEY=docuvate \
   --from-literal=MINIO_SECRET_KEY=docuvate-secret \
-  --from-literal=WORKER_SECRET=worker-shared-secret \
-  --from-literal=DOCUVATE_CONNECTOR_SECRETS_KEY=local-dev-connector-secrets-key!! \
+  --from-literal=WORKER_SECRET=docuvate-kind-smoke-worker-shared-key-2026 \
+  --from-literal=DOCUVATE_CONNECTOR_SECRETS_KEY=docuvate-kind-smoke-connector-key-2026 \
   --from-literal=DOCUVATE_SFTP_INGEST_SERVICE_KEY="${SFTP_INGEST_SERVICE_KEY:-$(openssl rand -base64 32 | tr -d '/+=' | head -c 43)}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
@@ -283,8 +283,8 @@ kubectl -n docuvate create secret generic docuvate-secrets \
   --from-literal=BETTER_AUTH_SECRET=docuvate-kind-smoke-better-auth-signing-key-32 \
   --from-literal=MINIO_ACCESS_KEY=docuvate \
   --from-literal=MINIO_SECRET_KEY=docuvate-secret \
-  --from-literal=WORKER_SECRET=worker-shared-secret \
-  --from-literal=DOCUVATE_CONNECTOR_SECRETS_KEY=local-dev-connector-secrets-key!! \
+  --from-literal=WORKER_SECRET=docuvate-kind-smoke-worker-shared-key-2026 \
+  --from-literal=DOCUVATE_CONNECTOR_SECRETS_KEY=docuvate-kind-smoke-connector-key-2026 \
   --from-literal=DOCUVATE_SFTP_INGEST_SERVICE_KEY="${SFTP_INGEST_SERVICE_KEY:-$(openssl rand -base64 32 | tr -d '/+=' | head -c 43)}"
 
 if ! helm upgrade --install docuvate "$ROOT/deploy/helm/docuvate" \

@@ -3,6 +3,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { isRecord, parseNumber, parseString } from '../../../shared/domain/row-parse.js';
+import { workerSecret } from '../../../shared/infrastructure/crypto/runtime-secrets.js';
 import { workerApiUrl } from '../../../shared/infrastructure/worker/worker-api-path.js';
 import type { CeLabelPropagationInput } from '../domain/ce-label-propagation.port.js';
 
@@ -22,7 +23,7 @@ interface CeDiscoveredField {
 function workerBase(): { url: string; secret: string } {
   return {
     url: process.env['WORKER_URL'] ?? 'http://localhost:8000',
-    secret: process.env['WORKER_SECRET'] ?? 'worker-shared-secret',
+    secret: workerSecret(),
   };
 }
 

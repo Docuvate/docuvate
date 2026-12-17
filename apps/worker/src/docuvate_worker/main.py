@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 from docuvate_worker.infrastructure.extensions import load_worker_extensions
+from docuvate_worker.infrastructure.extract_memory.input_limits import apply_image_pixel_limit
 from docuvate_worker.infrastructure.hardware_capabilities import detect_hardware_capabilities
 from docuvate_worker.infrastructure.observability import init_error_reporting, install_metrics
 from docuvate_worker.infrastructure.onnx_runtime_env import configure_onnx_runtime_env
@@ -15,6 +16,7 @@ from docuvate_worker.infrastructure.worker_shutdown_audit import install_worker_
 from docuvate_worker.presentation.routes import router
 
 configure_onnx_runtime_env()
+apply_image_pixel_limit()
 init_otel("docuvate-worker")
 init_error_reporting("docuvate-worker")
 detect_hardware_capabilities()

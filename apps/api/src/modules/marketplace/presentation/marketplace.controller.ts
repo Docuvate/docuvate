@@ -2,13 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 
-import type { AuthorizationSubject } from '../../../shared/domain/authorization.js';
-import { ForbiddenError, ValidationError } from '../../../shared/domain/errors.js';
-import { isInstanceAdmin } from '../../../shared/domain/user-authorization-subject.js';
+import { ValidationError } from '../../../shared/domain/errors.js';
+import { AdminGuard } from '../../../shared/infrastructure/auth/admin.guard.js';
 import {
   AuthGuard,
   type AuthSession,
-  AuthSubject,
   Session,
 } from '../../../shared/infrastructure/auth/auth.guard.js';
 import {
@@ -78,8 +76,8 @@ export class MarketplaceController {
     operationId: 'listPendingMarketplaceSubmissions',
     summary: 'Submissions waiting for review (instance administrators)',
   })
-  pending(@AuthSubject() subject: AuthorizationSubject) {
-    this.requireAdmin(subject);
+  @UseGuards(AdminGuard)
+  pending() {
     return this.marketplace.pending();
   }
 
@@ -89,18 +87,13 @@ export class MarketplaceController {
     operationId: 'reviewMarketplaceSubmission',
     summary: 'Publish or reject a submission (instance administrators)',
   })
+  @UseGuards(AdminGuard)
   async review(
     @Session() session: AuthSession,
-    @AuthSubject() subject: AuthorizationSubject,
     @Param('id') id: string,
     @Body() body: ReviewMarketplaceSubmissionRequestDto
   ): Promise<void> {
-    this.requireAdmin(subject);
     if (!SUBMISSION_ID.test(id)) throw new ValidationError('marketplace.errors.notPending');
     await this.marketplace.review(id, session.user.id, body.decision, (body.note ?? '').trim());
-  }
-
-  private requireAdmin(subject: AuthorizationSubject): void {
-    if (!isInstanceAdmin(subject)) throw new ForbiddenError('admin.errors.adminRequired');
   }
 }

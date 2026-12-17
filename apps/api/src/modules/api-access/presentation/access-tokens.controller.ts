@@ -3,6 +3,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../shared/domain/errors.js';
+import { Audited } from '../../../shared/infrastructure/audit/audited.decorator.js';
 import {
   actorIdOf,
   AuthGuard,
@@ -45,6 +46,7 @@ export class AccessTokensController {
   }
 
   @Post()
+  @Audited({ action: 'access-token.create' })
   @ApiDocuvateRoute({
     operationId: 'createAccessToken',
     summary: 'Create a personal access token for the API and MCP',
@@ -70,6 +72,7 @@ export class AccessTokensController {
     }
   }
 
+  @Audited({ action: 'access-token.revoke', targetType: 'access-token' })
   @Delete(':id')
   @HttpCode(204)
   @ApiDocuvateRoute({ operationId: 'revokeAccessToken', summary: 'Revoke a personal access token' })

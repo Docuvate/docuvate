@@ -278,6 +278,76 @@
         ]
       }
     },
+    "/admin/audit-events": {
+      "get": {
+        "operationId": "listAuditEvents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Audit log: administration, access tokens and sign-ins (newest first)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/auth-sign-in": {
       "get": {
         "operationId": "getAdminAuthSignInSettings",
@@ -20007,9 +20077,9 @@
           },
           "themePreference": {
             "enum": [
+              "system",
               "light",
-              "dark",
-              "system"
+              "dark"
             ],
             "type": "string"
           },

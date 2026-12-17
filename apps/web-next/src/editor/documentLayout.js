@@ -14,19 +14,33 @@ const RENDER_WIDTH_PX = 1400;
 
 /** Body text size: the font size that carries half of the page's characters. */
 function bodySize(blocks) {
-  const sized = blocks.filter((b) => b.fontSizePt).map((b) => [b.fontSizePt, b.text.length]).sort((a, b) => a[0] - b[0]);
+  const sized = blocks
+    .filter((b) => b.fontSizePt)
+    .map((b) => [b.fontSizePt, b.text.length])
+    .sort((a, b) => a[0] - b[0]);
   const total = sized.reduce((n, [, c]) => n + c, 0);
   let acc = 0;
-  for (const [size, chars] of sized) { acc += chars; if (acc * 2 >= total) return size; }
+  for (const [size, chars] of sized) {
+    acc += chars;
+    if (acc * 2 >= total) return size;
+  }
   return 10;
 }
 
-const norm = (t) => String(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+const norm = (t) =>
+  String(t ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Headings: clearly larger or bold-and-larger than the page's body text. */
 function isHeading(block, bodySize) {
   const size = block.fontSizePt ?? bodySize;
-  return block.text.trim().length > 1 && (size >= bodySize * 1.5 || (block.weight === 'bold' && size >= bodySize * 1.15 && block.text.length < 90));
+  return (
+    block.text.trim().length > 1 &&
+    (size >= bodySize * 1.5 ||
+      (block.weight === 'bold' && size >= bodySize * 1.15 && block.text.length < 90))
+  );
 }
 
 /** Paragraphs: consecutive blocks that touch vertically and overlap horizontally. */
@@ -37,7 +51,12 @@ function paragraphs(blocks) {
     const last = out.find((q) => {
       const gap = b.y - (q.y + q.h);
       const overlap = Math.min(q.x + q.w, b.x + b.width) - Math.max(q.x, b.x);
-      return gap > -b.height * 0.5 && gap < b.height * 0.9 && overlap > 0 && Math.abs(q.size - (b.fontSizePt ?? q.size)) < 1.5;
+      return (
+        gap > -b.height * 0.5 &&
+        gap < b.height * 0.9 &&
+        overlap > 0 &&
+        Math.abs(q.size - (b.fontSizePt ?? q.size)) < 1.5
+      );
     });
     if (last) {
       const x2 = Math.max(last.x + last.w, b.x + b.width);
@@ -46,7 +65,8 @@ function paragraphs(blocks) {
       last.w = x2 - last.x;
       last.h = y2 - last.y;
       last.text += '\n' + b.text;
-    } else out.push({ x: b.x, y: b.y, w: b.width, h: b.height, text: b.text, size: b.fontSizePt ?? 10 });
+    } else
+      out.push({ x: b.x, y: b.y, w: b.width, h: b.height, text: b.text, size: b.fontSizePt ?? 10 });
   }
   return out;
 }
@@ -84,7 +104,11 @@ function tableObject(t, i) {
 function locate(value, blocks) {
   const needle = norm(value);
   if (!needle) return null;
-  return blocks.find((b) => norm(b.text) === needle) ?? blocks.find((b) => norm(b.text).includes(needle)) ?? null;
+  return (
+    blocks.find((b) => norm(b.text) === needle) ??
+    blocks.find((b) => norm(b.text).includes(needle)) ??
+    null
+  );
 }
 
 export function buildObjects(ir, doc) {
@@ -94,19 +118,60 @@ export function buildObjects(ir, doc) {
   for (const p of pages) {
     const blocks = (p.blocks ?? []).filter((b) => b.text?.trim());
     const body = bodySize(blocks);
-    const inTable = (b) => (p.tables ?? []).some((t) => b.x >= t.x - 0.005 && b.y >= t.y - 0.005 && b.x <= t.x + t.width && b.y <= t.y + t.height);
+    const inTable = (b) =>
+      (p.tables ?? []).some(
+        (t) =>
+          b.x >= t.x - 0.005 && b.y >= t.y - 0.005 && b.x <= t.x + t.width && b.y <= t.y + t.height
+      );
     const free = blocks.filter((b) => !inTable(b));
     const headings = free.filter((b) => isHeading(b, body));
-    headings.forEach((b, i) => objs.push({ id: `h-${p.page}-${i}`, type: 'heading', page: p.page, x: b.x, y: b.y, w: b.width, h: b.height, label: b.text.trim().slice(0, 80), level: (b.fontSizePt ?? body) >= body * 1.6 ? 1 : 2 }));
-    paragraphs(free.filter((b) => !headings.includes(b))).forEach((para, i) =>
-      objs.push({ id: `t-${p.page}-${i}`, type: 'text', page: p.page, x: para.x, y: para.y, w: para.w, h: para.h, label: para.text.split('\n')[0].slice(0, 60), text: para.text })
+    headings.forEach((b, i) =>
+      objs.push({
+        id: `h-${p.page}-${i}`,
+        type: 'heading',
+        page: p.page,
+        x: b.x,
+        y: b.y,
+        w: b.width,
+        h: b.height,
+        label: b.text.trim().slice(0, 80),
+        level: (b.fontSizePt ?? body) >= body * 1.6 ? 1 : 2,
+      })
     );
-    (p.tables ?? []).forEach((t) => objs.push(tableObject({ ...t, page: t.page ?? p.page }, tableIndex++)));
+    paragraphs(free.filter((b) => !headings.includes(b))).forEach((para, i) =>
+      objs.push({
+        id: `t-${p.page}-${i}`,
+        type: 'text',
+        page: p.page,
+        x: para.x,
+        y: para.y,
+        w: para.w,
+        h: para.h,
+        label: para.text.split('\n')[0].slice(0, 60),
+        text: para.text,
+      })
+    );
+    (p.tables ?? []).forEach((t) =>
+      objs.push(tableObject({ ...t, page: t.page ?? p.page }, tableIndex++))
+    );
   }
-  const allBlocks = pages.flatMap((p) => (p.blocks ?? []).map((b) => ({ ...b, page: b.page ?? p.page })));
+  const allBlocks = pages.flatMap((p) =>
+    (p.blocks ?? []).map((b) => ({ ...b, page: b.page ?? p.page }))
+  );
   for (const fl of doc.fields) {
     const hit = fl.raw ? locate(fl.raw, allBlocks) : null;
-    if (hit) objs.push({ id: 'f-' + fl.key, type: 'field', page: hit.page, x: hit.x, y: hit.y, w: Math.max(hit.width, 0.04), h: Math.max(hit.height, 0.014), label: fl.label, key: fl.key });
+    if (hit)
+      objs.push({
+        id: 'f-' + fl.key,
+        type: 'field',
+        page: hit.page,
+        x: hit.x,
+        y: hit.y,
+        w: Math.max(hit.width, 0.04),
+        h: Math.max(hit.height, 0.014),
+        label: fl.label,
+        key: fl.key,
+      });
   }
   return objs;
 }
@@ -126,7 +191,11 @@ export async function loadPages(doc) {
   }
   const path = doc.api?.previewAvailable ? 'preview' : 'content';
   const res = await api(`/documents/${doc.id}/${path}`, { raw: true });
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()) }).promise;
+  const pdf = await pdfjs.getDocument({
+    data: new Uint8Array(await res.arrayBuffer()),
+    // No eval-based font compilation: works under a strict Content-Security-Policy.
+    isEvalSupported: false,
+  }).promise;
   const cache = new Map();
   return {
     count: pdf.numPages,
@@ -151,7 +220,11 @@ export function pageText(ir, page) {
   const p = ir?.pages?.find((x) => x.page === page);
   if (!p) return [];
   const body = bodySize((p.blocks ?? []).filter((b) => b.text?.trim()));
-  return paragraphs((p.blocks ?? []).filter((b) => b.text?.trim())).map((para) => ({ txt: para.text.replace(/\n/g, ' '), bold: false, size: body }));
+  return paragraphs((p.blocks ?? []).filter((b) => b.text?.trim())).map((para) => ({
+    txt: para.text.replace(/\n/g, ' '),
+    bold: false,
+    size: body,
+  }));
 }
 
 export async function loadLayout(docId) {

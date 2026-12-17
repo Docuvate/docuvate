@@ -28,6 +28,8 @@ interface RouteAllowlistEntry {
 const OPENAPI_ROUTE_ALLOWLIST: RouteAllowlistEntry[] = [
   { method: 'GET', path: '/health', reason: 'Load balancer liveness probe' },
   { method: 'GET', path: '/health/ready', reason: 'Load balancer readiness probe' },
+  { method: 'GET', path: '/health/monitoring', reason: 'External heartbeat of in-cluster monitoring' },
+  { method: 'POST', path: '/client-errors', reason: 'Crash beacon of the web app, not product API' },
   { method: '*', path: '/api/auth/*', reason: 'better-auth handler (not part of /v1 product API)' },
 ];
 

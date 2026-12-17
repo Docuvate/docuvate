@@ -3,6 +3,7 @@
 
 import asyncio
 import base64
+import hmac
 import os
 
 from fastapi import APIRouter, Header, HTTPException, Request
@@ -137,8 +138,11 @@ router = APIRouter(prefix="/v1")
 
 
 def _require_worker_secret(x_worker_secret: str | None) -> None:
-    expected = os.environ.get("WORKER_SECRET", "worker-shared-secret")
-    if x_worker_secret != expected:
+    expected = os.environ.get("WORKER_SECRET", "").strip() or "worker-shared-secret"
+    # Constant-time comparison: the header is attacker-controlled within the cluster network.
+    if x_worker_secret is None or not hmac.compare_digest(
+        x_worker_secret.encode("utf-8"), expected.encode("utf-8")
+    ):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 

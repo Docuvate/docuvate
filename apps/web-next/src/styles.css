@@ -26,7 +26,7 @@
 --page:#FFFFFF;--page-ink:#1E2124;--page-muted:#5E646A;--focus:#A8451C;--shadow:0 8px 24px rgba(30,30,30,.12);}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%;margin:0}
-body{background:var(--bg);color:var(--text);font:13px/1.45 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--text);font:13px/1.45 "Inter Variable",Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--focus);outline-offset:1px}
@@ -63,7 +63,7 @@ a{color:var(--accent-h)}
 .crumbs .sep{color:var(--muted);font-weight:400}
 .crumbs a{color:var(--text-2);text-decoration:none;font-weight:500}
 .search-trigger{margin-left:auto;display:flex;align-items:center;gap:8px;width:min(360px,34vw);height:30px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);color:var(--muted);text-align:left}
-.search-trigger kbd,.kbd{margin-left:auto;font:11px Inter,sans-serif;border:1px solid var(--border);border-radius:3px;padding:0 4px;color:var(--muted);background:var(--raised)}
+.search-trigger kbd,.kbd{margin-left:auto;font:11px "Inter Variable",Inter,sans-serif;border:1px solid var(--border);border-radius:3px;padding:0 4px;color:var(--muted);background:var(--raised)}
 .icon-btn{width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:none;color:var(--text-2);position:relative;flex:none}
 .icon-btn:hover{background:var(--raised);color:var(--text)}
 .icon-btn[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-h)}
@@ -206,7 +206,7 @@ button.stat:hover{background:var(--raised)}
 .ann{position:absolute;border:1.5px solid;border-radius:2px;cursor:pointer;background:transparent}
 .ann:hover{background:rgba(214,122,80,.06)}
 .ann.sel{box-shadow:0 0 0 2px var(--focus)}
-.ann .tag{position:absolute;top:-17px;left:-1.5px;font:600 10px Inter,sans-serif;color:#fff;padding:1px 5px;border-radius:2px 2px 0 0;white-space:nowrap}
+.ann .tag{position:absolute;top:-17px;left:-1.5px;font:600 10px "Inter Variable",Inter,sans-serif;color:#fff;padding:1px 5px;border-radius:2px 2px 0 0;white-space:nowrap}
 .ann.st-suggested{border-style:dashed}
 .ann .h{position:absolute;width:8px;height:8px;background:#fff;border:1.5px solid currentColor;border-radius:1px}
 .vline{position:absolute;top:0;bottom:0;border-left:1px dashed var(--a-table)}
@@ -332,7 +332,7 @@ details.adv summary{cursor:pointer;color:var(--text-2);padding:6px 0;font-size:1
 .mobile-only{display:none}
 
 
-.boot{padding:40px;font:14px Inter,sans-serif;color:#a5abb2;background:#181a1d;height:100%}
+.boot{padding:40px;font:14px "Inter Variable",Inter,sans-serif;color:#a5abb2;background:#181a1d;height:100%}
 
 /* Docuvate brand: logo instead of the prototype's letter mark, mascot in empty states. */
 .logo-img{background:none;padding:0;object-fit:contain}

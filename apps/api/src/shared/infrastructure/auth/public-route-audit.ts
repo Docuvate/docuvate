@@ -8,7 +8,7 @@ import { IS_PUBLIC_ROUTE_KEY } from './public.decorator.js';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-interface PublicRouteEntry {
+export interface PublicRouteEntry {
   method: HttpMethod;
   path: string;
 }
@@ -24,8 +24,10 @@ export const PUBLIC_ROUTE_ALLOWLIST: PublicRouteEntry[] = [
   { method: 'GET', path: '/auth/sign-up-status' },
   { method: 'GET', path: '/connectors/oauth/callback' },
   { method: 'GET', path: '/health' },
+  { method: 'GET', path: '/health/monitoring' },
   { method: 'GET', path: '/health/ready' },
   { method: 'GET', path: '/openapi.json' },
+  { method: 'POST', path: '/client-errors' },
 ];
 
 const HTTP_METHODS = new Set<HttpMethod>(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
@@ -73,8 +75,10 @@ function isPublicHandler(handler: object, controllerClass: object): boolean {
   return false;
 }
 
-export function collectPublicHttpRoutes(
+/** Every HTTP route whose handler matches `include`, sorted by method and path. */
+export function collectHttpRoutes(
   app: INestApplication,
+  include: (handler: object, controllerClass: object) => boolean,
   options?: { globalPrefix?: string }
 ): PublicRouteEntry[] {
   const globalPrefix = options?.globalPrefix?.replace(/^\/+|\/+$/g, '') ?? '';
@@ -99,7 +103,7 @@ export function collectPublicHttpRoutes(
       for (const methodName of scanner.getAllMethodNames(prototype)) {
         const handler: unknown = Reflect.get(prototype, methodName);
         if (typeof handler !== 'function') continue;
-        if (!isPublicHandler(handler, controllerClass)) continue;
+        if (!include(handler, controllerClass)) continue;
 
         const httpMethod = readHttpMethodFromHandler(handler);
         if (!httpMethod || !HTTP_METHODS.has(httpMethod)) continue;
@@ -113,6 +117,13 @@ export function collectPublicHttpRoutes(
 
   routes.sort((a, b) => `${a.method} ${a.path}`.localeCompare(`${b.method} ${b.path}`));
   return routes;
+}
+
+export function collectPublicHttpRoutes(
+  app: INestApplication,
+  options?: { globalPrefix?: string }
+): PublicRouteEntry[] {
+  return collectHttpRoutes(app, isPublicHandler, options);
 }
 
 export function publicRouteKey(entry: PublicRouteEntry): string {

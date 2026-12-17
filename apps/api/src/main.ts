@@ -14,8 +14,16 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 
 import { DatabaseMigrationReadinessService } from './modules/health/database-migration-readiness.service.js';
+import { assertRuntimeSecrets } from './shared/infrastructure/crypto/runtime-secrets.js';
 import { PG_POOL } from './shared/infrastructure/database/tokens.js';
+import {
+  createRateLimitValkey,
+  registerRateLimit,
+  trustProxySetting,
+  valkeyRateLimitStore,
+} from './shared/infrastructure/http/rate-limit.js';
 import { resolveRequestId } from './shared/infrastructure/http/request-id.js';
+import { serializeRequestForLog } from './shared/infrastructure/http/request-log.js';
 import {
   recordHttpRequest,
   registerPoolMetrics,
@@ -34,6 +42,7 @@ async function bootstrap(): Promise<void> {
     );
     process.exit(1);
   }
+  assertRuntimeSecrets();
 
   const { AppModule } = await import('./app.module.js');
   const { isPublicFormPath, parsePublicFormOrigins } =
@@ -44,12 +53,16 @@ async function bootstrap(): Promise<void> {
   const auth = await initializeAuth();
 
   const adapter = new FastifyAdapter({
-    logger: true,
+    // Request logs keep the path only: query strings can hold OAuth codes, state or tokens.
+    logger: { serializers: { req: serializeRequestForLog } },
     genReqId: (req: { headers: import('node:http').IncomingHttpHeaders }) =>
       resolveRequestId(req.headers),
     requestIdHeader: 'x-request-id',
+    // Behind a reverse proxy, the client address comes from X-Forwarded-For (rate limits, logs).
+    trustProxy: trustProxySetting(),
   });
   const fastifyPre = adapter.getInstance();
+  registerRateLimit(fastifyPre, valkeyRateLimitStore(createRateLimitValkey()));
   fastifyPre.addHook('onResponse', (req, reply, done) => {
     recordHttpRequest(req.method, req.routeOptions.url, reply.statusCode, reply.elapsedTime / 1000);
     done();

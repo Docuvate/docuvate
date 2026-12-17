@@ -12,6 +12,7 @@ import type {
   SchemaFieldMeaning,
 } from '../../../shared/domain/ports.js';
 import { isRecord, parseOptionalNumber, parseString } from '../../../shared/domain/row-parse.js';
+import { workerSecret } from '../../../shared/infrastructure/crypto/runtime-secrets.js';
 import { workerApiUrl } from '../../../shared/infrastructure/worker/worker-api-path.js';
 import {
   parseWorkerRetryAfterSeconds,
@@ -74,7 +75,7 @@ export class HttpLabelFieldExtractionAdapter implements LabelFieldExtractionPort
   constructor(private readonly extractCapacity: WorkerExtractCapacityCoordinator) {}
 
   private workerHeaders(): Record<string, string> {
-    const secret = process.env['WORKER_SECRET'] ?? 'worker-shared-secret';
+    const secret = workerSecret();
     return {
       'Content-Type': 'application/json',
       'X-Worker-Secret': secret,

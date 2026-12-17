@@ -8,7 +8,7 @@ FastAPI service for document extraction and **CPU/ARM embedding** (no GPU requir
 2. **Office / text formats** — `python-docx`, `openpyxl`, `python-pptx`, `odfpy`, plus CSV/RTF/HTML/Markdown/EML/MSG parsers (no OCR). Older `.doc`/`.xls`/`.ppt` binaries use LibreOffice headless → PDF text layer. Spreadsheets emit layout IR tables.
 3. **PDF preview** — LibreOffice `--headless --convert-to pdf` for non-PDF uploads (stored separately; original retained).
 4. **Scans / image-only PDFs** — **PaddleOCR** PP-OCRv4 mobile with `PADDLE_OCR_LANG=german` (Paddle maps `german`/`de` to the **latin** multilingual model — tuned for DE Belege, still reads English on receipts).
-3. **Tesseract** — optional last resort only: `EXTRACTOR_ENGINE=tesseract` and `uv pip install -e ".[tesseract]"` plus system `tesseract-ocr` (not in default Docker image).
+5. **Tesseract** — optional last resort only: `EXTRACTOR_ENGINE=tesseract` and `uv pip install -e ".[tesseract]"` plus system `tesseract-ocr` (not in default Docker image).
 
 **Why not Docling by default?** Docling pulls PyTorch and large layout models (~GB+), which bloats the Mac/CPU compose image. Docling remains a documented follow-up (`docs/ai-models.md`).
 
@@ -41,7 +41,8 @@ The default Docker image **pre-downloads** Paddle det/rec weights at build time 
 | POST   | `/extract` | Text + heuristic fields + layout blocks                    |
 | POST   | `/embed`   | Batch text → L2-normalized vectors (passage prefix for E5) |
 
-Both require header `X-Worker-Secret` (default `worker-shared-secret`).
+Both require header `X-Worker-Secret` with the value of `WORKER_SECRET` (development default
+`worker-shared-secret`; a production API refuses to start with it).
 
 ## Local dev
 

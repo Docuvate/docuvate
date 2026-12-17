@@ -27,6 +27,7 @@ import { SftpIngressModule } from './modules/sftp-ingress/sftp-ingress.module.js
 import { TaxonomyModule } from './modules/taxonomy/taxonomy.module.js';
 import { WorkspaceModule } from './modules/workspace/workspace.module.js';
 import { OpenapiInfrastructureModule } from './openapi/openapi.module.js';
+import { AuditModule } from './shared/infrastructure/audit/audit.module.js';
 import { AuthModule } from './shared/infrastructure/auth/auth.module.js';
 import { AuthorizationModule } from './shared/infrastructure/authorization/authorization.module.js';
 import { DatabaseModule } from './shared/infrastructure/database/database.module.js';
@@ -37,6 +38,7 @@ import { TenantContextInterceptor } from './shared/infrastructure/tenant-context
     ExtensionHostModule.register(),
     OpenapiInfrastructureModule,
     DatabaseModule,
+    AuditModule,
     AuthModule,
     AuthorizationModule,
     OpenapiModule,

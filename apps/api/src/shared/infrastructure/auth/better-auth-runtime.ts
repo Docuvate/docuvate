@@ -23,6 +23,7 @@ import {
   SIGNUP_DISABLED_ERROR_CODE,
 } from '../../../modules/auth/infrastructure/signup-policy.js';
 import { syncEnvOidcProviders } from '../../../modules/auth/infrastructure/sync-env-oidc-providers.js';
+import { recordAuditEvent } from '../audit/audit-log.js';
 import { assertBetterAuthSecretForRuntime } from './better-auth-secret.js';
 
 const pool = new pg.Pool({
@@ -149,6 +150,15 @@ async function buildAuthInstance() {
             if (await isUserSuspended(userId)) {
               throw new Error('Account suspended');
             }
+          },
+          after: async (session) => {
+            await recordAuditEvent(pool, {
+              actorId: session.userId,
+              actorKind: 'user',
+              action: 'auth.sign-in',
+              outcome: 'success',
+              clientAddress: session.ipAddress ?? null,
+            });
           },
         },
       },

@@ -22,10 +22,11 @@ import { USER_INVITATION_REPOSITORY } from './domain/user-invitation.types.js';
 import { PgUserAdministrationAdapter } from './infrastructure/pg-user-administration.adapter.js';
 import { PgUserInvitationRepository } from './infrastructure/pg-user-invitation.repository.js';
 import { AdminController } from './presentation/admin.controller.js';
+import { AuditEventsController } from './presentation/audit-events.controller.js';
 
 @Module({
   imports: [AuthModule, AuthPasswordPolicyModule, AuthOidcModule, FeatureFlagsModule],
-  controllers: [AdminController],
+  controllers: [AdminController, AuditEventsController],
   providers: [
     { provide: USER_INVITATION_REPOSITORY, useClass: PgUserInvitationRepository },
     { provide: USER_ADMINISTRATION_PORT, useClass: PgUserAdministrationAdapter },

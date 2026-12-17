@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 
 import type { EmbeddingPort } from '../../../shared/domain/ports.js';
 import { isRecord, parseNumber, parseString } from '../../../shared/domain/row-parse.js';
+import { workerSecret } from '../../../shared/infrastructure/crypto/runtime-secrets.js';
 import { workerApiUrl } from '../../../shared/infrastructure/worker/worker-api-path.js';
 
 const WORKER_EMBED_BATCH_MAX = 32;
@@ -34,7 +35,7 @@ export class HttpEmbeddingAdapter implements EmbeddingPort {
     signal?: AbortSignal
   ): Promise<{ model: string; embeddings: number[][] }> {
     const workerUrl = process.env['WORKER_URL'] ?? 'http://localhost:8000';
-    const secret = process.env['WORKER_SECRET'] ?? 'worker-shared-secret';
+    const secret = workerSecret();
 
     const response = await fetch(workerApiUrl(workerUrl, '/embed'), {
       method: 'POST',

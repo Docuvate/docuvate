@@ -362,7 +362,12 @@ export function PdfViewer({
 
     void (async () => {
       try {
-        const docParams = data ? { data: data.slice(0) } : url;
+        // isEvalSupported: false keeps pdf.js working under a strict Content-Security-Policy.
+        const docParams = data
+          ? { data: data.slice(0), isEvalSupported: false }
+          : url
+            ? { url, isEvalSupported: false }
+            : null;
         if (!docParams) return;
 
         const pdf = await pdfjs.getDocument(docParams).promise;
@@ -525,9 +530,15 @@ export function PdfViewer({
     const generation = ++effectGenerationRef.current;
     void (async () => {
       try {
-        const pageOneRotation = rotationForRenderedPage(1, currentPage, displayRotationDeg, pageRotations);
+        const pageOneRotation = rotationForRenderedPage(
+          1,
+          currentPage,
+          displayRotationDeg,
+          pageRotations
+        );
         const scale =
-          (await resolveRenderScale(pdf, 1, fitWidth, containerWidth, pageOneRotation)) * zoomFactor;
+          (await resolveRenderScale(pdf, 1, fitWidth, containerWidth, pageOneRotation)) *
+          zoomFactor;
         const layoutKey = `${String(docToken)}:${String(pageOneRotation)}:${String(Math.round(scale * 1000))}:${String(containerWidth ?? 0)}:${String(pageCount)}`;
         if (lastVirtualLayoutKeyRef.current === layoutKey && virtualSlotsBuiltRef.current) {
           return;
@@ -592,9 +603,15 @@ export function PdfViewer({
     void (async () => {
       try {
         const highlights = highlightBlocks;
-        const pageOneRotation = rotationForRenderedPage(1, currentPage, displayRotationDeg, pageRotations);
+        const pageOneRotation = rotationForRenderedPage(
+          1,
+          currentPage,
+          displayRotationDeg,
+          pageRotations
+        );
         const scale =
-          (await resolveRenderScale(pdf, 1, fitWidth, containerWidth, pageOneRotation)) * zoomFactor;
+          (await resolveRenderScale(pdf, 1, fitWidth, containerWidth, pageOneRotation)) *
+          zoomFactor;
         const rotationKey = `${String(displayRotationDeg)}:${JSON.stringify(pageRotations ?? {})}`;
         const renderStamp = `${String(Math.round(scale * 1000))}:${overlayKey}:${highlightKey}:${rotationKey}`;
 
@@ -803,10 +820,7 @@ export function PdfViewer({
         data-testid="pdf-viewer-display-rotation"
         data-rotation-deg={String(displayRotationDeg)}
       >
-        <div
-          className={`pdf-pages${paginated ? ' pdf-pages-single' : ''}`}
-          ref={pagesRef}
-        />
+        <div className={`pdf-pages${paginated ? ' pdf-pages-single' : ''}`} ref={pagesRef} />
       </div>
     </div>
   );

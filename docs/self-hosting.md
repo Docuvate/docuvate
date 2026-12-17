@@ -37,25 +37,25 @@ Never use `docker compose down -v` on production data: it deletes Postgres and o
 
 Installation-wide **defaults** (when a tenant has no override row) are set in `.env` on the API container:
 
-| Variable | When `true` |
-|----------|-------------|
-| `DOCUVATE_FEATURE_LAYOUT_RECONSTRUCTION_COMPARE` | Layout reconstruction / SSIM compare (Nachbau/Vergleich) |
-| `DOCUVATE_FEATURE_SOURCE_CONNECTORS` | SFTP scanner ingress, SFTP fetch, Paperless-ngx connectors (**default on** when unset — set `false` to hide) |
-| `DOCUVATE_FEATURE_EXPERIMENTAL_RESEARCH_MODELS` | Arena engine compare and non-default extractors |
-| `DOCUVATE_FEATURE_EXACT_ANSWERS` | Structured fact index built from extracted documents (document chat itself is not part of Community Edition) |
-| `DOCUVATE_FEATURE_ANSWER_ABSTENTION` | Abstention when fact match confidence is too low (with `exactAnswers`) |
-| `DOCUVATE_FEATURE_SMART_DUPLICATES` | Template-subtracted duplicate hints (UI only) |
-| `DOCUVATE_FEATURE_LEARNED_VALUE_TYPES` | Learned value types for global field suggestions; `false` abstains (**default on** when unset — see [ML feature flags](./ml-feature-flags.md)) |
-| `DOCUVATE_FEATURE_LAYOUT_KEY_VALUE_ROLES` | Experimental layout key/value role head |
+| Variable                                         | When `true`                                                                                                                                    |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCUVATE_FEATURE_LAYOUT_RECONSTRUCTION_COMPARE` | Layout reconstruction / SSIM compare (Nachbau/Vergleich)                                                                                       |
+| `DOCUVATE_FEATURE_SOURCE_CONNECTORS`             | SFTP scanner ingress, SFTP fetch, Paperless-ngx connectors (**default on** when unset — set `false` to hide)                                   |
+| `DOCUVATE_FEATURE_EXPERIMENTAL_RESEARCH_MODELS`  | Arena engine compare and non-default extractors                                                                                                |
+| `DOCUVATE_FEATURE_EXACT_ANSWERS`                 | Structured fact index built from extracted documents (document chat itself is not part of Community Edition)                                   |
+| `DOCUVATE_FEATURE_ANSWER_ABSTENTION`             | Abstention when fact match confidence is too low (with `exactAnswers`)                                                                         |
+| `DOCUVATE_FEATURE_SMART_DUPLICATES`              | Template-subtracted duplicate hints (UI only)                                                                                                  |
+| `DOCUVATE_FEATURE_LEARNED_VALUE_TYPES`           | Learned value types for global field suggestions; `false` abstains (**default on** when unset — see [ML feature flags](./ml-feature-flags.md)) |
+| `DOCUVATE_FEATURE_LAYOUT_KEY_VALUE_ROLES`        | Experimental layout key/value role head                                                                                                        |
 
 Per-tenant overrides are stored in `feature_flag` (tenant id + flag key + enabled). Authenticated clients resolve flags via `GET /v1/remote-config` (override wins over env default). Installation admins can set overrides with `PATCH /v1/admin/users/{userId}/feature-flags`. Full reference: [ML feature flags](./ml-feature-flags.md) (English) and [ML-Feature-Flags (DE)](./ml-feature-flags.de.md).
 
 ## Volumes
 
-| Volume | Role |
-|--------|------|
-| **`pgdata`** | PostgreSQL 18 cluster data |
-| **`miniodata`** | Object storage for document blobs |
+| Volume              | Role                                 |
+| ------------------- | ------------------------------------ |
+| **`pgdata`**        | PostgreSQL 18 cluster data           |
+| **`miniodata`**     | Object storage for document blobs    |
 | **`workermlcache`** | Worker OCR and embedding model cache |
 
 ## Startup chain
@@ -102,16 +102,20 @@ Helm: `post-install,pre-upgrade` migrate **Job**. Kustomize: Job in `deploy/kust
 
 ## Extensions
 
-| Extension | Used for | `postgres:18.6-alpine` | StackGres 1.19 / PG 18 |
-|-----------|----------|-------------------------|-------------------------|
-| `pgcrypto` | UUID generation | yes | yes |
-| `vector` | Document embeddings | optional (worker) | optional |
+| Extension  | Used for            | `postgres:18.6-alpine` | StackGres 1.19 / PG 18 |
+| ---------- | ------------------- | ---------------------- | ---------------------- |
+| `pgcrypto` | UUID generation     | yes                    | yes                    |
+| `vector`   | Document embeddings | optional (worker)      | optional               |
 
 ## Authentication secrets
 
 Docker Compose requires **`BETTER_AUTH_SECRET`** in a `.env` file (or the shell environment). Use a long random value (at least 32 characters). When the API runs with `NODE_ENV=production`, known placeholders and patterns such as `change-me` or `REPLACE_WITH` are rejected at startup.
 
-Copy `.env.example` to `.env`, set `BETTER_AUTH_SECRET`, then start the stack.
+The same applies to **`DOCUVATE_CONNECTOR_SECRETS_KEY`** (encrypts stored connector credentials and OIDC client secrets) and **`WORKER_SECRET`** (shared by the API and the worker): a production API refuses to start when either is unset, shorter than 32 characters or a published default such as `worker-shared-secret`. `scripts/quickstart.sh` generates all three.
+
+Copy `.env.example` to `.env`, set the three values (for example `openssl rand -hex 32`), then start the stack.
+
+**Upgrading an existing Compose install:** earlier Compose files used `local-dev-connector-secrets-key!!` when no connector key was set. Set a new `DOCUVATE_CONNECTOR_SECRETS_KEY` and `DOCUVATE_CONNECTOR_SECRETS_KEY_PREVIOUS=local-dev-connector-secrets-key!!` (or your previous value), start the stack, run `docker compose exec api node dist/scripts/secrets-reseal.js`, then remove the previous key. The same steps rotate the key later.
 
 ## User registration policy
 
