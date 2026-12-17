@@ -33,4 +33,4 @@ We may ask for additional information and will coordinate disclosure timing with
 
 - Run Docuvate behind HTTPS in production and restrict access to the worker and object storage.
 - Keep secrets in environment variables only (see `.env.example`).
-- See [docs/threat-model.md](docs/threat-model.md) for current threat-model notes.
+- See [docs/threat-model.md](docs/threat-model.md) for the threat model, controls, known gaps and what you must configure when self-hosting.

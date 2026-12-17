@@ -14,7 +14,7 @@
 | [AI models](ai-models.md)                                                                            | Shipped models, ports and hardware requirements         |
 | [ML feature flags](ml-feature-flags.md) ([Deutsch](ml-feature-flags.de.md))                          | Optional machine-learning features per tenant           |
 | [SDKs](sdks.md)                                                                                      | Node and Flutter clients for the `/v1` API              |
-| [Threat model](threat-model.md)                                                                      | Security notes for operators                            |
+| [Threat model](threat-model.md)                                                                      | Threat model, known gaps, self-hosting duties           |
 
 ## Contributing and internals
 

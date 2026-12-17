@@ -110,10 +110,10 @@ Host port overrides (see `docker-compose.yml`): PostgreSQL 18 on host port **543
 
 ### CPU RAM budget (measured baseline profile)
 
-| Component | Typical RSS |
-| --- | ---: |
+| Component                                                             |      Typical RSS |
+| --------------------------------------------------------------------- | ---------------: |
 | Worker with ONNX int8 `multilingual-e5-small` + OCR/reranker headroom | **~0.9–1.2 GiB** |
-| API + web + Postgres + Valkey + MinIO (idle stack) | ~1.5–2.5 GiB |
+| API + web + Postgres + Valkey + MinIO (idle stack)                    |     ~1.5–2.5 GiB |
 
 Plan **≥ 6 GiB** host RAM for the stack. After an encoder upgrade, the API re-embeds existing documents in the background; track progress at `GET /v1/settings/encoder-reindex` (per signed-in tenant).
 
@@ -187,9 +187,9 @@ Use Docuvate headless behind your own apps and automations.
 
 ## Editions
 
-| Edition                     | What you get                                                                            | License                                                                                                  |
-| --------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Community (self-hosted)** | Full core product: OCR, labels, search, connectors, API                                 | [Sustainable Use License 1.0](./LICENSE) — free private and internal business use on your infrastructure |
+| Edition                     | What you get                                                                                                                                                   | License                                                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Community (self-hosted)** | Full core product: OCR, labels, search, connectors, API                                                                                                        | [Sustainable Use License 1.0](./LICENSE) — free private and internal business use on your infrastructure |
 | **Enterprise + Cloud**      | Document chat, business features, vendor-hosted SaaS, support — separate product built on CE, not yet generally available ([docuvate.de](https://docuvate.de)) | Commercial license (not in this repository)                                                              |
 
 Docuvate is **source-available** / **fair-code**, not OSI “open source”. Official SDKs ([`packages/sdk-node`](packages/sdk-node), [`packages/sdk-flutter`](packages/sdk-flutter)) are **MIT**.
@@ -203,7 +203,7 @@ Commercial builds extend CE via optional Nest extension modules (`DOCUVATE_EXTEN
 - [Document processing pipeline](docs/document-processing-pipeline.md)
 - [Connectors](docs/connectors.md)
 - [Design tokens](docs/design-tokens.md)
-- [Threat model (notes)](docs/threat-model.md)
+- [Threat model and known gaps](docs/threat-model.md)
 - [ADRs](docs/adr/)
 
 ## Roadmap (planned)
