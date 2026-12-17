@@ -12,10 +12,7 @@ async function buildUseCase(users: {
   revokeSessions: ReturnType<typeof vi.fn>;
 }) {
   const moduleRef = await Test.createTestingModule({
-    providers: [
-      BanAdminUserUseCase,
-      { provide: USER_ADMINISTRATION_PORT, useValue: users },
-    ],
+    providers: [BanAdminUserUseCase, { provide: USER_ADMINISTRATION_PORT, useValue: users }],
   }).compile();
   return moduleRef.get(BanAdminUserUseCase);
 }

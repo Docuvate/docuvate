@@ -7,6 +7,7 @@ export * from './cursor-list.js';
 export * from './schema-catalog.js';
 export * from './label-catalog.js';
 export * from './audit.js';
+export * from './field-roles.js';
 export * from './marketplace.js';
 import type { CursorListResponse } from './cursor-list.js';
 import type { ConnectorSourceScopeDto } from './connector-source-scope.js';

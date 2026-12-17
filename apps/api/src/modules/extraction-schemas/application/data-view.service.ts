@@ -19,10 +19,7 @@ import { PgExtractionSchemaRepository } from '../infrastructure/pg-extraction-sc
 const ROW_LIMIT = 500;
 const PUBLISH_LIMIT = 200;
 
-function cellOf(
-  values: Record<string, DataViewCellDto>,
-  key: string
-): DataViewCellDto | undefined {
+function cellOf(values: Record<string, DataViewCellDto>, key: string): DataViewCellDto | undefined {
   return Object.hasOwn(values, key) ? values[key] : undefined;
 }
 

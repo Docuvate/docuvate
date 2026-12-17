@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import type { SchemaFieldRole } from './field-roles.js';
 
 /** Field value types an extraction schema can declare (same set the field extractor supports). */
 export const EXTRACTION_SCHEMA_FIELD_TYPES = ['text', 'date', 'number', 'currency'] as const;
@@ -53,6 +54,8 @@ export interface ExtractionSchemaFieldDefinition {
   /** Values that look similar but are not this field. */
   negativeExamples: string[];
   showInFilter: boolean;
+  /** What the value stands for (due date, notice deadline, amount to pay); type stays separate. */
+  role?: SchemaFieldRole | null;
 }
 
 export interface ExtractionSchemaDefinition {

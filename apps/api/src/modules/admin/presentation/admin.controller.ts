@@ -171,7 +171,9 @@ export class AdminController {
     operationId: 'deleteAdminOidcProvider',
     summary: 'Delete an admin-managed OIDC provider',
   })
-  async deleteAdminOidcProvider(@Param() params: AdminOidcProviderIdParamDto): Promise<{ ok: true }> {
+  async deleteAdminOidcProvider(
+    @Param() params: AdminOidcProviderIdParamDto
+  ): Promise<{ ok: true }> {
     await this.deleteOidcProvider.execute(params.id);
     return { ok: true };
   }

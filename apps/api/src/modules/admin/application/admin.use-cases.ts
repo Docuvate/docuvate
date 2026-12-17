@@ -170,14 +170,16 @@ export class SetAdminUserRoleUseCase {
   }) {
     assertRoleChangeAllowed(input.role);
     const nextRole = normalizeInstanceRole(input.role);
-    const exists = await this.pool.query(`SELECT 1 FROM "user" WHERE id = $1`, [input.userId]);
-    if (!exists.rowCount) {
-      throw new NotFoundError('User not found');
-    }
-    const currentRow = await this.pool.query<{ role: string }>(
-      `SELECT role FROM installation_user_roles WHERE user_id = $1`,
+    // One query: does the user exist, and which installation role do they have now?
+    const currentRow = await this.pool.query<{ role: string | null }>(
+      `SELECT r.role FROM "user" u
+         LEFT JOIN installation_user_roles r ON r.user_id = u.id
+        WHERE u.id = $1`,
       [input.userId]
     );
+    if (currentRow.rows.length === 0) {
+      throw new NotFoundError('User not found');
+    }
     const previousRole =
       currentRow.rows[0]?.role === 'installation_admin'
         ? INSTANCE_ROLE_ADMIN

@@ -135,6 +135,12 @@ Each row names where to look.
 - **Marketplace tables are instance-wide by design** (they hold no tenant data); admin review gates what
   becomes visible to others.
 
+- **Calendar links.** `GET /v1/calendar/<token>.ics` is public by design (calendar apps cannot sign
+  in). The token is 256 random bits, stored only as SHA-256, shown once, one per person; a new link
+  revokes the old one. Each fetch re-checks that the owner is not suspended and reads the workspace they
+  belong to now. The feed holds titles, dates and amounts of deadlines, never files. Creation and
+  revocation are in the audit log.
+
 ### Input handling
 
 - Global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted`; RFC 7807 error bodies.

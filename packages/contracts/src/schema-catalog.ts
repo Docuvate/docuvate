@@ -3,6 +3,7 @@
 // Curated schemas shipped with Docuvate. The schema definitions themselves are licensed CC BY 4.0.
 
 import type { ExtractionSchemaIcon } from './extraction-schemas.js';
+import type { SchemaFieldRole } from './field-roles.js';
 
 /** Field types a catalog schema may use (UI names; `decimal` is stored as `number`). */
 export type SchemaCatalogFieldType = 'text' | 'date' | 'decimal' | 'currency';
@@ -14,6 +15,7 @@ export interface SchemaCatalogField {
   required: boolean;
   description: string;
   examples: string[];
+  role?: SchemaFieldRole;
 }
 
 export interface SchemaCatalogCategory {
@@ -78,7 +80,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
       'Rechnungen von Lieferanten und Dienstleistern, mit Fälligkeit und Skonto für die Liquiditätsplanung.',
     tags: ['Cashflow', 'Buchhaltung'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'rechnungsnummer',
@@ -111,6 +113,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: "Zahlungsziel als Datum. Steht oft als 'zahlbar bis' oder 'fällig am'.",
         examples: [],
+        role: 'due',
       },
       {
         key: 'netto',
@@ -135,6 +138,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: true,
         description: 'Zu zahlender Gesamtbetrag inklusive Steuer.',
         examples: [],
+        role: 'payable',
       },
       {
         key: 'skonto_bis',
@@ -143,6 +147,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: 'Letzter Tag für Zahlung mit Skonto.',
         examples: [],
+        role: 'deadline',
       },
       {
         key: 'skonto_prozent',
@@ -172,7 +177,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
       'Eigene Rechnungen an Kunden, um offene Forderungen und erwartete Einzahlungen zu sehen.',
     tags: ['Cashflow'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'rechnungsnummer',
@@ -205,6 +210,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: '',
         examples: [],
+        role: 'due',
       },
       {
         key: 'brutto',
@@ -213,6 +219,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: true,
         description: '',
         examples: [],
+        role: 'receivable',
       },
       {
         key: 'leistungszeitraum',
@@ -385,7 +392,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
       'Allgemeine Verträge mit Laufzeit, Kündigungsfrist und wiederkehrenden Zahlungen für das Fristenradar.',
     tags: ['Fristen', 'Cashflow'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'vertragspartner',
@@ -418,6 +425,17 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: 'Ende der Mindestlaufzeit oder festes Ende.',
         examples: [],
+        role: 'term_end',
+      },
+      {
+        key: 'kuendbar_bis',
+        label: 'Kündbar bis',
+        type: 'date',
+        required: false,
+        description:
+          'Letzter Tag, an dem die Kündigung eingehen muss (Laufzeitende minus Kündigungsfrist).',
+        examples: [],
+        role: 'notice_deadline',
       },
       {
         key: 'kuendigungsfrist',
@@ -442,6 +460,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: 'Regelmäßige Zahlung.',
         examples: [],
+        role: 'payable',
       },
       {
         key: 'intervall',
@@ -539,7 +558,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
     description: 'Policen mit Deckung, Beitrag und Laufzeit für die Versicherungsübersicht.',
     tags: ['Fristen', 'Cashflow'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'versicherer',
@@ -580,6 +599,16 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: '',
         examples: [],
+        role: 'term_end',
+      },
+      {
+        key: 'kuendbar_bis',
+        label: 'Kündbar bis',
+        type: 'date',
+        required: false,
+        description: 'Letzter Tag, an dem die Kündigung beim Versicherer eingehen muss.',
+        examples: [],
+        role: 'notice_deadline',
       },
       {
         key: 'beitrag',
@@ -588,6 +617,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: true,
         description: '',
         examples: [],
+        role: 'payable',
       },
       {
         key: 'zahlweise',
@@ -624,7 +654,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
     description: 'Abonnements, Software-Lizenzen und Mitgliedschaften mit Verlängerung.',
     tags: ['Fristen'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'anbieter',
@@ -649,6 +679,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: true,
         description: '',
         examples: [],
+        role: 'payable',
       },
       {
         key: 'intervall',
@@ -665,6 +696,17 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: '',
         examples: [],
+        role: 'term_end',
+      },
+      {
+        key: 'kuendbar_bis',
+        label: 'Kündbar bis',
+        type: 'date',
+        required: false,
+        description:
+          'Letzter Tag, an dem die Kündigung vor der nächsten Verlängerung eingehen muss.',
+        examples: [],
+        role: 'notice_deadline',
       },
       {
         key: 'kuendigungsfrist',
@@ -823,7 +865,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
     description: 'Betriebskostenabrechnungen mit Umlage je Kostenart und Ergebnis.',
     tags: ['Immobilien', 'Cashflow'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'objekt',
@@ -880,6 +922,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: '',
         examples: [],
+        role: 'due',
       },
     ],
     license: 'CC-BY-4.0',
@@ -946,7 +989,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
       'Rechnungen von Handwerkern mit Lohnanteil für die Steuerermäßigung nach § 35a EStG.',
     tags: ['Steuer', 'Immobilien'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'handwerker',
@@ -995,6 +1038,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: true,
         description: '',
         examples: [],
+        role: 'payable',
       },
     ],
     license: 'CC-BY-4.0',
@@ -1060,7 +1104,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
     description: 'Bestätigungen von Bestellungen mit Liefertermin und Summe.',
     tags: [],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'lieferant',
@@ -1093,6 +1137,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: '',
         examples: [],
+        role: 'appointment',
       },
       {
         key: 'summe',
@@ -1280,7 +1325,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
     description: 'Kaufbelege für Geräte und Anschaffungen, mit Garantieende fürs Inventar.',
     tags: ['Inventar'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     fields: [
       {
         key: 'haendler',
@@ -1329,6 +1374,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
         required: false,
         description: 'Garantie- oder Gewährleistungsende.',
         examples: [],
+        role: 'valid_until',
       },
     ],
     license: 'CC-BY-4.0',

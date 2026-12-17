@@ -7,6 +7,10 @@ import {
   type ExtractionSchemaDefinition,
   type ExtractionSchemaFieldDefinition,
   type ExtractionSchemaIcon,
+  fieldRoleFitsType,
+  SCHEMA_FIELD_ROLE_LABELS,
+  SCHEMA_FIELD_ROLES,
+  type SchemaFieldRole,
 } from '@docuvate/contracts';
 
 import { ValidationError } from '../../../shared/domain/errors.js';
@@ -108,7 +112,25 @@ function normalizeField(field: ExtractionSchemaFieldDefinition): ExtractionSchem
     positiveExamples: cleanList(field.positiveExamples, label),
     negativeExamples: cleanList(field.negativeExamples, label),
     showInFilter: field.showInFilter,
+    role: normalizeFieldRole(field.role, fieldType, label),
   };
+}
+
+/** The role is optional and must fit the type (a date role needs a date field). */
+function normalizeFieldRole(
+  raw: string | null | undefined,
+  fieldType: ExtractionSchemaFieldDefinition['fieldType'],
+  label: string
+): SchemaFieldRole | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const role = SCHEMA_FIELD_ROLES.find((r) => r === raw);
+  if (!role) throw new ValidationError(`Rolle für „${label}" ist ungültig`);
+  if (!fieldRoleFitsType(role, fieldType)) {
+    throw new ValidationError(
+      `Die Rolle „${SCHEMA_FIELD_ROLE_LABELS[role]}" passt nicht zum Typ von „${label}"`
+    );
+  }
+  return role;
 }
 
 /** Validates and canonicalizes a definition; throws on duplicates or out-of-range input. */

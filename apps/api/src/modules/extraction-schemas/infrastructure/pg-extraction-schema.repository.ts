@@ -5,6 +5,7 @@ import {
   type ExtractionSchemaDefinition,
   type ExtractionSchemaFieldDefinition,
   type ExtractionSchemaIcon,
+  SCHEMA_FIELD_ROLES,
 } from '@docuvate/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
@@ -41,6 +42,7 @@ function parseField(value: unknown): ExtractionSchemaFieldDefinition | null {
     positiveExamples: stringList(value.positiveExamples),
     negativeExamples: stringList(value.negativeExamples),
     showInFilter: value.showInFilter === true,
+    role: SCHEMA_FIELD_ROLES.find((r) => r === value.role) ?? null,
   };
 }
 

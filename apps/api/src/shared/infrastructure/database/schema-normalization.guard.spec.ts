@@ -80,6 +80,7 @@ const FORWARD_SQL_ORDER = [
   'schema-catalog-up.sql',
   'marketplace-labels-up.sql',
   'audit-events-up.sql',
+  'calendar-feeds-up.sql',
 ];
 
 function loadForwardMigrationSql(): string {

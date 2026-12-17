@@ -83,6 +83,7 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'SchemaCatalog20261217100000',
   'MarketplaceLabels20261217140000',
   'AuditEvents20261217180000',
+  'CalendarFeeds20261218090000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -341,6 +342,8 @@ export async function migrationSchemaPresent(
       return regClassExists(runner, 'public.label_catalog_adoptions');
     case 'AuditEvents20261217180000':
       return regClassExists(runner, 'public.audit_events');
+    case 'CalendarFeeds20261218090000':
+      return regClassExists(runner, 'public.calendar_feeds');
     default:
       return false;
   }

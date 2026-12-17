@@ -79,6 +79,7 @@ import { MailConnectors20261216170000 } from './migrations/20261216170000-mail-c
 import { SchemaCatalog20261217100000 } from './migrations/20261217100000-schema-catalog.js';
 import { MarketplaceLabels20261217140000 } from './migrations/20261217140000-marketplace-labels.js';
 import { AuditEvents20261217180000 } from './migrations/20261217180000-audit-events.js';
+import { CalendarFeeds20261218090000 } from './migrations/20261218090000-calendar-feeds.js';
 
 /** Set only by `scripts/export-openapi.mts` to skip TypeORM during OpenAPI export; `main.ts` refuses to boot when this is set. */
 export function isOpenApiHeadlessMode(): boolean {
@@ -177,6 +178,7 @@ export function buildTypeOrmOptions(): DataSourceOptions {
       SchemaCatalog20261217100000,
       MarketplaceLabels20261217140000,
       AuditEvents20261217180000,
+      CalendarFeeds20261218090000,
     ],
     migrationsTableName: 'migrations',
     synchronize: false,

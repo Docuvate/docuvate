@@ -17,12 +17,7 @@ export interface AdminUserListItem {
 }
 
 export interface UserAdministrationPort {
-  listUsers(input: {
-    headers: Headers;
-    limit: number;
-    cursor?: string;
-    search?: string;
-  }): Promise<{
+  listUsers(input: { headers: Headers; limit: number; cursor?: string; search?: string }): Promise<{
     users: AdminUserListItem[];
     total: number | null;
     hasMore: boolean;

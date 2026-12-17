@@ -715,6 +715,7 @@ export type ExtractionSchemaFieldDto = {
     positiveExamples: Array<string>;
     negativeExamples: Array<string>;
     showInFilter: boolean;
+    role?: 'due' | 'deadline' | 'notice_deadline' | 'term_end' | 'valid_until' | 'appointment' | 'payable' | 'receivable';
 };
 
 export type FeatureFlagsResponseDto = {
@@ -1856,6 +1857,98 @@ export type UnbanAdminUserResponses = {
     201: unknown;
 };
 
+export type RevokeCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/calendar-feed';
+};
+
+export type RevokeCalendarFeedErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type RevokeCalendarFeedError = RevokeCalendarFeedErrors[keyof RevokeCalendarFeedErrors];
+
+export type RevokeCalendarFeedResponses = {
+    204: void;
+};
+
+export type RevokeCalendarFeedResponse = RevokeCalendarFeedResponses[keyof RevokeCalendarFeedResponses];
+
+export type GetCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/calendar-feed';
+};
+
+export type GetCalendarFeedErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetCalendarFeedError = GetCalendarFeedErrors[keyof GetCalendarFeedErrors];
+
+export type GetCalendarFeedResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetCalendarFeedResponse = GetCalendarFeedResponses[keyof GetCalendarFeedResponses];
+
+export type CreateCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/calendar-feed';
+};
+
+export type CreateCalendarFeedErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type CreateCalendarFeedError = CreateCalendarFeedErrors[keyof CreateCalendarFeedErrors];
+
+export type CreateCalendarFeedResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type CreateCalendarFeedResponse = CreateCalendarFeedResponses[keyof CreateCalendarFeedResponses];
+
+export type GetCalendarIcsData = {
+    body?: never;
+    path: {
+        file: string;
+    };
+    query?: never;
+    url: '/calendar/{file}';
+};
+
+export type GetCalendarIcsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetCalendarIcsError = GetCalendarIcsErrors[keyof GetCalendarIcsErrors];
+
+export type GetCalendarIcsResponses = {
+    200: unknown;
+};
+
 export type GetConnectorCatalogData = {
     body?: never;
     path?: never;
@@ -2646,6 +2739,30 @@ export type GetDashboardWidgetDocumentPreviewsResponses = {
 };
 
 export type GetDashboardWidgetDocumentPreviewsResponse = GetDashboardWidgetDocumentPreviewsResponses[keyof GetDashboardWidgetDocumentPreviewsResponses];
+
+export type ListDeadlinesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/deadlines';
+};
+
+export type ListDeadlinesErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListDeadlinesError = ListDeadlinesErrors[keyof ListDeadlinesErrors];
+
+export type ListDeadlinesResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type ListDeadlinesResponse = ListDeadlinesResponses[keyof ListDeadlinesResponses];
 
 export type ListDocumentPipelineModulesData = {
     body?: never;

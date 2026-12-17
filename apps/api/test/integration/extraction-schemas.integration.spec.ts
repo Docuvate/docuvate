@@ -4,9 +4,14 @@ import { randomUUID } from 'node:crypto';
 import type { ExtractionSchemaDefinition } from '@docuvate/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { InstallationMembershipService } from '../../src/modules/auth/infrastructure/installation-membership.service.js';
+import { CalendarFeedService } from '../../src/modules/extraction-schemas/application/calendar-feed.service.js';
 import { DataViewService } from '../../src/modules/extraction-schemas/application/data-view.service.js';
+import { DeadlinesService } from '../../src/modules/extraction-schemas/application/deadlines.service.js';
 import { ExtractionSchemaService } from '../../src/modules/extraction-schemas/application/extraction-schema.use-cases.js';
+import { PgCalendarFeedRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-calendar-feed.repository.js';
 import { PgDataViewRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-data-view.repository.js';
+import { PgDeadlineRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-deadline.repository.js';
 import { PgExtractionSchemaRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
 import { MarketplaceService } from '../../src/modules/marketplace/application/marketplace.service.js';
 import { PgMarketplaceRepository } from '../../src/modules/marketplace/infrastructure/pg-marketplace.repository.js';
@@ -17,6 +22,7 @@ import type {
 import { PgRecognizedFieldRepository } from '../../src/modules/recognized-fields/infrastructure/pg-recognized-field.repository.js';
 import { PgSchemaFieldContextReader } from '../../src/modules/recognized-fields/infrastructure/pg-schema-field-context.reader.js';
 import { PgTaxonomyRepository } from '../../src/modules/taxonomy/infrastructure/pg-taxonomy.repository.js';
+import { AuthExtensionHooks } from '../../src/shared/infrastructure/auth/auth-extension-hooks.js';
 import { withTenantPgClient } from '../../src/shared/infrastructure/database/tenant-pg.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 import {
@@ -348,5 +354,99 @@ describe('extraction schemas (Postgres)', () => {
     expect(confirmed[0]?.value).toBe('B-77');
     expect(confirmed[0]?.blocks.map((b) => b.text)).toEqual(['Belegnummer', 'B-77']);
     expect(await reader.confirmedValues(userB, ['ctx_number'], currentDoc)).toEqual([]);
+  });
+  it('lists deadlines from date-role fields with the amount next to them, isolated per tenant', async () => {
+    const deadlines = new DeadlinesService(repository, new PgDeadlineRepository(pool));
+    const docId = randomUUID();
+    const client = await pool.connect();
+    try {
+      await client.query(
+        `INSERT INTO documents (id, user_id, filename, title, mime_type, storage_key, status)
+         VALUES ($1, $2, 'v.pdf', 'Mobilfunkvertrag', 'application/pdf', $3, 'ready')`,
+        [docId, userA, `storage/${docId}`]
+      );
+      await client.query(
+        `INSERT INTO document_field_values
+           (document_id, field_storage_key, value_text, value_date, value_numeric, confidence, user_confirmed)
+         VALUES ($1, 'global:kuendbar_bis', '30.06.2027', '2027-06-30', NULL, 0.8, false),
+                ($1, 'global:vertragsende', '31.12.2027', '2027-12-31', NULL, 0.9, true),
+                ($1, 'global:monatsbetrag', '39,99 €', NULL, 39.99, 0.9, true),
+                ($1, 'global:kundennummer', 'K-1', NULL, NULL, 0.9, true)`,
+        [docId]
+      );
+    } finally {
+      client.release();
+    }
+    await expect(
+      service.create(userA, {
+        name: 'Falsche Rolle',
+        draft: { fields: [{ ...field('x', 'X'), role: 'due' }], labelIds: [] },
+      })
+    ).rejects.toThrow(/passt nicht zum Typ/);
+    const schema = await service.create(userA, {
+      name: 'Verträge mit Fristen',
+      draft: {
+        fields: [
+          { ...field('kuendbar_bis', 'Kündbar bis'), fieldType: 'date', role: 'notice_deadline' },
+          { ...field('vertragsende', 'Vertragsende'), fieldType: 'date', role: 'term_end' },
+          { ...field('monatsbetrag', 'Monatsbetrag'), fieldType: 'currency', role: 'payable' },
+          field('kundennummer', 'Kundennummer'),
+        ],
+        labelIds: [],
+      },
+    });
+    expect((await service.list(userA)).find((s) => s.id === schema.id)?.draft.fields[0]?.role).toBe(
+      'notice_deadline'
+    );
+    expect((await deadlines.list(userA, '2027-01-01', '2027-12-31')).items).toEqual([]);
+    await service.publish(userA, schema.id, undefined);
+
+    const all = await deadlines.list(userA, '2027-01-01', '2027-12-31');
+    const mine = all.items.filter((d) => d.documentId === docId);
+    expect(mine.map((d) => [d.date, d.role, d.confirmed])).toEqual([
+      ['2027-06-30', 'notice_deadline', false],
+      ['2027-12-31', 'term_end', true],
+    ]);
+    expect(mine[0]?.amount).toEqual({
+      value: 39.99,
+      currency: 'EUR',
+      role: 'payable',
+      confirmed: true,
+    });
+    expect(
+      (await deadlines.list(userA, '2027-07-01', '2027-07-31')).items.filter(
+        (d) => d.documentId === docId
+      )
+    ).toEqual([]);
+    expect((await deadlines.list(userB, '2027-01-01', '2027-12-31')).items).toEqual([]);
+    await expect(deadlines.list(userA, '2027-12-31', '2027-01-01')).rejects.toThrow();
+
+    const feeds = new CalendarFeedService(
+      new PgCalendarFeedRepository(pool),
+      deadlines,
+      {
+        loadForUser: () => Promise.resolve({ suspended: false }),
+      } as unknown as InstallationMembershipService,
+      { resolveScope: () => Promise.resolve(null) } as unknown as AuthExtensionHooks
+    );
+    const created = await feeds.create(userA);
+    const token = /calendar\/([A-Za-z0-9_-]+)\.ics$/.exec(created.url ?? '')?.[1] ?? '';
+    expect(token).toHaveLength(43);
+    expect((await feeds.status(userA)).url).toBeNull();
+    const stored = await pool.query<{ token_hash: string }>(
+      'SELECT token_hash FROM calendar_feeds WHERE user_id = $1',
+      [userA]
+    );
+    expect(stored.rows[0]?.token_hash).not.toContain(token);
+    expect(await feeds.render('x'.repeat(43))).toBeNull();
+    const renewed = await feeds.create(userA);
+    expect(await feeds.render(token)).toBeNull();
+    const renewedToken = /calendar\/([A-Za-z0-9_-]+)\.ics$/.exec(renewed.url ?? '')?.[1] ?? '';
+    const ics = (await feeds.render(renewedToken)) ?? '';
+    expect(ics).toContain('BEGIN:VCALENDAR');
+    expect((await feeds.status(userA)).lastFetchedAt).not.toBeNull();
+    await feeds.revoke(userA);
+    expect(await feeds.render(renewedToken)).toBeNull();
+    await service.delete(userA, schema.id);
   });
 });

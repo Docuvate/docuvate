@@ -6,6 +6,8 @@ import {
   EXTRACTION_SCHEMA_LIMITS,
   type ExtractionSchemaFieldType,
   type ExtractionSchemaIcon,
+  SCHEMA_FIELD_ROLES,
+  type SchemaFieldRole,
 } from '@docuvate/contracts';
 import { Type } from 'class-transformer';
 import {
@@ -53,6 +55,10 @@ class ExtractionSchemaFieldDto {
 
   @IsBoolean()
   showInFilter!: boolean;
+
+  @IsOptional()
+  @IsIn([...SCHEMA_FIELD_ROLES, null])
+  role?: SchemaFieldRole | null;
 }
 
 class ExtractionSchemaDefinitionDto {

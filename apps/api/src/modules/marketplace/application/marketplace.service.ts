@@ -245,6 +245,7 @@ export class MarketplaceService {
       required: f.required,
       description: f.description,
       examples: [],
+      ...(f.role ? { role: f.role } : {}),
     }));
     return {
       name: schema.name,

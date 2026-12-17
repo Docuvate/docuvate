@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type {
-  ExtractionSchemaIcon,
-  LabelCatalogLabel,
-  MarketplaceKind,
-  MarketplaceSubmissionDto,
-  MarketplaceSubmissionStatus,
-  SchemaCatalogField,
+import {
+  type ExtractionSchemaIcon,
+  type LabelCatalogLabel,
+  type MarketplaceKind,
+  type MarketplaceSubmissionDto,
+  type MarketplaceSubmissionStatus,
+  SCHEMA_FIELD_ROLES,
+  type SchemaCatalogField,
+  type SchemaFieldRole,
 } from '@docuvate/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
@@ -27,6 +29,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function parseRole(value: unknown): { role?: SchemaFieldRole } {
+  const role = SCHEMA_FIELD_ROLES.find((r) => r === value);
+  return role ? { role } : {};
+}
+
 function parseFields(value: unknown): SchemaCatalogField[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isRecord).map((f) => ({
@@ -38,6 +45,7 @@ function parseFields(value: unknown): SchemaCatalogField[] {
     examples: Array.isArray(f.examples)
       ? f.examples.filter((x): x is string => typeof x === 'string')
       : [],
+    ...parseRole(f.role),
   }));
 }
 

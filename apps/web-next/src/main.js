@@ -6,6 +6,7 @@
 import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 
+import { fieldRoleFitsType, isDateFieldRole, SCHEMA_FIELD_ROLE_LABELS, SCHEMA_FIELD_ROLES } from '@docuvate/contracts';
 import htm from 'htm';
 import { icons as lucideIcons } from 'lucide';
 import React, {
@@ -113,7 +114,7 @@ const loadMarketplace = (fresh = false) => {
   return (marketPromise ??= Api.getMarketplace().catch((e) => { marketPromise = null; throw e; }));
 };
 const CATALOG_TYPE_LABEL = { text: 'Text', date: 'Datum', decimal: 'Zahl', currency: 'Geldbetrag' };
-const catalogFrom = (c) => ({ desc: c.description, fields: c.fields.map((f) => sf(f.key, f.label, f.type, f.required, { desc: f.description || '', pos: f.examples || [] })), assign: { labelIds: [] } });
+const catalogFrom = (c) => ({ desc: c.description, fields: c.fields.map((f) => sf(f.key, f.label, f.type, f.required, { desc: f.description || '', pos: f.examples || [], role: f.role || null })), assign: { labelIds: [] } });
 const catalogRef = (c) => ({ id: c.id, version: c.version });
 /* What a newer gallery version adds or renames compared with the user's schema. Own fields stay untouched. */
 function catalogDiff(s, entry) {
@@ -395,7 +396,7 @@ function fmtVal(fl) {
 
 /* ---------- sidebar ---------- */
 const NAV = [
-  { h: 'Arbeitsbereich', items: [['overview', 'Übersicht', 'layout-dashboard'], ['inbox', 'Eingang', 'inbox', 'open'], ['documents', 'Dokumente', 'files'], ['review', 'Prüfen', 'list-checks', 'review'], ['duplicates', 'Duplikate', 'copy', 'dup']] },
+  { h: 'Arbeitsbereich', items: [['overview', 'Übersicht', 'layout-dashboard'], ['inbox', 'Eingang', 'inbox', 'open'], ['documents', 'Dokumente', 'files'], ['review', 'Prüfen', 'list-checks', 'review'], ['deadlines', 'Fristen', 'calendar-clock'], ['duplicates', 'Duplikate', 'copy', 'dup']] },
   { h: 'Wissen', items: [['data', 'Datenansichten', 'table-2'], ['schemas', 'Schemas', 'blocks'], ['labels', 'Labels', 'tags'], ['marketplace', 'Marktplatz', 'store']] },
   { h: 'System', items: [['connectors', 'Konnektoren', 'plug'], ['settings', 'Einstellungen', 'settings']] },
 ];
@@ -1139,7 +1140,7 @@ function SchemaLibrary({ sub }) {
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas' }]} />
   <div class="content"><div class="pad">
     <div class="ph"><div><h1>Schemas</h1><p>Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft.</p></div>
-      <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields)) throw new Error('Keine Docuvate-Schemadatei'); const labelIds = (j.labels || []).map((n) => S.tags.find((t) => t.name === n)?.id).filter(Boolean); const id = await A.newSchema(j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''), j.icon, { desc: j.description || '', fields: j.draft.fields.map((x) => ({ key: x.key, name: x.label, type: { number: 'decimal' }[x.fieldType] || x.fieldType, required: x.required, desc: x.description, pos: x.positiveExamples || [], neg: x.negativeExamples || [], showInFilter: x.showInFilter })), assign: { labelIds } }); if (id) nav('schema/' + id); } catch (err) { A.toast('Import fehlgeschlagen: ' + err.message); } }} /></label><a class="btn" href=${BASE + 'marketplace'}><${Icon} n="store" />Marktplatz</a><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
+      <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields)) throw new Error('Keine Docuvate-Schemadatei'); const labelIds = (j.labels || []).map((n) => S.tags.find((t) => t.name === n)?.id).filter(Boolean); const id = await A.newSchema(j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''), j.icon, { desc: j.description || '', fields: j.draft.fields.map((x) => ({ key: x.key, name: x.label, type: { number: 'decimal' }[x.fieldType] || x.fieldType, required: x.required, desc: x.description, pos: x.positiveExamples || [], neg: x.negativeExamples || [], showInFilter: x.showInFilter, role: x.role || null })), assign: { labelIds } }); if (id) nav('schema/' + id); } catch (err) { A.toast('Import fehlgeschlagen: ' + err.message); } }} /></label><a class="btn" href=${BASE + 'marketplace'}><${Icon} n="store" />Marktplatz</a><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
     ${S.schemas.length ? null : html`<div class="empty"><h3>Noch kein Schema</h3><p>Beginnen Sie mit einem fertigen Schema aus dem Marktplatz, etwa für Rechnungen oder Verträge.</p><a class="btn primary" href=${BASE + 'marketplace'}><${Icon} n="store" />Zum Marktplatz</a></div>`}
     <div class="sch-list">${S.schemas.map((s) => html`<a key=${s.id} class="sch" href=${BASE + 'schema/' + s.id} style=${{ textDecoration: 'none' }}>
       <div class="top-row"><span class="ic"><${Icon} n=${s.icon} /></span><div style=${{ flex: 1 }}><div style=${{ fontWeight: 650 }}>${s.name}</div><div class="muted" style=${{ fontSize: 12 }}>Version ${s.version}</div></div><span class=${'badge ' + (s.active ? 'b-ok' : 'b-neutral')}>${s.active ? 'Aktiv' : 'Entwurf'}</span></div>
@@ -1228,7 +1229,8 @@ function FieldDef({ fl, keys, upd, onDelete }) {
   return html`<div style=${{ maxWidth: 640 }}>
     <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><input class="input" style=${{ fontSize: 16, fontWeight: 650, height: 34 }} value=${fl.name} onInput=${(e) => upd({ name: e.target.value })} aria-label="Feldname" /><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Entfernen</button></div>
     <div class="form-row"><label for="fd-desc">Bedeutung</label><textarea id="fd-desc" class="input" rows="2" placeholder="Was genau ist gemeint – und was nicht?" value=${fl.desc} onInput=${(e) => upd({ desc: e.target.value })}></textarea></div>
-    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 6 }}>Datentyp</label><div class="typegrid">${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => html`<button key=${t.id} class=${fl.type === t.id ? 'on' : ''} aria-pressed=${fl.type === t.id} onClick=${() => upd({ type: t.id })}><${Icon} n=${t.icon} s=${14} />${t.id === 'decimal' ? 'Zahl' : t.label}</button>`)}</div></div>
+    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 6 }}>Datentyp</label><div class="typegrid">${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => html`<button key=${t.id} class=${fl.type === t.id ? 'on' : ''} aria-pressed=${fl.type === t.id} onClick=${() => upd({ type: t.id, ...(fl.role && !fieldRoleFitsType(fl.role, t.id) ? { role: null } : {}) })}><${Icon} n=${t.icon} s=${14} />${t.id === 'decimal' ? 'Zahl' : t.label}</button>`)}</div></div>
+    ${fl.type !== 'text' ? html`<div class="form-row"><label for="fd-role">Rolle</label><span style=${{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><select id="fd-role" class="input" style=${{ width: 190 }} value=${fl.role || ''} onChange=${(e) => upd({ role: e.target.value || null })}><option value="">Keine</option>${SCHEMA_FIELD_ROLES.filter((r) => fieldRoleFitsType(r, fl.type)).map((r) => html`<option key=${r} value=${r}>${SCHEMA_FIELD_ROLE_LABELS[r]}</option>`)}</select><span class="muted" style=${{ fontSize: 12 }}>${isDateFieldRole(fl.role) ? 'Erscheint unter Fristen und im Kalender-Abo.' : fl.role ? 'Wird bei Fristen desselben Dokuments als Betrag angezeigt.' : 'Wofür der Wert steht. Der Typ bleibt für Erkennung und Prüfung zuständig.'}</span></span></div>` : null}
     <div class="form-row"><label>Pflicht</label><span style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Toggle} on=${fl.required} set=${(v) => upd({ required: v })} label="Pflichtfeld" /><span class="muted" style=${{ fontSize: 12 }}>${fl.required ? 'Fehlt der Wert, landet das Dokument in „Prüfen“.' : 'Optional.'}</span></span></div>
     <div class="form-row"><label>Als Filter</label><${Toggle} on=${!!fl.showInFilter} set=${(v) => upd({ showInFilter: v })} label="In Filtern anbieten" /></div>
     <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 4 }}>Positive Beispiele</label><div><div class="ex">${fl.pos.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ pos: fl.pos.filter((x) => x !== p) })}>×</button></span>`)}</div><input class="input" placeholder="Beispielwert, Enter" value=${pos} onInput=${(e) => setPos(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && pos.trim()) { upd({ pos: [...new Set([...fl.pos, pos.trim()])] }); setPos(''); } }} /></div></div>
@@ -1708,6 +1710,89 @@ function AccountSecurity() {
         <div style=${{ display: 'flex', gap: 6 }}><input class="input" inputmode="numeric" autocomplete="one-time-code" placeholder="Code" aria-label="Code aus der App" required value=${tf.code} onInput=${(e) => setTf({ ...tf, code: e.target.value })} /><button class="btn sm primary">Aktivieren</button></div></form>`
     : tf.step === 'done' ? html`<div class="srow"><div><div class="n">Aktiv</div><div class="d">Ab der nächsten Anmeldung wird ein Code abgefragt.</div></div></div>`
     : html`<form class="srow" onSubmit=${startTf}><div><div class="n">Aus</div><div class="d">Mit Passwort bestätigen, dann eine Authenticator-App verbinden.</div></div><div style=${{ display: 'flex', gap: 6 }}><input class="input" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required value=${tf.password} onInput=${(e) => setTf({ ...tf, password: e.target.value })} /><button class="btn sm">Einrichten</button></div></form>`}
+  </${Fragment}>`;
+}
+
+/* Fristen: dated values with a date role across all schemas, as month calendar and list. */
+const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const daysUntil = (iso) => Math.round((Date.parse(iso + 'T00:00:00') - Date.parse(isoOf(new Date()) + 'T00:00:00')) / 86400000);
+const dueLabel = (n) => (n === 0 ? 'heute' : n === 1 ? 'morgen' : n === -1 ? 'gestern' : n < 0 ? `vor ${-n} Tagen` : `in ${n} Tagen`);
+const amountText = (a) => (a ? (a.currency ? fmtMoney(a.value, a.currency) : fmtNum(a.value, 2)) + (a.role === 'receivable' ? ' erwartet' : '') : '');
+
+function DeadlineItem({ d, compact }) {
+  const n = daysUntil(d.date);
+  return html`<a class=${'dl-item' + (compact ? ' compact' : '')} href=${BASE + 'doc/' + d.documentId} title=${`${SCHEMA_FIELD_ROLE_LABELS[d.role]} · ${d.documentTitle}${d.confirmed ? '' : ' · noch nicht bestätigt'}`}>
+    <span class=${'dl-dot r-' + d.role}></span>
+    <span class="dl-main"><b>${SCHEMA_FIELD_ROLE_LABELS[d.role]}</b> ${d.documentTitle}${compact ? null : html`<span class="muted"> · ${d.schemaName}</span>`}</span>
+    ${compact ? null : html`<span class="num dl-amt">${amountText(d.amount)}</span>`}
+    ${d.confirmed ? null : html`<span class="badge b-warn" title="Von Docuvate erkannt, noch nicht bestätigt">unsicher</span>`}
+    ${compact ? null : html`<span class=${'muted num dl-when' + (n < 0 ? ' past' : n <= 14 ? ' soon' : '')}>${fmtDate(d.date)} · ${dueLabel(n)}</span>`}
+  </a>`;
+}
+
+function CalendarFeedDialog({ onClose }) {
+  const { A } = useApp();
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api('/calendar-feed').then(setSt).catch((e) => setSt({ error: e.message })); }, []);
+  const create = async () => { setBusy(true); try { setSt(await api('/calendar-feed', { method: 'POST' })); } catch (e) { A.toast(e.message); } finally { setBusy(false); } };
+  const revoke = async () => { setBusy(true); try { await api('/calendar-feed', { method: 'DELETE' }); setSt({ url: null, createdAt: null, lastFetchedAt: null }); A.toast('Kalender-Link widerrufen.'); } catch (e) { A.toast(e.message); } finally { setBusy(false); } };
+  const copy = async () => { try { await navigator.clipboard.writeText(st.url); A.toast('Link kopiert.'); } catch { A.toast('Kopieren nicht möglich. Bitte den Link markieren und kopieren.'); } };
+  const fmtTs = (t) => new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  return html`<div class="scrim" onMouseDown=${(e) => e.target === e.currentTarget && onClose()}><div class="palette" role="dialog" aria-modal="true" aria-label="Fristen im Kalender abonnieren" style=${{ padding: 18, maxWidth: 560 }}>
+    <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><${Icon} n="calendar-plus" /><b style=${{ fontSize: 15 }}>Im eigenen Kalender abonnieren</b><button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
+    <p class="muted" style=${{ marginTop: 0 }}>Deine Fristen erscheinen in Google Kalender, Outlook oder Apple Kalender und aktualisieren sich von selbst, wenn du Werte bestätigst oder korrigierst.</p>
+    ${!st ? html`<p class="muted">Wird geladen …</p>` : st.error ? html`<p class="err">${st.error}</p>` : st.url ? html`
+      <div class="form-row" style=${{ gridTemplateColumns: '1fr' }}><input class="input num" readonly value=${st.url} onFocus=${(e) => e.target.select()} aria-label="Kalender-Link" /></div>
+      <div style=${{ display: 'flex', gap: 8, margin: '8px 0 12px' }}><button class="btn primary" onClick=${copy}><${Icon} n="copy" s=${14} />Link kopieren</button><a class="btn" href=${st.url.replace(/^https?:/, 'webcal:')}><${Icon} n="calendar" s=${14} />In Kalender-App öffnen</a></div>
+      <p class="muted" style=${{ fontSize: 12 }}>Der Link wird nur jetzt angezeigt. Wer ihn hat, sieht deine Fristen (Titel, Daten, Beträge, keine Dateien). Einfügen: Google Kalender → „Weitere Kalender“ → „Per URL“; Outlook → „Kalender hinzufügen“ → „Aus dem Internet“; Apple → „Ablage“ → „Neues Kalenderabonnement“.</p>`
+    : st.createdAt ? html`
+      <p>Ein Kalender-Link ist aktiv seit ${fmtTs(st.createdAt)}. ${st.lastFetchedAt ? `Zuletzt abgerufen ${fmtTs(st.lastFetchedAt)}.` : 'Noch nie abgerufen.'}</p>
+      <p class="muted" style=${{ fontSize: 12 }}>Den Link selbst zeigen wir aus Sicherheitsgründen nur beim Erstellen. Ein neuer Link macht den alten ungültig.</p>
+      <div style=${{ display: 'flex', gap: 8 }}><button class="btn" disabled=${busy} onClick=${create}><${Icon} n="refresh-cw" s=${14} />Neuen Link erzeugen</button><button class="btn danger" disabled=${busy} onClick=${revoke}><${Icon} n="link-2-off" s=${14} />Widerrufen</button></div>`
+    : html`<button class="btn primary" disabled=${busy} onClick=${create}><${Icon} n="link" s=${14} />Privaten Kalender-Link erzeugen</button>`}
+  </div></div>`;
+}
+
+function Deadlines() {
+  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [data, setData] = useState(null);
+  const [upcoming, setUpcoming] = useState(null);
+  const [feedOpen, setFeedOpen] = useState(false);
+  const first = month; const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  const gridStart = new Date(first); gridStart.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+  const gridEnd = new Date(last); gridEnd.setDate(last.getDate() + (6 - ((last.getDay() + 6) % 7)));
+  useEffect(() => { setData(null); api(`/deadlines?from=${isoOf(gridStart)}&to=${isoOf(gridEnd)}`).then(setData).catch((e) => setData({ error: e.message, items: [] })); }, [month.getTime()]);
+  useEffect(() => { const t = new Date(); const to = new Date(t); to.setDate(t.getDate() + 90); const from = new Date(t); from.setDate(t.getDate() - 14); api(`/deadlines?from=${isoOf(from)}&to=${isoOf(to)}`).then((r) => setUpcoming(r.items)).catch(() => setUpcoming([])); }, []);
+  const byDay = {}; for (const d of data?.items ?? []) (byDay[d.date] ||= []).push(d);
+  const days = []; for (let d = new Date(gridStart); d <= gridEnd; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+  const today = isoOf(new Date());
+  const shift = (n) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  const overdue = (upcoming ?? []).filter((d) => d.date < today);
+  const next = (upcoming ?? []).filter((d) => d.date >= today);
+  const empty = upcoming && upcoming.length === 0 && data && !data.error && data.items.length === 0;
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Fristen' }]} />
+  <div class="content"><div class="pad">
+    <div class="ph"><div><h1>Fristen</h1><p>Fälligkeiten, Kündigungsfristen und Termine aus allen Dokumenten. Welche Felder hier erscheinen, legt ihre Rolle im Schema fest.</p></div>
+      <div class="act"><button class="btn" onClick=${() => setFeedOpen(true)}><${Icon} n="calendar-plus" />Im Kalender abonnieren</button></div></div>
+    ${empty ? html`<div class="empty"><div class="ico"><${Icon} n="calendar-clock" s=${22} /></div><h3>Noch keine Fristen</h3><p>Fristen entstehen aus Datumsfeldern mit einer Rolle wie „Fällig am“ oder „Kündbar bis“. Die Vorlagen für Rechnungen, Verträge, Versicherungen und Abos bringen sie mit.</p><a class="btn primary" href=${BASE + 'marketplace'}>Zum Marktplatz</a></div>` : html`
+    <div class="dl-wrap">
+      <section class="card dl-cal" aria-label="Monatskalender">
+        <div class="dl-head"><button class="icon-btn" aria-label="Voriger Monat" onClick=${() => shift(-1)}><${Icon} n="chevron-left" /></button><b>${MONTHS[month.getMonth()]} ${month.getFullYear()}</b><button class="icon-btn" aria-label="Nächster Monat" onClick=${() => shift(1)}><${Icon} n="chevron-right" /></button><button class="btn sm ghost" style=${{ marginLeft: 'auto' }} onClick=${() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Heute</button></div>
+        ${data?.error ? html`<p class="err">${data.error}</p>` : null}
+        <div class="dl-grid" role="grid">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => html`<div key=${w} class="dl-wd" role="columnheader">${w}</div>`)}
+          ${days.map((d) => { const iso = isoOf(d); const items = byDay[iso] || []; return html`<div key=${iso} role="gridcell" class=${'dl-day' + (d.getMonth() !== month.getMonth() ? ' out' : '') + (iso === today ? ' today' : '')}><span class="dl-n num">${d.getDate()}</span>${items.slice(0, 3).map((x) => html`<${DeadlineItem} key=${x.documentId + x.fieldKey} d=${x} compact />`)}${items.length > 3 ? html`<span class="muted" style=${{ fontSize: 11 }}>+${items.length - 3} weitere</span>` : null}</div>`; })}
+        </div>
+      </section>
+      <section class="card dl-list" aria-label="Nächste Fristen">
+        ${overdue.length ? html`<h3>Überfällig (14 Tage)</h3>${overdue.map((d) => html`<${DeadlineItem} key=${d.documentId + d.fieldKey} d=${d} />`)}` : null}
+        <h3>Nächste 90 Tage</h3>
+        ${!upcoming ? html`<p class="muted">Wird geladen …</p>` : next.length ? next.map((d) => html`<${DeadlineItem} key=${d.documentId + d.fieldKey} d=${d} />`) : html`<p class="muted">Keine Fristen in den nächsten 90 Tagen.</p>`}
+      </section>
+    </div>`}
+  </div></div>
+  ${feedOpen && html`<${CalendarFeedDialog} onClose=${() => setFeedOpen(false)} />`}
   </${Fragment}>`;
 }
 
@@ -2209,6 +2294,7 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'documents') screen = html`<${Library} sub=${r1} />`;
   else if (r0 === 'review') screen = html`<${Review} sub=${r1} />`;
   else if (r0 === 'duplicates') screen = html`<${Duplicates} />`;
+  else if (r0 === 'deadlines') screen = html`<${Deadlines} />`;
   else if (r0 === 'data') screen = html`<${DataViews} key=${r1} sub=${r1} />`;
   else if (r0 === 'schemas' && r1 === 'wizard') screen = html`<${SchemaWizard} />`;
   else if (r0 === 'schemas' && r1 === 'gallery') screen = html`<${Marketplace} key="m-s" tab="schemas" />`;

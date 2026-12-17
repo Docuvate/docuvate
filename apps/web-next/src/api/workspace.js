@@ -9,7 +9,7 @@ const API_FIELD_TYPE = { text: 'text', date: 'date', decimal: 'number', integer:
 /** Editor schema → API draft. */
 export function toDraft(s) {
   return {
-    fields: s.fields.map((f) => ({ key: f.key, label: f.name, fieldType: API_FIELD_TYPE[f.type] ?? 'text', required: !!f.required, description: f.desc ?? '', positiveExamples: f.pos ?? [], negativeExamples: f.neg ?? [], showInFilter: !!f.showInFilter })),
+    fields: s.fields.map((f) => ({ key: f.key, label: f.name, fieldType: API_FIELD_TYPE[f.type] ?? 'text', required: !!f.required, description: f.desc ?? '', positiveExamples: f.pos ?? [], negativeExamples: f.neg ?? [], showInFilter: !!f.showInFilter, role: f.role || null })),
     labelIds: s.assign.labelIds,
   };
 }
@@ -72,6 +72,7 @@ export function mapSchema(dto, tagsById) {
       threshold: 0.85,
       evidence: true,
       showInFilter: f.showInFilter,
+      role: f.role ?? null,
       apiType: f.fieldType,
     })),
     tables: [],
