@@ -19,6 +19,7 @@ import { DocsCompareIndexRedirect } from './pages/DocsCompareIndexRedirect';
 import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { localeFromPathname } from './lib/routes';
+import { SchemaDetailPage, SchemasPage } from './pages/SchemasPage';
 
 function SiteRoutes() {
   const location = useLocation();
@@ -42,6 +43,8 @@ function SiteRoutes() {
           <Route path="/docs/vergleiche/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/docs/api" element={<DocsApiPage />} />
           <Route path="/docs/sdks" element={<DocsSdksPage />} />
+          <Route path="/schemas" element={<SchemasPage />} />
+          <Route path="/schemas/:id" element={<SchemaDetailPage />} />
           <Route path="/impressum" element={<ImprintPage />} />
           <Route path="/datenschutz" element={<PrivacyPage />} />
           <Route path="/lizenz" element={<LicensePage />} />
@@ -59,6 +62,8 @@ function SiteRoutes() {
           <Route path="/en/docs/comparisons/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/en/docs/api" element={<DocsApiPage />} />
           <Route path="/en/docs/sdks" element={<DocsSdksPage />} />
+          <Route path="/en/schemas" element={<SchemasPage />} />
+          <Route path="/en/schemas/:id" element={<SchemaDetailPage />} />
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />
           <Route path="/en/license" element={<LicensePage />} />

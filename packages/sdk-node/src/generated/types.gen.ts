@@ -257,6 +257,7 @@ export type CreateExtractionSchemaRequestDto = {
     description?: string;
     icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text' | 'landmark' | 'house' | 'gauge' | 'car' | 'heart-pulse' | 'package' | 'building-2' | 'hand-coins' | 'shopping-cart' | 'hammer' | 'calendar-clock' | 'briefcase' | 'flame' | 'receipt-euro';
     draft?: ExtractionSchemaDefinitionDto;
+    catalog?: SchemaCatalogOriginDto;
 };
 
 export type CreateFolderRequestDto = {
@@ -1111,6 +1112,11 @@ export type ReplaceTagCustomFieldsRequestDto = {
     fields: Array<ReplaceTagCustomFieldItemDto>;
 };
 
+export type ReviewSchemaSubmissionRequestDto = {
+    decision: 'publish' | 'reject';
+    note?: string;
+};
+
 export type SaveMailOAuthAppRequestDto = {
     clientId: string;
     clientSecret: string;
@@ -1154,6 +1160,11 @@ export type SavedDocumentViewListResponseDto = {
     items: Array<SavedDocumentViewDtoClass>;
 };
 
+export type SchemaCatalogOriginDto = {
+    id: string;
+    version: number;
+};
+
 export type SetAdminUserFeatureFlagRequestDto = {
     flag: 'layoutReconstructionCompare' | 'sourceConnectors' | 'experimentalResearchModels' | 'exactAnswers' | 'smartDuplicates' | 'answerAbstention' | 'learnedValueTypes' | 'layoutKeyValueRoles';
     enabled: boolean;
@@ -1183,6 +1194,15 @@ export type StartMailOAuthRequestDto = {
     settings?: {
         [key: string]: string;
     };
+};
+
+export type SubmitSchemaRequestDto = {
+    schemaId: string;
+    category: string;
+    tags?: Array<string>;
+    authorName?: string;
+    note?: string;
+    replacesEntryId?: string;
 };
 
 export type TableGridLineInputDto = {
@@ -1279,6 +1299,7 @@ export type UpdateExtractionSchemaRequestDto = {
     description?: string;
     icon?: 'receipt' | 'zap' | 'file-signature' | 'shield' | 'truck' | 'wallet' | 'wrench' | 'file-text' | 'landmark' | 'house' | 'gauge' | 'car' | 'heart-pulse' | 'package' | 'building-2' | 'hand-coins' | 'shopping-cart' | 'hammer' | 'calendar-clock' | 'briefcase' | 'flame' | 'receipt-euro';
     draft?: ExtractionSchemaDefinitionDto;
+    catalogVersion?: number;
 };
 
 export type UpdateFolderRequestDto = {
@@ -5189,6 +5210,126 @@ export type UpdateSavedDocumentViewResponses = {
 };
 
 export type UpdateSavedDocumentViewResponse = UpdateSavedDocumentViewResponses[keyof UpdateSavedDocumentViewResponses];
+
+export type GetSchemaMarketData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/schema-catalog';
+};
+
+export type GetSchemaMarketErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetSchemaMarketError = GetSchemaMarketErrors[keyof GetSchemaMarketErrors];
+
+export type GetSchemaMarketResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetSchemaMarketResponse = GetSchemaMarketResponses[keyof GetSchemaMarketResponses];
+
+export type SubmitSchemaData = {
+    body: SubmitSchemaRequestDto;
+    path?: never;
+    query?: never;
+    url: '/schema-catalog/submissions';
+};
+
+export type SubmitSchemaErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type SubmitSchemaError = SubmitSchemaErrors[keyof SubmitSchemaErrors];
+
+export type SubmitSchemaResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type SubmitSchemaResponse = SubmitSchemaResponses[keyof SubmitSchemaResponses];
+
+export type ListMySchemaSubmissionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/schema-catalog/submissions/mine';
+};
+
+export type ListMySchemaSubmissionsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListMySchemaSubmissionsError = ListMySchemaSubmissionsErrors[keyof ListMySchemaSubmissionsErrors];
+
+export type ListMySchemaSubmissionsResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListMySchemaSubmissionsResponse = ListMySchemaSubmissionsResponses[keyof ListMySchemaSubmissionsResponses];
+
+export type ListPendingSchemaSubmissionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/schema-catalog/submissions/pending';
+};
+
+export type ListPendingSchemaSubmissionsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListPendingSchemaSubmissionsError = ListPendingSchemaSubmissionsErrors[keyof ListPendingSchemaSubmissionsErrors];
+
+export type ListPendingSchemaSubmissionsResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListPendingSchemaSubmissionsResponse = ListPendingSchemaSubmissionsResponses[keyof ListPendingSchemaSubmissionsResponses];
+
+export type ReviewSchemaSubmissionData = {
+    body: ReviewSchemaSubmissionRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/schema-catalog/submissions/{id}/review';
+};
+
+export type ReviewSchemaSubmissionErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ReviewSchemaSubmissionError = ReviewSchemaSubmissionErrors[keyof ReviewSchemaSubmissionErrors];
+
+export type ReviewSchemaSubmissionResponses = {
+    204: void;
+};
+
+export type ReviewSchemaSubmissionResponse = ReviewSchemaSubmissionResponses[keyof ReviewSchemaSubmissionResponses];
 
 export type GlobalSearchData = {
     body?: never;

@@ -689,6 +689,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @docuvate/tokens build
+      - run: pnpm --filter @docuvate/contracts build
       - run: node apps/site/scripts/materialize-compare.mjs
       - run: node apps/site/scripts/enhance-openapi.mjs
       - run: pnpm --filter @docuvate/site build

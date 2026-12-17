@@ -79,3 +79,24 @@ export function publishSchema(id, note) {
 export function activateSchemaVersion(id, version) {
   return api(`/extraction-schemas/${id}/activate`, { method: 'POST', body: { version } });
 }
+
+/* Schema marketplace */
+export function getSchemaMarket() {
+  return api('/schema-catalog');
+}
+
+export function submitSchema(body) {
+  return api('/schema-catalog/submissions', { method: 'POST', body });
+}
+
+export function mySchemaSubmissions() {
+  return api('/schema-catalog/submissions/mine');
+}
+
+export function pendingSchemaSubmissions() {
+  return api('/schema-catalog/submissions/pending');
+}
+
+export function reviewSchemaSubmission(id, decision, note) {
+  return api(`/schema-catalog/submissions/${id}/review`, { method: 'POST', body: { decision, note } });
+}

@@ -32,6 +32,7 @@
 }
 
 .site-header .header-cta.btn-primary {
+  white-space: nowrap;
   background: var(--landing-vivid);
   color: var(--landing-vivid-on);
 }
@@ -83,7 +84,8 @@
 .site-nav {
   display: none;
   align-items: center;
-  gap: var(--dv-space-md);
+  gap: var(--dv-space-sm) var(--dv-space-md);
+  white-space: nowrap;
 }
 
 .site-nav a {

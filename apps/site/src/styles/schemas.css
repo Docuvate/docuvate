@@ -1,0 +1,229 @@
+/* Schema gallery showcase (/schemas) */
+.schemas-page {
+  padding-block: 2.5rem 4rem;
+}
+
+.schemas-hero {
+  max-width: 46rem;
+  margin-bottom: 1.75rem;
+}
+
+.schemas-kicker {
+  margin: 0 0 0.4rem;
+  color: var(--landing-vivid-link);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.schemas-page h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.schemas-page h2 {
+  margin: 2.25rem 0 0.9rem;
+  font-size: 1.3rem;
+}
+
+.schemas-lead {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.schemas-note {
+  margin: 0.75rem 0 0;
+  color: var(--text-muted, inherit);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  opacity: 0.85;
+}
+
+.schemas-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.schemas-search {
+  display: flex;
+  flex: 1 1 16rem;
+  gap: 0.5rem;
+  align-items: center;
+  max-width: 22rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--landing-card-border);
+  border-radius: var(--dv-radius-md);
+  background: var(--landing-card-bg);
+}
+
+.schemas-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.schemas-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.schemas-chips button {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--landing-card-border);
+  border-radius: var(--dv-radius-chip);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.schemas-chips button.on {
+  border-color: var(--landing-vivid);
+  background: color-mix(in oklch, var(--landing-vivid) 14%, transparent);
+  color: var(--landing-vivid-link);
+  font-weight: 600;
+}
+
+.schemas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schemas-card {
+  display: flex;
+  gap: 0.85rem;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--landing-card-border);
+  border-radius: 12px;
+  background: var(--landing-card-bg);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.schemas-card:hover {
+  border-color: color-mix(in oklch, var(--landing-vivid) 55%, transparent);
+  transform: translateY(-1px);
+}
+
+.schemas-card-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  color: var(--landing-vivid-link);
+  background: color-mix(in oklch, var(--landing-vivid) 13%, transparent);
+}
+
+.schemas-card-body {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+}
+
+.schemas-card-meta {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.schemas-card-desc {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.schemas-empty {
+  padding: 2rem 0;
+  opacity: 0.8;
+}
+
+.schemas-crumbs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.schemas-crumbs a {
+  color: var(--landing-vivid-link);
+}
+
+.schemas-detail-head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  max-width: 50rem;
+}
+
+.schemas-detail-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 12px;
+}
+
+.schemas-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.schemas-fields {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.925rem;
+}
+
+.schemas-fields th,
+.schemas-fields td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--landing-card-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.schemas-fields thead th {
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.schemas-fields tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.schemas-fields abbr {
+  color: var(--landing-vivid-link);
+  text-decoration: none;
+}
+
+.schemas-fields code {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+  opacity: 0.7;
+}

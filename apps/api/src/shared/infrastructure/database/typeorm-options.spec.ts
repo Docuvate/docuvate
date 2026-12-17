@@ -77,6 +77,7 @@ import { DocumentDataRevisions20261212130000 } from './migrations/20261212130000
 import { DocumentRegionBlocks20261215120000 } from './migrations/20261215120000-document-region-blocks.js';
 import { PersonalAccessTokens20261216120000 } from './migrations/20261216120000-personal-access-tokens.js';
 import { MailConnectors20261216170000 } from './migrations/20261216170000-mail-connectors.js';
+import { SchemaCatalog20261217100000 } from './migrations/20261217100000-schema-catalog.js';
 import { buildTypeOrmOptions } from './typeorm-options.js';
 
 const EXPECTED_MIGRATIONS = [
@@ -153,6 +154,7 @@ const EXPECTED_MIGRATIONS = [
   DocumentRegionBlocks20261215120000,
   PersonalAccessTokens20261216120000,
   MailConnectors20261216170000,
+  SchemaCatalog20261217100000,
 ];
 
 describe('buildTypeOrmOptions', () => {

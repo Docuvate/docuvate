@@ -41,6 +41,7 @@ export function MobileNav({
   const activeNavKey = resolvePrimaryNavKey(path);
   const links: { key: PrimaryNavKey | null; to: string; label: string }[] = [
     { key: 'docs', to: '/docs', label: content.nav.docs },
+    { key: 'schemas', to: '/schemas', label: content.nav.schemas },
     { key: 'comparisons', to: comparePath, label: content.nav.comparisons },
     { key: null, to: '/#editions-heading', label: content.nav.editions },
     { key: 'api', to: '/docs/api', label: content.nav.api },

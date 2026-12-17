@@ -14,6 +14,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@docuvate/contracts": "workspace:*",
     "@docuvate/tokens": "workspace:*",
     "@scalar/api-reference-react": "^0.4.27",
     "lucide-react": "^0.544.0",

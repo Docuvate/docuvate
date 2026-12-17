@@ -10,6 +10,7 @@ export const enContent: SiteContent = {
     sdks: 'SDKs',
     github: 'GitHub',
     comparisons: 'Comparisons',
+    schemas: 'Schemas',
     editions: 'Editions',
   },
   footer: {

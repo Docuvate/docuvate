@@ -70,7 +70,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   const navLink = (key: PrimaryNavKey, to: string, label: string) => {
     const localized = localizePath(to);
-    const active = activeNavKey === key;
+    // SDKs live under the API entry in the compact desktop header.
+    const active = activeNavKey === key || (key === 'api' && activeNavKey === 'sdks');
     return (
       <Link to={localized} aria-current={active ? 'page' : undefined}>
         {label}
@@ -98,10 +99,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </Link>
           <nav className="site-nav" aria-label="Primary">
             {navLink('docs', '/docs', content.nav.docs)}
+            {navLink('schemas', '/schemas', content.nav.schemas)}
             {navLink('comparisons', compareHub, content.nav.comparisons)}
             <Link to={localizePath('/#editions-heading')}>{content.nav.editions}</Link>
             {navLink('api', '/docs/api', content.nav.api)}
-            {navLink('sdks', '/docs/sdks', content.nav.sdks)}
             <a href={GITHUB_URL} target="_blank" rel="noreferrer">
               {content.nav.github}
             </a>
@@ -139,6 +140,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <div className="site-footer-links site-footer-links-col">
               <Link to={localizePath('/')}>{locale === 'de' ? 'Startseite' : 'Home'}</Link>
               <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
+              <Link to={localizePath('/schemas')}>{content.nav.schemas}</Link>
               <Link to={localizePath('/#features-heading')}>
                 {locale === 'de' ? 'Funktionen' : 'Features'}
               </Link>

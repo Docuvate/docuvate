@@ -373,3 +373,10 @@ details.adv summary{cursor:pointer;color:var(--text-2);padding:6px 0;font-size:1
 .gal-fields th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--border-soft)}
 .gal-fields td{padding:8px 0;border-bottom:1px solid var(--border-soft);vertical-align:top}
 .gal-fields td:last-child{width:90px}
+.gal-uses{display:inline-flex;align-items:center;gap:4px;font-size:12px;margin-left:auto}
+.gal-mine{display:grid;gap:6px;margin:0 0 16px;max-width:720px}
+.gal-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-s);background:var(--surface)}
+.gal-sub-note{flex-basis:100%;font-size:12px}
+.se-update{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 12px 0;padding:8px 12px;border-radius:var(--r-s);background:var(--accent-soft)}
+.se-update>span{flex:1;min-width:200px}
+.se-diff{flex-basis:100%;display:grid;gap:6px;padding:8px 0 2px;font-size:13px}

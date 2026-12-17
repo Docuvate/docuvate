@@ -27,6 +27,8 @@ export interface ExtractionSchemaRecord {
   draft: ExtractionSchemaDefinition;
   activeVersion: number | null;
   versions: ExtractionSchemaVersionRecord[];
+  /** Set when the schema was adopted from the marketplace. */
+  catalog: { id: string; version: number } | null;
   documentCount: number;
   createdAt: string;
   updatedAt: string;

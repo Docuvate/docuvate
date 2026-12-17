@@ -154,6 +154,7 @@ export type SiteContent = {
     sdks: string;
     github: string;
     comparisons: string;
+    schemas: string;
     editions: string;
   };
   footer: {

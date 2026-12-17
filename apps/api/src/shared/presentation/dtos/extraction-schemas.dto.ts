@@ -16,6 +16,8 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
+  Matches,
   MaxLength,
   Min,
   ValidateNested,
@@ -66,6 +68,16 @@ class ExtractionSchemaDefinitionDto {
   labelIds!: string[];
 }
 
+class SchemaCatalogOriginDto {
+  @IsString()
+  @Matches(/^[a-z0-9][a-z0-9_-]{1,40}$/)
+  id!: string;
+
+  @IsInt()
+  @Min(1)
+  version!: number;
+}
+
 export class CreateExtractionSchemaRequestDto {
   @IsString()
   @MaxLength(EXTRACTION_SCHEMA_LIMITS.nameMax)
@@ -84,6 +96,52 @@ export class CreateExtractionSchemaRequestDto {
   @ValidateNested()
   @Type(() => ExtractionSchemaDefinitionDto)
   draft?: ExtractionSchemaDefinitionDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SchemaCatalogOriginDto)
+  catalog?: SchemaCatalogOriginDto;
+}
+
+export class SubmitSchemaRequestDto {
+  @IsUUID()
+  schemaId!: string;
+
+  @IsString()
+  @MaxLength(40)
+  category!: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  @MaxLength(30, { each: true })
+  tags?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  authorName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^c-[a-z0-9]{8,32}$/)
+  replacesEntryId?: string;
+}
+
+export class ReviewSchemaSubmissionRequestDto {
+  @IsIn(['publish', 'reject'])
+  decision!: 'publish' | 'reject';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
 }
 
 export class UpdateExtractionSchemaRequestDto {
@@ -105,6 +163,11 @@ export class UpdateExtractionSchemaRequestDto {
   @ValidateNested()
   @Type(() => ExtractionSchemaDefinitionDto)
   draft?: ExtractionSchemaDefinitionDto;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  catalogVersion?: number;
 }
 
 export class PublishExtractionSchemaRequestDto {

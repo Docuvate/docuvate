@@ -27,6 +27,7 @@ import {
   planRecognizedFields,
 } from '../domain/extraction-schema.js';
 import { PgExtractionSchemaRepository } from '../infrastructure/pg-extraction-schema.repository.js';
+import { SchemaCatalogService } from './schema-catalog.service.js';
 
 function toExtractionSchemaDto(record: ExtractionSchemaRecord): ExtractionSchemaDto {
   const active = activeDefinition(record);
@@ -40,6 +41,7 @@ function toExtractionSchemaDto(record: ExtractionSchemaRecord): ExtractionSchema
     hasUnpublishedChanges: active === null ? true : !definitionsEqual(active, record.draft),
     versions: record.versions,
     documentCount: record.documentCount,
+    catalog: record.catalog,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };
@@ -50,7 +52,8 @@ export class ExtractionSchemaService {
   constructor(
     private readonly schemas: PgExtractionSchemaRepository,
     private readonly listFields: ListRecognizedFieldsUseCase,
-    private readonly replaceFields: ReplaceRecognizedFieldsUseCase
+    private readonly replaceFields: ReplaceRecognizedFieldsUseCase,
+    private readonly catalog: SchemaCatalogService
   ) {}
 
   async list(tenantId: string): Promise<ExtractionSchemaDto[]> {
@@ -66,11 +69,18 @@ export class ExtractionSchemaService {
     tenantId: string,
     body: CreateExtractionSchemaRequest
   ): Promise<ExtractionSchemaDto> {
+    let catalog: { id: string; version: number } | null = null;
+    if (body.catalog) {
+      const current = await this.catalog.currentVersion(body.catalog.id);
+      if (current === null) throw new ValidationError('schemaCatalog.errors.unknownEntry');
+      catalog = { id: body.catalog.id, version: Math.min(body.catalog.version, current) };
+    }
     const id = await this.schemas.create(tenantId, {
       name: normalizeSchemaName(body.name),
       description: normalizeSchemaDescription(body.description),
       icon: normalizeSchemaIcon(body.icon),
       draft: normalizeSchemaDefinition(body.draft ?? EMPTY_DEFINITION),
+      catalog,
     });
     return this.get(tenantId, id);
   }
@@ -87,6 +97,7 @@ export class ExtractionSchemaService {
         body.description === undefined ? undefined : normalizeSchemaDescription(body.description),
       icon: body.icon === undefined ? undefined : normalizeSchemaIcon(body.icon),
       draft: body.draft === undefined ? undefined : normalizeSchemaDefinition(body.draft),
+      catalogVersion: body.catalogVersion,
     });
     return this.get(tenantId, id);
   }

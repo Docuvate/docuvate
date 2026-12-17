@@ -54,6 +54,7 @@ export function mapSchema(dto, tagsById) {
     version: dto.activeVersion ?? 0,
     active: dto.activeVersion != null,
     docs: dto.documentCount ?? 0,
+    catalog: dto.catalog ?? null,
     quality: null,
     fields: def.fields.map((f) => ({
       id: f.key,

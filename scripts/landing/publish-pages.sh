@@ -18,6 +18,7 @@ PAGES_README="$ROOT/scripts/landing/pages-root-README.md"
 
 echo "== Build @docuvate/site (static, base /) =="
 cd "$ROOT"
+pnpm --filter @docuvate/contracts build
 pnpm --filter @docuvate/site build
 
 if [[ ! -f "$SITE_DIST/index.html" ]]; then

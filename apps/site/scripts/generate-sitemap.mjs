@@ -1,9 +1,13 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const siteRoot = join(fileURLToPath(import.meta.url), '..', '..');
-import { prerenderRoutes } from './prerender-routes.mjs';
+
+// Same route list the prerender step used (src/lib/prerenderRoutes.ts, built into the server entry).
+const { prerenderRoutes } = await import(
+  pathToFileURL(join(siteRoot, 'dist', 'server', 'entry-server.js')).href
+);
 
 const baseUrl = process.env.SITE_URL ?? 'https://docuvate.de';
 const paths = prerenderRoutes;

@@ -34,10 +34,17 @@ test.describe('site header nav active state', () => {
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Vergleiche');
   });
 
-  test('EN SDKs page highlights only SDKs', async ({ page }) => {
+  test('EN SDKs page highlights only API', async ({ page }) => {
     await initLocale(page, 'en');
     await page.goto('/en/docs/sdks');
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('SDKs');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('API');
+  });
+
+  test('DE schema detail highlights only Schemas', async ({ page }) => {
+    await initLocale(page, 'de');
+    await page.goto('/schemas/eingangsrechnung');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Schemas');
   });
 });

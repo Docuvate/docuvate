@@ -82,6 +82,8 @@ export interface ExtractionSchemaDto {
   versions: ExtractionSchemaVersionDto[];
   /** Documents that carry one of the schema's labels (all documents when no label is set). */
   documentCount: number;
+  /** Marketplace entry and version the schema was adopted from or last updated to. */
+  catalog: { id: string; version: number } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -91,6 +93,8 @@ export interface CreateExtractionSchemaRequest {
   description?: string;
   icon?: ExtractionSchemaIcon;
   draft?: ExtractionSchemaDefinition;
+  /** Marketplace entry this schema is adopted from. */
+  catalog?: { id: string; version: number };
 }
 
 export interface UpdateExtractionSchemaRequest {
@@ -98,6 +102,8 @@ export interface UpdateExtractionSchemaRequest {
   description?: string;
   icon?: ExtractionSchemaIcon;
   draft?: ExtractionSchemaDefinition;
+  /** Marketplace version the draft now matches (after taking an update). */
+  catalogVersion?: number;
 }
 
 export interface PublishExtractionSchemaRequest {
@@ -163,7 +169,12 @@ export interface DataViewDto {
   /** Active schema version whose fields form the columns. */
   schemaVersion: number;
   layer: DataViewLayer;
-  columns: { key: string; label: string; fieldType: ExtractionSchemaFieldType; required: boolean }[];
+  columns: {
+    key: string;
+    label: string;
+    fieldType: ExtractionSchemaFieldType;
+    required: boolean;
+  }[];
   rows: DataViewRowDto[];
   /** True when more documents match than the view returned. */
   truncated: boolean;

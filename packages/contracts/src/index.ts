@@ -4,6 +4,7 @@ export * from './upload-formats.js';
 export * from './password-policy.js';
 export * from './auth-sign-in.js';
 export * from './cursor-list.js';
+export * from './schema-catalog.js';
 import type { CursorListResponse } from './cursor-list.js';
 import type { ConnectorSourceScopeDto } from './connector-source-scope.js';
 export type { SavedDocumentViewFieldFilterDto } from './saved-view-field-filter.js';

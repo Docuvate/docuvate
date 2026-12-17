@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
+
 import { getContent } from '../content';
 import { getDocsExtended } from '../content/docsExtended';
 import { comparePageBySlug } from './compareData';
@@ -61,6 +63,26 @@ export function pageMetaForPath(pathname: string): PageHelmet {
         description: page.lead,
       };
     }
+  }
+
+  if (path === '/schemas') {
+    return {
+      ...base,
+      title: locale === 'de' ? 'Schema-Galerie | Docuvate' : 'Schema gallery | Docuvate',
+      description:
+        locale === 'de'
+          ? `${BUILTIN_SCHEMA_CATALOG.length} fertige Schemas für Rechnungen, Verträge, Zählerstände und mehr. In Docuvate übernehmen und anpassen.`
+          : `${BUILTIN_SCHEMA_CATALOG.length} ready-made schemas for invoices, contracts, meter readings and more. Adopt them in Docuvate and adapt them.`,
+    };
+  }
+  const schemaMatch = /^\/schemas\/([^/]+)$/.exec(path);
+  const schemaEntry = schemaMatch ? BUILTIN_SCHEMA_CATALOG.find((e) => e.id === schemaMatch[1]) : undefined;
+  if (schemaEntry) {
+    return {
+      ...base,
+      title: `${schemaEntry.name}: Schema ${locale === 'de' ? 'mit' : 'with'} ${schemaEntry.fields.length} ${locale === 'de' ? 'Feldern' : 'fields'} | Docuvate`,
+      description: schemaEntry.description,
+    };
   }
 
   const guidePages: Record<string, { title: string; description: string } | undefined> = {

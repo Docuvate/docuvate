@@ -52,7 +52,10 @@ test.describe('mobile menu sheet', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     await openMobileMenu(page);
-    await page.locator('.mobile-nav-backdrop').click({ force: true });
+    // Click the bottom edge: the sheet covers the backdrop's centre.
+    const backdrop = page.locator('.mobile-nav-backdrop');
+    const box = await backdrop.boundingBox();
+    await backdrop.click({ force: true, position: { x: 8, y: (box?.height ?? 20) - 8 } });
     await expect(page.locator('.mobile-nav-sheet')).toHaveCount(0);
     await expect(page.locator('.mobile-nav-toggle')).toHaveAttribute('aria-expanded', 'false');
 

@@ -62,7 +62,7 @@ function isUniqueViolation(error: unknown): boolean {
 
 const SELECT_SCHEMAS = `
   SELECT s.id, s.tenant_id, s.name, s.description, s.icon, s.draft, s.active_version,
-         s.created_at, s.updated_at,
+         s.catalog_id, s.catalog_version, s.created_at, s.updated_at,
          COALESCE(v.versions, '[]'::json) AS versions
     FROM extraction_schemas s
     LEFT JOIN LATERAL (
@@ -95,6 +95,10 @@ function mapRow(row: Record<string, unknown>): ExtractionSchemaRecord {
     draft: parseDefinition(row.draft),
     activeVersion: row.active_version === null ? null : parseNumber(row.active_version, 1),
     versions: mapVersions(row.versions),
+    catalog:
+      typeof row.catalog_id === 'string'
+        ? { id: row.catalog_id, version: parseNumber(row.catalog_version, 1) }
+        : null,
     documentCount: 0,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
@@ -129,6 +133,8 @@ interface SchemaWrite {
   description?: string;
   icon?: ExtractionSchemaIcon;
   draft?: ExtractionSchemaDefinition;
+  /** Marketplace version the draft was last brought up to. */
+  catalogVersion?: number;
 }
 
 @Injectable()
@@ -165,16 +171,36 @@ export class PgExtractionSchemaRepository {
 
   async create(
     tenantId: string,
-    input: Required<Omit<SchemaWrite, 'draft'>> & { draft: ExtractionSchemaDefinition }
+    input: Required<Omit<SchemaWrite, 'draft' | 'catalogVersion'>> & {
+      draft: ExtractionSchemaDefinition;
+      catalog?: { id: string; version: number } | null;
+    }
   ): Promise<string> {
     try {
       return await withTenantPgClient(this.pool, tenantId, async (client) => {
         const result = await client.query<{ id: string }>(
-          `INSERT INTO extraction_schemas (tenant_id, name, description, icon, draft)
-           VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING id`,
-          [tenantId, input.name, input.description, input.icon, JSON.stringify(input.draft)]
+          `INSERT INTO extraction_schemas (tenant_id, name, description, icon, draft, catalog_id, catalog_version)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7) RETURNING id`,
+          [
+            tenantId,
+            input.name,
+            input.description,
+            input.icon,
+            JSON.stringify(input.draft),
+            input.catalog?.id ?? null,
+            input.catalog?.version ?? null,
+          ]
         );
-        return parseString(result.rows[0]?.id);
+        const id = parseString(result.rows[0]?.id);
+        if (input.catalog) {
+          // Anonymous count for the marketplace: ids only.
+          await client.query(
+            `INSERT INTO schema_catalog_adoptions (schema_id, catalog_id, tenant_id) VALUES ($1::uuid, $2, $3)
+             ON CONFLICT (schema_id) DO NOTHING`,
+            [id, input.catalog.id, tenantId]
+          );
+        }
+        return id;
       });
     } catch (error) {
       if (isUniqueViolation(error))
@@ -192,6 +218,7 @@ export class PgExtractionSchemaRepository {
                   description = COALESCE($4, description),
                   icon = COALESCE($5, icon),
                   draft = COALESCE($6::jsonb, draft),
+                  catalog_version = CASE WHEN catalog_id IS NULL THEN catalog_version ELSE COALESCE($7, catalog_version) END,
                   updated_at = now()
             WHERE tenant_id = $1 AND id::text = $2`,
           [
@@ -201,6 +228,7 @@ export class PgExtractionSchemaRepository {
             input.description ?? null,
             input.icon ?? null,
             input.draft ? JSON.stringify(input.draft) : null,
+            input.catalogVersion ?? null,
           ]
         );
       });

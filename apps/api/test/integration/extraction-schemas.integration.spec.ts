@@ -6,8 +6,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { DataViewService } from '../../src/modules/extraction-schemas/application/data-view.service.js';
 import { ExtractionSchemaService } from '../../src/modules/extraction-schemas/application/extraction-schema.use-cases.js';
+import { SchemaCatalogService } from '../../src/modules/extraction-schemas/application/schema-catalog.service.js';
 import { PgDataViewRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-data-view.repository.js';
 import { PgExtractionSchemaRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
+import { PgSchemaCatalogRepository } from '../../src/modules/extraction-schemas/infrastructure/pg-schema-catalog.repository.js';
 import type {
   ListRecognizedFieldsUseCase,
   ReplaceRecognizedFieldsUseCase,
@@ -62,7 +64,8 @@ describe('extraction schemas (Postgres)', () => {
   const service = new ExtractionSchemaService(
     repository,
     listFields as unknown as ListRecognizedFieldsUseCase,
-    replaceFields as unknown as ReplaceRecognizedFieldsUseCase
+    replaceFields as unknown as ReplaceRecognizedFieldsUseCase,
+    new SchemaCatalogService(new PgSchemaCatalogRepository(pool), repository)
   );
   let userA: string;
   let userB: string;
