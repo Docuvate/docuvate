@@ -56,7 +56,7 @@ export async function listAuditEvents(
 ): Promise<AuditEventRecord[]> {
   const rows = await pool.query<{
     id: string;
-    occurred_at: Date;
+    occurred_at: string;
     actor_id: string | null;
     actor_kind: AuditActorKind;
     scope_id: string | null;
@@ -66,7 +66,9 @@ export async function listAuditEvents(
     outcome: AuditOutcome;
     client_address: string | null;
   }>(
-    `SELECT id, occurred_at, actor_id, actor_kind, scope_id, action, target_type, target_id, outcome,
+    // Microsecond precision, so paging with `before` never skips events of the same millisecond.
+    `SELECT id, to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS occurred_at,
+            actor_id, actor_kind, scope_id, action, target_type, target_id, outcome,
             client_address
        FROM public.audit_events
       WHERE ($2::timestamptz IS NULL OR occurred_at < $2::timestamptz)
@@ -77,7 +79,7 @@ export async function listAuditEvents(
   );
   return rows.rows.map((r) => ({
     id: r.id,
-    occurredAt: r.occurred_at.toISOString(),
+    occurredAt: r.occurred_at,
     actorId: r.actor_id,
     actorKind: r.actor_kind,
     scopeId: r.scope_id,

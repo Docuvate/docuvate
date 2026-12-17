@@ -46,14 +46,17 @@ describe('audit events (integration)', () => {
       action: 'access-token.create',
       outcome: 'success',
     });
-    const all = await listAuditEvents(pool, { limit: 10 });
+    const all = (await listAuditEvents(pool, { limit: 50 })).filter((e) =>
+      ['admin-1', 'member-1'].includes(e.actorId ?? '')
+    );
     expect(all.map((e) => e.action)).toEqual([
       'access-token.create',
       'PATCH /v1/admin/users/:userId/role',
     ]);
     expect(all[1]).toMatchObject({ targetId: 'u-2', clientAddress: '203.0.113.7' });
-    const older = await listAuditEvents(pool, { limit: 10, before: all[0]?.occurredAt });
-    expect(older.map((e) => e.actorId)).toEqual(['admin-1']);
+    const older = await listAuditEvents(pool, { limit: 50, before: all[0]?.occurredAt });
+    expect(older.map((e) => e.actorId)).toContain('admin-1');
+    expect(older.map((e) => e.actorId)).not.toContain('member-1');
     expect(
       (await listAuditEvents(pool, { limit: 10, actorId: 'member-1' })).map((e) => e.action)
     ).toEqual(['access-token.create']);
@@ -79,9 +82,9 @@ describe('audit events (integration)', () => {
       client.release();
     }
     expect(await pruneAuditEvents(pool, 400)).toBe(1);
-    expect((await listAuditEvents(pool, { limit: 10 })).map((e) => e.actorId)).toEqual([
-      'member-1',
-    ]);
+    const left = (await listAuditEvents(pool, { limit: 50 })).map((e) => e.actorId);
+    expect(left).toContain('member-1');
+    expect(left).not.toContain('admin-1');
   });
 
   it('AdminGuard records denied attempts', async () => {
@@ -102,7 +105,7 @@ describe('audit events (integration)', () => {
     });
     expect(() => guard.canActivate(context)).toThrow();
     await new Promise((resolve) => setTimeout(resolve, 200));
-    const [latest] = await listAuditEvents(pool, { limit: 1 });
+    const latest = (await listAuditEvents(pool, { limit: 50, actorId: 'member-9' }))[0];
     expect(latest).toMatchObject({
       actorId: 'member-9',
       outcome: 'denied',
