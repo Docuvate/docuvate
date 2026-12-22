@@ -99,31 +99,16 @@ export const enContent: SiteContent = {
       badge: 'Closed beta · limited seats',
       titleLine1: 'Turn paper into',
       titleAccent: 'data you can trust.',
-      lead: 'Docuvate reads invoices, contracts and receipts, proposes amounts, dates, senders and tables, and points to where each value sits in the original. You confirm, Docuvate remembers.',
+      lead: 'Docuvate reads invoices, contracts and receipts, proposes amounts, dates and senders, and marks where they are in the original. You confirm, Docuvate remembers.',
       primaryCta: 'Join the waitlist',
       secondaryCta: 'How it works',
       signIn: 'Already invited? Sign in',
       facts: ['Runs on CPU, no GPU', 'No cloud AI required', 'Self-hostable'],
     },
-    demo: {
-      caption: 'Illustration of field review in the Docuvate editor',
-      docTitle: 'Invoice 2026-0412',
-      docLines: [
-        'City Utilities Ltd.',
-        'Invoice date 2026-12-03',
-        'Electricity instalment December',
-        'Total 84.20 EUR',
-      ],
-      panelTitle: 'Fields',
-      schema: 'Schema: Invoice',
-      fields: [
-        { label: 'Sender', value: 'City Utilities', state: 'confirmed' },
-        { label: 'Date', value: '2026-12-03', state: 'confirmed' },
-        { label: 'Amount', value: '84.20 EUR', state: 'review' },
-      ],
-      evidence: 'Page 1',
-      confirmed: 'Confirmed',
-      review: 'Review',
+    screenshot: {
+      caption:
+        'The real app (in German for now): a sample invoice, read after two confirmed invoices from the same sender',
+      alt: 'Docuvate shows an invoice. Number, sender, date, due date and amount are outlined in the original and listed as values on the right.',
     },
     flow: {
       kicker: 'How it works',
@@ -150,17 +135,17 @@ export const enContent: SiteContent = {
     principles: {
       kicker: 'Why Docuvate',
       heading: 'Built for data you can rely on',
-      lead: 'Recognition is never perfect. Docuvate is designed so that a mistake never goes unnoticed.',
+      lead: 'Recognition is never perfect. That is why Docuvate shows how certain a value is and where it comes from.',
       cards: [
         {
           icon: 'evidence',
-          title: 'Evidence for every value',
-          body: 'Every field links to its region in the original. Traceable, not guessed.',
+          title: 'Values with evidence',
+          body: 'Docuvate outlines the values it read right in the original. You see at a glance where a number comes from.',
         },
         {
           icon: 'shield',
           title: 'Your correction wins',
-          body: 'Manual edits survive re-recognition and are never silently overwritten.',
+          body: 'What you confirm or change survives re-recognition. And Docuvate learns from it for the next document.',
         },
         {
           icon: 'schema',
@@ -217,6 +202,30 @@ export const enContent: SiteContent = {
           description: 'Automations when new documents arrive',
         },
       ],
+    },
+    vision: {
+      kicker: 'Where this is going',
+      heading: 'First data you have checked. Then less work.',
+      lead: 'Cleanly read documents are the start. We build on them step by step, without taking decisions away from you.',
+      tag: 'Planned',
+      cards: [
+        {
+          icon: 'check',
+          title: 'A complete archive',
+          body: 'All documents of a household or company in one place, with deadlines, amounts and terms on a timeline.',
+        },
+        {
+          icon: 'schema',
+          title: 'Automations',
+          body: 'Filing, filling gaps and finding duplicates run by themselves. Later you create routines of your own.',
+        },
+        {
+          icon: 'users',
+          title: 'Agents under supervision',
+          body: 'An agent prepares the cancellation or checks the invoice against the contract. Nothing is sent until you agree.',
+        },
+      ],
+      cta: 'Read status and outlook',
     },
     editions: {
       kicker: 'Two ways',

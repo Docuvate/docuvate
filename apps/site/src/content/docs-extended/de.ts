@@ -32,17 +32,6 @@ export const docsExtendedDe: DocsExtendedContent = {
         { path: '/docs/service-schluessel', label: 'Zugriffsschlüssel und MCP' },
       ],
     },
-    {
-      title: 'Vergleiche',
-      items: [
-        { path: '/docs/vergleiche/methodik', label: 'Methodik' },
-        { path: '/docs/vergleiche/paperless-ngx', label: 'vs Paperless-ngx' },
-        { path: '/docs/vergleiche/papra', label: 'vs Papra' },
-        { path: '/docs/vergleiche/docspell', label: 'vs Docspell' },
-        { path: '/docs/vergleiche/mayan-edms', label: 'vs Mayan EDMS' },
-        { path: '/docs/vergleiche/docuware', label: 'vs DocuWare' },
-      ],
-    },
   ],
   usingDocuvate: {
     meta: {
@@ -229,7 +218,6 @@ export const docsExtendedDe: DocsExtendedContent = {
           'Vergleichen Sie die Zahl der Dokumente in beiden Systemen und öffnen Sie Stichproben.',
           'Richten Sie ein [Backup](/docs/backup-und-upgrade) für Docuvate ein.',
           'Behalten Sie Paperless-ngx und seine Sicherung, bis Sie sicher sind.',
-          'Die Unterschiede beider Programme stehen im [Vergleich](/docs/vergleiche/paperless-ngx).',
         ],
       },
     ],
@@ -259,8 +247,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         heading: 'Bekannte Grenzen',
         paragraphs: ['Stand: 22. Dezember 2026.'],
         bullets: [
-          '**Große Archive:** Die Web-App lädt die 200 neuesten Dokumente und den genauen Prüfstatus der ersten 60. Ältere Dokumente sind gespeichert und über API und Suche erreichbar, fehlen aber in Listen und Zählern.',
-          '**Fundstelle:** Zu automatisch gelesenen Werten wird die Stelle im Original noch nicht dauerhaft gespeichert. Über die API und MCP fehlt sie.',
+          '**Fundstelle:** Die App sucht einen gelesenen Wert im Dokument und markiert ihn dort. Kommt derselbe Wert mehrmals vor, kann die Markierung an der falschen Stelle sitzen. Über API und MCP wird die Stelle noch nicht ausgegeben.',
           '**Beträge:** Ohne Tausenderpunkt kann die erste Ziffer fehlen, etwa 644,76 statt 1644,76. Prüfen Sie Beträge vor dem Bestätigen.',
           '**E-Rechnungen:** Die eingebetteten Daten von ZUGFeRD und Factur-X werden noch nicht ausgelesen, nur die sichtbare Seite.',
           '**Labels:** Docuvate braucht einige Beispiele, bevor es Labels vorschlägt.',
@@ -272,9 +259,10 @@ export const docsExtendedDe: DocsExtendedContent = {
         paragraphs: ['Ohne Termine, denn die Reihenfolge kann sich ändern.'],
         bullets: [
           '**Fundstelle an jedem Wert:** Seite und Position werden mitgespeichert und auch über API und MCP ausgegeben.',
-          '**Assistenten schlagen nur vor:** Mit einem Zugriffsschlüssel lassen sich Werte dann nicht mehr bestätigen. Das entscheidet immer ein Mensch in der App.',
-          '**Einfacheres Menü:** Aus „Eingang“ wird „Offene Fragen“. Kalender und Datenansichten ziehen zu „Dokumente“, Schemas, Labels und Konnektoren unter „Struktur“.',
-          '**Automationen:** Einordnen, Lücken schließen und Duplikate erkennen als Abläufe, die Sie einsehen und anpassen können.',
+          '**Assistenten bestätigen nicht:** Mit einem Zugriffsschlüssel lassen sich Werte dann nicht mehr bestätigen. Das entscheidet immer ein Mensch in der App.',
+          '**Einfacheres Menü:** Aus „Eingang“ wird „Aufgaben“. Kalender und Datenansichten ziehen zu „Dokumente“, Schemas, Labels und Konnektoren unter „Struktur“.',
+          '**Automationen:** Einordnen, Lücken schließen und Duplikate erkennen als Abläufe, die Sie einsehen und anpassen können. Eigene Abläufe sollen folgen.',
+          '**Agenten:** Ein eigener oder ein Docuvate-Agent bereitet Aufgaben vor, zum Beispiel eine Kündigung. Löschen, Veröffentlichen und alles, was nach außen geht, bleibt bei Ihnen.',
           '**Prism:** ein neues Modell zum Lesen von Feldern, noch im Versuch. Mehr unter [Modelle](/docs/modelle#prism).',
         ],
       },
@@ -338,7 +326,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         heading: 'Wohin es geht',
         paragraphs: [
           'Der Maßstab ist nicht die Erkennungsrate allein, sondern wie viele Dokumente pro Minute menschlicher Arbeit zu verlässlichen Daten werden. Den Fristenkalender gibt es schon. Weitere Anwendungen auf den geprüften Daten sollen folgen, etwa eine Liquiditätsvorschau oder eine Nebenkostenprüfung.',
-          'Mehr zum Aufbau steht in der [Architektur](/docs/architektur), die Abgrenzung zu anderen Werkzeugen in den [Vergleichen](/docs/vergleiche/methodik).',
+          'Mehr zum Aufbau steht in der [Architektur](/docs/architektur), der aktuelle Stand unter [Stand und Ausblick](/docs/ausblick).',
         ],
       },
     ],
@@ -388,7 +376,7 @@ export const docsExtendedDe: DocsExtendedContent = {
           '**Abschnitte und Tabellen:** LUNA gliedert den Text, TACO erkennt Tabellen mit Zeilen und Zellen, auch ohne Linien.',
           '**Einbettung:** multilingual-e5-small als int8-Modell in ONNX Runtime, etwa 118 MB, ohne GPU.',
           '**Labels:** wenige Beispiele genügen; die Wahrscheinlichkeiten sind kalibriert, damit „sicher“ auch sicher bedeutet.',
-          '**Felder:** Vorschläge nach dem Schema des Dokuments. Der Worker bestimmt dazu die Stelle im Original; dauerhaft gespeichert wird sie [noch nicht](/docs/ausblick#grenzen).',
+          '**Felder:** Vorschläge nach dem Schema des Dokuments. Die App markiert die Fundstelle im Original, [mit Einschränkungen](/docs/ausblick#grenzen).',
         ],
       },
       {

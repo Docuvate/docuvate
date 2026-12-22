@@ -35,14 +35,11 @@ export function MobileNav({
     setOpen(false);
   }, [location.pathname]);
 
-  const comparePath =
-    locale === 'de' ? '/docs/vergleiche/methodik' : '/docs/comparisons/methodology';
   const path = location.pathname.replace(/^\/en/, '') || '/';
   const activeNavKey = resolvePrimaryNavKey(path);
   const links: { key: PrimaryNavKey | null; to: string; label: string }[] = [
     { key: 'docs', to: '/docs', label: content.nav.docs },
     { key: 'marketplace', to: '/marktplatz', label: content.nav.marketplace },
-    { key: 'comparisons', to: comparePath, label: content.nav.comparisons },
     { key: null, to: '/#editions-heading', label: content.nav.editions },
     { key: 'api', to: '/docs/api', label: content.nav.api },
     { key: 'sdks', to: '/docs/sdks', label: content.nav.sdks },

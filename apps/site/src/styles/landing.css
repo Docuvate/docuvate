@@ -10,17 +10,6 @@
   --lp-accent: var(--landing-vivid);
   --lp-accent-text: var(--landing-vivid-link);
   --lp-accent-soft: color-mix(in oklch, var(--landing-vivid) 14%, transparent);
-  /* the editor stays charcoal like the app */
-  --lp-app-bg: rgb(31 34 38);
-  --lp-app-raised: rgb(38 41 46);
-  --lp-app-border: rgb(54 59 65);
-  --lp-app-text: rgb(241 240 236);
-  --lp-app-muted: rgb(138 145 153);
-  --lp-a-field: rgb(214 122 80);
-  --lp-a-date: rgb(111 168 220);
-  --lp-a-sender: rgb(114 201 166);
-  --lp-ok: rgb(114 201 166);
-  --lp-warn: rgb(224 181 106);
   color: var(--lp-ink);
   background: var(--landing-hero-bg);
 }
@@ -197,245 +186,49 @@
   padding: 0 0 3rem 3.5rem;
 }
 
-.lp-demo {
+.lp-shot {
   margin: 0;
 }
 
-.lp-demo-window {
-  border: 1px solid var(--lp-app-border);
-  border-radius: var(--lp-radius);
-  background: var(--lp-app-bg);
-  color: var(--lp-app-text);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 6%) inset,
-    0 30px 60px -20px rgb(20 14 10 / 45%),
-    0 12px 24px -12px rgb(20 14 10 / 30%);
-  overflow: hidden;
-  transform: rotate(-0.6deg);
-}
-
-.lp-demo-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 2.3rem;
-  padding: 0 0.9rem;
-  border-bottom: 1px solid var(--lp-app-border);
-  background: var(--lp-app-raised);
-}
-
-.lp-demo-bar span {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: var(--dv-radius-md);
-  background: rgb(74 79 86);
-}
-
-.lp-demo-bar em {
-  margin-left: 0.6rem;
-  font-style: normal;
-  font-size: 0.75rem;
-  color: var(--lp-app-muted);
-}
-
-.lp-demo-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 0.9rem;
-  padding: 1rem;
-}
-
-.lp-demo-page {
-  position: relative;
-  padding: 1.1rem 1rem 1.3rem;
-  border-radius: 4px;
-  background: rgb(251 250 247);
-  color: rgb(38 41 44);
-  font-size: 0.72rem;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
-}
-
-.lp-demo-letterhead {
-  width: 38%;
-  height: 0.55rem;
-  margin-bottom: 0.9rem;
-  border-radius: 2px;
-  background: rgb(217 212 204);
-}
-
-.lp-demo-line {
-  margin: 0 0 0.45rem;
-  padding: 0.12rem 0.3rem;
-  width: fit-content;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.lp-demo-sub {
-  color: rgb(107 113 119);
-}
-
-.lp-region {
-  border: 1.5px solid;
-  border-radius: 3px;
-}
-
-.lp-region-a {
-  border-color: var(--lp-a-sender);
-  background: color-mix(in srgb, var(--lp-a-sender) 14%, transparent);
-  font-weight: 600;
-}
-
-.lp-region-b {
-  border-color: var(--lp-a-date);
-  background: color-mix(in srgb, var(--lp-a-date) 14%, transparent);
-}
-
-.lp-region-c {
-  margin-left: auto;
-  margin-top: 0.7rem;
-  border-color: var(--lp-a-field);
-  background: color-mix(in srgb, var(--lp-a-field) 16%, transparent);
-  font-weight: 700;
-  animation: lp-glow 3.2s ease-in-out infinite;
-}
-
-@keyframes lp-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-  50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--lp-a-field) 25%, transparent);
-  }
-}
-
-.lp-demo-text {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0.8rem 0;
-}
-
-.lp-demo-text i,
-.lp-demo-table i {
+.lp-shot img {
   display: block;
-  height: 0.38rem;
-  border-radius: 2px;
-  background: rgb(228 224 216);
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--landing-band-hairline);
+  border-radius: var(--lp-radius);
+  box-shadow: 0 30px 60px -24px rgb(20 14 10 / 45%);
 }
 
-.lp-demo-text i:nth-child(2) {
-  width: 86%;
+.lp-shot figcaption {
+  margin: 0.8rem 0 0 clamp(6.5rem, 12vw, 9rem);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--lp-muted);
 }
 
-.lp-demo-text i:nth-child(3) {
-  width: 64%;
+.lp-shot .lp-shot-dark,
+[data-docuvate-theme='dark'] .lp-shot .lp-shot-light {
+  display: none;
 }
 
-.lp-demo-table {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 0.4rem 0.8rem;
-  margin: 0.4rem 0 0.8rem;
-  padding: 0.5rem;
-  border: 1px dashed rgb(111 168 220);
-  border-radius: 3px;
+[data-docuvate-theme='dark'] .lp-shot .lp-shot-dark {
+  display: block;
 }
 
-.lp-demo-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  min-width: 0;
-}
-
-.lp-demo-panel-head {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--lp-app-border);
-}
-
-.lp-demo-panel-head strong {
-  font-size: 0.85rem;
-}
-
-.lp-demo-panel-head small {
-  font-size: 0.7rem;
-  color: var(--lp-app-muted);
-}
-
-.lp-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.15rem 0.5rem;
-  padding: 0.55rem 0.6rem;
-  border: 1px solid var(--lp-app-border);
-  border-left-width: 3px;
-  border-radius: 6px;
-  background: var(--lp-app-raised);
-}
-
-.lp-field-0 {
-  border-left-color: var(--lp-a-sender);
-}
-
-.lp-field-1 {
-  border-left-color: var(--lp-a-date);
-}
-
-.lp-field-2 {
-  border-left-color: var(--lp-a-field);
-}
-
-.lp-field small {
-  grid-column: 1;
-  font-size: 0.66rem;
-  color: var(--lp-app-muted);
-}
-
-.lp-field span {
-  grid-column: 1;
-  font-size: 0.8rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.lp-field b {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.15rem 0.45rem;
-  border-radius: var(--dv-radius-lg);
-  font-size: 0.64rem;
+.lp-card .lp-card-tag {
+  margin-top: 1rem;
+  color: var(--lp-accent-text);
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
-.lp-field-confirmed b {
-  color: var(--lp-ok);
-  background: color-mix(in srgb, var(--lp-ok) 14%, transparent);
+.lp-card .lp-card-tag + h3 {
+  margin-top: 0.2rem;
 }
 
-.lp-field-review b {
-  color: var(--lp-warn);
-  background: color-mix(in srgb, var(--lp-warn) 15%, transparent);
-}
-
-.lp-field em {
-  grid-column: 1 / -1;
-  font-style: normal;
-  font-size: 0.62rem;
-  color: var(--lp-app-muted);
-}
-
-.lp-field em::before {
-  content: '↳ ';
+.lp-vision-link {
+  display: inline-block;
+  margin-top: 1.6rem;
 }
 
 .lp-mascot-hero {
@@ -799,10 +592,6 @@
     padding: 0 0 2rem 1.2rem;
   }
 
-  .lp-demo-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .lp-beta-inner {
     grid-template-columns: minmax(0, 1fr);
     text-align: left;
@@ -815,7 +604,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lp-badge-dot,
-  .lp-region-c,
   .lp-mascot-hero {
     animation: none;
   }

@@ -99,31 +99,16 @@ export const deContent: SiteContent = {
       badge: 'Closed Beta · Plätze begrenzt',
       titleLine1: 'Aus Papier werden',
       titleAccent: 'verlässliche Daten.',
-      lead: 'Docuvate liest Rechnungen, Verträge und Belege, schlägt Betrag, Datum, Absender und Tabellen vor und zeigt zu jedem Wert die Stelle im Original. Sie bestätigen, Docuvate merkt sich das.',
+      lead: 'Docuvate liest Rechnungen, Verträge und Belege, schlägt Betrag, Datum und Absender vor und markiert die Fundstelle im Original. Sie bestätigen, Docuvate merkt sich das.',
       primaryCta: 'Auf die Warteliste',
       secondaryCta: 'So funktioniert es',
       signIn: 'Bereits eingeladen? Anmelden',
       facts: ['Läuft auf CPU, ohne GPU', 'Keine Cloud-KI nötig', 'Selbst hostbar'],
     },
-    demo: {
-      caption: 'Illustration der Feldprüfung im Docuvate-Editor',
-      docTitle: 'Rechnung 2026-0412',
-      docLines: [
-        'Stadtwerke Musterstadt GmbH',
-        'Rechnungsdatum 03.12.2026',
-        'Abschlag Strom Dezember',
-        'Gesamtbetrag 84,20 EUR',
-      ],
-      panelTitle: 'Felder',
-      schema: 'Schema: Rechnung',
-      fields: [
-        { label: 'Absender', value: 'Stadtwerke Musterstadt', state: 'confirmed' },
-        { label: 'Datum', value: '03.12.2026', state: 'confirmed' },
-        { label: 'Betrag', value: '84,20 EUR', state: 'review' },
-      ],
-      evidence: 'Seite 1',
-      confirmed: 'Bestätigt',
-      review: 'Prüfen',
+    screenshot: {
+      caption:
+        'Echte Ansicht der App: eine Beispielrechnung, gelesen nach zwei bestätigten Rechnungen desselben Absenders',
+      alt: 'Docuvate zeigt eine Rechnung. Rechnungsnummer, Absender, Datum, Fälligkeit und Betrag sind im Original umrandet und stehen rechts als Werte.',
     },
     flow: {
       kicker: 'So funktioniert es',
@@ -150,17 +135,17 @@ export const deContent: SiteContent = {
     principles: {
       kicker: 'Warum Docuvate',
       heading: 'Gebaut für Daten, denen man trauen kann',
-      lead: 'Nicht jede Erkennung ist richtig. Docuvate ist darauf ausgelegt, dass das nie unbemerkt bleibt.',
+      lead: 'Nicht jede Erkennung ist richtig. Docuvate zeigt deshalb, wie sicher ein Wert ist und woher er kommt.',
       cards: [
         {
           icon: 'evidence',
-          title: 'Jeder Wert mit Beleg',
-          body: 'Zu jedem Feld sehen Sie die Region im Original. Nachvollziehbar statt geraten.',
+          title: 'Werte mit Beleg',
+          body: 'Docuvate umrandet gelesene Werte direkt im Original. Sie sehen auf einen Blick, woher eine Zahl kommt.',
         },
         {
           icon: 'shield',
           title: 'Ihre Korrektur gilt',
-          body: 'Manuelle Änderungen bleiben bei erneuter Erkennung erhalten und werden nie still überschrieben.',
+          body: 'Was Sie bestätigen oder ändern, bleibt bei erneuter Erkennung erhalten. Und Docuvate lernt daraus für das nächste Dokument.',
         },
         {
           icon: 'schema',
@@ -217,6 +202,30 @@ export const deContent: SiteContent = {
           description: 'Automationen bei neuen Dokumenten',
         },
       ],
+    },
+    vision: {
+      kicker: 'Wohin es geht',
+      heading: 'Erst geprüfte Daten. Dann weniger Arbeit.',
+      lead: 'Sauber gelesene Dokumente sind der Anfang. Darauf bauen wir auf, Schritt für Schritt und ohne Ihnen Entscheidungen abzunehmen.',
+      tag: 'Geplant',
+      cards: [
+        {
+          icon: 'check',
+          title: 'Ein vollständiger Bestand',
+          body: 'Alle Dokumente eines Haushalts oder Unternehmens an einem Ort, mit Fristen, Beträgen und Laufzeiten auf einem Zeitstrahl.',
+        },
+        {
+          icon: 'schema',
+          title: 'Automationen',
+          body: 'Einordnen, Lücken schließen und Duplikate finden laufen von selbst. Eigene Abläufe legen Sie später selbst an.',
+        },
+        {
+          icon: 'users',
+          title: 'Agenten mit Aufsicht',
+          body: 'Ein Agent bereitet die Kündigung vor oder prüft die Rechnung gegen den Vertrag. Abgeschickt wird erst, wenn Sie zustimmen.',
+        },
+      ],
+      cta: 'Stand und Ausblick lesen',
     },
     editions: {
       kicker: 'Zwei Wege',

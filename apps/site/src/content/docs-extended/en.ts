@@ -32,17 +32,6 @@ export const docsExtendedEn: DocsExtendedContent = {
         { path: '/docs/service-api-keys', label: 'Access tokens and MCP' },
       ],
     },
-    {
-      title: 'Comparisons',
-      items: [
-        { path: '/docs/comparisons/methodology', label: 'Methodology' },
-        { path: '/docs/comparisons/paperless-ngx', label: 'vs Paperless-ngx' },
-        { path: '/docs/comparisons/papra', label: 'vs Papra' },
-        { path: '/docs/comparisons/docspell', label: 'vs Docspell' },
-        { path: '/docs/comparisons/mayan-edms', label: 'vs Mayan EDMS' },
-        { path: '/docs/comparisons/docuware', label: 'vs DocuWare' },
-      ],
-    },
   ],
   usingDocuvate: {
     meta: {
@@ -227,7 +216,6 @@ export const docsExtendedEn: DocsExtendedContent = {
           'Compare the number of documents in both systems and open a few samples.',
           'Set up a [backup](/docs/backup-and-upgrade) for Docuvate.',
           'Keep Paperless-ngx and its backup until you are sure.',
-          'The [comparison](/docs/comparisons/paperless-ngx) lists the differences between the two.',
         ],
       },
     ],
@@ -257,8 +245,7 @@ export const docsExtendedEn: DocsExtendedContent = {
         heading: 'Known limits',
         paragraphs: ['As of 22 December 2026.'],
         bullets: [
-          '**Large archives:** the web app loads the 200 newest documents, and the exact review status of the first 60. Older documents are stored and reachable through the API and search, but missing from lists and counts.',
-          '**Place in the original:** for values read automatically, the place in the original is not stored permanently yet. It is missing from the API and MCP.',
+          '**Place in the original:** the app looks for a value in the document and marks it there. If the same value appears more than once, the mark can be in the wrong place. The API and MCP do not return the place yet.',
           '**Amounts:** without a thousands separator the first digit can be lost, for example 644,76 instead of 1644,76. Check amounts before you confirm them.',
           '**E-invoices:** the data embedded in ZUGFeRD and Factur-X files is not read yet, only the visible page.',
           '**Labels:** Docuvate needs a few examples before it suggests labels.',
@@ -270,9 +257,10 @@ export const docsExtendedEn: DocsExtendedContent = {
         paragraphs: ['Without dates, because the order may change.'],
         bullets: [
           '**The place in the original for every value:** page and position are stored and also returned by the API and MCP.',
-          '**Assistants only suggest:** an access token will no longer be able to confirm values. A person in the app always decides.',
-          '**A simpler menu:** “Eingang” (inbox) becomes “Offene Fragen” (open questions). Calendar and data views move into documents; schemas, labels and connectors move under “Struktur”.',
-          '**Automations:** classifying, filling gaps and finding duplicates as routines you can see and adjust.',
+          '**Assistants do not confirm:** an access token will no longer be able to confirm values. A person in the app always decides.',
+          '**A simpler menu:** “Eingang” (inbox) becomes “Aufgaben” (tasks). Calendar and data views move into documents; schemas, labels and connectors move under “Struktur”.',
+          '**Automations:** classifying, filling gaps and finding duplicates as routines you can see and adjust. Your own routines are to follow.',
+          '**Agents:** your own agent or a Docuvate agent prepares tasks, such as a cancellation letter. Deleting, publishing and anything that leaves Docuvate stays with you.',
           '**Prism:** a new model for reading fields, still an experiment. More under [models](/docs/models#prism).',
         ],
       },
@@ -336,7 +324,7 @@ export const docsExtendedEn: DocsExtendedContent = {
         heading: 'Where it is going',
         paragraphs: [
           'The measure is not recognition accuracy alone, but how many documents per minute of human work become reliable data. The deadline calendar already exists. More applications on the reviewed data are to follow, such as a cash-flow forecast or a utility-cost check.',
-          'More on the structure is in the [architecture](/docs/architecture), and how Docuvate differs from other tools is in the [comparisons](/docs/comparisons/methodology).',
+          'More on the structure is in the [architecture](/docs/architecture), the current state under [status and outlook](/docs/outlook).',
         ],
       },
     ],
@@ -386,7 +374,7 @@ export const docsExtendedEn: DocsExtendedContent = {
           '**Sections and tables:** LUNA structures the text, TACO detects tables with rows and cells, borderless ones too.',
           '**Embedding:** multilingual-e5-small as an int8 model in ONNX Runtime, about 118 MB, no GPU.',
           '**Labels:** a few examples are enough; probabilities are calibrated so that "certain" means certain.',
-          '**Fields:** suggestions according to the document schema. The worker determines the place in the original; it is [not stored permanently yet](/docs/outlook#limits).',
+          '**Fields:** suggestions according to the document schema. The app marks the place in the original, [with some limits](/docs/outlook#limits).',
         ],
       },
       {

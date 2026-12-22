@@ -6,7 +6,6 @@ import { useEffect, type ReactNode } from 'react';
 import { observeSiteHeaderHeight } from '../lib/siteHeaderHeight';
 import { useLocale } from '../context/LocaleContext';
 import { switchLocalePath, type SiteLocale } from '../lib/routes';
-import { comparisonsDetailPath, comparisonsHubPath } from '../lib/compareData';
 import { resolvePrimaryNavKey, type PrimaryNavKey } from '../lib/sitePrimaryNav';
 import { useDocuvateTheme } from '../lib/useDocuvateTheme';
 import { MobileNav } from './MobileNav';
@@ -63,7 +62,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const onLegal =
     path === '/impressum' || path === '/datenschutz' || path === '/lizenz' || path === '/license';
   const licensePath = locale === 'de' ? '/lizenz' : '/license';
-  const compareHub = comparisonsHubPath(locale);
   const activeNavKey = resolvePrimaryNavKey(path);
 
   const navLink = (key: PrimaryNavKey, to: string, label: string) => {
@@ -98,7 +96,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <nav className="site-nav" aria-label="Primary">
             {navLink('docs', '/docs', content.nav.docs)}
             {navLink('marketplace', '/marktplatz', content.nav.marketplace)}
-            {navLink('comparisons', compareHub, content.nav.comparisons)}
             <Link to={localizePath('/#editions-heading')}>{content.nav.editions}</Link>
             {navLink('api', '/docs/api', content.nav.api)}
             <a href={GITHUB_URL} target="_blank" rel="noreferrer">
@@ -162,23 +159,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <Link to={localizePath(locale === 'de' ? '/docs/architektur' : '/docs/architecture')}>
                 {locale === 'de' ? 'Architektur' : 'Architecture'}
               </Link>
-            </div>
-          </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.comparisons}</strong>
-            <div className="site-footer-links site-footer-links-col">
-              <Link to={localizePath(compareHub)}>
-                {locale === 'de' ? 'Rubrik und Methodik' : 'Rubric and methodology'}
-              </Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'paperless-ngx'))}>
-                vs Paperless-ngx
-              </Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'papra'))}>vs Papra</Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'docspell'))}>vs Docspell</Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'mayan-edms'))}>
-                vs Mayan EDMS
-              </Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'docuware'))}>vs DocuWare</Link>
             </div>
           </div>
           <div>

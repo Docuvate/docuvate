@@ -27,11 +27,11 @@ test.describe('site header nav active state', () => {
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('API');
   });
 
-  test('DE comparison detail highlights only Vergleiche', async ({ page }) => {
+  test('DE comparison detail is not in the menu and counts as documentation', async ({ page }) => {
     await initLocale(page, 'de');
     await page.goto('/docs/vergleiche/papra');
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Vergleiche');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Dokumentation');
   });
 
   test('EN SDKs page highlights only API', async ({ page }) => {

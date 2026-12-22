@@ -7,8 +7,6 @@ export type LandingIcon =
 
 export type LandingCard = { icon: LandingIcon; title: string; body: string };
 
-export type LandingField = { label: string; value: string; state: 'confirmed' | 'review' };
-
 export type IntegrationItem = { id: string; name: string; description: string };
 
 export type LandingContent = {
@@ -23,20 +21,19 @@ export type LandingContent = {
     signIn: string;
     facts: string[];
   };
-  demo: {
-    caption: string;
-    docTitle: string;
-    docLines: string[];
-    panelTitle: string;
-    schema: string;
-    fields: LandingField[];
-    evidence: string;
-    confirmed: string;
-    review: string;
-  };
+  /** The real app with a sample document, see public/app. */
+  screenshot: { caption: string; alt: string };
   flow: { kicker: string; heading: string; lead: string; steps: LandingCard[] };
   principles: { kicker: string; heading: string; lead: string; cards: LandingCard[] };
   integrations: { kicker: string; heading: string; lead: string; items: IntegrationItem[] };
+  vision: {
+    kicker: string;
+    heading: string;
+    lead: string;
+    tag: string;
+    cards: LandingCard[];
+    cta: string;
+  };
   editions: {
     kicker: string;
     heading: string;

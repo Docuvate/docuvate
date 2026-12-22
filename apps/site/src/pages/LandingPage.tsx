@@ -87,58 +87,24 @@ function Mascot({ className, eager = false }: { className: string; eager?: boole
   );
 }
 
-/** Illustration (not a screenshot): a page with field regions and the review panel, in the editor's colours. */
-function HeroDemo({ demo }: { demo: LandingContent['demo'] }) {
+/** The real app with a sample invoice, one picture per colour scheme. No drawn interface here. */
+function HeroScreenshot({ shot }: { shot: LandingContent['screenshot'] }) {
   return (
-    <figure className="lp-demo">
-      <figcaption className="sr-only">{demo.caption}</figcaption>
-      <div className="lp-demo-window" aria-hidden="true">
-        <div className="lp-demo-bar">
-          <span />
-          <span />
-          <span />
-          <em>{demo.docTitle}.pdf</em>
-        </div>
-        <div className="lp-demo-body">
-          <div className="lp-demo-page">
-            <div className="lp-demo-letterhead" />
-            <p className="lp-demo-line lp-region lp-region-a">{demo.docLines[0]}</p>
-            <p className="lp-demo-line lp-region lp-region-b">{demo.docLines[1]}</p>
-            <div className="lp-demo-text">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="lp-demo-table">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-            <p className="lp-demo-line lp-demo-sub">{demo.docLines[2]}</p>
-            <p className="lp-demo-line lp-region lp-region-c">{demo.docLines[3]}</p>
-          </div>
-          <div className="lp-demo-panel">
-            <div className="lp-demo-panel-head">
-              <strong>{demo.panelTitle}</strong>
-              <small>{demo.schema}</small>
-            </div>
-            {demo.fields.map((f, i) => (
-              <div key={f.label} className={`lp-field lp-field-${i} lp-field-${f.state}`}>
-                <small>{f.label}</small>
-                <span>{f.value}</span>
-                <b>
-                  {f.state === 'confirmed' ? <Check size={12} strokeWidth={2.5} /> : null}
-                  {f.state === 'confirmed' ? demo.confirmed : demo.review}
-                </b>
-                <em>{demo.evidence}</em>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+    <figure className="lp-shot">
+      {(['light', 'dark'] as const).map((theme) => (
+        <img
+          key={theme}
+          className={`lp-shot-${theme}`}
+          src={`/app/document-${theme}-1000.webp`}
+          srcSet={`/app/document-${theme}-1000.webp 1000w, /app/document-${theme}-2000.webp 2000w`}
+          sizes="(max-width: 1000px) 92vw, 640px"
+          width={1000}
+          height={700}
+          alt={shot.alt}
+          decoding="async"
+        />
+      ))}
+      <figcaption>{shot.caption}</figcaption>
     </figure>
   );
 }
@@ -184,7 +150,7 @@ export function LandingPage() {
             </ul>
           </div>
           <div className="lp-hero-visual">
-            <HeroDemo demo={l.demo} />
+            <HeroScreenshot shot={l.screenshot} />
             <Mascot className="lp-mascot-hero" eager />
           </div>
         </div>
@@ -254,7 +220,33 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="lp-section lp-tint" aria-labelledby="editions-heading">
+      <section className="lp-section lp-tint" aria-labelledby="vision-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.vision.kicker}</p>
+            <h2 id="vision-heading">{l.vision.heading}</h2>
+            <p>{l.vision.lead}</p>
+          </header>
+          <div className="lp-cards">
+            {l.vision.cards.map((c) => (
+              <article key={c.title} className="lp-card">
+                <CardIcon icon={c.icon} />
+                <p className="lp-card-tag">{l.vision.tag}</p>
+                <h3>{c.title}</h3>
+                <p>{c.body}</p>
+              </article>
+            ))}
+          </div>
+          <Link
+            className="lp-textlink lp-vision-link"
+            to={localizePath(locale === 'de' ? '/docs/ausblick' : '/docs/outlook')}
+          >
+            {l.vision.cta}
+          </Link>
+        </div>
+      </section>
+
+      <section className="lp-section" aria-labelledby="editions-heading">
         <div className="lp-container">
           <header className="lp-section-head">
             <p className="lp-kicker">{l.editions.kicker}</p>
@@ -301,7 +293,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="lp-section" aria-labelledby="faq-heading">
+      <section className="lp-section lp-tint" aria-labelledby="faq-heading">
         <div className="lp-container lp-narrow">
           <h2 id="faq-heading" className="lp-faq-heading">
             {l.faq.heading}

@@ -10,7 +10,8 @@ const { prerenderRoutes } = await import(
 );
 
 const baseUrl = process.env.SITE_URL ?? 'https://docuvate.de';
-const paths = prerenderRoutes;
+// The comparison pages stay reachable by their address but are no longer promoted.
+const paths = prerenderRoutes.filter((p) => !/\/docs\/(vergleiche|comparisons)\//.test(p));
 
 const urls = paths
   .map(
