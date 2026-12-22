@@ -4,6 +4,7 @@ Self-hosted, CPU-only document management and extraction. Keep it that way: no G
 inference service, no LLM in the core.
 
 ## Where things are
+
 - `apps/web-next/src` – the web app at `/` (plain JS, React + htm). `app.js` holds session and
   actions, `screens/` one module per page, `state/`, `lib/`, `components/`.
 - `apps/api/src/modules/<feature>` – NestJS API (business logic, authorization).
@@ -16,6 +17,7 @@ inference service, no LLM in the core.
 Search first and read only the files you need.
 
 ## Checks (run the ones for what you touched)
+
 - Web: `pnpm --filter @docuvate/web-next lint`, `... test`, `... build`
 - API: in `apps/api`: `npx tsc -p tsconfig.json --noEmit`, `npx vitest run -c vitest.config.ts`,
   `pnpm --filter @docuvate/api lint`
@@ -26,12 +28,14 @@ Search first and read only the files you need.
 User-facing changes count as done only after trying them in a browser.
 
 ## Write less
+
 Before adding code: is it needed? Does it already exist here? Does the platform or an installed
 dependency do it? Otherwise write the smallest correct version, and cover branching, parsing, money
 and permission logic with a test. Never trim validation, authorization, error handling or
 accessibility.
 
 ## Invariants
+
 - Manual corrections win. Reprocessing never overwrites confirmed or hand-edited values or geometry.
 - Published revisions are immutable.
 - No tenant or user sees another's data.
@@ -42,4 +46,5 @@ accessibility.
 - Every new source file needs the SPDX header.
 
 ## Continuing later
+
 Record open work in the matching file under `docs/`, not only in the chat.
