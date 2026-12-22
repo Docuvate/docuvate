@@ -35,6 +35,9 @@ export class JobOutboxEntity {
   @Column('integer', { name: 'max_attempts', default: () => '5' })
   maxAttempts: number;
 
+  @Column('integer', { name: 'ml_profile_revision', default: () => '0' })
+  mlProfileRevision: number;
+
   @Column('timestamp with time zone', {
     name: 'next_attempt_at',
     default: () => 'now()',

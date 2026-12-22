@@ -1,6 +1,6 @@
 -- Automations (event, conditions, actions, question), their runs per document, and agents with
 -- their orders. The owner is stored on automations and agents only; runs and jobs reach it through them.
-CREATE TABLE public.automations (
+CREATE TABLE IF NOT EXISTS public.automations (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     user_id text NOT NULL,
     created_by text NOT NULL,
@@ -13,10 +13,10 @@ CREATE TABLE public.automations (
     CONSTRAINT automations_pkey PRIMARY KEY (id),
     CONSTRAINT automations_name_check CHECK (char_length(name) BETWEEN 1 AND 80)
 );
-CREATE INDEX automations_user_id_idx ON public.automations (user_id, created_at);
+CREATE INDEX IF NOT EXISTS automations_user_id_idx ON public.automations (user_id, created_at);
 
 -- One row per automation and document: an automation handles each document once.
-CREATE TABLE public.automation_runs (
+CREATE TABLE IF NOT EXISTS public.automation_runs (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     automation_id uuid NOT NULL,
     document_id uuid NOT NULL,
@@ -32,9 +32,9 @@ CREATE TABLE public.automation_runs (
     CONSTRAINT automation_runs_status_check
         CHECK (status IN ('running', 'skipped', 'done', 'waiting', 'answered', 'failed'))
 );
-CREATE INDEX automation_runs_document_id_idx ON public.automation_runs (document_id);
+CREATE INDEX IF NOT EXISTS automation_runs_document_id_idx ON public.automation_runs (document_id);
 
-CREATE TABLE public.agents (
+CREATE TABLE IF NOT EXISTS public.agents (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     user_id text NOT NULL,
     name text NOT NULL,
@@ -57,9 +57,9 @@ CREATE TABLE public.agents (
     CONSTRAINT agents_token_id_fkey
         FOREIGN KEY (token_id) REFERENCES public.personal_access_tokens(id) ON DELETE CASCADE
 );
-CREATE INDEX agents_user_id_idx ON public.agents (user_id, created_at);
+CREATE INDEX IF NOT EXISTS agents_user_id_idx ON public.agents (user_id, created_at);
 
-CREATE TABLE public.agent_jobs (
+CREATE TABLE IF NOT EXISTS public.agent_jobs (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     agent_id uuid NOT NULL,
     document_id uuid,
@@ -79,7 +79,7 @@ CREATE TABLE public.agent_jobs (
     CONSTRAINT agent_jobs_status_check
         CHECK (status IN ('open', 'review', 'done', 'rejected', 'failed'))
 );
-CREATE INDEX agent_jobs_agent_id_idx ON public.agent_jobs (agent_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS agent_jobs_agent_id_idx ON public.agent_jobs (agent_id, created_at DESC);
 
 -- The person's time zone decides when a reminder leaves (7:00 there).
-ALTER TABLE public.deadline_reminder_settings ADD COLUMN time_zone text;
+ALTER TABLE public.deadline_reminder_settings ADD COLUMN IF NOT EXISTS time_zone text;
