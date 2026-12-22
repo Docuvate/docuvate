@@ -366,7 +366,7 @@ function openItems(docs) {
   const items = [];
   for (const d of docs) {
     if (d.state === 'failed') items.push({ id: d.id + ':fail', doc: d, kind: 'error', title: 'Texterkennung erneut starten', detail: `${d.title} · ${d.note ?? 'Grund unbekannt'}`, icon: 'triangle-alert', tone: 'err' });
-    if (d.dupOf) items.push({ id: d.id + ':dup', doc: d, kind: 'duplicate', title: 'Mögliches Duplikat prüfen', detail: `Sehr ähnlich wie „${docs.find((x) => x.id === d.dupOf)?.title}“`, icon: 'copy', tone: 'warn' });
+    if (d.dupOf) items.push({ id: d.id + ':dup', doc: d, kind: 'duplicate', title: 'Mögliches Duplikat prüfen', detail: `${d.title} · sehr ähnlich wie „${d.dupTitle}“`, icon: 'copy', tone: 'warn' });
     if (!d.schema && d.state !== 'failed' && d.state !== 'queued' && d.state !== 'processing') items.push({ id: d.id + ':cls', doc: d, kind: 'classify', title: 'Dokumenttyp bestimmen', detail: `${d.title} · ${d.note || 'kein Schema zugeordnet'}`, icon: 'shapes', tone: 'info' });
     for (const fl of d.fields || []) {
       if (d.dupOf) continue;
@@ -525,7 +525,7 @@ const KINDS = [['all', 'Alle'], ['uncertain', 'Unsichere Werte'], ['missing', 'F
 function Inbox({ sub }) {
   const { S } = useApp();
   const [kind, setKind] = useState(sub || 'all');
-  const pub = S.docs.filter((d) => d.state === 'ready').map((d) => ({ id: d.id + ':pub', doc: d, kind: 'publish', title: 'Veröffentlichen', detail: `${d.title} · alle Pflichtfelder bestätigt`, icon: 'send', tone: 'info' }));
+  const pub = S.docs.filter((d) => d.state === 'ready' && d.schema).map((d) => ({ id: d.id + ':pub', doc: d, kind: 'publish', title: 'Veröffentlichen', detail: `${d.title} · alle Pflichtfelder bestätigt`, icon: 'send', tone: 'info' }));
   const all = [...S.open, ...pub];
   const items = kind === 'all' ? all : all.filter((i) => i.kind === kind);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Eingang' }]} />
@@ -1031,7 +1031,7 @@ function Editor({ docId, focusKey }) {
         <select class="input rsel" aria-label="Label hinzufügen" value="" onChange=${(e) => e.target.value && A.setLabels(doc.id, [...doc.labels, e.target.value])}><option value="">Label hinzufügen …</option>${LABELS.filter((l) => !doc.labels.includes(l)).map((l) => html`<option key=${l} value=${l}>${l}</option>`)}</select></div>
         <div class="rchips">${doc.labels.length ? doc.labels.map((l) => html`<span key=${l} class="chip">${l}<button aria-label=${'Label entfernen: ' + l} onClick=${() => A.setLabels(doc.id, doc.labels.filter((x) => x !== l))}>×</button></span>`) : html`<span class="muted" style=${{ fontSize: 12 }}>Keine Labels</span>`}</div></${G}>
       <${G} cap="Anzeigen"><${RB} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${G}>
-      <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready'} why=${doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Revision.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
+      <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Revision.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
     page: html`${history}<${G} cap="Erkennung"><${RB} ic="scan-text" l="Neu lesen" dis=${busy} why="Analyse läuft bereits." run=${() => A.retry(doc.id)} /></${G}>`,
     text: html`${history}<${G} cap="Text"><${RB} ic="text-cursor" l="Textblock" on=${tool === 'draw' && drawType === 'text'} run=${() => { setDrawType('text'); setTool('draw'); }} /><${RB} ic="list-ordered" l="Lesereihenfolge" run=${() => { setLeftOpen(true); setLeftTab('outline'); }} /></${G}><${G} cap="Darstellung"><${RB} ic="file-type" l="Erkannter Text" on=${rep === 'text'} run=${() => setRep(rep === 'text' ? 'original' : 'text')} /></${G}>`,
     fields: html`${history}<${G} cap="Wert"><${RB} ic="check" l="Bestätigen" k="Enter" dis=${!fieldOpen} why=${field ? 'Wert ist bereits bestätigt.' : 'Wählen Sie ein Feld im Dokument oder links.'} run=${() => A.decide(doc.id, field.key, 'confirm')} /><${RB} ic="pencil" l="Korrigieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => { setRightOpen(true); document.getElementById('insp-value')?.focus(); }} /><${RB} ic="circle-slash" l="Verwerfen" dis=${!fieldOpen || field?.value == null} why="Kein offener Vorschlag ausgewählt." run=${() => A.decide(doc.id, field.key, 'reject')} /><${RB} ic="circle-off" l="Nicht vorhanden" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => A.decide(doc.id, field.key, 'absent')} /></${G}>
@@ -1066,7 +1066,7 @@ function Editor({ docId, focusKey }) {
       <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => { setSel(null); setRightOpen(true); }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
         ${firstOpen ? html`<a class="btn sm" href=${BASE + 'review/' + doc.id + '~' + firstOpen.key}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
-        ${doc.state === 'ready' ? html`<button class="btn sm primary" onClick=${() => A.publish(doc.id)}><${Icon} n="send" s=${14} />Veröffentlichen</button>` : null}
+        ${doc.state === 'ready' && docSchema ? html`<button class="btn sm primary" onClick=${() => A.publish(doc.id)}><${Icon} n="send" s=${14} />Veröffentlichen</button>` : null}
         <button class="btn sm" aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => { setExpert(!expert); setTool('select'); if (expert && selObj && selObj.type !== 'field') setSel(null); }}><${Icon} n=${expert ? 'check' : 'pencil-ruler'} s=${14} />${expert ? 'Fertig' : 'Bearbeiten'}</button>
         ${expert ? null : html`<button class="icon-btn" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} aria-label="Werte ein/aus" title="Werte ( ] )"><${Icon} n="panel-right" /></button>`}
         <button class="icon-btn" title="Dokument löschen" aria-label="Dokument löschen" onClick=${() => { A.deleteDocs([doc.id]); nav('documents'); }}><${Icon} n="trash-2" /></button>

@@ -233,7 +233,14 @@ export function markDuplicates(docs, sets) {
     const members = [...set.documents].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     for (const m of members.slice(1)) {
       const d = byId.get(m.documentId);
-      if (d) Object.assign(d, { dupOf: members[0].documentId, dupSet: set.setId });
+      // The other document may be missing in the list, which shows one document per set.
+      const of = members[0];
+      if (d)
+        Object.assign(d, {
+          dupOf: of.documentId,
+          dupTitle: of.title || of.filename,
+          dupSet: set.setId,
+        });
     }
   }
 }
