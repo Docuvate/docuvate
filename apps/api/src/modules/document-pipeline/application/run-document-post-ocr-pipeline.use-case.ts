@@ -8,8 +8,13 @@ import { DocumentPipelineRegistry } from './document-pipeline.registry.js';
 export class RunDocumentPostOcrPipelineUseCase {
   constructor(private readonly registry: DocumentPipelineRegistry) {}
 
-  async execute(documentId: string, userId: string, content: string): Promise<void> {
-    await this.registry.runPostOcr({ documentId, userId, content });
+  async execute(
+    documentId: string,
+    userId: string,
+    content: string,
+    mlProfileRevision?: number
+  ): Promise<void> {
+    await this.registry.runPostOcr({ documentId, userId, content, mlProfileRevision });
   }
 
   listModuleDescriptors() {

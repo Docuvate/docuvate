@@ -21,7 +21,8 @@ may change without notice. Additions are fine; renames and removals need a match
 update.
 
 - `@docuvate/api/extension`: `AuthGuard`, `AdminGuard`, `Public`, `Session`, `AuthSubject`,
-  authorization types, all domain port tokens and interfaces (`shared/domain/ports.ts`),
+  authorization types, all domain port tokens and interfaces (`shared/domain/ports.ts`, among them
+  `FIELD_MODEL_TRIAL_PORT` for comparing schema-field models, ADR 025),
   `PG_POOL`, the OpenAPI decorators, and the migration types. The API build emits its
   declarations (`apps/api/dist/extension/index.d.ts`); build the API once before
   type-checking an extension.

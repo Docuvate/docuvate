@@ -41,6 +41,14 @@ export type ActivateExtractionSchemaVersionRequestDto = {
     version: number;
 };
 
+export type ActivateMlProfileRequestDto = {
+    /**
+     * 0 activates the built-in Legacy preset
+     */
+    revision: number;
+    expectedStateVersion: number;
+};
+
 export type AddLabelRecommendationBlocklistRequestDto = {
     phrase: string;
 };
@@ -267,6 +275,13 @@ export type CreateExtractionSchemaRequestDto = {
 export type CreateFolderRequestDto = {
     name: string;
     parentId?: string;
+};
+
+export type CreateMlProfileRequestDto = {
+    preset: 'legacy' | 'prism';
+    note?: string;
+    artifactId?: string;
+    overrides?: Array<MlSlotOverrideDto>;
 };
 
 export type CreateSavedDocumentViewRequestDto = {
@@ -964,6 +979,17 @@ export type LayoutTypstResponseDto = {
 
 export type LibraryTableColumnId = 'title' | 'labels' | 'date' | 'status' | 'folder' | 'updated';
 
+export type MlFieldSuggestionResponseDto = {
+    id: string;
+    fieldKey: string;
+    value: string;
+    confidence: number;
+    page: number;
+    bbox: Array<number>;
+    revision: number;
+    implementationId: string;
+};
+
 export type MlModelFamilyDto = {
     id: string;
     kind: 'embedding' | 'ocr' | 'docqa' | 'field_extractor';
@@ -995,6 +1021,33 @@ export type MlModelVersionListResponseDto = {
     versions: Array<MlModelVersionDto>;
 };
 
+export type MlPipelineStateResponseDto = {
+    stateVersion: number;
+    activeRevision: number;
+    candidateRevision: number;
+    candidateMode: 'off' | 'shadow' | 'review';
+    experimentalEnabled: boolean;
+    catalogAvailable: boolean;
+    slots: Array<{
+        [key: string]: unknown;
+    }>;
+    brokenArtifacts: Array<{
+        [key: string]: unknown;
+    }>;
+    profiles: Array<{
+        [key: string]: unknown;
+    }>;
+    runs: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type MlProfileValidationResponseDto = {
+    revision: number;
+    errors: Array<string>;
+    releaseBlockers: Array<string>;
+};
+
 export type MlRetrainJobDto = {
     id: string;
     familyId: string;
@@ -1010,6 +1063,12 @@ export type MlRetrainJobDto = {
 
 export type MlRetrainJobListResponseDto = {
     jobs: Array<MlRetrainJobDto>;
+};
+
+export type MlSlotOverrideDto = {
+    slotId: string;
+    implementationId: string;
+    artifactId?: string;
 };
 
 export type MoveDocumentsPreviousFolderDto = {
@@ -1178,6 +1237,12 @@ export type SetAdminUserFeatureFlagRequestDto = {
 
 export type SetAdminUserRoleRequestDto = {
     role: 'admin' | 'member';
+};
+
+export type SetMlCandidateRequestDto = {
+    revision?: number;
+    mode: 'off' | 'shadow' | 'review';
+    expectedStateVersion: number;
 };
 
 export type SetMlModelLifecycleRequestDto = {
@@ -3879,6 +3944,80 @@ export type ListDocumentLayoutTokensResponses = {
 
 export type ListDocumentLayoutTokensResponse = ListDocumentLayoutTokensResponses[keyof ListDocumentLayoutTokensResponses];
 
+export type ListMlSuggestionsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/documents/{id}/ml-suggestions';
+};
+
+export type ListMlSuggestionsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListMlSuggestionsError = ListMlSuggestionsErrors[keyof ListMlSuggestionsErrors];
+
+export type ListMlSuggestionsResponses = {
+    200: Array<MlFieldSuggestionResponseDto>;
+};
+
+export type ListMlSuggestionsResponse = ListMlSuggestionsResponses[keyof ListMlSuggestionsResponses];
+
+export type AcceptMlSuggestionData = {
+    body?: never;
+    path: {
+        id: string;
+        suggestionId: string;
+    };
+    query?: never;
+    url: '/documents/{id}/ml-suggestions/{suggestionId}/accept';
+};
+
+export type AcceptMlSuggestionErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type AcceptMlSuggestionError = AcceptMlSuggestionErrors[keyof AcceptMlSuggestionErrors];
+
+export type AcceptMlSuggestionResponses = {
+    200: OkResponseDto;
+};
+
+export type AcceptMlSuggestionResponse = AcceptMlSuggestionResponses[keyof AcceptMlSuggestionResponses];
+
+export type RejectMlSuggestionData = {
+    body?: never;
+    path: {
+        id: string;
+        suggestionId: string;
+    };
+    query?: never;
+    url: '/documents/{id}/ml-suggestions/{suggestionId}/reject';
+};
+
+export type RejectMlSuggestionErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type RejectMlSuggestionError = RejectMlSuggestionErrors[keyof RejectMlSuggestionErrors];
+
+export type RejectMlSuggestionResponses = {
+    200: OkResponseDto;
+};
+
+export type RejectMlSuggestionResponse = RejectMlSuggestionResponses[keyof RejectMlSuggestionResponses];
+
 export type ListDocumentPageTransformsData = {
     body?: never;
     path: {
@@ -5700,6 +5839,118 @@ export type GetHardwareCapabilitiesResponses = {
 };
 
 export type GetHardwareCapabilitiesResponse = GetHardwareCapabilitiesResponses[keyof GetHardwareCapabilitiesResponses];
+
+export type GetMlPipelineData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/settings/ml-pipeline';
+};
+
+export type GetMlPipelineErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetMlPipelineError = GetMlPipelineErrors[keyof GetMlPipelineErrors];
+
+export type GetMlPipelineResponses = {
+    200: MlPipelineStateResponseDto;
+};
+
+export type GetMlPipelineResponse = GetMlPipelineResponses[keyof GetMlPipelineResponses];
+
+export type ActivateMlProfileData = {
+    body: ActivateMlProfileRequestDto;
+    path?: never;
+    query?: never;
+    url: '/settings/ml-pipeline/active';
+};
+
+export type ActivateMlProfileErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ActivateMlProfileError = ActivateMlProfileErrors[keyof ActivateMlProfileErrors];
+
+export type ActivateMlProfileResponses = {
+    200: OkResponseDto;
+};
+
+export type ActivateMlProfileResponse = ActivateMlProfileResponses[keyof ActivateMlProfileResponses];
+
+export type SetMlCandidateData = {
+    body: SetMlCandidateRequestDto;
+    path?: never;
+    query?: never;
+    url: '/settings/ml-pipeline/candidate';
+};
+
+export type SetMlCandidateErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type SetMlCandidateError = SetMlCandidateErrors[keyof SetMlCandidateErrors];
+
+export type SetMlCandidateResponses = {
+    200: OkResponseDto;
+};
+
+export type SetMlCandidateResponse = SetMlCandidateResponses[keyof SetMlCandidateResponses];
+
+export type CreateMlProfileData = {
+    body: CreateMlProfileRequestDto;
+    path?: never;
+    query?: never;
+    url: '/settings/ml-pipeline/profiles';
+};
+
+export type CreateMlProfileErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type CreateMlProfileError = CreateMlProfileErrors[keyof CreateMlProfileErrors];
+
+export type CreateMlProfileResponses = {
+    200: MlProfileValidationResponseDto;
+};
+
+export type CreateMlProfileResponse = CreateMlProfileResponses[keyof CreateMlProfileResponses];
+
+export type ValidateMlProfileData = {
+    body?: never;
+    path: {
+        revision: number;
+    };
+    query?: never;
+    url: '/settings/ml-pipeline/profiles/{revision}/validate';
+};
+
+export type ValidateMlProfileErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ValidateMlProfileError = ValidateMlProfileErrors[keyof ValidateMlProfileErrors];
+
+export type ValidateMlProfileResponses = {
+    200: MlProfileValidationResponseDto;
+};
+
+export type ValidateMlProfileResponse = ValidateMlProfileResponses[keyof ValidateMlProfileResponses];
 
 export type GetWorkspaceMlSettingsData = {
     body?: never;

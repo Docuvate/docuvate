@@ -32,6 +32,8 @@ export interface JobOutboxRecord {
   enqueuedAt: Date | null;
   startedAt: Date | null;
   finishedAt: Date | null;
+  /** ML profile revision pinned when the job was (re)scheduled; retries keep it. */
+  mlProfileRevision?: number;
 }
 
 export interface ScheduleDocumentExtractionResult {

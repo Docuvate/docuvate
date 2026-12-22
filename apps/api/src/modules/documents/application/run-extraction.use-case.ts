@@ -51,7 +51,7 @@ export class RunExtractionUseCase {
     private readonly autoAcceptCalibratedReview: AutoAcceptCalibratedReviewUseCase
   ) {}
 
-  async execute(documentId: string): Promise<void> {
+  async execute(documentId: string, options: { mlProfileRevision?: number } = {}): Promise<void> {
     const doc = await this.documents.findById(documentId);
     if (!doc) {
       throw new NotFoundError('Document');
@@ -94,11 +94,7 @@ export class RunExtractionUseCase {
       );
       await this.documents.saveExtractionImages(documentId, persistedImages);
       const persistTasks: Promise<void>[] = [
-        this.persistRepresentation.execute(
-          doc.userId,
-          documentId,
-          result.documentRepresentation
-        ),
+        this.persistRepresentation.execute(doc.userId, documentId, result.documentRepresentation),
         this.syncSearchIndex.execute(doc.userId, documentId, {
           text: result.text,
           title: doc.title,
@@ -113,7 +109,12 @@ export class RunExtractionUseCase {
       }
       await Promise.all(persistTasks);
       const content = `${doc.filename}\n${doc.title}\n${result.text}`;
-      await this.postOcrPipeline.execute(documentId, doc.userId, content);
+      await this.postOcrPipeline.execute(
+        documentId,
+        doc.userId,
+        content,
+        options.mlProfileRevision
+      );
       await this.promoteHighConfidenceSuggestions.execute(documentId, doc.userId);
       await this.autoAcceptCalibratedReview.execute(documentId, doc.userId);
       await this.documents.setHeuristicFieldExtractorVersion(

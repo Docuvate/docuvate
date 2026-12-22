@@ -134,6 +134,16 @@
       "sha256": "d0cd122ab539ad43970bcb35aa5ebbf16858bbcc4015a34a5480092c39f119e8"
     },
     {
+      "id": "prism-synthetic-1-manifest",
+      "path": "apps/worker/models/prism/prism-synthetic-1/manifest.json",
+      "sha256": "06426a48424bb33b7d7a9f1a6428e5d12aadfbbe00e258ed261cd0aba7d67584"
+    },
+    {
+      "id": "prism-synthetic-1-weights",
+      "path": "apps/worker/models/prism/prism-synthetic-1/weights.json",
+      "sha256": "4d765257cb6b419112c5758f7c684e8feaeb95f157cb52afd9c56a9e2c169e45"
+    },
+    {
       "id": "docai-v0.3-config",
       "path": "apps/worker/models/docai_v0_3/model/config.json",
       "sha256": "70cff5c08c4be8daa8b08524a2dac429929f3c311c831351b40cb03f1604f7da"

@@ -25,9 +25,13 @@ import {
   type ScheduleDocumentExtractionResult,
 } from '../domain/job-outbox.types.js';
 
+const ACTIVE_ML_REVISION =
+  'COALESCE((SELECT active_revision FROM ml_pipeline_state WHERE id = 1), 0)';
+
 const OUTBOX_COLUMNS = `
   id, job_type, document_id, user_id, idempotency_key, status, attempts, max_attempts,
-  next_attempt_at, last_error, created_at, updated_at, enqueued_at, started_at, finished_at
+  next_attempt_at, last_error, created_at, updated_at, enqueued_at, started_at, finished_at,
+  ml_profile_revision
 `;
 
 function mapUnknownRow(raw: unknown): JobOutboxRecord {
@@ -55,6 +59,7 @@ function mapUnknownRow(raw: unknown): JobOutboxRecord {
     enqueuedAt: parseOptionalDate(row.enqueued_at),
     startedAt: parseOptionalDate(row.started_at),
     finishedAt: parseOptionalDate(row.finished_at),
+    mlProfileRevision: parseNumber(row.ml_profile_revision, 0),
   };
 }
 
@@ -115,6 +120,7 @@ export class PgJobOutboxRepository implements JobOutboxRepository {
                  enqueued_at = NULL,
                  started_at = NULL,
                  finished_at = NULL,
+                 ml_profile_revision = ${ACTIVE_ML_REVISION},
                  updated_at = now()
              WHERE id = $1
              RETURNING ${OUTBOX_COLUMNS}`,
@@ -130,8 +136,9 @@ export class PgJobOutboxRepository implements JobOutboxRepository {
       } else {
         const inserted = await client.query(
           `INSERT INTO job_outbox (
-             job_type, document_id, user_id, idempotency_key, status, attempts, max_attempts, next_attempt_at
-           ) VALUES ($1, $2, $3, $4, 'pending', 0, $5, now())
+             job_type, document_id, user_id, idempotency_key, status, attempts, max_attempts, next_attempt_at,
+             ml_profile_revision
+           ) VALUES ($1, $2, $3, $4, 'pending', 0, $5, now(), ${ACTIVE_ML_REVISION})
            RETURNING ${OUTBOX_COLUMNS}`,
           [JOB_TYPE_DOCUMENT_EXTRACTION, documentId, userId, idempotencyKey, maxAttempts]
         );

@@ -409,7 +409,7 @@ export interface ExtractionFieldFeedbackRepository {
   listRecentForFieldKeys(
     userId: string,
     fieldKeys: readonly string[],
-    options?: { limitPerField?: number }
+    options?: { limitPerField?: number; excludeDocumentId?: string }
   ): Promise<LabelFieldExtractionExample[]>;
   listCorrectedFieldKeysForDocument(userId: string, documentId: string): Promise<string[]>;
 }
@@ -532,11 +532,36 @@ export interface ConfirmedFieldValue {
   fieldKey: string;
   value: string;
   blocks: ExtractionBlock[];
+  /** Where the person confirmed the value; only rankers that need exact evidence use it. */
+  position?: { page: number; x0: number; y0: number; x1: number; y1: number };
+  pages?: WorkerPageSize[];
 }
+
+export interface WorkerPageSize {
+  page: number;
+  width: number;
+  height: number;
+}
+
+/** The ranker binding pinned for a job, sent to the worker as is. */
+export interface SchemaRankerPlan {
+  implementationId: string;
+  artifactId: string | null;
+  artifactDigest: string | null;
+  encoderSpaceId: string | null;
+}
+
+/** The worker cannot run the pinned plan. It never substitutes another model. */
+export class MlPlanUnavailableError extends Error {}
 
 export interface SchemaFieldExtractionResult extends ExtractedField {
   /** Calibrated probability is below the model's acceptance threshold. */
   abstained: boolean;
+  /** Reported by rankers that distinguish a suggestion from no answer. */
+  decision?: 'accept' | 'review' | 'none';
+  /** One-based page and page-relative box of the source unit. */
+  page?: number;
+  bbox?: [number, number, number, number];
 }
 
 export interface LabelFieldExtractionPort {
@@ -553,7 +578,8 @@ export interface LabelFieldExtractionPort {
   extractSchemaFields(
     blocks: ExtractionBlock[],
     fields: (LabelFieldDefinitionInput & Partial<SchemaFieldMeaning>)[],
-    confirmed: ConfirmedFieldValue[]
+    confirmed: ConfirmedFieldValue[],
+    options?: { plan: SchemaRankerPlan; pages: WorkerPageSize[] }
   ): Promise<SchemaFieldExtractionResult[] | null>;
 }
 
@@ -1016,3 +1042,66 @@ export const FOLDER_REPOSITORY = Symbol('FOLDER_REPOSITORY');
 export const DUPLICATE_REPOSITORY = Symbol('DUPLICATE_REPOSITORY');
 export const DUPLICATE_STACK_REPOSITORY = Symbol('DUPLICATE_STACK_REPOSITORY');
 export const DUPLICATE_PAIR_LABEL_REPOSITORY = Symbol('DUPLICATE_PAIR_LABEL_REPOSITORY');
+
+/** One schema-field model that can be tried: an implementation with its pinned artifact. */
+export interface FieldModel {
+  implementationId: string;
+  artifactId: string | null;
+  artifactDigest: string | null;
+  encoderSpaceId: string | null;
+}
+
+export interface FieldModelCatalogEntry extends FieldModel {
+  /** Why it may not be activated; empty for models that may run in production. */
+  releaseBlockers: string[];
+}
+
+/** A document with values a person confirmed, grouped by the active schema that owns the fields. */
+export interface FieldModelCase {
+  documentId: string;
+  schemaId: string;
+  schemaName: string;
+  fields: {
+    key: string;
+    label: string;
+    fieldType: string;
+    /** `absent`: a person confirmed that the document has no such value. */
+    expected: 'value' | 'absent';
+    /** Whether the confirmed value replaced a recognized one. */
+    corrected: boolean;
+  }[];
+}
+
+/** Verdicts only: neither the confirmed nor the answered value leaves the core. */
+export interface FieldModelVerdict {
+  key: string;
+  /** Best answer of the model, whatever its confidence. */
+  bestCorrect: boolean;
+  bestConfidence: number | null;
+  /** What processing would have written without a person, label search fallback included. */
+  written: boolean;
+  writtenCorrect: boolean;
+}
+
+export const FIELD_MODEL_TRIAL_PORT = Symbol('FIELD_MODEL_TRIAL_PORT');
+
+/**
+ * Dry run of schema-field models against confirmed values. Uses the decision code of real
+ * processing, never writes to a document, and never shows a model the document's own answers.
+ */
+export interface FieldModelTrialPort {
+  models(): Promise<FieldModelCatalogEntry[]>;
+  cases(userId: string): Promise<FieldModelCase[]>;
+  /**
+   * Null when the document or its layout is gone. Throws MlPlanUnavailableError when the worker
+   * cannot serve exactly this model.
+   */
+  evaluate(input: {
+    userId: string;
+    documentId: string;
+    schemaId: string;
+    model: FieldModel;
+    /** False: as for a new schema, without values confirmed in other documents. */
+    withExamples: boolean;
+  }): Promise<{ verdicts: FieldModelVerdict[]; durationMs: number } | null>;
+}

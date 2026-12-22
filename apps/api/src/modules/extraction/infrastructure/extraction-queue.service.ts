@@ -138,8 +138,10 @@ export class ExtractionQueueService implements OnModuleInit, OnModuleDestroy {
         const userId = userIdRaw.length > 0 ? userIdRaw : null;
         await this.extractCapacity.runWithSlot(async () => {
           const outboxId = await this.resolveOutboxId(payload, documentId);
+          let mlProfileRevision: number | undefined;
           if (outboxId) {
             const existing = await this.outbox.findById(outboxId);
+            mlProfileRevision = existing?.mlProfileRevision;
             if (existing?.status === 'done' || existing?.status === 'failed') {
               this.logger.debug(`Skipping terminal outbox ${outboxId} (${existing.status})`);
               return;
@@ -162,7 +164,7 @@ export class ExtractionQueueService implements OnModuleInit, OnModuleDestroy {
 
           try {
             await this.recordExtractionStart(documentId);
-            await this.runExtraction.execute(documentId);
+            await this.runExtraction.execute(documentId, { mlProfileRevision });
             if (outboxId) {
               await this.outbox.markDone(outboxId);
             }

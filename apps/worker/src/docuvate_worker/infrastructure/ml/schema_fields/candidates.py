@@ -89,7 +89,7 @@ def group_lines(words: list[Word], tolerance: float = 0.004) -> list[Line]:
     return lines
 
 
-def _segments(line: Line, gap: float = 0.02) -> list[list[Word]]:
+def line_segments(line: Line, gap: float = 0.02) -> list[list[Word]]:
     """Split a line where the horizontal gap is wider than a few characters."""
     segs: list[list[Word]] = [[line.words[0]]]
     for prev, cur in zip(line.words, line.words[1:], strict=False):
@@ -177,7 +177,7 @@ def extract_candidates(lines: list[Line]) -> list[Candidate]:
             if _ID_TOKEN.match(token):
                 cands.append(_make("text", token, [w], line, lines, text[:start]))
         consumed = ""
-        for seg in _segments(line):
+        for seg in line_segments(line):
             seg_text = " ".join(w.text for w in seg)
             if len(seg_text) >= _MIN_SEGMENT_CHARS and not seg_text.endswith(":"):
                 cands.append(_make("text", seg_text, seg, line, lines, consumed))

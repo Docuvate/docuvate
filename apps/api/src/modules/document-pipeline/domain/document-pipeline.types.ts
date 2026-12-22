@@ -24,6 +24,8 @@ export interface DocumentPipelineContext {
   userId: string;
   /** Filename + title + OCR text — used by label matchers. */
   content: string;
+  /** Pinned on the extraction job; every module uses the same profile. */
+  mlProfileRevision?: number;
 }
 
 export interface DocumentPipelineModule {

@@ -4,12 +4,18 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { Queue, Worker } from 'bullmq';
 import type IORedis from 'ioredis';
 
-import { parseString, parseStringArray, requireRecord } from '../../../shared/domain/row-parse.js';
+import {
+  parseNumber,
+  parseString,
+  parseStringArray,
+  requireRecord,
+} from '../../../shared/domain/row-parse.js';
 import { enqueueBullJobWithRetry } from '../../../shared/infrastructure/queue/bullmq-enqueue-retry.js';
 import {
   createValkeyConnection,
   waitForValkeyReady,
 } from '../../../shared/infrastructure/valkey/valkey-connection.js';
+import { SchemaRankerService } from '../../ml-pipeline/application/schema-ranker.service.js';
 import { ApplyGlobalRecognizedFieldsUseCase } from '../application/apply-global-recognized-fields.use-case.js';
 import {
   RECOGNIZED_FIELD_EXTRACTOR_VERSION,
@@ -20,6 +26,8 @@ interface RecognizedFieldReextractJobData {
   userId: string;
   documentId: string;
   fieldDefinitionIds: string[];
+  /** Absent on jobs enqueued before ML profiles existed: those run Legacy. */
+  mlProfileRevision: number;
 }
 
 function parseJobData(data: unknown): RecognizedFieldReextractJobData {
@@ -28,6 +36,7 @@ function parseJobData(data: unknown): RecognizedFieldReextractJobData {
     userId: parseString(row.userId).trim(),
     documentId: parseString(row.documentId).trim(),
     fieldDefinitionIds: parseStringArray(row.fieldDefinitionIds),
+    mlProfileRevision: parseNumber(row.mlProfileRevision, 0),
   };
 }
 
@@ -38,7 +47,10 @@ export class RecognizedFieldReextractQueueService implements OnModuleInit, OnMod
   private queue!: Queue<RecognizedFieldReextractJobData>;
   private worker!: Worker<RecognizedFieldReextractJobData>;
 
-  constructor(private readonly applyGlobalFields: ApplyGlobalRecognizedFieldsUseCase) {}
+  constructor(
+    private readonly applyGlobalFields: ApplyGlobalRecognizedFieldsUseCase,
+    private readonly ranker: SchemaRankerService
+  ) {}
 
   async onModuleInit(): Promise<void> {
     this.connection = createValkeyConnection();
@@ -51,9 +63,12 @@ export class RecognizedFieldReextractQueueService implements OnModuleInit, OnMod
     this.worker = new Worker<RecognizedFieldReextractJobData>(
       RECOGNIZED_FIELD_REEXTRACT_QUEUE_NAME,
       async (job) => {
-        const { userId, documentId, fieldDefinitionIds } = parseJobData(job.data);
+        const { userId, documentId, fieldDefinitionIds, mlProfileRevision } = parseJobData(
+          job.data
+        );
         await this.applyGlobalFields.execute(documentId, userId, {
           scopeDefinitionIds: fieldDefinitionIds.length > 0 ? fieldDefinitionIds : undefined,
+          mlProfileRevision,
         });
       },
       { connection: this.connection, concurrency: 2 }
@@ -66,7 +81,8 @@ export class RecognizedFieldReextractQueueService implements OnModuleInit, OnMod
     fieldDefinitionIds: readonly string[]
   ): Promise<void> {
     const scopeKey = fieldDefinitionIds.slice().sort().join(',');
-    const jobId = `recognized-field-reextract-v${String(RECOGNIZED_FIELD_EXTRACTOR_VERSION)}-${userId}-${documentId}-${scopeKey}`;
+    const mlProfileRevision = await this.ranker.activeRevision();
+    const jobId = `recognized-field-reextract-v${String(RECOGNIZED_FIELD_EXTRACTOR_VERSION)}-p${String(mlProfileRevision)}-${userId}-${documentId}-${scopeKey}`;
     const existing = await this.queue.getJob(jobId);
     if (existing) {
       const state = await existing.getState();
@@ -82,6 +98,7 @@ export class RecognizedFieldReextractQueueService implements OnModuleInit, OnMod
             userId,
             documentId,
             fieldDefinitionIds: [...fieldDefinitionIds],
+            mlProfileRevision,
           },
           {
             jobId,

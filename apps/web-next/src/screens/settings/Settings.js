@@ -16,6 +16,7 @@ import { MarketReview } from '../marketplace.js';
 import { AccountSecurity } from './account.js';
 import { AuditLog, Members } from './admin.js';
 import { ApiAccess } from './apiAccess.js';
+import { MlPipelineAdmin } from './mlPipeline.js';
 
 /* Personal access tokens for the REST API and the MCP endpoint (AI assistants). */
 /* A settings section contributed by the optional extension script (see extensions.js). */
@@ -91,6 +92,7 @@ export function Settings({ sub, area = 'settings' }) {
         ['admin', 'Benutzer der Instanz', 'users'],
         ['marketplace-review', 'Marktplatz-Einreichungen', 'store'],
         ['audit', 'Protokoll', 'scroll-text'],
+        ['ml-pipeline', 'ML-Pipeline', 'cpu'],
         ...exts
           .filter((x) => x.scope === 'admin')
           .map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle']),
@@ -138,6 +140,7 @@ export function Settings({ sub, area = 'settings' }) {
         admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
         'marketplace-review': html`<${MarketReview} />`,
         audit: html`<${AuditLog} users=${admin} />`,
+        'ml-pipeline': html`<${MlPipelineAdmin} toast=${A.toast} />`,
       }[cat] ??
       (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat)
         ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />`

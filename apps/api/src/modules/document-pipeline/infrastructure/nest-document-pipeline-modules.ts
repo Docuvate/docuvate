@@ -64,7 +64,9 @@ export class GlobalRecognizedFieldsDocumentPipelineStep implements DocumentPipel
   constructor(private readonly applyGlobalFields: ApplyGlobalRecognizedFieldsUseCase) {}
 
   run(context: DocumentPipelineContext): Promise<void> {
-    return this.applyGlobalFields.execute(context.documentId, context.userId);
+    return this.applyGlobalFields.execute(context.documentId, context.userId, {
+      mlProfileRevision: context.mlProfileRevision,
+    });
   }
 }
 

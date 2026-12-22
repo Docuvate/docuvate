@@ -78,9 +78,7 @@ export class BackfillRecognizedFieldReextractionUseCase {
         await this.queue.enqueue(userId, documentId, definitionIds);
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
-        this.logger.warn(
-          `Recognized-field backfill enqueue failed for ${documentId}: ${message}`
-        );
+        this.logger.warn(`Recognized-field backfill enqueue failed for ${documentId}: ${message}`);
       }
     }
 

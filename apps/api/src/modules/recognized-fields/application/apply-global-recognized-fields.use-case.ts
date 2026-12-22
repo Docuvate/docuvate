@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type {
+  DocumentExtractionDto,
   ExtractedField,
-  ExtractionBlock,
   RecognizedFieldExtractionOutcome,
 } from '@docuvate/contracts';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -12,14 +12,17 @@ import {
   type DocumentRepository,
   EXTRACTION_FIELD_FEEDBACK_REPOSITORY,
   type ExtractionFieldFeedbackRepository,
-  LABEL_FIELD_EXTRACTION_PORT,
-  type LabelFieldExtractionPort,
   RECOGNIZED_FIELD_REPOSITORY,
   type RecognizedFieldRepository,
   TAXONOMY_REPOSITORY,
   type TaxonomyRepository,
 } from '../../../shared/domain/ports.js';
 import { mergeExtractedFields } from '../../document-pipeline/domain/merge-extracted-fields.js';
+import {
+  SchemaRankerService,
+  type SchemaRanking,
+  type SchemaRankingRequest,
+} from '../../ml-pipeline/application/schema-ranker.service.js';
 import { evaluateFieldExtractionGate } from '../domain/field-extraction-gate.js';
 import type { RecognizedFieldEntity } from '../domain/recognized-field.entity.js';
 import {
@@ -28,11 +31,13 @@ import {
 } from '../domain/recognized-field.entity.js';
 import { resolveFieldExtractionGateConfig } from '../domain/resolve-field-extraction-gate.js';
 import { PgRecognizedFieldExtractionAttemptRepository } from '../infrastructure/pg-recognized-field-extraction-attempt.repository.js';
-import { PgSchemaFieldContextReader } from '../infrastructure/pg-schema-field-context.reader.js';
+import { answerOutcome, FieldAnswersService } from './field-answers.service.js';
 import { FieldGateDefaultsReader } from './field-gate-defaults.reader.js';
 
 interface ApplyGlobalRecognizedFieldsOptions {
   scopeDefinitionIds?: readonly string[];
+  /** ML profile revision pinned when the job was enqueued; the active one when absent. */
+  mlProfileRevision?: number;
 }
 
 @Injectable()
@@ -42,46 +47,27 @@ export class ApplyGlobalRecognizedFieldsUseCase {
   constructor(
     @Inject(DOCUMENT_REPOSITORY) private readonly documents: DocumentRepository,
     @Inject(RECOGNIZED_FIELD_REPOSITORY) private readonly fieldDefs: RecognizedFieldRepository,
-    @Inject(LABEL_FIELD_EXTRACTION_PORT) private readonly extraction: LabelFieldExtractionPort,
     @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository,
     private readonly gateDefaults: FieldGateDefaultsReader,
     @Inject(EXTRACTION_FIELD_FEEDBACK_REPOSITORY)
     private readonly fieldFeedback: ExtractionFieldFeedbackRepository,
     private readonly attempts: PgRecognizedFieldExtractionAttemptRepository,
-    private readonly schemaContext: PgSchemaFieldContextReader
+    private readonly answers: FieldAnswersService,
+    private readonly ranker: SchemaRankerService
   ) {}
 
-  /**
-   * Learned, layout-aware extraction when the document has layout blocks; null when it does not
-   * or the worker lacks the endpoint (then label search runs as before).
-   */
-  private async extractWithSchemaRanker(
+  /** The pinned ranker's answers; null without layout blocks or without the worker endpoint. */
+  private async rankFields(
     userId: string,
     documentId: string,
-    blocks: ExtractionBlock[],
-    defs: RecognizedFieldEntity[]
-  ): Promise<{ fields: ExtractedField[]; abstained: Set<string> } | null> {
-    if (blocks.length === 0) return null;
-    const keys = defs.map((d) => d.key);
-    const [meanings, confirmed] = await Promise.all([
-      this.schemaContext.meanings(userId, keys),
-      this.schemaContext.confirmedValues(userId, keys, documentId),
-    ]);
-    const result = await this.extraction.extractSchemaFields(
-      blocks,
-      defs.map((d) => ({
-        key: d.key,
-        label: d.label,
-        fieldType: d.fieldType,
-        ...meanings.get(d.key),
-      })),
-      confirmed
-    );
-    if (!result) return null;
-    return {
-      fields: result.map((r) => ({ key: r.key, value: r.value, confidence: r.confidence })),
-      abstained: new Set(result.filter((r) => r.abstained).map((r) => r.key)),
-    };
+    extraction: DocumentExtractionDto,
+    defs: RecognizedFieldEntity[],
+    mlProfileRevision: number | undefined
+  ): Promise<{ request: SchemaRankingRequest; ranking: SchemaRanking } | null> {
+    const request = await this.answers.rankingRequest(userId, documentId, extraction, defs);
+    if (!request) return null;
+    const ranking = await this.ranker.rank(request, mlProfileRevision);
+    return ranking.results ? { request, ranking } : null;
   }
 
   async execute(
@@ -185,62 +171,33 @@ export class ApplyGlobalRecognizedFieldsUseCase {
       return;
     }
 
-    const lookupKeys = defsEligibleForExtract.flatMap((def) => [
-      globalFieldStorageKey(def.key),
-      def.key,
-    ]);
-    const correctionExamples = await this.fieldFeedback.listRecentForFieldKeys(userId, lookupKeys, {
-      limitPerField: 5,
-    });
-    const workerExamples = correctionExamples
-      .map((example) => {
-        const bareKey = parseGlobalFieldStorageKey(example.fieldKey) ?? example.fieldKey;
-        const def = defsEligibleForExtract.find((row) => row.key === bareKey);
-        return {
-          ...example,
-          fieldKey: bareKey,
-          label: def?.label ?? example.label,
-          fieldType: def?.fieldType ?? example.fieldType,
-        };
-      })
-      .filter((example) => defsEligibleForExtract.some((def) => def.key === example.fieldKey));
-
     try {
-      const learned = await this.extractWithSchemaRanker(
+      const learned = await this.rankFields(
         userId,
         documentId,
-        extraction.blocks ?? [],
-        defsEligibleForExtract
+        extraction,
+        defsEligibleForExtract,
+        options.mlProfileRevision
       );
-      // Where the learned model abstains, label search answers as before, so no field loses a
-      // value it had; the learned value wins wherever it is confident.
-      const fallbackDefs = defsEligibleForExtract.filter(
-        (d) =>
-          !learned ||
-          learned.abstained.has(d.key) ||
-          !learned.fields.some((f) => f.key === d.key && f.value.trim())
+      const {
+        answered,
+        forReview,
+        byKey: extractedByKey,
+      } = await this.answers.answers({
+        userId,
+        text,
+        defs: defsEligibleForExtract,
+        results: learned?.ranking.results ?? null,
+      });
+
+      // Read again: a person may have edited or confirmed values while the models ran.
+      const latest = await this.documents.findByIdForUser(documentId, userId);
+      const existing = latest?.extraction?.fields ?? extraction.fields;
+      const confirmedKeys = new Set(
+        existing
+          .filter((f) => f.userConfirmed === true)
+          .map((f) => parseGlobalFieldStorageKey(f.key) ?? f.key)
       );
-      const fallback =
-        fallbackDefs.length === 0
-          ? []
-          : await this.extraction.extractLabelFields(
-              text,
-              'Dokument',
-              fallbackDefs.map((d) => ({ key: d.key, label: d.label, fieldType: d.fieldType })),
-              { examples: workerExamples }
-            );
-      const fallbackKeys = new Set(fallbackDefs.map((d) => d.key));
-      const extracted = [
-        ...(learned?.fields ?? []).filter((f) => !fallbackKeys.has(f.key)),
-        ...fallback,
-      ];
-
-      const extractedByKey = new Map<string, ExtractedField>();
-      for (const row of extracted) {
-        extractedByKey.set(row.key, row);
-      }
-
-      const existing = extraction.fields;
       const patches: ExtractedField[] = [];
       const storageKeysToClear = new Set<string>();
       const finalAttempts: {
@@ -250,31 +207,31 @@ export class ApplyGlobalRecognizedFieldsUseCase {
         confidence: number | null;
       }[] = [];
 
-      for (const def of defsEligibleForExtract) {
-        const row = extractedByKey.get(def.key);
-        if (!row?.value.trim()) {
+      for (const def of answered) {
+        // A confirmed value is neither replaced nor cleared by recognition.
+        if (confirmedKeys.has(def.key)) {
           finalAttempts.push({
             documentId,
             fieldDefinitionId: def.id,
-            outcome: 'not_found',
-            confidence: null,
+            outcome: 'found',
+            confidence: 1,
+          });
+          continue;
+        }
+        const row = extractedByKey.get(def.key);
+        const outcome = answerOutcome(row, gateDefaults.minLabelConfidence);
+        if (!row || outcome !== 'found') {
+          finalAttempts.push({
+            documentId,
+            fieldDefinitionId: def.id,
+            outcome,
+            confidence: outcome === 'below_threshold' ? (row?.confidence ?? 0) : null,
           });
           storageKeysToClear.add(globalFieldStorageKey(def.key));
           storageKeysToClear.add(def.key);
           continue;
         }
         const confidence = row.confidence ?? 0;
-        if (confidence < gateDefaults.minLabelConfidence) {
-          finalAttempts.push({
-            documentId,
-            fieldDefinitionId: def.id,
-            outcome: 'below_threshold',
-            confidence,
-          });
-          storageKeysToClear.add(globalFieldStorageKey(def.key));
-          storageKeysToClear.add(def.key);
-          continue;
-        }
         const storageKey = globalFieldStorageKey(row.key);
         if (correctedFieldKeys.has(storageKey) || correctedFieldKeys.has(row.key)) {
           continue;
@@ -292,7 +249,33 @@ export class ApplyGlobalRecognizedFieldsUseCase {
         });
       }
 
+      for (const def of defsEligibleForExtract.filter((d) => forReview.has(d.key))) {
+        finalAttempts.push({
+          documentId,
+          fieldDefinitionId: def.id,
+          outcome: confirmedKeys.has(def.key) ? 'found' : 'below_threshold',
+          confidence: null,
+        });
+      }
       await this.attempts.upsertMany(userId, finalAttempts);
+
+      if (learned) {
+        const current = new Map(
+          existing.map((f) => [parseGlobalFieldStorageKey(f.key) ?? f.key, f.value])
+        );
+        const protectedKeys = new Set([
+          ...confirmedKeys,
+          ...[...correctedFieldKeys].map((k) => parseGlobalFieldStorageKey(k) ?? k),
+        ]);
+        await this.ranker.suggest(
+          learned.request,
+          learned.ranking,
+          (learned.ranking.results ?? []).filter(
+            (r) => r.decision === 'review' && !protectedKeys.has(r.key)
+          )
+        );
+        await this.ranker.runCandidate(learned.request, current, protectedKeys);
+      }
 
       const clearedFields =
         storageKeysToClear.size === 0

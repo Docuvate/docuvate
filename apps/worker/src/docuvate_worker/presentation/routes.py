@@ -5,6 +5,7 @@ import asyncio
 import base64
 import hmac
 import os
+from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Request
 
@@ -53,6 +54,11 @@ from docuvate_worker.infrastructure.ml.ce_ml.missing_label import (
     missing_label_hint_scores_batch,
 )
 from docuvate_worker.infrastructure.ml.ce_ml.new_label_signal import new_label_signals
+from docuvate_worker.infrastructure.ml.prism.catalog import (
+    PlanError,
+    resolve_ranker,
+    worker_catalog,
+)
 from docuvate_worker.infrastructure.ml.registry import resolve_active_model
 from docuvate_worker.infrastructure.ml.schema_fields.features import FieldDef
 from docuvate_worker.infrastructure.ml.schema_fields.service import (
@@ -64,6 +70,7 @@ from docuvate_worker.presentation.extract_http_concurrency import extract_http_s
 from docuvate_worker.presentation.extract_subprocess_runner import run_extract_isolated
 from docuvate_worker.presentation.extracted_fact_response import extracted_facts_to_response
 from docuvate_worker.presentation.extraction_block_response import extraction_blocks_to_models
+from docuvate_worker.presentation.prism_schema_fields import extract_with_prism
 from docuvate_worker.presentation.representation_response import document_representation_to_response
 from docuvate_worker.presentation.schemas import (
     BuildFactsFromTextRequest,
@@ -382,6 +389,7 @@ def extract_label_fields_route(
     "/extract/schema-fields",
     response_model=SchemaFieldsExtractResponse,
     response_model_by_alias=True,
+    response_model_exclude_none=True,
 )
 def extract_schema_fields_route(
     body: SchemaFieldsExtractRequest,
@@ -400,6 +408,21 @@ def extract_schema_fields_route(
         )
         for f in body.fields
     ]
+    plan = body.ml_plan
+    if plan is not None:
+        try:
+            chosen = resolve_ranker(
+                plan.implementation_id,
+                plan.artifact_id,
+                plan.artifact_digest,
+                plan.encoder_space_id,
+            )
+            if chosen is not None:
+                return extract_with_prism(body, fields, plan.implementation_id, *chosen)
+        except (PlanError, ValueError) as error:
+            raise HTTPException(
+                status_code=409, detail={"code": "ml_plan_unavailable", "reason": str(error)}
+            ) from error
     confirmed = [ConfirmedValue(c.field_key, c.value, list(c.blocks)) for c in body.confirmed]
     version, results = run_schema_fields(list(body.blocks), fields, confirmed)
     return SchemaFieldsExtractResponse(
@@ -416,6 +439,15 @@ def extract_schema_fields_route(
             for r in results
         ],
     )
+
+
+@router.get("/ml/catalog")
+def ml_catalog_route(
+    x_worker_secret: str | None = Header(default=None, alias="X-Worker-Secret"),
+) -> dict[str, Any]:
+    """Implementations and artifacts this worker can actually run."""
+    _require_worker_secret(x_worker_secret)
+    return worker_catalog()
 
 
 @router.post(

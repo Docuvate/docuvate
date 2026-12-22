@@ -9,7 +9,10 @@ import { PgRecognizedFieldExtractionAttemptRepository } from '../infrastructure/
 export class ListRecognizedFieldAttemptsUseCase {
   constructor(private readonly attempts: PgRecognizedFieldExtractionAttemptRepository) {}
 
-  async execute(documentId: string, userId: string): Promise<RecognizedFieldExtractionAttemptDto[]> {
+  async execute(
+    documentId: string,
+    userId: string
+  ): Promise<RecognizedFieldExtractionAttemptDto[]> {
     const rows = await this.attempts.listForDocument(documentId, userId);
     return rows.map((row) => ({
       fieldDefinitionId: row.fieldDefinitionId,

@@ -10,7 +10,10 @@ import type {
   LabelFieldExtractionPort,
   SchemaFieldExtractionResult,
   SchemaFieldMeaning,
+  SchemaRankerPlan,
+  WorkerPageSize,
 } from '../../../shared/domain/ports.js';
+import { MlPlanUnavailableError } from '../../../shared/domain/ports.js';
 import { isRecord, parseOptionalNumber, parseString } from '../../../shared/domain/row-parse.js';
 import { workerSecret } from '../../../shared/infrastructure/crypto/runtime-secrets.js';
 import { workerApiUrl } from '../../../shared/infrastructure/worker/worker-api-path.js';
@@ -49,12 +52,24 @@ function parseSchemaFields(raw: unknown): SchemaFieldExtractionResult[] {
     const key = parseString(item.key);
     if (!key) continue;
     const confidence = parseOptionalNumber(item.confidence);
-    out.push({
+    const result: SchemaFieldExtractionResult = {
       key,
       value: parseString(item.value),
       confidence: confidence ?? 0,
       abstained: item.abstained === true,
-    });
+    };
+    const decision = item.decision;
+    if (decision === 'accept' || decision === 'review' || decision === 'none') {
+      result.decision = decision;
+    }
+    const bbox = Array.isArray(item.bbox) ? item.bbox.map((v) => parseOptionalNumber(v)) : [];
+    const page = parseOptionalNumber(item.page);
+    const [x0, y0, x1, y1] = bbox;
+    if (page !== null && page >= 1 && x0 != null && y0 != null && x1 != null && y1 != null) {
+      result.page = page;
+      result.bbox = [x0, y0, x1, y1];
+    }
+    out.push(result);
   }
   return out;
 }
@@ -135,7 +150,8 @@ export class HttpLabelFieldExtractionAdapter implements LabelFieldExtractionPort
   async extractSchemaFields(
     blocks: ExtractionBlock[],
     fields: (LabelFieldDefinitionInput & Partial<SchemaFieldMeaning>)[],
-    confirmed: ConfirmedFieldValue[]
+    confirmed: ConfirmedFieldValue[],
+    options?: { plan: SchemaRankerPlan; pages: WorkerPageSize[] }
   ): Promise<SchemaFieldExtractionResult[] | null> {
     return this.extractCapacity.runWithSlot(async () => {
       const response = await fetch(workerApiUrl(this.workerUrl(), '/extract/schema-fields'), {
@@ -155,12 +171,20 @@ export class HttpLabelFieldExtractionAdapter implements LabelFieldExtractionPort
             fieldKey: c.fieldKey,
             value: c.value,
             blocks: blocksPayload(c.blocks),
+            ...(c.position ? { position: c.position, pages: c.pages ?? [] } : {}),
           })),
+          ...(options ? { mlPlan: options.plan, pages: options.pages } : {}),
         }),
       });
       // An older worker without the endpoint: the caller falls back to label search.
       if (response.status === 404) {
+        if (options) throw new MlPlanUnavailableError('the worker does not offer ranking plans');
         return null;
+      }
+      if (response.status === 409 && options) {
+        const body: unknown = await response.json().catch(() => null);
+        const detail = isRecord(body) && isRecord(body.detail) ? body.detail : {};
+        throw new MlPlanUnavailableError(parseString(detail.reason) || 'plan unavailable');
       }
       if (response.status === 503) {
         this.extractCapacity.onWorkerPressure503(

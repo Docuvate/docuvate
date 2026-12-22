@@ -378,18 +378,66 @@ class SchemaFieldSpec(BaseModel):
     negative_examples: list[str] = Field(default_factory=list, validation_alias="negativeExamples")
 
 
+class SchemaFieldPage(BaseModel):
+    """Physical page size; needed for distances. ``page`` is one-based like blocks."""
+
+    page: int = Field(ge=1)
+    width: float = Field(gt=0)
+    height: float = Field(gt=0)
+
+
+class SchemaFieldPosition(BaseModel):
+    """The box a person confirmed a value at (one-based page, page-relative coordinates)."""
+
+    page: int = Field(ge=1)
+    x0: float = Field(ge=0, le=1)
+    y0: float = Field(ge=0, le=1)
+    x1: float = Field(ge=0, le=1)
+    y1: float = Field(ge=0, le=1)
+
+
 class SchemaFieldConfirmed(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     field_key: str = Field(validation_alias="fieldKey")
     value: str
     blocks: list[SchemaFieldBlock] = Field(default_factory=list)
+    position: SchemaFieldPosition | None = None
+    pages: list[SchemaFieldPage] = Field(default_factory=list)
+
+
+class MlPlanModel(BaseModel):
+    """The resolved schema-field ranker binding pinned for this job."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    implementation_id: str = Field(validation_alias="implementationId", max_length=64)
+    artifact_id: str | None = Field(default=None, validation_alias="artifactId", max_length=64)
+    artifact_digest: str | None = Field(
+        default=None, validation_alias="artifactDigest", max_length=64
+    )
+    encoder_space_id: str | None = Field(
+        default=None, validation_alias="encoderSpaceId", max_length=200
+    )
 
 
 class SchemaFieldsExtractRequest(BaseModel):
     blocks: list[SchemaFieldBlock] = Field(default_factory=list)
     fields: list[SchemaFieldSpec] = Field(default_factory=list)
     confirmed: list[SchemaFieldConfirmed] = Field(default_factory=list)
+    pages: list[SchemaFieldPage] = Field(default_factory=list)
+    ml_plan: MlPlanModel | None = Field(default=None, validation_alias="mlPlan")
+
+
+class SchemaFieldCandidate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    unit_id: str = Field(serialization_alias="unitId")
+    value: str
+    page: int
+    bbox: list[float]
+    path: str
+    score: float
 
 
 class SchemaFieldResult(BaseModel):
@@ -399,11 +447,19 @@ class SchemaFieldResult(BaseModel):
     page: int
     bbox: list[float]
     abstained: bool
+    # Set by Prism only; omitted from incumbent responses.
+    decision: str | None = None
+    reason: str | None = None
+    unit_id: str | None = Field(default=None, serialization_alias="unitId")
+    candidates: list[SchemaFieldCandidate] | None = None
 
 
 class SchemaFieldsExtractResponse(BaseModel):
     model_version: str = Field(serialization_alias="modelVersion")
     fields: list[SchemaFieldResult] = Field(default_factory=list)
+    implementation_id: str | None = Field(default=None, serialization_alias="implementationId")
+    artifact_digest: str | None = Field(default=None, serialization_alias="artifactDigest")
+    diagnostics: dict[str, float] | None = None
 
 
 class LabelFieldsExtractResponse(BaseModel):

@@ -25,6 +25,8 @@ const AUDIT_ACTIONS = [
   [/oidc-providers/, 'Anmeldeanbieter geändert'],
   [/marketplace\/submissions/, 'Marktplatz-Einreichung geprüft'],
   [/connectors\/oauth\/apps/, 'Google- oder Microsoft-Zugang geändert'],
+  [/ml-pipeline/, 'ML-Pipeline geändert'],
+  [/model-arena/, 'Modell-Arena'],
   [/\/ml\//, 'Modellverwaltung'],
 ];
 

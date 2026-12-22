@@ -85,6 +85,7 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'AuditEvents20261217180000',
   'CalendarFeeds20261218090000',
   'DeadlineReminders20261218120000',
+  'MlPipelineProfiles20261222120000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -347,6 +348,8 @@ export async function migrationSchemaPresent(
       return regClassExists(runner, 'public.calendar_feeds');
     case 'DeadlineReminders20261218120000':
       return regClassExists(runner, 'public.deadline_reminders_sent');
+    case 'MlPipelineProfiles20261222120000':
+      return regClassExists(runner, 'public.ml_pipeline_state');
     default:
       return false;
   }

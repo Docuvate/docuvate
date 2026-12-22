@@ -1633,3 +1633,4 @@ export type {
   TableGridCell,
   InferredTableGrid,
 } from './table-geometry.js';
+export * from './ml-pipeline.js';

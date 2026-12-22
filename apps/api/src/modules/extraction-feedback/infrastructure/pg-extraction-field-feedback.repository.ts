@@ -261,7 +261,7 @@ export class PgExtractionFieldFeedbackRepository implements ExtractionFieldFeedb
   async listRecentForFieldKeys(
     userId: string,
     fieldKeys: readonly string[],
-    options?: { limitPerField?: number }
+    options?: { limitPerField?: number; excludeDocumentId?: string }
   ): Promise<LabelFieldExtractionExample[]> {
     const keys = [...new Set(fieldKeys.map((key) => key.trim()).filter(Boolean))];
     if (keys.length === 0) {
@@ -272,9 +272,10 @@ export class PgExtractionFieldFeedbackRepository implements ExtractionFieldFeedb
     const result = await this.pool.query(
       `${LIST_SQL}
        WHERE c.user_id = $1 AND c.field_key = ANY($2::text[])
+         AND ($4::uuid IS NULL OR c.document_id <> $4::uuid)
        ORDER BY c.created_at DESC, c.id DESC
        LIMIT $3`,
-      [userId, keys, fetchLimit]
+      [userId, keys, fetchLimit, options?.excludeDocumentId ?? null]
     );
     const perField = new Map<string, LabelFieldExtractionExample[]>();
     for (const raw of result.rows) {

@@ -18,8 +18,10 @@ import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module
 import { FoldersModule } from './modules/folders/folders.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { LabelsModule } from './modules/labels/labels.module.js';
+import { MlPipelineModule } from './modules/ml-pipeline/ml-pipeline.module.js';
 import { ModelRegistryModule } from './modules/model-registry/model-registry.module.js';
 import { OpenapiModule } from './modules/openapi/openapi.module.js';
+import { FieldModelTrialModule } from './modules/recognized-fields/field-model-trial.module.js';
 import { RecognizedFieldsModule } from './modules/recognized-fields/recognized-fields.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
@@ -53,6 +55,8 @@ import { TenantContextInterceptor } from './shared/infrastructure/tenant-context
     FeatureFlagsModule,
     SettingsModule,
     RecognizedFieldsModule,
+    MlPipelineModule,
+    FieldModelTrialModule,
     ExtractionSchemasModule,
     DocumentPipelineModule,
     ConnectorsModule,

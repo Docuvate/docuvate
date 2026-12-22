@@ -28,6 +28,7 @@ import { useApp } from '../../state/context.js';
 import { STAGES } from '../../state/fieldTypes.js';
 import { LABELS, SCHEMAS } from '../../state/workspace.js';
 import { Inspector } from './Inspector.js';
+import { MlSuggestions } from './MlSuggestions.js';
 
 /* ---------- document editor ---------- */
 const PW = 600;
@@ -202,6 +203,7 @@ export function Editor({ docId, focusKey }) {
   const [sel, setSel] = useState(() => (focusKey ? 'f-' + focusKey : null));
   const [cell, setCell] = useState(null);
   const [draft, setDraft] = useState(null);
+  const [mlSource, setMlSource] = useState(null); // source box of a suggestion being reviewed
   const [leftTab, setLeftTab] = useState('outline');
   const sheetRef = useRef(null);
   const viewerRef = useRef(null);
@@ -855,13 +857,14 @@ export function Editor({ docId, focusKey }) {
             </div>`;
             })
           }
+          ${mlSource && mlSource.page === pg ? html`<div class="draw" data-ml-source style=${{ left: mlSource.bbox[0] * 100 + '%', top: mlSource.bbox[1] * 100 + '%', width: (mlSource.bbox[2] - mlSource.bbox[0]) * 100 + '%', height: (mlSource.bbox[3] - mlSource.bbox[1]) * 100 + '%', pointerEvents: 'none' }}></div>` : null}
           ${draft ? html`<div class="draw" style=${{ left: draft.x * 100 + '%', top: draft.y * 100 + '%', width: draft.w * 100 + '%', height: draft.h * 100 + '%' }}></div>` : null}
         </div>`
         }
       </div>
       ${
         rightOpen
-          ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted">${fl.label}</span><span class="num" style=${{ marginLeft: 'auto', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
+          ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${!selObj ? html`<${MlSuggestions} docId=${doc.id} docState=${doc.state} toast=${A.toast} fieldLabel=${(key) => doc.fields.find((x) => x.key === key || x.apiKey === 'global:' + key)?.label ?? SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((x) => x.key === key)?.name ?? key} onShow=${(s) => { if (s) setPg(s.page); setMlSource(s); }} onAccepted=${() => A.reload(doc.id)} />` : null}${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted">${fl.label}</span><span class="num" style=${{ marginLeft: 'auto', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
               setSel(null);
               setCell(null);
             }} onChange=${(patch) => {
