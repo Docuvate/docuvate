@@ -167,24 +167,14 @@ export class DocumentsController {
     const page = await this.listDocuments.execute(session.user.id, subject, filters);
     const userCount = await this.installationUserCount.countActiveUsers();
     const libraryUi = { showDocumentOwnerLine: userCount > 1 };
-    if (!filters.includeTagSuggestions) {
-      return toDocumentListResponse(page, libraryUi);
-    }
-    const items = await Promise.all(
-      page.items.map(async ({ entity, duplicateCandidateCount, duplicateStack }) => {
-        const suggestions = await this.loadSuggestions.execute(entity.id, session.user.id);
-        return toDocumentDto(entity, suggestions, duplicateCandidateCount, duplicateStack);
-      })
-    );
-    return {
-      items,
-      nextCursor: page.nextCursor,
-      hasMore: page.hasMore,
-      total: page.total,
-      libraryUi,
-    };
+    const suggestions = filters.includeTagSuggestions
+      ? await this.loadSuggestions.executeMany(
+          session.user.id,
+          page.items.map(({ entity }) => entity.id)
+        )
+      : undefined;
+    return toDocumentListResponse(page, libraryUi, { fields: filters.includeFields, suggestions });
   }
-
 
   @Get('export')
   @ApiDocuvateRoute({
@@ -409,7 +399,10 @@ export class DocumentsController {
       session.user.id,
       subject
     );
-    void reply.header('Content-Type', 'image/png').header('Cache-Control', 'private, max-age=3600').send(buffer);
+    void reply
+      .header('Content-Type', 'image/png')
+      .header('Cache-Control', 'private, max-age=3600')
+      .send(buffer);
   }
 
   @Get(':id/preview')

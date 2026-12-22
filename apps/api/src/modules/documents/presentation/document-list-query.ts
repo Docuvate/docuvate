@@ -34,6 +34,7 @@ export function parseDocumentListQuery(params: DocumentListQueryDto): DocumentLi
     sort: params.sort,
     order: params.order,
     includeTagSuggestions: params.includeTagSuggestions ?? undefined,
+    includeFields: params.includeFields ?? undefined,
     limit,
     cursor,
   };

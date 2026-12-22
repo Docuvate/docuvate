@@ -83,7 +83,7 @@ export function Library({ sub }) {
     const [k, dir] = sort;
     const v = (d) =>
       k === 'total'
-        ? (d.fields.find((x) => x.key === 'total' || x.key === 'amount')?.value ?? -1)
+        ? (d.total?.v ?? -1)
         : String(d[k] ?? '');
     return [...r].sort((a, b) => (v(a) > v(b) ? 1 : v(a) < v(b) ? -1 : 0) * dir);
   }, [S.docs, folder, q, filters, sort]);
@@ -100,7 +100,7 @@ export function Library({ sub }) {
     {
       id: 'amt',
       l: 'Betrag > 1.000',
-      test: (d) => (d.fields.find((x) => x.cur)?.value ?? 0) > 1000,
+      test: (d) => (d.total?.v ?? 0) > 1000,
     },
     { id: 'date', l: 'Datum: dieser Monat', test: (d) => d.date.startsWith(month) },
   ];
@@ -121,9 +121,8 @@ export function Library({ sub }) {
     if (k === 'date') return html`<span class="num">${fmtDate(d.date)}</span>`;
     if (k === 'state') return html`<${Badge} state=${d.state} />`;
     if (k === 'total') {
-      const fl = d.fields.find((x) => x.cur);
-      return fl
-        ? html`<span class="num">${fmtMoney(fl.value, fl.cur)}</span>`
+      return d.total
+        ? html`<span class="num">${fmtMoney(d.total.v, d.total.cur)}</span>`
         : html`<span class="muted">—</span>`;
     }
     return d[k];

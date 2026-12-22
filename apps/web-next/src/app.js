@@ -213,10 +213,10 @@ function App({ session, workspace, onSignedOut }) {
       }[kind];
       await guard(async () => {
         if (kind === 'confirm') await Api.confirmField(docId, apiKey, fl.raw ?? fl.value);
-        else if (kind === 'correct') await Api.writeField(d, apiKey, value, true);
-        else if (kind === 'absent') await Api.writeField(d, apiKey, '', true);
-        else if (kind === 'reject') await Api.writeField(d, apiKey, '', false);
-        else if (kind === 'reopen') await Api.writeField(d, apiKey, fl.raw ?? '', false);
+        else if (kind === 'correct') await Api.writeField(docId, apiKey, value, true);
+        else if (kind === 'absent') await Api.writeField(docId, apiKey, '', true);
+        else if (kind === 'reject') await Api.writeField(docId, apiKey, '', false);
+        else if (kind === 'reopen') await Api.writeField(docId, apiKey, fl.raw ?? '', false);
         await reload(docId);
         showToast(
           `Wert ${lbl}.`,
@@ -224,7 +224,7 @@ function App({ session, workspace, onSignedOut }) {
             ? undefined
             : async () => {
                 await guard(async () => {
-                  await Api.writeField(d, apiKey, fl.raw ?? '', fl.st === 'confirmed');
+                  await Api.writeField(docId, apiKey, fl.raw ?? '', fl.st === 'confirmed');
                   await reload(docId);
                 });
               }

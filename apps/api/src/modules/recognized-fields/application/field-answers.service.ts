@@ -11,6 +11,7 @@ import {
   type SchemaFieldExtractionResult,
 } from '../../../shared/domain/ports.js';
 import type { SchemaRankingRequest } from '../../ml-pipeline/application/schema-ranker.service.js';
+import { valueFitsFieldType } from '../../search/domain/normalize-field-value.js';
 import type { RecognizedFieldEntity } from '../domain/recognized-field.entity.js';
 import {
   globalFieldStorageKey,
@@ -95,11 +96,17 @@ export class FieldAnswersService {
     const forReview = new Set(
       (results ?? []).filter((r) => r.decision === 'review').map((r) => r.key)
     );
+    // An answer that cannot be read as the field's type is no answer.
+    const typeOf = new Map(defs.map((d) => [d.key, d.fieldType]));
+    const fits = (row: { key: string; value: string }) =>
+      valueFitsFieldType(row.value, typeOf.get(row.key) ?? 'text');
     const learned = new Map(
-      (results ?? []).map((r) => [
-        r.key,
-        { key: r.key, value: r.value, confidence: r.confidence, abstained: r.abstained },
-      ])
+      (results ?? [])
+        .filter(fits)
+        .map((r) => [
+          r.key,
+          { key: r.key, value: r.value, confidence: r.confidence, abstained: r.abstained },
+        ])
     );
     // Where the learned model abstains, label search answers as before, so no field loses a
     // value it had; the learned value wins wherever it is confident.
@@ -127,7 +134,7 @@ export class FieldAnswersService {
     for (const { key, value, confidence } of learned.values()) {
       if (!fallbackKeys.has(key) && !forReview.has(key)) byKey.set(key, { key, value, confidence });
     }
-    for (const row of fallback) byKey.set(row.key, row);
+    for (const row of fallback) if (fits(row)) byKey.set(row.key, row);
     return { answered, forReview, byKey };
   }
 

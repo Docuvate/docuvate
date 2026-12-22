@@ -36,6 +36,7 @@ import {
   type ExtractionFieldFeedbackRepository,
   type FieldFeedbackPosition,
 } from '../../../shared/domain/ports.js';
+import { FieldValueTypeCheck } from '../../extraction-feedback/application/field-value-type-check.service.js';
 import { layoutTokensFromIr, uniqueBlockIndexes } from '../domain/layout-tokens.js';
 import { isUuid } from '../domain/parse-uuid.js';
 import {
@@ -128,7 +129,8 @@ export class ApplyFieldCorrectionUseCase {
     @Inject(DOCUMENT_REGION_REPOSITORY) private readonly regions: DocumentRegionRepository,
     @Inject(EXTRACTION_FIELD_FEEDBACK_REPOSITORY)
     private readonly feedback: ExtractionFieldFeedbackRepository,
-    private readonly authorization: DocumentAuthorizationService
+    private readonly authorization: DocumentAuthorizationService,
+    private readonly typeCheck: FieldValueTypeCheck
   ) {}
 
   async execute(
@@ -173,6 +175,9 @@ export class ApplyFieldCorrectionUseCase {
 
     const resolved = this.resolveSelection(body, existing, tokens);
     const nextValue = this.nextValue(body, resolved.tokens, currentValue);
+    if (body.op !== 'remove') {
+      await this.typeCheck.assertFits(userId, [{ key: fieldKey, value: nextValue }]);
+    }
     const beforePayload = existing
       ? canonicalRegionPayload({
           role: 'field',

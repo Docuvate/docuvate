@@ -75,7 +75,7 @@ export class PgDocumentReviewQueueRepository {
     params.push(fetchLimit);
 
     const result = await this.pool.query(
-      `SELECT d.id, d.created_at
+      `SELECT d.id, d.created_at, d.created_at::text AS created_at_exact
        FROM documents d
        WHERE d.user_id = $1
          AND d.status = 'ready'
@@ -97,6 +97,7 @@ export class PgDocumentReviewQueueRepository {
       return {
         id: parseString(row.id),
         createdAt: parseDate(row.created_at),
+        createdAtExact: parseString(row.created_at_exact),
       };
     });
 
@@ -111,7 +112,7 @@ export class PgDocumentReviewQueueRepository {
       nextCursor = encodeIdTiebreakerCursor({
         v: 1,
         id: last.id,
-        sortValue: last.createdAt.toISOString(),
+        sortValue: last.createdAtExact,
       });
     }
 

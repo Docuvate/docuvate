@@ -126,6 +126,8 @@ function parseAmount(text: string): number | null {
   let s = text.trim();
   s = s.replace(/\s*(€|eur|euro|usd|\$|gbp|£)\s*/gi, ' ');
   s = s.replace(/\s+/g, ' ').trim();
+  // Thousands written with a space or apostrophe: "1 644,76", "1'644.76".
+  s = s.replace(/(?<![\d.,])\d{1,3}(?:[ '’]\d{3})+(?!\d)/g, (group) => group.replace(/[ '’]/g, ''));
   const match = /(-?\d[\d.,]*)/.exec(s);
   if (!match) return null;
   let num = match[1];
@@ -139,6 +141,9 @@ function parseAmount(text: string): number | null {
     }
   } else if (hasComma) {
     num = num.replace(',', '.');
+  } else if (/^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(num)) {
+    // German grouping without decimals: "1.644" is one thousand six hundred forty-four.
+    num = num.replace(/\./g, '');
   }
   const n = Number(num);
   return Number.isFinite(n) ? n : null;
@@ -183,6 +188,13 @@ export function normalizeFieldValue(
     numeric: null,
     dateIso: null,
   };
+}
+
+/** Whether a value can be read as its field's type. Empty means "not in the document" and fits. */
+export function valueFitsFieldType(value: string, fieldType: NormalizedFieldKind): boolean {
+  if (fieldType === 'text' || !value.trim()) return true;
+  const { numeric, dateIso } = normalizeFieldValue(value, fieldType);
+  return fieldType === 'date' ? dateIso !== null : numeric !== null;
 }
 
 /** Digits only — used so query `1234` matches stored `1.234,56` on amount fields. */

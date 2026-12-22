@@ -15,13 +15,16 @@ export function confirmField(docId, apiKey, value) {
   return api(`/documents/${docId}/field-confirmations`, { method: 'POST', body: { fieldKey: apiKey, value: String(value ?? '') } });
 }
 
-/** Writes one field into the document's extraction fields; the API records it as a correction. */
-export function writeField(doc, apiKey, value, userConfirmed) {
-  const current = doc.api?.extraction?.fields ?? [];
+/**
+ * Writes one field into the document's extraction fields; the API records it as a correction.
+ * The request replaces the whole field list, so it starts from what the server holds now.
+ */
+export async function writeField(docId, apiKey, value, userConfirmed) {
+  const current = (await api(`/documents/${docId}`)).extraction?.fields ?? [];
   const next = current.some((f) => f.key === apiKey)
     ? current.map((f) => (f.key === apiKey ? { ...f, value: String(value ?? ''), userConfirmed } : f))
     : [...current, { key: apiKey, value: String(value ?? ''), userConfirmed }];
-  return api(`/documents/${doc.id}`, { method: 'PATCH', body: { extractionFields: next } });
+  return api(`/documents/${docId}`, { method: 'PATCH', body: { extractionFields: next } });
 }
 
 export function patchDocument(docId, body) {

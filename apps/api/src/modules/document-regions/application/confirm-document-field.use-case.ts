@@ -14,6 +14,7 @@ import {
   EXTRACTION_FIELD_FEEDBACK_REPOSITORY,
   type ExtractionFieldFeedbackRepository,
 } from '../../../shared/domain/ports.js';
+import { FieldValueTypeCheck } from '../../extraction-feedback/application/field-value-type-check.service.js';
 import { ResolveConfirmationPositionsService } from '../../extraction-feedback/application/resolve-confirmation-positions.service.js';
 import { hashFieldValueHex } from '../domain/ir-hash.js';
 import { withdrawSuggestionRejectsForValue } from '../domain/withdraw-suggestion-reject.js';
@@ -26,7 +27,8 @@ export class ConfirmDocumentFieldUseCase {
     private readonly feedback: ExtractionFieldFeedbackRepository,
     private readonly positions: ResolveConfirmationPositionsService,
     private readonly authorization: DocumentAuthorizationService,
-    @Inject(DOCUMENT_REGION_REPOSITORY) private readonly regions: DocumentRegionRepository
+    @Inject(DOCUMENT_REGION_REPOSITORY) private readonly regions: DocumentRegionRepository,
+    private readonly typeCheck: FieldValueTypeCheck
   ) {}
 
   async execute(
@@ -51,6 +53,7 @@ export class ConfirmDocumentFieldUseCase {
       throw new NotFoundError('Field');
     }
     const confirmedValue = value.trim() || current.value;
+    await this.typeCheck.assertFits(userId, [{ ...current, value: confirmedValue }]);
     const [position] = await this.positions.resolve(userId, documentId, [
       { fieldKey: key, value: confirmedValue },
     ]);

@@ -137,6 +137,15 @@ export class DocumentListQueryDto {
   includeTagSuggestions?: boolean;
 
   @ApiPropertyOptional({
+    type: Boolean,
+    description: 'When true, include field values and page count on each document.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalQueryBoolean(value))
+  @IsBoolean()
+  includeFields?: boolean;
+
+  @ApiPropertyOptional({
     default: 50,
     minimum: 1,
     maximum: 200,
@@ -212,25 +221,6 @@ class DocumentListLibraryUiDto {
   showDocumentOwnerLine!: boolean;
 }
 
-export class DocumentListResponseDto {
-  items!: DocumentDto[];
-
-  @ApiProperty({ nullable: true })
-  nextCursor!: string | null;
-
-  @ApiProperty()
-  hasMore!: boolean;
-
-  @ApiProperty({
-    nullable: true,
-    description: 'Total matching documents when `cursor` was omitted.',
-  })
-  total!: number | null;
-
-  @ApiPropertyOptional({ type: DocumentListLibraryUiDto })
-  libraryUi?: DocumentListLibraryUiDto;
-}
-
 class DocumentExtractionSummaryDto {
   @ApiProperty()
   text!: string;
@@ -299,6 +289,41 @@ export class DocumentResponseDto implements DocumentDto {
 
   @ApiPropertyOptional({ type: DocumentExtractionSummaryDto })
   extraction?: DocumentExtractionSummaryDto;
+}
+
+class DocumentListItemResponseDto extends DocumentResponseDto {
+  @ApiPropertyOptional({
+    type: [ExtractedFieldDto],
+    description: 'Field values; only with `includeFields`.',
+  })
+  fields?: ExtractedField[];
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'Page count; only with `includeFields`, null before the layout was analysed.',
+  })
+  pageCount?: number | null;
+}
+
+export class DocumentListResponseDto {
+  @ApiProperty({ type: [DocumentListItemResponseDto] })
+  items!: DocumentListItemResponseDto[];
+
+  @ApiProperty({ nullable: true })
+  nextCursor!: string | null;
+
+  @ApiProperty()
+  hasMore!: boolean;
+
+  @ApiProperty({
+    nullable: true,
+    description: 'Total matching documents when `cursor` was omitted.',
+  })
+  total!: number | null;
+
+  @ApiPropertyOptional({ type: DocumentListLibraryUiDto })
+  libraryUi?: DocumentListLibraryUiDto;
 }
 
 export class DocumentTagSuggestionsBatchRequestDto {

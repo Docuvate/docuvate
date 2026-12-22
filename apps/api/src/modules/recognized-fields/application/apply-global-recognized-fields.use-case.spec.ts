@@ -21,7 +21,7 @@ const def = (key: string) => ({
   confidenceGateEnabled: false,
 });
 
-async function run(rankerValue: string) {
+async function run(rankerValue: string, referenceType = 'text') {
   const fields = [
     { key: 'global:total', value: 'confirmed by a person', userConfirmed: true },
     { key: 'global:reference', value: 'old' },
@@ -40,7 +40,10 @@ async function run(rankerValue: string) {
         }),
       updateForUser,
     } as unknown as Deps[0],
-    { listForUser: () => Promise.resolve([def('total'), def('reference')]) } as unknown as Deps[1],
+    {
+      listForUser: () =>
+        Promise.resolve([def('total'), { ...def('reference'), fieldType: referenceType }]),
+    } as unknown as Deps[1],
     {
       listTagsForDocument: () => Promise.resolve([]),
       listSuggestions: () => Promise.resolve([]),
@@ -94,4 +97,13 @@ describe('ApplyGlobalRecognizedFieldsUseCase', () => {
       expect(written.find((f) => f.key === 'global:reference')?.value).toBe(answer || undefined);
     }
   );
+
+  it('does not store a value that cannot be the type of its field', async () => {
+    const text = await run('Stromvertrag', 'date');
+    expect(text[0]?.[2].extractionFields.some((f) => f.value === 'Stromvertrag')).toBe(false);
+    const date = await run('31.12.2026', 'date');
+    expect(date[0]?.[2].extractionFields).toContainEqual(
+      expect.objectContaining({ key: 'global:reference', value: '31.12.2026' })
+    );
+  });
 });

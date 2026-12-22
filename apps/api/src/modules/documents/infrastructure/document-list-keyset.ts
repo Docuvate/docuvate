@@ -147,8 +147,9 @@ export function cursorPayloadFromDocumentRow(
   order: SortOrder,
   row: {
     id: string;
-    updated_at: Date;
-    created_at: Date;
+    /** Database text with microseconds: a rounded cursor skips rows of the same millisecond. */
+    updated_at: string;
+    created_at: string;
     title: string;
     document_date: Date | null;
   }
@@ -161,9 +162,9 @@ export function cursorPayloadFromDocumentRow(
   };
   switch (sortField) {
     case 'updatedAt':
-      return { ...base, updatedAt: row.updated_at.toISOString() };
+      return { ...base, updatedAt: row.updated_at };
     case 'createdAt':
-      return { ...base, createdAt: row.created_at.toISOString() };
+      return { ...base, createdAt: row.created_at };
     case 'title':
       return { ...base, title: row.title };
     case 'documentDate':

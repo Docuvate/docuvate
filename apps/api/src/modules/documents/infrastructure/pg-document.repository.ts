@@ -26,7 +26,10 @@ import { layoutTokensFromIr } from '../../document-regions/domain/layout-tokens.
 import { remapActiveRegionsOnClient } from '../../document-regions/infrastructure/pg-document-region.repository.js';
 import { hashNormalizedExtractedText } from '../../duplicates/domain/normalized-extracted-text-hash.js';
 import { globalFieldStorageKey } from '../../recognized-fields/domain/recognized-field.entity.js';
-import { upsertDocumentFieldValue } from '../../search/infrastructure/document-field-value-index.js';
+import {
+  loadDocumentFieldValues,
+  upsertDocumentFieldValue,
+} from '../../search/infrastructure/document-field-value-index.js';
 import type { DocumentEntity, DocumentStatus } from '../domain/document.entity.js';
 import { rewriteLayoutIrText } from '../domain/layout-ir-text.js';
 import {
@@ -56,6 +59,8 @@ import { textFromExtractionBlocks } from './extraction-text.util.js';
 
 const LIST_SELECT = `
   SELECT d.*,
+    d.created_at::text AS created_at_exact,
+    d.updated_at::text AS updated_at_exact,
     EXISTS (SELECT 1 FROM document_layout_ir li WHERE li.document_id = d.id) AS layout_ir_available,
     (
       SELECT dfv.value_text
@@ -120,6 +125,23 @@ export class PgDocumentRepository implements DocumentRepository {
   private readonly logger = new Logger(PgDocumentRepository.name);
 
   constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
+
+  private async loadPageCounts(documentIds: string[]): Promise<Map<string, number>> {
+    if (documentIds.length === 0) return new Map();
+    const result = await this.pool.query(
+      `SELECT document_id::text AS id, COUNT(*)::int AS pages
+         FROM document_layout_ir_pages
+        WHERE document_id = ANY($1::uuid[])
+        GROUP BY document_id`,
+      [documentIds]
+    );
+    return new Map(
+      result.rows.map((raw) => {
+        const row = requireRecord(raw);
+        return [parseString(row.id), parseNumber(row.pages)];
+      })
+    );
+  }
 
   private async loadLayoutIrPageSummaries(
     documentId: string
@@ -326,9 +348,18 @@ export class PgDocumentRepository implements DocumentRepository {
     const emptyExtraction: DocumentExtractionRows = { fields: [], blocks: [], images: [] };
     let entities: DocumentEntity[];
     if (paginated) {
+      const ids = filters.includeFields ? rows.map((r) => parseString(requireRecord(r).id)) : [];
+      const [fields, pageCounts] = await Promise.all([
+        loadDocumentFieldValues(this.pool, ids),
+        this.loadPageCounts(ids),
+      ]);
       entities = rows.map((raw) => {
         const row = requireRecord(raw);
-        return this.mapRow(row, emptyExtraction);
+        const id = parseString(row.id);
+        const entity = this.mapRow(row, { ...emptyExtraction, fields: fields.get(id) ?? [] });
+        return filters.includeFields
+          ? { ...entity, pageCount: pageCounts.get(id) ?? null }
+          : entity;
       });
     } else {
       const extractions = await loadExtractionForDocuments(
@@ -347,14 +378,8 @@ export class PgDocumentRepository implements DocumentRepository {
       const lastRow = requireRecord(rows[rows.length - 1]);
       const cursorRow = {
         id: parseString(lastRow.id),
-        updated_at:
-          lastRow.updated_at instanceof Date
-            ? lastRow.updated_at
-            : new Date(parseString(lastRow.updated_at)),
-        created_at:
-          lastRow.created_at instanceof Date
-            ? lastRow.created_at
-            : new Date(parseString(lastRow.created_at)),
+        updated_at: parseString(lastRow.updated_at_exact),
+        created_at: parseString(lastRow.created_at_exact),
         title: parseString(lastRow.title),
         document_date:
           lastRow.document_date == null

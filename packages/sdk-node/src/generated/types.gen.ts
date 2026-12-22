@@ -438,6 +438,37 @@ export type DocumentLayoutTokensResponseDto = {
     tokens: Array<LayoutTokenDto>;
 };
 
+export type DocumentListItemResponseDto = {
+    id: string;
+    filename: string;
+    title: string;
+    status: 'uploaded' | 'queued' | 'extracting' | 'ready' | 'failed';
+    extractionFailureReason?: string;
+    mimeType: string;
+    /**
+     * Original upload size in bytes
+     */
+    fileSizeBytes: number;
+    tags: Array<{
+        [key: string]: unknown;
+    }>;
+    createdAt: string;
+    updatedAt: string;
+    /**
+     * True when persisted layout IR exists (list convenience).
+     */
+    layoutIrAvailable?: boolean;
+    extraction?: DocumentExtractionSummaryDto;
+    /**
+     * Field values; only with `includeFields`.
+     */
+    fields?: Array<ExtractedFieldDto>;
+    /**
+     * Page count; only with `includeFields`, null before the layout was analysed.
+     */
+    pageCount?: number;
+};
+
 export type DocumentListLibraryUiDto = {
     /**
      * When false, hide per-document owner lines in the library (single-user installs).
@@ -446,6 +477,7 @@ export type DocumentListLibraryUiDto = {
 };
 
 export type DocumentListResponseDto = {
+    items: Array<DocumentListItemResponseDto>;
     nextCursor: string;
     hasMore: boolean;
     /**
@@ -453,9 +485,6 @@ export type DocumentListResponseDto = {
      */
     total: number;
     libraryUi?: DocumentListLibraryUiDto;
-    items: Array<{
-        [key: string]: unknown;
-    }>;
 };
 
 export type DocumentPipelineModuleDescriptorDto = {
@@ -2935,6 +2964,10 @@ export type ListDocumentsData = {
          */
         includeTagSuggestions?: boolean;
         /**
+         * When true, include field values and page count on each document.
+         */
+        includeFields?: boolean;
+        /**
          * Maximum documents per page (default 50, max 200).
          */
         limit?: number;
@@ -3046,6 +3079,10 @@ export type ExportDocumentFieldValuesData = {
          * When true, include open tag suggestions on each document.
          */
         includeTagSuggestions?: boolean;
+        /**
+         * When true, include field values and page count on each document.
+         */
+        includeFields?: boolean;
         /**
          * Maximum documents per page (default 50, max 200).
          */

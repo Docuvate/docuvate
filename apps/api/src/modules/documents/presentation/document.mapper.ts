@@ -73,7 +73,8 @@ export function toDocumentListItemDto(
 
 export function toDocumentListResponse(
   page: ListedDocumentPage,
-  libraryUi?: { showDocumentOwnerLine: boolean }
+  libraryUi?: { showDocumentOwnerLine: boolean },
+  include: { fields?: boolean; suggestions?: Map<string, TagSuggestionEntity[]> } = {}
 ): {
   items: DocumentListItemDto[];
   nextCursor: string | null;
@@ -82,9 +83,15 @@ export function toDocumentListResponse(
   libraryUi?: { showDocumentOwnerLine: boolean };
 } {
   return {
-    items: page.items.map(({ entity, duplicateCandidateCount, duplicateStack }) =>
-      toDocumentListItemDto(entity, duplicateCandidateCount, duplicateStack)
-    ),
+    items: page.items.map(({ entity, duplicateCandidateCount, duplicateStack }) => ({
+      ...toDocumentListItemDto(entity, duplicateCandidateCount, duplicateStack),
+      ...(include.fields
+        ? { fields: entity.extraction?.fields ?? [], pageCount: entity.pageCount ?? null }
+        : {}),
+      ...(include.suggestions
+        ? { tagSuggestions: (include.suggestions.get(entity.id) ?? []).map(toTagSuggestionDto) }
+        : {}),
+    })),
     nextCursor: page.nextCursor,
     hasMore: page.hasMore,
     total: page.total,

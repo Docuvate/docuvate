@@ -70,6 +70,21 @@ def test_candidates_are_typed_and_keep_their_key_context() -> None:
     assert shape("RE-2026-0042") == "aa-9999-9999"
 
 
+def test_amounts_are_read_whole() -> None:
+    def amounts(text: str) -> list[str]:
+        words = blocks_to_words([B(1, 0.1, 0.1, 0.8, 0.012, text)])
+        return [c.value for c in extract_candidates(group_lines(words)) if c.kind == "currency"]
+
+    assert amounts("Gesamt 1644,76 EUR") == ["1644,76 EUR"]
+    assert amounts("Gesamt 1.644,76 EUR") == ["1.644,76 EUR"]
+    assert amounts("Gesamt 1 644,76 EUR") == ["1 644,76 EUR"]
+    assert amounts("Total 12,345,678.90 USD") == ["12,345,678.90 USD"]
+    assert amounts("Gutschrift -20,00 €") == ["-20,00 €"]
+    # Neighbouring numbers and longer numbers are not cut into amounts.
+    assert amounts("Kunde 40411 100,00 EUR") == ["100,00 EUR"]
+    assert amounts("Version 4.5.12") == []
+
+
 def test_ranker_learns_a_field_from_its_definition_and_calibrates() -> None:
     enc = HashedNgramEncoder(512)
     spec = FieldDef("invoice_number", "Rechnungsnummer", "text", "Nummer der Rechnung")

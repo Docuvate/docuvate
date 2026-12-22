@@ -12,6 +12,7 @@ import {
   TAXONOMY_REPOSITORY,
   type TaxonomyRepository,
 } from '../../../shared/domain/ports.js';
+import { FieldValueTypeCheck } from '../../extraction-feedback/application/field-value-type-check.service.js';
 import { RecordExtractionFieldCorrectionsUseCase } from '../../extraction-feedback/application/record-extraction-field-corrections.use-case.js';
 import { ScheduleRecognizedFieldReextractionUseCase } from '../../recognized-fields/application/schedule-recognized-field-reextraction.use-case.js';
 import { parseGlobalFieldStorageKey } from '../../recognized-fields/domain/recognized-field.entity.js';
@@ -33,7 +34,8 @@ export class UpdateDocumentUseCase {
     @Inject(FOLDER_REPOSITORY) private readonly folders: FolderRepository,
     private readonly recordFieldCorrections: RecordExtractionFieldCorrectionsUseCase,
     private readonly scheduleFieldReextraction: ScheduleRecognizedFieldReextractionUseCase,
-    private readonly syncSearchIndex: SyncDocumentSearchIndexUseCase
+    private readonly syncSearchIndex: SyncDocumentSearchIndexUseCase,
+    private readonly typeCheck: FieldValueTypeCheck
   ) {}
 
   async execute(
@@ -80,6 +82,9 @@ export class UpdateDocumentUseCase {
     let fieldCorrectionsRecorded = 0;
     let fieldConfirmationsRecorded = 0;
     if (body.extractionFields !== undefined) {
+      if (!options.automatic) {
+        await this.typeCheck.assertFits(userId, body.extractionFields, previousFields);
+      }
       const feedback = await this.recordFieldCorrections.execute(
         id,
         userId,

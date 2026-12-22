@@ -387,6 +387,7 @@ export class PaperlessImportExecutor {
         folderId,
         tagIds: [...new Set([(await this.taxonomy.ensureInboxTag(run.userId)).id, ...tagIds])],
         extractionFields: customFields,
+        automatic: true,
       });
     }
 
@@ -454,6 +455,8 @@ export class PaperlessImportExecutor {
       folderId,
       tagIds: [...new Set([(await this.taxonomy.ensureInboxTag(run.userId)).id, ...tagIds])],
       extractionFields: customFields,
+      // A value a person confirmed here wins over the Paperless snapshot.
+      automatic: true,
     });
     await this.applyOcrPipeline(
       run.ocrMode,

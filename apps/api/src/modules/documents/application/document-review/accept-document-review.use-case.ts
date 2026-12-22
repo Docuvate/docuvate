@@ -27,6 +27,7 @@ import { PgEmbeddingDensityRepository } from '../../../labels/infrastructure/pg-
 import { PgLabelCoOccurrenceRepository } from '../../../labels/infrastructure/pg-label-co-occurrence.repository.js';
 import { ListRecognizedFieldsUseCase } from '../../../recognized-fields/application/recognized-field.use-cases.js';
 import { SyncDocumentSearchIndexUseCase } from '../../../search/application/sync-document-search-index.use-case.js';
+import { valueFitsFieldType } from '../../../search/domain/normalize-field-value.js';
 import { loadFieldDefinitionLookup } from '../../../search/infrastructure/document-field-value-index.js';
 import { GetDocumentUseCase } from '../get-document.use-case.js';
 import { UpdateDocumentUseCase } from '../update-document.use-case.js';
@@ -154,6 +155,10 @@ export class AcceptDocumentReviewUseCase {
         continue;
       }
       const semantic = suggestion.key;
+      const fieldType = fieldDefinitions.get(`global:${semantic}`)?.fieldType;
+      if (fieldType && !valueFitsFieldType(value, fieldType)) {
+        continue;
+      }
       nextFields = nextFields.filter(
         (row) =>
           parseSuggestionStorageKey(row.key) !== semantic && semanticFieldKey(row) !== semantic

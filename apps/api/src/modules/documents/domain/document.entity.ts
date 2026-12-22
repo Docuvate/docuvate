@@ -30,6 +30,8 @@ export interface DocumentEntity {
   ownerLine?: string | null;
   /** List join: EXISTS(document_layout_ir). */
   layoutIrAvailable?: boolean;
+  /** Set by the paginated list with `includeFields`. */
+  pageCount?: number | null;
   createdAt: Date;
   updatedAt: Date;
   extraction?: DocumentExtractionDto;

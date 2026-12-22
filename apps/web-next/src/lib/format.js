@@ -3,8 +3,13 @@
 /* German number, money and date formatting. */
 
 /* ---------- formatting ---------- */
-export const fmtMoney = (v, cur = 'EUR') =>
-  v == null ? '—' : new Intl.NumberFormat('de-DE', { style: 'currency', currency: cur }).format(v);
+/** Without a currency only the number is shown; none is assumed. */
+export const fmtMoney = (v, cur) =>
+  v == null
+    ? '—'
+    : cur
+      ? new Intl.NumberFormat('de-DE', { style: 'currency', currency: cur }).format(v)
+      : fmtNum(v, 2);
 
 export const fmtNum = (v, d = 0) =>
   v == null

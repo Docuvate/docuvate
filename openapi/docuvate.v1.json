@@ -4771,6 +4771,15 @@
             }
           },
           {
+            "name": "includeFields",
+            "required": false,
+            "in": "query",
+            "description": "When true, include field values and page count on each document.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -5195,6 +5204,15 @@
             "required": false,
             "in": "query",
             "description": "When true, include open tag suggestions on each document.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeFields",
+            "required": false,
+            "in": "query",
+            "description": "When true, include field values and page count on each document.",
             "schema": {
               "type": "boolean"
             }
@@ -17844,6 +17862,83 @@
           "tokens"
         ]
       },
+      "DocumentListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "uploaded",
+              "queued",
+              "extracting",
+              "ready",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "extractionFailureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "type": "number",
+            "description": "Original upload size in bytes"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "layoutIrAvailable": {
+            "type": "boolean",
+            "description": "True when persisted layout IR exists (list convenience)."
+          },
+          "extraction": {
+            "$ref": "#/components/schemas/DocumentExtractionSummaryDto"
+          },
+          "fields": {
+            "description": "Field values; only with `includeFields`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtractedFieldDto"
+            }
+          },
+          "pageCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Page count; only with `includeFields`, null before the layout was analysed."
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "title",
+          "status",
+          "mimeType",
+          "fileSizeBytes",
+          "tags",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
       "DocumentListLibraryUiDto": {
         "type": "object",
         "properties": {
@@ -17859,6 +17954,12 @@
       "DocumentListResponseDto": {
         "type": "object",
         "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentListItemResponseDto"
+            }
+          },
           "nextCursor": {
             "type": "string",
             "nullable": true
@@ -17873,19 +17974,13 @@
           },
           "libraryUi": {
             "$ref": "#/components/schemas/DocumentListLibraryUiDto"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            }
           }
         },
         "required": [
+          "items",
           "nextCursor",
           "hasMore",
-          "total",
-          "items"
+          "total"
         ]
       },
       "DocumentPipelineModuleDescriptorDto": {

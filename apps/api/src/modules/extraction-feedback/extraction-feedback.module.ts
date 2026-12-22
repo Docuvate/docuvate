@@ -6,6 +6,7 @@ import {
   EXTRACTION_FIELD_FEEDBACK_REPOSITORY,
   FIELD_FEEDBACK_ANCHOR_READER,
 } from '../../shared/domain/ports.js';
+import { FieldValueTypeCheck } from './application/field-value-type-check.service.js';
 import { ListExtractionFieldCorrectionsUseCase } from './application/list-extraction-field-corrections.use-case.js';
 import { RecordExtractionFieldCorrectionsUseCase } from './application/record-extraction-field-corrections.use-case.js';
 import { ResolveConfirmationPositionsService } from './application/resolve-confirmation-positions.service.js';
@@ -22,12 +23,14 @@ import { ExtractionFeedbackController } from './presentation/extraction-feedback
     },
     { provide: FIELD_FEEDBACK_ANCHOR_READER, useClass: PgFieldFeedbackAnchorReader },
     ResolveConfirmationPositionsService,
+    FieldValueTypeCheck,
     RecordExtractionFieldCorrectionsUseCase,
     ListExtractionFieldCorrectionsUseCase,
   ],
   exports: [
     RecordExtractionFieldCorrectionsUseCase,
     ResolveConfirmationPositionsService,
+    FieldValueTypeCheck,
     EXTRACTION_FIELD_FEEDBACK_REPOSITORY,
   ],
 })

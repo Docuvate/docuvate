@@ -959,6 +959,8 @@ export interface DocumentListQuery {
   order?: SortOrder;
   /** Include open tag suggestions on each list item (library label chips). */
   includeTagSuggestions?: boolean;
+  /** Include field values and page count on each list item. */
+  includeFields?: boolean;
   /** Page size (HTTP list only; internal repository calls omit for unpaginated reads). */
   limit?: number;
   /** Opaque keyset cursor from a previous response's `nextCursor`. */
@@ -969,7 +971,14 @@ export interface DocumentListQuery {
 export type DocumentListItemDto = Omit<
   DocumentDto,
   'extraction' | 'recognizedFieldAttempts' | 'tagSuggestions' | 'notes'
->;
+> & {
+  /** With `includeTagSuggestions`. */
+  tagSuggestions?: DocumentDto['tagSuggestions'];
+  /** With `includeFields`. */
+  fields?: ExtractedField[];
+  /** With `includeFields`; null before the layout was analysed. */
+  pageCount?: number | null;
+};
 
 export interface DocumentListResponseDto {
   items: DocumentListItemDto[];

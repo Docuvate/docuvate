@@ -399,7 +399,7 @@ export function SchemaWizard() {
   const analyse = () => {
     const by = new Map();
     for (const d of S.docs.filter((x) => picked.includes(x.id))) {
-      for (const f of d.api?.extraction?.fields ?? []) {
+      for (const f of d.api?.extraction?.fields ?? d.api?.fields ?? []) {
         const key = f.key.replace(/^(global|suggestion):/, '');
         const v = String(f.value ?? '').trim();
         if (!v) continue;

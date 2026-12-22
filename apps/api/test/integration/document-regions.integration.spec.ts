@@ -12,6 +12,7 @@ import { hashLayoutIrHex } from '../../src/modules/document-regions/domain/ir-ha
 import { layoutTokensFromIr } from '../../src/modules/document-regions/domain/layout-tokens.js';
 import { PgDocumentRegionRepository } from '../../src/modules/document-regions/infrastructure/pg-document-region.repository.js';
 import { PgDocumentRepository } from '../../src/modules/documents/infrastructure/pg-document.repository.js';
+import { FieldValueTypeCheck } from '../../src/modules/extraction-feedback/application/field-value-type-check.service.js';
 import { PgExtractionFieldFeedbackRepository } from '../../src/modules/extraction-feedback/infrastructure/pg-extraction-field-feedback.repository.js';
 import { DocumentAuthorizationService } from '../../src/shared/application/document-authorization.service.js';
 import type {
@@ -348,7 +349,8 @@ describe('document regions (Testcontainers Postgres)', () => {
         documents,
         regions,
         new PgExtractionFieldFeedbackRepository(pool),
-        authorization
+        authorization,
+        new FieldValueTypeCheck(pool)
       );
       const drawn = { page: 1, x0: 0.1, y0: 0.2, x1: 0.4, y1: 0.24 };
       const field = await fields.execute(bareId, userId, subject(), {

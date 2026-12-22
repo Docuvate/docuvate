@@ -18,7 +18,10 @@ _DATE_PATTERNS = (
     re.compile(r"\b[A-Z][a-z]{2,8}\s\d{1,2},\s\d{4}\b"),
 )
 _AMOUNT = re.compile(
-    r"(?:(?:EUR|CHF|USD|GBP|€|\$|£)\s?)?-?\d{1,3}(?:[.,\s]\d{3})*[.,]\d{2}(?:\s?(?:EUR|CHF|USD|GBP|€|\$|£))?"
+    # Never starts or ends inside a longer number: "1644,76" is not "644,76".
+    r"(?<![\d.,])(?:(?:EUR|CHF|USD|GBP|€|\$|£)\s?)?-?"
+    r"(?:\d{1,3}(?:[.,\s]\d{3})+|\d+)[.,]\d{2}(?![.,]?\d)"
+    r"(?:\s?(?:EUR|CHF|USD|GBP|€|\$|£))?"
 )
 _CURRENCY_MARK = re.compile(r"EUR|CHF|USD|GBP|€|\$|£")
 _ABOVE_MAX_GAP = 0.05

@@ -30,8 +30,6 @@ export function toDraft(s) {
     labelIds: s.assign.labelIds,
   };
 }
-const DETAIL_LIMIT = 60;
-
 function formatBytes(n) {
   if (!n && n !== 0) return '—';
   if (n < 1024) return `${n} B`;
@@ -40,10 +38,12 @@ function formatBytes(n) {
 }
 
 /** German or plain amount text to a number; null when it is not one. */
-function parseAmount(text) {
+export function parseAmount(text) {
   if (text == null) return null;
   const s = String(text).replace(/[^\d,.-]/g, '');
   if (!s) return null;
+  // German grouping without decimals: "1.644" is one thousand six hundred forty-four.
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ''));
   const lastComma = s.lastIndexOf(',');
   const lastDot = s.lastIndexOf('.');
   const normalized =
@@ -125,9 +125,8 @@ function plainKey(key) {
   return key.replace(/^(global|suggestion):/, '');
 }
 
-function mapFields(detail, schema) {
+function mapFields(extracted, schema) {
   if (!schema) return [];
-  const extracted = detail?.extraction?.fields ?? [];
   const byKey = new Map(extracted.map((f) => [plainKey(f.key), f]));
   const out = [];
   for (const sf of schema.fields) {
@@ -145,6 +144,7 @@ function mapFields(detail, schema) {
       notPresent: text == null && !!hit?.userConfirmed,
       conf: text == null ? 0 : (hit.confidence ?? 0.5),
       st: text == null ? 'missing' : hit.userConfirmed ? 'confirmed' : 'extracted',
+      money: sf.type === 'currency',
       cur: sf.type === 'currency' ? (currencyOf(text) ?? undefined) : undefined,
       apiKey: hit?.key ?? sf.key,
     });
@@ -159,9 +159,10 @@ const STATUS = {
   failed: 'failed',
 };
 
-function mapDocument(dto, detail, schemas) {
+/** `dto` is a list item with `includeFields` or a full document. */
+function mapDocument(dto, schemas) {
   const schema = schemaForDoc(dto, schemas);
-  const fields = mapFields(detail, schema);
+  const fields = mapFields(dto.extraction?.fields ?? dto.fields ?? [], schema);
   const labels = dto.tags.filter((t) => !t.isInbox).map((t) => t.name);
   let state = STATUS[dto.status];
   if (!state) {
@@ -171,7 +172,9 @@ function mapDocument(dto, detail, schemas) {
       ) || (dto.tagSuggestions?.length ?? 0) > 0;
     state = open ? 'review' : 'ready';
   }
-  const total = fields.find((f) => f.key === 'total_amount' || f.key === 'invoice_amount');
+  const total =
+    fields.find((f) => f.key === 'total_amount' || f.key === 'invoice_amount') ??
+    fields.find((f) => f.money && typeof f.value === 'number');
   const vendor = fields.find((f) => f.key === 'vendor');
   return {
     id: dto.id,
@@ -183,24 +186,33 @@ function mapDocument(dto, detail, schemas) {
     state,
     note: failureText(dto.extractionFailureReason),
     date: (dto.documentDate ?? dto.createdAt ?? '').slice(0, 10),
-    pages: detail?.extraction?.layoutIrPages?.length ?? null,
+    pages: dto.extraction?.layoutIrPages?.length ?? dto.pageCount ?? null,
     size: formatBytes(dto.fileSizeBytes),
     from: vendor?.raw ?? dto.ownerLine ?? '—',
     total:
       total && typeof total.value === 'number'
-        ? { v: total.value, cur: total.cur ?? 'EUR' }
+        ? { v: total.value, cur: total.cur ?? null } // null: the document names no currency
         : undefined,
     fields,
     mime: dto.mimeType,
-    api: detail ?? dto,
+    api: dto,
   };
 }
 
-async function inBatches(items, size, fn) {
-  const out = [];
-  for (let i = 0; i < items.length; i += size)
-    out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
-  return out;
+/** Every page of a cursor list; an entry that moved between two requests appears once. */
+async function loadAll(path, request = api) {
+  const byId = new Map();
+  let cursor = null;
+  do {
+    const page = await request(
+      cursor ? `${path}&cursor=${encodeURIComponent(cursor)}` : path
+    );
+    for (const item of page.items ?? []) byId.set(item.id ?? item.setId, item);
+    if (page.hasMore && (!page.nextCursor || page.nextCursor === cursor))
+      throw new Error('Die Liste konnte nicht vollständig geladen werden.');
+    cursor = page.hasMore ? page.nextCursor : null;
+  } while (cursor);
+  return [...byId.values()];
 }
 
 function mapFolders(items) {
@@ -248,28 +260,25 @@ export function markDuplicates(docs, sets) {
 /** Fresh state of one document (after an action, or while it is being processed). */
 export async function loadDocument(id, schemas) {
   const detail = await api(`/documents/${id}`);
-  return mapDocument(detail, detail, schemas);
+  return mapDocument(detail, schemas);
 }
 
 /** Everything the screens need right after sign-in. */
 export async function loadWorkspace() {
-  const [docsRes, foldersRes, tagsRes, schemasRes, stats, dupRes] = await Promise.all([
-    api('/documents?limit=200&sort=createdAt&order=desc'),
+  const [list, foldersRes, tagsRes, schemasRes, stats, dupSets] = await Promise.all([
+    loadAll(
+      '/documents?limit=200&sort=createdAt&order=desc&includeFields=true&includeTagSuggestions=true'
+    ),
     api('/folders'),
     api('/tags'),
     api('/extraction-schemas'),
     api('/dashboard/statistics'),
-    api('/duplicate-sets?limit=100').catch(() => ({ items: [] })),
+    loadAll('/duplicate-sets?limit=100').catch(() => []),
   ]);
   const tags = tagsRes.items ?? [];
   const tagsById = new Map(tags.map((t) => [t.id, t]));
   const schemas = (schemasRes.items ?? []).map((s) => mapSchema(s, tagsById));
-  const list = docsRes.items ?? [];
-  const details = await inBatches(list.slice(0, DETAIL_LIMIT), 6, (d) =>
-    api(`/documents/${d.id}`).catch(() => null)
-  );
-  const docs = list.map((d, i) => mapDocument(d, details[i] ?? null, schemas));
-  const dupSets = dupRes.items ?? [];
+  const docs = list.map((d) => mapDocument(d, schemas));
   markDuplicates(docs, dupSets);
   return {
     dupSets,

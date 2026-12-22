@@ -457,6 +457,7 @@
   },
   "extractionFailedTimeout": "Die Texterkennung hat das Zeitlimit überschritten. Sie können es erneut versuchen oder in den Einstellungen ein anderes Verfahren wählen.",
   "fieldKeyRequired": "Bitte einen Feldnamen wählen.",
+  "fieldValueTypeMismatch": "Der Wert passt nicht zum Feld. Datumsfelder brauchen ein eindeutiges Datum wie 31.12.2026, Beträge und Zahlen eine Zahl.",
   "regionSuperseded": "Dieser Bereich wurde inzwischen geändert. Bitte neu laden.",
   "selectionRequired": "Bitte zuerst Text markieren oder ein Rechteck zeichnen.",
   "tableMergesInvalid": "Verbundene Zellen passen nicht zur Tabelle (außerhalb oder überlappend).",

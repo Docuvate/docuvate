@@ -7,6 +7,7 @@ import {
   normalizeFieldValue,
   parseDateValue,
   parseQueryScalarProbe,
+  valueFitsFieldType,
 } from './normalize-field-value.js';
 
 describe('normalizeFieldValue', () => {
@@ -14,6 +15,18 @@ describe('normalizeFieldValue', () => {
     expect(normalizeFieldValue('12,50 €', 'currency').numeric).toBe(12.5);
     expect(normalizeFieldValue('EUR 12.50', 'currency').numeric).toBe(12.5);
     expect(normalizeFieldValue('1.234,56', 'currency').numeric).toBe(1234.56);
+  });
+
+  it.each([
+    ['1644,76 EUR', 1644.76],
+    ['1 644,76 €', 1644.76],
+    ["CHF 1'644.76", 1644.76],
+    ['1.644 EUR', 1644],
+    ['1.234.567', 1234567],
+    ['0.125', 0.125],
+    ['12.50', 12.5],
+  ])('reads grouped thousands: %s', (text, amount) => {
+    expect(normalizeFieldValue(text, 'currency').numeric).toBe(amount);
   });
 
   it('normalizes dates without fuzzy numeric matching', () => {
@@ -49,6 +62,20 @@ describe('parseDateValue', () => {
       expect(parseDateValue(text)).toBeNull();
     }
   );
+});
+
+describe('valueFitsFieldType', () => {
+  it.each([
+    ['Stromvertrag', 'date', false],
+    ['31.02.2026', 'date', false],
+    ['31.12.2026', 'date', true],
+    ['', 'date', true],
+    ['unbekannt', 'currency', false],
+    ['119,00', 'currency', true],
+    ['Stromvertrag', 'text', true],
+  ] as const)('%s as %s: %s', (value, type, fits) => {
+    expect(valueFitsFieldType(value, type)).toBe(fits);
+  });
 });
 
 describe('parseQueryScalarProbe', () => {

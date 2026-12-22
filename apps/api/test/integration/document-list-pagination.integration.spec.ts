@@ -45,7 +45,11 @@ describe('document list keyset pagination', () => {
   });
 
   it('returns pages with stable ordering and cursor', async () => {
-    const first = await repo.listPageForUser(userId, { limit: 2, sort: 'updatedAt', order: 'desc' });
+    const first = await repo.listPageForUser(userId, {
+      limit: 2,
+      sort: 'updatedAt',
+      order: 'desc',
+    });
     expect(first.entities).toHaveLength(2);
     expect(first.hasMore).toBe(true);
     expect(first.nextCursor).toBeTruthy();
@@ -97,5 +101,46 @@ describe('document list keyset pagination', () => {
       const ids = [...first.entities, ...second.entities].map((doc) => doc.id);
       expect(new Set(ids).size).toBe(4);
     }
+  });
+
+  it('returns every document created within one millisecond', async () => {
+    for (let i = 0; i < 12; i += 1) {
+      const id = randomUUID();
+      const at = `2026-12-01T10:00:00.123${String(100 + i)}Z`;
+      await pool.query(
+        `INSERT INTO documents (id, user_id, filename, title, status, storage_key, mime_type, updated_at, created_at)
+         VALUES ($1, $2, 'burst.pdf', 'Burst', 'ready', $3, 'application/pdf', $4, $4)`,
+        [id, userId, `storage/${id}`, at]
+      );
+    }
+    for (const sort of ['createdAt', 'updatedAt'] as const) {
+      for (const order of ['asc', 'desc'] as const) {
+        const seen: string[] = [];
+        let cursor: string | undefined;
+        do {
+          const page = await repo.listPageForUser(userId, { limit: 5, sort, order, cursor });
+          seen.push(...page.entities.map((d) => d.id));
+          cursor = page.nextCursor ?? undefined;
+        } while (cursor);
+        expect(seen).toHaveLength(17);
+        expect(new Set(seen).size).toBe(17);
+      }
+    }
+  });
+
+  it('carries field values and page count only when asked', async () => {
+    const [first] = (await repo.listPageForUser(userId, { limit: 1 })).entities;
+    await pool.query(
+      `INSERT INTO document_field_values (document_id, field_storage_key, value_text, user_confirmed)
+       VALUES ($1, 'global:vendor', 'Muster GmbH', true)`,
+      [first.id]
+    );
+    const [plain] = (await repo.listPageForUser(userId, { limit: 1 })).entities;
+    expect(plain.extraction?.fields ?? []).toEqual([]);
+    const [full] = (await repo.listPageForUser(userId, { limit: 1, includeFields: true })).entities;
+    expect(full.extraction?.fields).toEqual([
+      { key: 'global:vendor', value: 'Muster GmbH', userConfirmed: true },
+    ]);
+    expect(full.pageCount).toBeNull();
   });
 });

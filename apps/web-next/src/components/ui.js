@@ -41,7 +41,7 @@ export const ValState = ({ st, conf }) => {
 
 export function fmtVal(fl) {
   if (fl.value == null) return '—';
-  if (fl.cur) return fmtMoney(fl.value, fl.cur);
+  if (fl.cur || (fl.money && typeof fl.value === 'number')) return fmtMoney(fl.value, fl.cur);
   if (fl.unit) return `${fmtNum(fl.value)} ${fl.unit}`;
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(fl.value))) return fmtDate(fl.value);
   return String(fl.value);
