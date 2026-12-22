@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { DOCS_GUIDES } from './docsGuides';
 import { withLocalePath } from './pathHash';
 export type SiteLocale = 'de' | 'en';
 
@@ -17,13 +18,7 @@ export function stripLocalePrefix(pathname: string): string {
 
 /** Pages whose address differs between the languages, as [German, English]. */
 const TRANSLATED_PATHS: readonly (readonly [string, string])[] = [
-  ['/docs/benutzen', '/docs/using-docuvate'],
-  ['/docs/umstieg-von-paperless', '/docs/moving-from-paperless'],
-  ['/docs/ausblick', '/docs/outlook'],
-  ['/docs/architektur', '/docs/architecture'],
-  ['/docs/service-schluessel', '/docs/service-api-keys'],
-  ['/docs/backup-und-upgrade', '/docs/backup-and-upgrade'],
-  ['/docs/modelle', '/docs/models'],
+  ...DOCS_GUIDES.map((g): [string, string] => [g.de, g.en]),
   ['/docs/vergleiche/methodik', '/docs/comparisons/methodology'],
   ['/docs/vergleiche', '/docs/comparisons'],
   ['/lizenz', '/license'],

@@ -1,17 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { expect, test } from '@playwright/test';
+import { DOCS_GUIDES } from '../src/lib/docsGuides';
 
 const PAIRS: [string, string][] = [
-  ['/docs/benutzen', '/en/docs/using-docuvate'],
-  ['/docs/umstieg-von-paperless', '/en/docs/moving-from-paperless'],
-  ['/docs/ausblick', '/en/docs/outlook'],
-  ['/docs/architektur', '/en/docs/architecture'],
-  ['/docs/service-schluessel', '/en/docs/service-api-keys'],
-  ['/docs/backup-und-upgrade', '/en/docs/backup-and-upgrade'],
-  ['/docs/modelle', '/en/docs/models'],
+  ...DOCS_GUIDES.map((g): [string, string] => [g.de, `/en${g.en}`]),
   ['/docs/vergleiche/paperless-ngx', '/en/docs/comparisons/paperless-ngx'],
-  ['/docs/kubernetes', '/en/docs/kubernetes'],
   ['/lizenz', '/en/license'],
 ];
 

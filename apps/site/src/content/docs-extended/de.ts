@@ -1,147 +1,211 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { cloudGuidesDe } from './cloud.de';
 import type { DocsExtendedContent } from './types';
 
 export const docsExtendedDe: DocsExtendedContent = {
-  nav: [
-    {
-      title: 'Einstieg',
-      items: [
-        { path: '/docs', label: 'Übersicht' },
-        { path: '/docs/benutzen', label: 'Mit Docuvate arbeiten' },
-        { path: '/docs/umstieg-von-paperless', label: 'Umstieg von Paperless-ngx' },
-        { path: '/docs/ausblick', label: 'Stand und Ausblick' },
-        { path: '/docs/motivation', label: 'Motivation' },
+  ...cloudGuidesDe,
+  areas: {
+    cloud: {
+      label: 'Docuvate nutzen',
+      home: '/docs',
+      groups: [
+        {
+          title: 'Einstieg',
+          items: [
+            { path: '/docs', label: 'Übersicht' },
+            { path: '/docs/erste-schritte', label: 'Erste Schritte' },
+            { path: '/docs/konzepte', label: 'Grundbegriffe' },
+            { path: '/docs/motivation', label: 'Warum Docuvate' },
+          ],
+        },
+        {
+          title: 'Docuvate nutzen',
+          items: [
+            { path: '/docs/importieren', label: 'Dokumente importieren' },
+            { path: '/docs/ordnen', label: 'Ordnen und finden' },
+            { path: '/docs/pruefen', label: 'Werte prüfen' },
+            { path: '/docs/fristen', label: 'Fristen und Erinnerungen' },
+            { path: '/docs/daten', label: 'Daten nutzen' },
+          ],
+        },
+        {
+          title: 'Docuvate Cloud',
+          items: [
+            { path: '/docs/konto', label: 'Konto und Datenschutz' },
+            { path: '/docs/ausblick', label: 'Stand und Ausblick' },
+          ],
+        },
       ],
     },
-    {
-      title: 'Betrieb',
-      items: [
-        { path: '/docs#self-hosting', label: 'Self-Hosting-Konfiguration' },
-        { path: '/docs/backup-und-upgrade', label: 'Backup und Upgrade' },
-        { path: '/docs/modelle', label: 'Modelle und Hardware' },
-        { path: '/docs/kubernetes', label: 'Kubernetes' },
+    technical: {
+      label: 'Self-Hosting & Entwickler',
+      home: '/docs/self-hosting',
+      groups: [
+        {
+          title: 'Self-Hosting',
+          items: [
+            { path: '/docs/self-hosting', label: 'Übersicht und Schnellstart' },
+            { path: '/docs/konfiguration', label: 'Konfiguration' },
+            { path: '/docs/umstieg-von-paperless', label: 'Umstieg von Paperless-ngx' },
+            { path: '/docs/backup-und-upgrade', label: 'Backup und Upgrade' },
+            { path: '/docs/modelle', label: 'Modelle und Hardware' },
+            { path: '/docs/kubernetes', label: 'Kubernetes' },
+          ],
+        },
+        {
+          title: 'Entwickler',
+          items: [
+            { path: '/docs/architektur', label: 'Architektur' },
+            { path: '/docs/api', label: 'API-Referenz' },
+            { path: '/docs/sdks', label: 'SDKs' },
+            { path: '/docs/service-schluessel', label: 'Zugriffsschlüssel und MCP' },
+          ],
+        },
       ],
     },
-    {
-      title: 'Entwickler',
-      items: [
-        { path: '/docs/architektur', label: 'Architektur' },
-        { path: '/docs/api', label: 'API-Referenz' },
-        { path: '/docs/sdks', label: 'SDKs' },
-        { path: '/docs/service-schluessel', label: 'Zugriffsschlüssel und MCP' },
-      ],
-    },
-  ],
-  usingDocuvate: {
+  },
+  selfHosting: {
     meta: {
-      title: 'Mit Docuvate arbeiten | Docuvate Dokumentation',
-      description:
-        'Der tägliche Ablauf in der App: importieren, offene Punkte klären, Fristen im Blick behalten und Daten nutzen.',
+      title: 'Self-Hosting & Entwickler | Docuvate Dokumentation',
+      description: 'Docuvate Community Edition selbst betreiben, anbinden und weiterentwickeln.',
     },
-    title: 'Mit Docuvate arbeiten',
-    lead: 'Dokumente hineingeben, offene Punkte klären, Fristen sehen, Daten nutzen: So läuft der Alltag in der App.',
+    title: 'Self-Hosting & Entwickler',
+    lead: 'Die Community Edition auf dem eigenen Server betreiben, über API und MCP anbinden oder am Code mitarbeiten. Diese Seiten setzen technisches Wissen voraus.',
     sections: [
       {
-        id: 'menue',
-        heading: 'Wo Sie was finden',
+        id: 'quickstart',
+        heading: 'Schnellstart mit Docker Compose',
         paragraphs: [
-          'Links steht das Menü. Oben die tägliche Arbeit, darunter alles, was Sie einmal einrichten.',
+          'Sie brauchen Docker mit Compose und einen Rechner mit mindestens 6 GB Arbeitsspeicher.',
         ],
-        bullets: [
-          '**Übersicht:** was als Nächstes ansteht.',
-          '**Eingang:** alles, was Sie entscheiden müssen, zum Beispiel unsichere Werte oder fehlende Pflichtangaben.',
-          '**Dokumente:** Ihre Ablage mit Ordnern, Labels und Suche.',
-          '**Fristen:** Fälligkeiten und Kündigungstermine als Kalender und Liste.',
-          '**Datenansichten:** die gelesenen Werte als Tabelle, je Schema.',
-          '**Duplikate:** erscheint nur, wenn es welche gibt.',
-          '**Einrichten:** Schemas, Labels, Marktplatz und Konnektoren.',
-        ],
-        callout: {
-          variant: 'info',
-          text: 'Mit `Strg K` suchen Sie von überall. `I` öffnet den Import.',
-        },
-      },
-      {
-        id: 'einrichten',
-        heading: 'Einmal einrichten',
-        paragraphs: [],
         steps: [
           {
-            title: 'Schema übernehmen',
-            body: 'Ein Schema sagt Docuvate, welche Werte es lesen soll. Im [Marktplatz](/marktplatz) gibt es fertige für Rechnungen, Verträge und mehr. Sie erhalten eine eigene Kopie, die Sie anpassen können.',
+            title: 'Repository holen',
+            body: 'Klonen Sie das Repository.',
+            code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate',
           },
           {
-            title: 'Erste Dokumente labeln',
-            body: 'Ist ein Schema an ein Label gebunden, etwa „Rechnung“, werden seine Felder nur in Dokumenten mit diesem Label gelesen. Vergeben Sie es bei den ersten Dokumenten selbst. Nach einigen Beispielen schlägt Docuvate Labels vor.',
+            title: 'Starten',
+            body: 'Das Skript prüft Docker und Arbeitsspeicher, legt `.env` mit zufälligen Geheimnissen an, lädt die Images und wartet, bis alles läuft. Das dauert beim ersten Mal einige Minuten.',
+            code: 'bash scripts/quickstart.sh',
           },
           {
-            title: 'Eingänge verbinden',
-            body: 'Unter **Einrichten → Konnektoren** verbinden Sie Postfächer, Scanner, S3 oder Paperless-ngx. Neue Dokumente kommen dann von selbst.',
+            title: 'Anmelden',
+            body: 'Öffnen Sie `http://localhost:5173` und registrieren Sie sich. Das erste Konto können Sie selbst anlegen, alle weiteren nur per Einladung. Klemmt etwas, hilft die Diagnose:',
+            code: 'bash scripts/doctor.sh',
+          },
+          {
+            title: 'Erstes Dokument',
+            body: 'Übernehmen Sie ein Schema aus dem Marktplatz und laden Sie ein Dokument hoch. Wie es weitergeht, steht unter [Erste Schritte](/docs/erste-schritte#loslegen).',
           },
         ],
       },
       {
-        id: 'importieren',
-        heading: 'Dokumente importieren',
-        paragraphs: [
-          'Klicken Sie auf **Importieren** und wählen Sie Ihre Dateien. Docuvate liest sie im Hintergrund, Sie können weiterarbeiten.',
-        ],
-        bullets: [
-          '**PDF und Bilder:** PDF, JPEG, PNG, TIFF, WebP, GIF.',
-          '**Office:** Word, Excel, PowerPoint und OpenDocument.',
-          '**Text und E-Mail:** TXT, Markdown, CSV, RTF, HTML, EML und MSG.',
-        ],
-        callout: {
-          variant: 'info',
-          text: 'Passwortgeschützte PDFs kann Docuvate nicht lesen. Entfernen Sie vorher den Schutz.',
-        },
+        id: 'topics',
+        heading: 'Themen',
+        paragraphs: [],
+        cards: true,
       },
       {
-        id: 'pruefen',
-        heading: 'Werte prüfen',
-        paragraphs: [
-          '**Werte prüfen** im Eingang zeigt offene Werte nacheinander neben dem Dokument. Bestätigte und korrigierte Werte ersetzt eine erneute Erkennung nicht. Eine Ausnahme gilt beim [Abgleich mit Paperless-ngx](/docs/umstieg-von-paperless#abgleich).',
-          'Mit der Tastatur geht es am schnellsten:',
-        ],
+        id: 'ce',
+        heading: 'Was für die Community Edition gilt',
+        paragraphs: [],
         bullets: [
-          '`Enter` oder `A`: Wert bestätigen',
-          '`E`: Wert korrigieren',
-          '`X`: Vorschlag verwerfen',
-          '`N`: Angabe steht nicht im Dokument',
-          '`J` und `K`: vor und zurück',
-          '`S`: überspringen',
+          'Sie läuft ohne GPU und ohne externen KI-Dienst.',
+          'Für Betrieb, Updates und Sicherungen sind Sie selbst verantwortlich.',
+          'Die Bedienung der App ist unter [Docuvate nutzen](/docs) beschrieben. Angaben zu Hosting und Sicherung gelten dort nur für Docuvate Cloud.',
+        ],
+      },
+    ],
+  },
+  configuration: {
+    meta: {
+      title: 'Self-Hosting-Konfiguration | Docuvate Dokumentation',
+      description: 'Die wichtigsten Umgebungsvariablen für den eigenen Betrieb von Docuvate.',
+    },
+    title: 'Self-Hosting-Konfiguration',
+    lead: 'Docuvate wird über Umgebungsvariablen in der Datei .env eingestellt.',
+    sections: [
+      {
+        id: 'secrets',
+        heading: 'Geheimnisse',
+        paragraphs: [
+          'Die wichtigsten Variablen aus `.env.example`. `scripts/quickstart.sh` erzeugt die drei Geheimnisse `BETTER_AUTH_SECRET`, `DOCUVATE_CONNECTOR_SECRETS_KEY` und `WORKER_SECRET`. Setzen Sie sie von Hand, brauchen sie mindestens 32 zufällige Zeichen; mit den Beispielwerten startet die API nicht.',
+        ],
+      },
+
+      {
+        id: 'env-1',
+        paragraphs: [],
+        heading: 'Datenbank und Cache',
+        vars: [
+          { name: 'DATABASE_URL', description: 'PostgreSQL-Verbindung für API und Migrationen.' },
+          { name: 'VALKEY_URL', description: 'Valkey (Redis-kompatibel) für Queues und Cache.' },
         ],
       },
       {
-        id: 'fristen',
-        heading: 'Fristen im Blick',
-        paragraphs: [
-          'Docuvate sammelt Datumswerte aus Ihren Schemas unter **Fristen**. Dafür braucht das Datumsfeld im Schema eine Rolle, zum Beispiel „Fälligkeit“ oder „Kündbar bis“. Unbestätigte Termine erscheinen auch, mit dem Hinweis „unsicher“.',
-          'Auf Wunsch erinnert Docuvate per E-Mail. Den Vorlauf bestimmt die Rolle:',
+        id: 'env-2',
+        paragraphs: [],
+        heading: 'Objektspeicher (S3)',
+        vars: [
+          { name: 'MINIO_ENDPOINT', description: 'Hostname des S3-kompatiblen Endpunkts.' },
+          { name: 'MINIO_PORT', description: 'Port des Storage-Dienstes.' },
+          { name: 'MINIO_ACCESS_KEY', description: 'Zugangsschlüssel für Buckets.' },
+          { name: 'MINIO_SECRET_KEY', description: 'Geheimer Schlüssel für Buckets.' },
+          {
+            name: 'MINIO_BUCKET',
+            description: 'Bucket-Name für Dokumentdateien (z. B. documents).',
+          },
         ],
-        bullets: [
-          'Termin: 1 Tag vorher',
-          'Fälligkeit und Frist: 3 Tage vorher',
-          'Kündbar bis und Gültig bis: 14 Tage vorher',
-          'Laufzeitende: 30 Tage vorher',
-          'Über einen privaten Link erscheinen die Fristen auch in Google Kalender, Outlook oder Apple Kalender. Wer den Link hat, sieht Titel, Daten und Beträge, aber keine Dateien.',
-        ],
-        callout: {
-          variant: 'warning',
-          text: 'Verlassen Sie sich bei wichtigen Fristen nicht allein auf die Erkennung. Prüfen Sie das Datum im Original und bestätigen Sie es.',
-        },
       },
       {
-        id: 'daten',
-        heading: 'Daten nutzen',
-        paragraphs: [
-          'Unter **Datenansichten** steht jedes Schema als Tabelle, die Sie als CSV herunterladen können.',
+        id: 'env-3',
+        paragraphs: [],
+        heading: 'Auth und Web',
+        vars: [
+          {
+            name: 'BETTER_AUTH_SECRET',
+            description: 'Geheimnis für Anmeldesitzungen (Pflicht).',
+          },
+          { name: 'BETTER_AUTH_URL', description: 'Öffentliche API-URL für Auth-Callbacks.' },
+          { name: 'WEB_ORIGIN', description: 'Erlaubter Browser-Origin für CORS und Cookies.' },
+          { name: 'VITE_API_URL', description: 'API-Basis für die Web-App im Dev-Build.' },
         ],
-        bullets: [
-          '**Aktuell:** der jetzige Stand, auch mit unbestätigten Werten.',
-          '**Veröffentlicht:** ein festgeschriebener Stand, der sich nicht mehr ändert. Neue Werte ergeben eine neue Revision.',
-          'Summen bildet Docuvate nur innerhalb einer Währung.',
+      },
+      {
+        id: 'env-4',
+        paragraphs: [],
+        heading: 'Erkennung',
+        vars: [
+          { name: 'WORKER_URL', description: 'Interne URL des Erkennungsdienstes.' },
+          {
+            name: 'WORKER_SECRET',
+            description: 'Gemeinsames Geheimnis zwischen API und Erkennung (Pflicht).',
+          },
+        ],
+      },
+      {
+        id: 'env-5',
+        paragraphs: [],
+        heading: 'Service-API und Verbindungen',
+        vars: [
+          {
+            name: 'DOCUVATE_SERVICE_API_KEYS',
+            description: 'JSON-Array mit keyId, secret, tenantUserId, claims.',
+          },
+          {
+            name: 'DOCUVATE_CONNECTOR_SECRETS_KEY',
+            description: 'Schlüssel für gespeicherte Zugangsdaten (Pflicht). Gut aufbewahren.',
+          },
+          {
+            name: 'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',
+            description: 'Optional für die Gmail-Verbindung.',
+          },
+          {
+            name: 'DOCUVATE_OUTLOOK_OAUTH_CLIENT_ID',
+            description: 'Optional für die Outlook-Verbindung.',
+          },
         ],
       },
     ],
@@ -218,115 +282,6 @@ export const docsExtendedDe: DocsExtendedContent = {
           'Vergleichen Sie die Zahl der Dokumente in beiden Systemen und öffnen Sie Stichproben.',
           'Richten Sie ein [Backup](/docs/backup-und-upgrade) für Docuvate ein.',
           'Behalten Sie Paperless-ngx und seine Sicherung, bis Sie sicher sind.',
-        ],
-      },
-    ],
-  },
-  outlook: {
-    meta: {
-      title: 'Stand und Ausblick | Docuvate Dokumentation',
-      description: 'Was Docuvate heute kann, welche Grenzen bekannt sind und woran wir arbeiten.',
-    },
-    title: 'Stand und Ausblick',
-    lead: 'Docuvate ist in der Beta. Hier steht, was Sie heute erwarten können, was noch nicht stimmt und woran wir arbeiten.',
-    sections: [
-      {
-        id: 'heute',
-        heading: 'Was heute geht',
-        paragraphs: [],
-        bullets: [
-          'Dokumente importieren, durchsuchen, in Ordner legen und labeln',
-          'Felder nach eigenem Schema lesen, prüfen und veröffentlichen',
-          'Fristen als Kalender, mit Erinnerung per E-Mail',
-          'Daten als Tabelle, CSV, über REST-API und [MCP](/docs/service-schluessel)',
-          'Import aus [Paperless-ngx](/docs/umstieg-von-paperless)',
-        ],
-      },
-      {
-        id: 'grenzen',
-        heading: 'Bekannte Grenzen',
-        paragraphs: ['Stand: 22. Dezember 2026.'],
-        bullets: [
-          '**Fundstelle:** Die App sucht einen gelesenen Wert im Dokument und markiert ihn dort. Kommt derselbe Wert mehrmals vor, kann die Markierung an der falschen Stelle sitzen. Über API und MCP wird die Stelle noch nicht ausgegeben.',
-          '**Beträge:** Ohne Tausenderpunkt kann die erste Ziffer fehlen, etwa 644,76 statt 1644,76. Prüfen Sie Beträge vor dem Bestätigen.',
-          '**E-Rechnungen:** Die eingebetteten Daten von ZUGFeRD und Factur-X werden noch nicht ausgelesen, nur die sichtbare Seite.',
-          '**Labels:** Docuvate braucht einige Beispiele, bevor es Labels vorschlägt.',
-        ],
-      },
-      {
-        id: 'arbeit',
-        heading: 'Woran wir arbeiten',
-        paragraphs: ['Ohne Termine, denn die Reihenfolge kann sich ändern.'],
-        bullets: [
-          '**Fundstelle an jedem Wert:** Seite und Position werden mitgespeichert und auch über API und MCP ausgegeben.',
-          '**Assistenten bestätigen nicht:** Mit einem Zugriffsschlüssel lassen sich Werte dann nicht mehr bestätigen. Das entscheidet immer ein Mensch in der App.',
-          '**Einfacheres Menü:** Aus „Eingang“ wird „Aufgaben“. Kalender und Datenansichten ziehen zu „Dokumente“, Schemas, Labels und Konnektoren unter „Struktur“.',
-          '**Automationen:** Einordnen, Lücken schließen und Duplikate erkennen als Abläufe, die Sie einsehen und anpassen können. Eigene Abläufe sollen folgen.',
-          '**Agenten:** Ein eigener oder ein Docuvate-Agent bereitet Aufgaben vor, zum Beispiel eine Kündigung. Löschen, Veröffentlichen und alles, was nach außen geht, bleibt bei Ihnen.',
-          '**Prism:** ein neues Modell zum Lesen von Feldern, noch im Versuch. Mehr unter [Modelle](/docs/modelle#prism).',
-        ],
-      },
-      {
-        id: 'bleibt',
-        heading: 'Was so bleibt',
-        paragraphs: [],
-        bullets: [
-          'Die Community Edition läuft ohne GPU und ohne externen KI-Dienst.',
-          'Ihre Originale bleiben unverändert.',
-          'Was Sie bestätigen, ersetzt keine erneute Erkennung.',
-        ],
-        callout: {
-          variant: 'info',
-          text: 'Fehlt Ihnen etwas oder stimmt hier etwas nicht? Schreiben Sie an hello@docuvate.de.',
-        },
-      },
-    ],
-  },
-  motivation: {
-    meta: {
-      title: 'Motivation | Docuvate Dokumentation',
-      description:
-        'Warum es Docuvate gibt: Dokumente sollen verlässliche Daten liefern, auf eigener Hardware und unter menschlicher Kontrolle.',
-    },
-    title: 'Motivation',
-    lead: 'Fast jede Entscheidung in einem kleinen Unternehmen oder Haushalt hängt an Dokumenten. Docuvate soll aus ihnen Daten machen, denen man trauen kann, ohne sie an fremde KI-Dienste zu geben.',
-    sections: [
-      {
-        id: 'problem',
-        heading: 'Das Problem',
-        paragraphs: [
-          'Rechnungen, Verträge, Abrechnungen und Bescheide kommen als PDF, Scan oder Mailanhang. Die Information darin ist da, aber nicht nutzbar: Wer wissen will, welche Verträge sich nächsten Monat verlängern oder was im Quartal abfließt, tippt ab oder sucht.',
-          'Ablagesysteme lösen das Wiederfinden, nicht das Verstehen. Volltextsuche findet ein Dokument, beantwortet aber nicht, welcher Betrag wann fällig ist.',
-        ],
-      },
-      {
-        id: 'luecke',
-        heading: 'Warum bestehende Lösungen nicht reichen',
-        bullets: [
-          '**Ablage ohne Struktur:** Selbst gehostete Archive wie Paperless-ngx sind stark beim Ablegen und Taggen, liefern aber keine geprüften Felder nach eigenem Schema.',
-          '**Extraktion in der Cloud:** Spezialisierte Dienste rechnen pro Seite ab, schicken Dokumente an externe Server und richten sich mit ihren Preisen an große Finanzabteilungen.',
-          '**Sprachmodelle ohne Beleg:** Allgemeine KI-Assistenten antworten flüssig, aber nicht nachprüfbar. Für Beträge und Fristen ist „klingt plausibel“ zu wenig.',
-        ],
-        paragraphs: [],
-      },
-      {
-        id: 'prinzipien',
-        heading: 'Unsere Prinzipien',
-        bullets: [
-          '**Belege statt Behauptungen:** Jeder Wert soll auf seine Stelle im Original zeigen. Wie weit wir damit sind, steht unter [Stand und Ausblick](/docs/ausblick#grenzen).',
-          '**Der Mensch hat das letzte Wort:** Korrekturen gehen vor und überleben jede erneute Erkennung. Unsichere Werte gehen in die Prüfung statt in die Daten.',
-          '**Ehrliche Unsicherheit:** Die Erkennung ist kalibriert. Lieber eine Lücke melden als falsch raten.',
-          '**CPU statt Rechenzentrum:** Docuvate läuft auf einem normalen Server mit 2 bis 4 Kernen, ohne GPU und ohne externe KI-Dienste.',
-          '**Daten bleiben beim Eigentümer:** selbst hostbar, mit offener API und vollständigem Export.',
-        ],
-        paragraphs: [],
-      },
-      {
-        id: 'ziel',
-        heading: 'Wohin es geht',
-        paragraphs: [
-          'Der Maßstab ist nicht die Erkennungsrate allein, sondern wie viele Dokumente pro Minute menschlicher Arbeit zu verlässlichen Daten werden. Den Fristenkalender gibt es schon. Weitere Anwendungen auf den geprüften Daten sollen folgen, etwa eine Liquiditätsvorschau oder eine Nebenkostenprüfung.',
-          'Mehr zum Aufbau steht in der [Architektur](/docs/architektur), der aktuelle Stand unter [Stand und Ausblick](/docs/ausblick).',
         ],
       },
     ],
@@ -437,6 +392,7 @@ export const docsExtendedDe: DocsExtendedContent = {
           'Lesen: `search_documents`, `list_documents`, `get_document`, `list_labels`, `list_schemas`, `get_schema_data`.',
           'Ändern (nur mit Schreibrecht): `add_label`, `remove_label`, `confirm_field`, `upload_document`.',
           'Der veröffentlichte Stand kommt aus `get_schema_data` mit `published`. `current` enthält auch unbestätigte Werte.',
+          'Die Fundstelle eines Werts (Seite und Position) geben API und MCP noch nicht aus.',
         ],
         callout: {
           variant: 'warning',

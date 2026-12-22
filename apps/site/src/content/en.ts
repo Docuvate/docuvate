@@ -8,6 +8,7 @@ export const enContent: SiteContent = {
     docs: 'Documentation',
     api: 'API',
     sdks: 'SDKs',
+    technical: 'Developers',
     github: 'GitHub',
     comparisons: 'Comparisons',
     marketplace: 'Marketplace',
@@ -323,160 +324,50 @@ export const enContent: SiteContent = {
   docs: {
     meta: {
       title: 'Docuvate documentation',
-      description: 'Quickstart, concepts, and self-hosting configuration.',
+      description:
+        'Understand and use Docuvate Cloud: import, review, see deadlines, use your data.',
     },
     intro: {
       heading: 'Documentation',
-      lead: 'Everything to use Docuvate, run it yourself and connect it. Start in the cloud or on your own server.',
+      lead: 'Learn how to turn documents into reviewed data with Docuvate Cloud. No prior knowledge, nothing to install.',
     },
     paths: [
       {
-        kind: 'cloud',
-        title: 'Docuvate Cloud',
-        body: 'Hosted in Germany, nothing to install. By invitation during the closed beta.',
+        kind: 'start',
+        title: 'Already invited?',
+        body: 'Set up your account, adopt a schema and review your first documents.',
+        cta: 'First steps',
+        href: '/docs/getting-started',
+      },
+      {
+        kind: 'waitlist',
+        title: 'No access yet?',
+        body: 'Docuvate Cloud is in closed beta. We hand out new places through the waitlist.',
         cta: 'Join the waitlist',
         href: '/#beta',
       },
-      {
-        kind: 'self',
-        title: 'Self-host',
-        body: 'Community Edition with Docker Compose on a server with 2 to 4 cores.',
-        cta: 'Go to quickstart',
-        href: '/docs#quickstart',
-      },
     ],
-    quickstart: {
-      heading: 'Quickstart with Docker Compose',
-      lead: 'You need Docker with Compose and a machine with at least 6 GB of memory.',
+    flow: {
+      heading: 'How Docuvate works',
       steps: [
         {
-          title: 'Get the repository',
-          body: 'Clone the repository.',
-          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate',
+          title: 'Put documents in',
+          body: 'Upload them or connect your mailbox. Docuvate reads the text. [Import](/docs/importing)',
         },
         {
-          title: 'Start',
-          body: 'The script checks Docker and memory, creates `.env` with random secrets, pulls the images and waits until everything runs. The first time takes a few minutes.',
-          code: 'bash scripts/quickstart.sh',
+          title: 'Settle open values',
+          body: 'Docuvate looks for the details you need and asks when it is not sure. [Review](/docs/reviewing)',
         },
         {
-          title: 'Sign in',
-          body: 'Open `http://localhost:5173` and register. You can create the first account yourself, all others need an invitation. If something is stuck, run the diagnosis:',
-          code: 'bash scripts/doctor.sh',
-        },
-        {
-          title: 'First document',
-          body: 'Adopt a schema from the marketplace and upload a document. [Working with Docuvate](/docs/using-docuvate) shows what comes next.',
-        },
-      ],
-    },
-    concepts: {
-      heading: 'Concepts',
-      lead: 'Six terms to understand Docuvate.',
-      items: [
-        {
-          icon: 'file',
-          title: 'Documents',
-          body: 'Original, preview, recognized text and structure. The original stays unchanged in S3-compatible storage.',
-        },
-        {
-          icon: 'schema',
-          title: 'Schemas and fields',
-          body: 'A schema defines which values are read from a kind of document. Ready-made schemas are in the [marketplace](/marktplatz).',
-        },
-        {
-          icon: 'review',
-          title: 'Review',
-          body: 'Uncertain values go to the inbox. You confirm and correct right in the document; corrections take precedence.',
-        },
-        {
-          icon: 'tag',
-          title: 'Labels',
-          body: 'Tags with colors. Docuvate suggests labels once it knows a few examples.',
-        },
-        {
-          icon: 'folder',
-          title: 'Folders',
-          body: 'Filing like a file system. A document can sit in several folders.',
-        },
-        {
-          icon: 'plug',
-          title: 'Connectors',
-          body: 'Mailboxes, scanners, S3 and Paperless-ngx deliver documents automatically. Credentials are stored encrypted.',
+          title: 'Use the data',
+          body: 'Deadlines are in the calendar, all values in a table. [Deadlines](/docs/deadlines) and [data](/docs/data)',
         },
       ],
     },
     topicsHeading: 'Topics',
-    selfHosting: {
-      heading: 'Self-hosting configuration',
-      intro:
-        'The most important variables from `.env.example`. `scripts/quickstart.sh` creates the three secrets `BETTER_AUTH_SECRET`, `DOCUVATE_CONNECTOR_SECRETS_KEY` and `WORKER_SECRET`. If you set them by hand, use at least 32 random characters each; the API does not start with the example values.',
-      envGroups: [
-        {
-          title: 'Database and cache',
-          vars: [
-            { name: 'DATABASE_URL', description: 'PostgreSQL connection for API and migrations.' },
-            { name: 'VALKEY_URL', description: 'Valkey (Redis-compatible) for queues and cache.' },
-          ],
-        },
-        {
-          title: 'Object storage',
-          vars: [
-            { name: 'MINIO_ENDPOINT', description: 'Hostname of the S3-compatible endpoint.' },
-            { name: 'MINIO_PORT', description: 'Port of the storage service.' },
-            { name: 'MINIO_ACCESS_KEY', description: 'Access key for buckets.' },
-            { name: 'MINIO_SECRET_KEY', description: 'Secret key for buckets.' },
-            {
-              name: 'MINIO_BUCKET',
-              description: 'Bucket name for document files (for example documents).',
-            },
-          ],
-        },
-        {
-          title: 'Auth and web',
-          vars: [
-            {
-              name: 'BETTER_AUTH_SECRET',
-              description: 'Secret for sign-in sessions (required).',
-            },
-            { name: 'BETTER_AUTH_URL', description: 'Public API URL for auth callbacks.' },
-            { name: 'WEB_ORIGIN', description: 'Allowed browser origin for CORS and cookies.' },
-            { name: 'VITE_API_URL', description: 'API base for the web app dev build.' },
-          ],
-        },
-        {
-          title: 'Extraction',
-          vars: [
-            { name: 'WORKER_URL', description: 'Internal URL of the extraction service.' },
-            {
-              name: 'WORKER_SECRET',
-              description: 'Shared secret between the API and recognition (required).',
-            },
-          ],
-        },
-        {
-          title: 'Service API and connections',
-          vars: [
-            {
-              name: 'DOCUVATE_SERVICE_API_KEYS',
-              description: 'JSON array with keyId, secret, tenantUserId, claims.',
-            },
-            {
-              name: 'DOCUVATE_CONNECTOR_SECRETS_KEY',
-              description: 'Key for stored credentials (required). Keep it safe.',
-            },
-            {
-              name: 'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',
-              description: 'Optional for Gmail connection.',
-            },
-            {
-              name: 'DOCUVATE_OUTLOOK_OAUTH_CLIENT_ID',
-              description: 'Optional for Outlook connection.',
-            },
-          ],
-        },
-      ],
-    },
+    technicalNote:
+      'Want to run Docuvate yourself or connect it? Everything technical is kept separately under [Self-hosting & developers](/docs/self-hosting).',
+    pagesLabel: 'Pages in this section',
   },
   apiPage: {
     lead: 'HTTP interface for documents, labels, and folders. Contract: `GET /v1/openapi.json` on your instance, the same description as the [interactive API reference](/docs/api).',

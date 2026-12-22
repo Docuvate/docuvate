@@ -41,8 +41,7 @@ export function MobileNav({
     { key: 'docs', to: '/docs', label: content.nav.docs },
     { key: 'marketplace', to: '/marktplatz', label: content.nav.marketplace },
     { key: null, to: '/#editions-heading', label: content.nav.editions },
-    { key: 'api', to: '/docs/api', label: content.nav.api },
-    { key: 'sdks', to: '/docs/sdks', label: content.nav.sdks },
+    { key: 'technical', to: '/docs/self-hosting', label: content.nav.technical },
   ];
 
   useEffect(() => {

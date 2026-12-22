@@ -66,8 +66,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   const navLink = (key: PrimaryNavKey, to: string, label: string) => {
     const localized = localizePath(to);
-    // SDKs live under the API entry in the compact desktop header.
-    const active = activeNavKey === key || (key === 'api' && activeNavKey === 'sdks');
+    const active = activeNavKey === key;
     return (
       <Link to={localized} aria-current={active ? 'page' : undefined}>
         {label}
@@ -97,7 +96,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             {navLink('docs', '/docs', content.nav.docs)}
             {navLink('marketplace', '/marktplatz', content.nav.marketplace)}
             <Link to={localizePath('/#editions-heading')}>{content.nav.editions}</Link>
-            {navLink('api', '/docs/api', content.nav.api)}
+            {navLink('technical', '/docs/self-hosting', content.nav.technical)}
             <a href={GITHUB_URL} target="_blank" rel="noreferrer">
               {content.nav.github}
             </a>
@@ -151,6 +150,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <div>
             <strong className="site-footer-heading">{content.footer.developers}</strong>
             <div className="site-footer-links site-footer-links-col">
+              <Link to={localizePath('/docs/self-hosting')}>Self-Hosting</Link>
               <Link to={localizePath('/docs/api')}>{content.nav.api}</Link>
               <Link to={localizePath('/docs/sdks')}>{content.nav.sdks}</Link>
               <a href="/openapi.json" download>

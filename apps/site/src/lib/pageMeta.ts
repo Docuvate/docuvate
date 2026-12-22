@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { DOCS_GUIDES } from './docsGuides';
 import { BUILTIN_LABEL_SETS, BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
 
 import { getContent } from '../content';
@@ -117,25 +118,8 @@ export function pageMetaForPath(pathname: string): PageHelmet {
     };
   }
 
-  const guidePages: Record<string, { title: string; description: string } | undefined> = {
-    '/docs/benutzen': docsExt.usingDocuvate.meta,
-    '/docs/using-docuvate': docsExt.usingDocuvate.meta,
-    '/docs/umstieg-von-paperless': docsExt.paperlessSwitch.meta,
-    '/docs/moving-from-paperless': docsExt.paperlessSwitch.meta,
-    '/docs/ausblick': docsExt.outlook.meta,
-    '/docs/outlook': docsExt.outlook.meta,
-    '/docs/motivation': docsExt.motivation.meta,
-    '/docs/architektur': docsExt.architecture.meta,
-    '/docs/architecture': docsExt.architecture.meta,
-    '/docs/service-schluessel': docsExt.serviceApiKeys.meta,
-    '/docs/service-api-keys': docsExt.serviceApiKeys.meta,
-    '/docs/backup-und-upgrade': docsExt.backupUpgrade.meta,
-    '/docs/backup-and-upgrade': docsExt.backupUpgrade.meta,
-    '/docs/modelle': docsExt.models.meta,
-    '/docs/models': docsExt.models.meta,
-    '/docs/kubernetes': docsExt.kubernetes.meta,
-  };
-  const guide = guidePages[path];
+  const guideKey = DOCS_GUIDES.find((g) => g[locale] === path)?.key;
+  const guide = guideKey ? docsExt[guideKey].meta : undefined;
   if (guide) {
     return { ...base, title: guide.title, description: guide.description };
   }

@@ -8,6 +8,7 @@ export const deContent: SiteContent = {
     docs: 'Dokumentation',
     api: 'API',
     sdks: 'SDKs',
+    technical: 'Entwickler',
     github: 'GitHub',
     comparisons: 'Vergleiche',
     marketplace: 'Marktplatz',
@@ -326,160 +327,50 @@ export const deContent: SiteContent = {
   docs: {
     meta: {
       title: 'Docuvate Dokumentation',
-      description: 'Schnellstart, Konzepte und Self-Hosting-Konfiguration für Docuvate.',
+      description:
+        'Docuvate Cloud verstehen und nutzen: importieren, prüfen, Fristen sehen, Daten verwenden.',
     },
     intro: {
       heading: 'Dokumentation',
-      lead: 'Alles, um Docuvate zu nutzen, selbst zu betreiben und anzubinden. Starten Sie in der Cloud oder auf Ihrem eigenen Server.',
+      lead: 'Hier lernen Sie, wie Sie mit Docuvate Cloud aus Dokumenten geprüfte Daten machen. Ohne Vorwissen und ohne Installation.',
     },
     paths: [
       {
-        kind: 'cloud',
-        title: 'Docuvate Cloud',
-        body: 'Gehostet in Deutschland, ohne Installation. Während der Closed Beta auf Einladung.',
+        kind: 'start',
+        title: 'Schon eingeladen?',
+        body: 'Konto einrichten, ein Schema übernehmen und die ersten Dokumente prüfen.',
+        cta: 'Erste Schritte',
+        href: '/docs/erste-schritte',
+      },
+      {
+        kind: 'waitlist',
+        title: 'Noch kein Zugang?',
+        body: 'Docuvate Cloud ist in der Closed Beta. Neue Plätze vergeben wir über die Warteliste.',
         cta: 'Auf die Warteliste',
         href: '/#beta',
       },
-      {
-        kind: 'self',
-        title: 'Selbst hosten',
-        body: 'Community Edition mit Docker Compose auf einem Server mit 2 bis 4 Kernen.',
-        cta: 'Zum Schnellstart',
-        href: '/docs#quickstart',
-      },
     ],
-    quickstart: {
-      heading: 'Schnellstart mit Docker Compose',
-      lead: 'Sie brauchen Docker mit Compose und einen Rechner mit mindestens 6 GB Arbeitsspeicher.',
+    flow: {
+      heading: 'So arbeitet Docuvate',
       steps: [
         {
-          title: 'Repository holen',
-          body: 'Klonen Sie das Repository.',
-          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate',
+          title: 'Dokumente hineingeben',
+          body: 'Hochladen oder das Postfach verbinden. Docuvate liest den Text. [Importieren](/docs/importieren)',
         },
         {
-          title: 'Starten',
-          body: 'Das Skript prüft Docker und Arbeitsspeicher, legt `.env` mit zufälligen Geheimnissen an, lädt die Images und wartet, bis alles läuft. Das dauert beim ersten Mal einige Minuten.',
-          code: 'bash scripts/quickstart.sh',
+          title: 'Offene Werte klären',
+          body: 'Docuvate sucht die Angaben, die Sie brauchen, und fragt nach, wenn es unsicher ist. [Prüfen](/docs/pruefen)',
         },
         {
-          title: 'Anmelden',
-          body: 'Öffnen Sie `http://localhost:5173` und registrieren Sie sich. Das erste Konto können Sie selbst anlegen, alle weiteren nur per Einladung. Klemmt etwas, hilft die Diagnose:',
-          code: 'bash scripts/doctor.sh',
-        },
-        {
-          title: 'Erstes Dokument',
-          body: 'Übernehmen Sie ein Schema aus dem Marktplatz und laden Sie ein Dokument hoch. Wie es weitergeht, steht unter [Mit Docuvate arbeiten](/docs/benutzen).',
-        },
-      ],
-    },
-    concepts: {
-      heading: 'Konzepte',
-      lead: 'Sechs Begriffe, mit denen Sie Docuvate verstehen.',
-      items: [
-        {
-          icon: 'file',
-          title: 'Dokumente',
-          body: 'Original, Vorschau, erkannter Text und Struktur. Das Original bleibt unverändert im S3-kompatiblen Speicher.',
-        },
-        {
-          icon: 'schema',
-          title: 'Schemas und Felder',
-          body: 'Ein Schema legt fest, welche Werte aus einer Dokumentart gelesen werden. Fertige Schemas gibt es im [Marktplatz](/marktplatz).',
-        },
-        {
-          icon: 'review',
-          title: 'Prüfen',
-          body: 'Unsichere Werte landen im Eingang. Bestätigen und Korrigieren geht direkt im Dokument; Korrekturen haben Vorrang.',
-        },
-        {
-          icon: 'tag',
-          title: 'Labels',
-          body: 'Schlagworte mit Farben. Docuvate schlägt Labels vor, sobald es ein paar Beispiele kennt.',
-        },
-        {
-          icon: 'folder',
-          title: 'Ordner',
-          body: 'Ablage wie im Dateisystem. Ein Dokument kann in mehreren Ordnern liegen.',
-        },
-        {
-          icon: 'plug',
-          title: 'Konnektoren',
-          body: 'Postfächer, Scanner, S3 und Paperless-ngx liefern Dokumente automatisch. Zugangsdaten werden verschlüsselt gespeichert.',
+          title: 'Daten nutzen',
+          body: 'Fristen stehen im Kalender, alle Werte in einer Tabelle. [Fristen](/docs/fristen) und [Daten](/docs/daten)',
         },
       ],
     },
     topicsHeading: 'Themen',
-    selfHosting: {
-      heading: 'Self-Hosting-Konfiguration',
-      intro:
-        'Die wichtigsten Variablen aus `.env.example`. `scripts/quickstart.sh` erzeugt die drei Geheimnisse `BETTER_AUTH_SECRET`, `DOCUVATE_CONNECTOR_SECRETS_KEY` und `WORKER_SECRET`. Setzen Sie sie von Hand, brauchen sie mindestens 32 zufällige Zeichen; mit den Beispielwerten startet die API nicht.',
-      envGroups: [
-        {
-          title: 'Datenbank und Cache',
-          vars: [
-            { name: 'DATABASE_URL', description: 'PostgreSQL-Verbindung für API und Migrationen.' },
-            { name: 'VALKEY_URL', description: 'Valkey (Redis-kompatibel) für Queues und Cache.' },
-          ],
-        },
-        {
-          title: 'Objektspeicher (S3)',
-          vars: [
-            { name: 'MINIO_ENDPOINT', description: 'Hostname des S3-kompatiblen Endpunkts.' },
-            { name: 'MINIO_PORT', description: 'Port des Storage-Dienstes.' },
-            { name: 'MINIO_ACCESS_KEY', description: 'Zugangsschlüssel für Buckets.' },
-            { name: 'MINIO_SECRET_KEY', description: 'Geheimer Schlüssel für Buckets.' },
-            {
-              name: 'MINIO_BUCKET',
-              description: 'Bucket-Name für Dokumentdateien (z. B. documents).',
-            },
-          ],
-        },
-        {
-          title: 'Auth und Web',
-          vars: [
-            {
-              name: 'BETTER_AUTH_SECRET',
-              description: 'Geheimnis für Anmeldesitzungen (Pflicht).',
-            },
-            { name: 'BETTER_AUTH_URL', description: 'Öffentliche API-URL für Auth-Callbacks.' },
-            { name: 'WEB_ORIGIN', description: 'Erlaubter Browser-Origin für CORS und Cookies.' },
-            { name: 'VITE_API_URL', description: 'API-Basis für die Web-App im Dev-Build.' },
-          ],
-        },
-        {
-          title: 'Erkennung',
-          vars: [
-            { name: 'WORKER_URL', description: 'Interne URL des Erkennungsdienstes.' },
-            {
-              name: 'WORKER_SECRET',
-              description: 'Gemeinsames Geheimnis zwischen API und Erkennung (Pflicht).',
-            },
-          ],
-        },
-        {
-          title: 'Service-API und Verbindungen',
-          vars: [
-            {
-              name: 'DOCUVATE_SERVICE_API_KEYS',
-              description: 'JSON-Array mit keyId, secret, tenantUserId, claims.',
-            },
-            {
-              name: 'DOCUVATE_CONNECTOR_SECRETS_KEY',
-              description: 'Schlüssel für gespeicherte Zugangsdaten (Pflicht). Gut aufbewahren.',
-            },
-            {
-              name: 'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',
-              description: 'Optional für die Gmail-Verbindung.',
-            },
-            {
-              name: 'DOCUVATE_OUTLOOK_OAUTH_CLIENT_ID',
-              description: 'Optional für die Outlook-Verbindung.',
-            },
-          ],
-        },
-      ],
-    },
+    technicalNote:
+      'Sie möchten Docuvate selbst betreiben oder anbinden? Alles Technische steht getrennt unter [Self-Hosting & Entwickler](/docs/self-hosting).',
+    pagesLabel: 'Seiten in diesem Bereich',
   },
   apiPage: {
     lead: 'HTTP-Schnittstelle für Dokumente, Labels und Ordner. Vertrag: `GET /v1/openapi.json` auf Ihrer Instanz, dieselbe Beschreibung wie in der [interaktiven API-Referenz](/docs/api).',

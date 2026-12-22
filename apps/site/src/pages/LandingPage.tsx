@@ -281,7 +281,10 @@ export function LandingPage() {
                 ))}
               </ul>
               <div className="lp-edition-actions">
-                <Link className="btn btn-secondary" to={localizePath('/docs#quickstart')}>
+                <Link
+                  className="btn btn-secondary"
+                  to={localizePath('/docs/self-hosting#quickstart')}
+                >
                   {l.editions.community.cta}
                 </Link>
                 <a className="lp-textlink" href={GITHUB_URL} target="_blank" rel="noreferrer">

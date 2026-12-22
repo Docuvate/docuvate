@@ -73,28 +73,16 @@ export type LandingContent = {
   };
 };
 
-export type DocsConceptIcon = 'file' | 'schema' | 'review' | 'tag' | 'folder' | 'plug';
-
 export type DocsContent = {
   meta: { title: string; description: string };
   intro: { heading: string; lead: string };
-  paths: { title: string; body: string; cta: string; href: string; kind: 'cloud' | 'self' }[];
-  quickstart: {
-    heading: string;
-    lead: string;
-    steps: { title: string; body: string; code?: string }[];
-  };
-  concepts: {
-    heading: string;
-    lead: string;
-    items: { title: string; body: string; icon: DocsConceptIcon }[];
-  };
+  paths: { title: string; body: string; cta: string; href: string; kind: 'start' | 'waitlist' }[];
+  flow: { heading: string; steps: { title: string; body: string }[] };
   topicsHeading: string;
-  selfHosting: {
-    heading: string;
-    intro: string;
-    envGroups: { title: string; vars: { name: string; description: string }[] }[];
-  };
+  /** Points readers who host or integrate Docuvate to the technical area. */
+  technicalNote: string;
+  /** Label of the page list on small screens, where the sidebar is hidden. */
+  pagesLabel: string;
 };
 
 export type SdkExample = {
@@ -149,6 +137,7 @@ export type SiteContent = {
     docs: string;
     api: string;
     sdks: string;
+    technical: string;
     github: string;
     comparisons: string;
     marketplace: string;

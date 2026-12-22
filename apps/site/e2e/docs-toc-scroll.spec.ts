@@ -131,9 +131,9 @@ test.describe('docs mobile TOC anchor offset', () => {
     expect(aligned).toBe(true);
   });
 
-  test('env tables do not horizontal-scroll at 390 on /docs', async ({ page }) => {
+  test('env tables do not horizontal-scroll at 390 on the configuration page', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/docs#self-hosting');
+    await page.goto('/docs/konfiguration');
     await page.waitForSelector('.env-table-wrap', { timeout: 30_000 });
     await page.waitForTimeout(400);
     const offenders = await page.evaluate(() => {
