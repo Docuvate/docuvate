@@ -1634,3 +1634,4 @@ export type {
   InferredTableGrid,
 } from './table-geometry.js';
 export * from './ml-pipeline.js';
+export * from './automations.js';

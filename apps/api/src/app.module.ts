@@ -7,6 +7,7 @@ import { AdminModule } from './modules/admin/admin.module.js';
 import { ApiAccessModule } from './modules/api-access/api-access.module.js';
 import { AuthInvitationsModule } from './modules/auth/auth-invitations.module.js';
 import { AuthPublicModule } from './modules/auth/auth-public.module.js';
+import { AutomationsModule } from './modules/automations/automations.module.js';
 import { ConnectorsModule } from './modules/connectors/connectors.module.js';
 import { DocumentPipelineModule } from './modules/document-pipeline/document-pipeline.module.js';
 import { DocumentRegionsModule } from './modules/document-regions/document-regions.module.js';
@@ -67,6 +68,7 @@ import { TenantContextInterceptor } from './shared/infrastructure/tenant-context
     AuthInvitationsModule,
     WorkspaceModule,
     SftpIngressModule,
+    AutomationsModule,
     ApiAccessModule,
   ],
   providers: [{ provide: APP_INTERCEPTOR, useClass: TenantContextInterceptor }],

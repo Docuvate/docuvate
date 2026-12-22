@@ -17,6 +17,7 @@ import type { AuthorizationSubject } from '../../domain/authorization.js';
 import { buildUserAuthorizationSubject } from '../../domain/user-authorization-subject.js';
 import { AuthExtensionHooks, type SessionScope } from './auth-extension-hooks.js';
 import { getAuth } from './better-auth.config.js';
+import { isInProcessCall } from './in-process-call.js';
 import {
   isPersonalAccessToken,
   PersonalAccessTokenRepository,
@@ -26,7 +27,7 @@ import { IS_PUBLIC_ROUTE_KEY } from './public.decorator.js';
 import { ServiceApiKeyRegistry } from './service-api-key.registry.js';
 
 export interface AuthSession {
-/**
+  /**
    * `id` is the owner key of the data the request works on (the person's own id unless an
    * extension scopes them elsewhere); `actorId` is the signed-in person. Data is scoped by `id`,
    * identity checks use `actorId`.
@@ -47,6 +48,8 @@ export type AuthenticatedRequest = FastifyRequest & {
   authSubject?: AuthorizationSubject;
   /** Set when the caller authenticated with a personal access token. */
   tokenScope?: PersonalAccessTokenScope;
+  /** Set when that token is the key of an agent. */
+  isAgentToken?: boolean;
 };
 
 /** Session id of requests made with a personal access token (`pat:<token id>`). */
@@ -70,9 +73,11 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * tool's scope itself.
  */
 function tokenMayCall(scope: PersonalAccessTokenScope, method: string, url: string): boolean {
-  if (scope === 'write' || READ_METHODS.has(method.toUpperCase())) return true;
-  const path = url.split('?')[0] ?? '';
-  return /\/mcp\/?$/.test(path);
+  return scope === 'write' || READ_METHODS.has(method.toUpperCase()) || isMcpPath(url);
+}
+
+function isMcpPath(url: string): boolean {
+  return /\/mcp\/?$/.test(url.split('?')[0] ?? '');
 }
 
 function extractApiKey(req: FastifyRequest): string | undefined {
@@ -129,6 +134,10 @@ export class AuthGuard implements CanActivate {
       if (!tokenMayCall(token.scope, req.method, req.url)) {
         throw new ForbiddenException('This access token may only read');
       }
+      // The MCP endpoint knows what an agent may see and do; the REST API does not.
+      if (token.isAgent && !isMcpPath(req.url) && !isInProcessCall(req.headers)) {
+        throw new ForbiddenException('This key works on the MCP endpoint only');
+      }
       const membership = await this.installationMembership.loadForUser(token.user.id);
       if (membership.suspended) {
         throw new UnauthorizedException('Account suspended');
@@ -142,6 +151,7 @@ export class AuthGuard implements CanActivate {
         installationRole: this.installationMembership.instanceRoleFor(membership),
       });
       req.tokenScope = token.scope;
+      req.isAgentToken = token.isAgent;
       return true;
     }
 

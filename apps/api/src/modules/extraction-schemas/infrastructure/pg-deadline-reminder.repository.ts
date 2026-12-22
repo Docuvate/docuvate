@@ -15,33 +15,48 @@ interface ReminderKey {
 export class PgDeadlineReminderRepository {
   constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
 
-  async settings(userId: string): Promise<{ enabled: boolean; email: string | null }> {
-    const result = await this.pool.query<{ enabled: boolean | null; email: string | null }>(
-      `SELECT s.enabled, u.email FROM "user" u
+  async settings(
+    userId: string
+  ): Promise<{ enabled: boolean; email: string | null; timeZone: string | null }> {
+    const result = await this.pool.query<{
+      enabled: boolean | null;
+      email: string | null;
+      time_zone: string | null;
+    }>(
+      `SELECT s.enabled, s.time_zone, u.email FROM "user" u
          LEFT JOIN deadline_reminder_settings s ON s.user_id = u.id
         WHERE u.id = $1`,
       [userId]
     );
     const row = result.rows.at(0);
-    return { enabled: row?.enabled === true, email: row?.email ?? null };
+    return {
+      enabled: row?.enabled === true,
+      email: row?.email ?? null,
+      timeZone: row?.time_zone ?? null,
+    };
   }
 
-  async setEnabled(userId: string, enabled: boolean): Promise<void> {
+  async save(userId: string, s: { enabled: boolean; timeZone: string | null }): Promise<void> {
     await this.pool.query(
-      `INSERT INTO deadline_reminder_settings (user_id, enabled) VALUES ($1, $2)
-       ON CONFLICT (user_id) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now()`,
-      [userId, enabled]
+      `INSERT INTO deadline_reminder_settings (user_id, enabled, time_zone) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE
+         SET enabled = EXCLUDED.enabled, time_zone = EXCLUDED.time_zone, updated_at = now()`,
+      [userId, s.enabled, s.timeZone]
     );
   }
 
-  /** People who opted in, with their address. */
-  async recipients(): Promise<{ userId: string; email: string }[]> {
-    const result = await this.pool.query<{ user_id: string; email: string }>(
-      `SELECT s.user_id, u.email FROM deadline_reminder_settings s
+  /** People who opted in, with their address and time zone. */
+  async recipients(): Promise<{ userId: string; email: string; timeZone: string | null }[]> {
+    const result = await this.pool.query<{
+      user_id: string;
+      email: string;
+      time_zone: string | null;
+    }>(
+      `SELECT s.user_id, s.time_zone, u.email FROM deadline_reminder_settings s
          JOIN "user" u ON u.id = s.user_id
         WHERE s.enabled AND btrim(COALESCE(u.email, '')) <> ''`
     );
-    return result.rows.map((r) => ({ userId: r.user_id, email: r.email }));
+    return result.rows.map((r) => ({ userId: r.user_id, email: r.email, timeZone: r.time_zone }));
   }
 
   /**

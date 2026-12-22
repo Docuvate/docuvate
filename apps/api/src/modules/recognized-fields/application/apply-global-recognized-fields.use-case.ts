@@ -23,6 +23,7 @@ import {
   type SchemaRanking,
   type SchemaRankingRequest,
 } from '../../ml-pipeline/application/schema-ranker.service.js';
+import { valueFitsFieldType } from '../../search/domain/normalize-field-value.js';
 import { evaluateFieldExtractionGate } from '../domain/field-extraction-gate.js';
 import type { RecognizedFieldEntity } from '../domain/recognized-field.entity.js';
 import {
@@ -218,7 +219,10 @@ export class ApplyGlobalRecognizedFieldsUseCase {
           });
           continue;
         }
-        const row = extractedByKey.get(def.key);
+        const proposal = extractedByKey.get(def.key);
+        // A name proposed for a date or an amount is no value of that field.
+        const row =
+          proposal && valueFitsFieldType(proposal.value, def.fieldType) ? proposal : undefined;
         const outcome = answerOutcome(row, gateDefaults.minLabelConfidence);
         if (!row || outcome !== 'found') {
           finalAttempts.push({

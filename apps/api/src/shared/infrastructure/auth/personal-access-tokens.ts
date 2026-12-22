@@ -23,6 +23,8 @@ export interface PersonalAccessTokenRecord {
 interface ResolvedPersonalAccessToken {
   id: string;
   scope: PersonalAccessTokenScope;
+  /** The key of an agent: works on the MCP endpoint only, within the agent's rights. */
+  isAgent: boolean;
   user: { id: string; email: string; name: string };
 }
 
@@ -106,11 +108,13 @@ export class PersonalAccessTokenRepository {
     return { token, record: toRecord(row) };
   }
 
+  /** Keys of the person; the keys of agents are shown with the agent. */
   async list(userId: string): Promise<PersonalAccessTokenRecord[]> {
     const result = await this.pool.query<TokenRow>(
       `SELECT id, name, token_prefix, scope, created_at, expires_at, last_used_at
        FROM personal_access_tokens
        WHERE user_id = $1 AND revoked_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.token_id = personal_access_tokens.id)
        ORDER BY created_at DESC`,
       [userId]
     );
@@ -126,11 +130,24 @@ export class PersonalAccessTokenRepository {
     return (result.rowCount ?? 0) > 0;
   }
 
+  async setScope(id: string, scope: PersonalAccessTokenScope): Promise<void> {
+    await this.pool.query(`UPDATE personal_access_tokens SET scope = $2 WHERE id = $1`, [
+      id,
+      scope,
+    ]);
+  }
+
+  /** Deletes the key; an agent that uses it is deleted with it. */
+  async remove(id: string): Promise<void> {
+    await this.pool.query(`DELETE FROM personal_access_tokens WHERE id = $1`, [id]);
+  }
+
   /** The active token for this secret, or null. Records when it was last used (once a minute). */
   async resolve(token: string): Promise<ResolvedPersonalAccessToken | null> {
     const result = await this.pool.query<{
       id: string;
       scope: PersonalAccessTokenScope;
+      is_agent: boolean;
       user_id: string;
       email: string;
       name: string;
@@ -143,7 +160,9 @@ export class PersonalAccessTokenRepository {
          WHERE token_hash = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
          RETURNING id, user_id, scope
        )
-       SELECT used.id, used.scope, u.id AS user_id, u.email, u.name
+       SELECT used.id, used.scope,
+              EXISTS (SELECT 1 FROM agents a WHERE a.token_id = used.id) AS is_agent,
+              u.id AS user_id, u.email, u.name
        FROM used JOIN "user" u ON u.id = used.user_id`,
       [hashPersonalAccessToken(token)]
     );
@@ -152,6 +171,7 @@ export class PersonalAccessTokenRepository {
       ? {
           id: row.id,
           scope: row.scope,
+          isAgent: row.is_agent,
           user: { id: row.user_id, email: row.email, name: row.name },
         }
       : null;

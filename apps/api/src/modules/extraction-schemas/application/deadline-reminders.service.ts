@@ -1,8 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type { DeadlineReminderSettingsDto } from '@docuvate/contracts';
+import type {
+  DeadlineReminderSettingsDto,
+  UpdateDeadlineReminderSettingsRequest,
+} from '@docuvate/contracts';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 
+import { ValidationError } from '../../../shared/domain/errors.js';
 import {
   createTransactionalMailer,
   type TransactionalMailer,
@@ -13,12 +17,15 @@ import { DeadlinesService } from './deadlines.service.js';
 import { PersonScopeResolver } from './person-scope.js';
 
 const HOUR_MS = 60 * 60 * 1000;
-const TIME_ZONE = 'Europe/Berlin';
+const DEFAULT_TIME_ZONE = 'Europe/Berlin';
 const SEND_FROM_HOUR = 7;
 const LOOKAHEAD_DAYS = 31;
 
-/** Calendar date and hour in the instance's time zone. */
-export function localDayAndHour(now: Date, timeZone = TIME_ZONE): { day: string; hour: number } {
+/** Calendar date and hour in a time zone. */
+export function localDayAndHour(
+  now: Date,
+  timeZone = DEFAULT_TIME_ZONE
+): { day: string; hour: number } {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -29,6 +36,14 @@ export function localDayAndHour(now: Date, timeZone = TIME_ZONE): { day: string;
   }).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   return { day: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) };
+}
+
+function isTimeZone(name: string): boolean {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: name }).resolvedOptions().timeZone !== '';
+  } catch {
+    return false;
+  }
 }
 
 function addDays(iso: string, days: number): string {
@@ -43,7 +58,7 @@ function webOrigin(): string {
 
 /**
  * Opt-in e-mail digest of deadlines whose reminder day has come (DEADLINE_REMIND_DAYS per role).
- * Runs hourly and sends from 7:00 local time; each deadline is mailed once per person and date,
+ * Runs hourly and sends from 7:00 in the person's time zone; each deadline is mailed once per person and date,
  * claimed in the database first so several API replicas never send twice. A failed mail releases
  * its claims for the next run. DOCUVATE_DEADLINE_REMINDERS=off disables the job.
  */
@@ -74,23 +89,38 @@ export class DeadlineRemindersService implements OnModuleInit, OnModuleDestroy {
 
   async settings(personId: string): Promise<DeadlineReminderSettingsDto> {
     const s = await this.reminders.settings(personId);
-    return { enabled: s.enabled, mailConfigured: this.mailer.configured, email: s.email };
+    return {
+      enabled: s.enabled,
+      mailConfigured: this.mailer.configured,
+      email: s.email,
+      timeZone: s.timeZone ?? DEFAULT_TIME_ZONE,
+    };
   }
 
-  async update(personId: string, enabled: boolean): Promise<DeadlineReminderSettingsDto> {
-    await this.reminders.setEnabled(personId, enabled && this.mailer.configured);
+  async update(
+    personId: string,
+    patch: UpdateDeadlineReminderSettingsRequest
+  ): Promise<DeadlineReminderSettingsDto> {
+    if (patch.timeZone !== undefined && !isTimeZone(patch.timeZone)) {
+      throw new ValidationError('Diese Zeitzone gibt es nicht');
+    }
+    const s = await this.reminders.settings(personId);
+    await this.reminders.save(personId, {
+      enabled: (patch.enabled ?? s.enabled) && this.mailer.configured,
+      timeZone: patch.timeZone ?? s.timeZone,
+    });
     return this.settings(personId);
   }
 
   /** One pass over everyone who opted in; returns how many mails went out. */
   async runOnce(now: Date, mailer: TransactionalMailer = this.mailer): Promise<number> {
     if (this.running || !mailer.configured) return 0;
-    const { day, hour } = localDayAndHour(now);
-    if (hour < SEND_FROM_HOUR) return 0;
     this.running = true;
     let sent = 0;
     try {
       for (const person of await this.reminders.recipients()) {
+        const { day, hour } = localDayAndHour(now, person.timeZone ?? DEFAULT_TIME_ZONE);
+        if (hour < SEND_FROM_HOUR) continue;
         try {
           if (await this.remindPerson(person, day, mailer)) sent++;
         } catch (error) {
