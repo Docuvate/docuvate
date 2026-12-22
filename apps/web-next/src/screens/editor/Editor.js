@@ -1,0 +1,929 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+/* Document editor. */
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+
+import { api } from '../../api/client.js';
+import { Badge, ValState, fmtVal } from '../../components/ui.js';
+import {
+  NoPreviewError,
+  buildObjects,
+  loadLayout,
+  loadPages,
+  pageText,
+} from '../../editor/documentLayout.js';
+import {
+  editCell,
+  loadRegions,
+  overlap,
+  regionToObject,
+  removeObject,
+  saveObject,
+} from '../../editor/regions.js';
+import { pct, uid } from '../../lib/format.js';
+import { BASE, Icon, html } from '../../lib/html.js';
+import { nav } from '../../lib/router.js';
+import { usePersisted } from '../../lib/store.js';
+import { useApp } from '../../state/context.js';
+import { STAGES } from '../../state/fieldTypes.js';
+import { LABELS, SCHEMAS } from '../../state/workspace.js';
+import { Inspector } from './Inspector.js';
+
+/* ---------- document editor ---------- */
+const PW = 600;
+
+export const TYPE_COLOR = {
+  field: 'var(--a-field)',
+  table: 'var(--a-table)',
+  image: 'var(--a-image)',
+  heading: 'var(--a-heading)',
+  text: 'var(--a-text)',
+};
+
+export const TYPE_NAME = {
+  field: 'Feld',
+  table: 'Tabelle',
+  image: 'Bild',
+  heading: 'Überschrift',
+  text: 'Textblock',
+};
+
+/* The real original and its structure: pages rendered from the stored file, objects from the
+ * layout IR plus located field values. One geometry (page-relative 0..1) for render, hit test and
+ * editing. */
+export function useDocumentSource(doc, page) {
+  const [src, setSrc] = useState({ status: 'loading', count: doc.pages || 1 });
+  const [ir, setIr] = useState(null);
+  const [img, setImg] = useState(null);
+  const pagesRef = useRef(null);
+  // Office files get their page view during the analysis, so a new preview loads the pages again.
+  const preview = !!doc.api?.previewAvailable;
+  useEffect(() => {
+    let alive = true;
+    pagesRef.current = null;
+    setSrc((s) => ({ ...s, status: 'loading' }));
+    loadPages(doc)
+      .then((pages) => {
+        if (!alive) return;
+        pagesRef.current = pages;
+        setSrc({ status: 'ready', count: pages.count });
+      })
+      .catch(
+        (e) =>
+          alive &&
+          setSrc((s) => ({ ...s, status: e instanceof NoPreviewError ? 'no-preview' : 'error' }))
+      );
+    return () => {
+      alive = false;
+    };
+  }, [doc.id, preview]);
+  // The recognized layout arrives with the analysis; the pages stay on screen.
+  const analysed = !['uploaded', 'queued', 'processing'].includes(doc.state);
+  useEffect(() => {
+    let alive = true;
+    loadLayout(doc.id).then((next) => alive && setIr(next));
+    return () => {
+      alive = false;
+    };
+  }, [doc.id, analysed]);
+  const objs = useMemo(() => buildObjects(ir, doc), [ir, doc.fields]);
+  useEffect(() => {
+    let alive = true;
+    const pages = pagesRef.current;
+    if (!pages) return undefined;
+    pages
+      .page(page)
+      .then((p) => alive && setImg(p))
+      .catch(() => alive && setImg(null));
+    return () => {
+      alive = false;
+    };
+  }, [src.status, page, doc.id]);
+  return { ...src, ir, objs, img };
+}
+
+export const PageWait = ({ doc, status }) =>
+  html`<div class="pg-wait">${status === 'loading' || status === 'ready' ? 'Seite wird geladen …' : html`<div style=${{ textAlign: 'center' }}><p style=${{ margin: '0 0 10px' }}>${status === 'no-preview' ? 'Für diese Datei gibt es noch keine Seitenansicht.' : 'Das Original konnte nicht geladen werden.'}</p><a class="btn sm" href=${`/api/v1/documents/${doc.id}/content`} download=${doc.file}><${Icon} n="download" s=${14} />Original herunterladen</a></div>`}</div>`;
+
+export function Editor({ docId, focusKey }) {
+  const { S, A } = useApp();
+  const doc = S.docs.find((d) => d.id === docId);
+  const [pg, setPg] = useState(1);
+  const source = useDocumentSource(doc, pg);
+  const PH = PW * (source.img?.ratio || 1.414);
+  const base = { objs: source.objs.filter((o) => o.page === pg), items: pageText(source.ir, pg) };
+  // Manual structure: persisted as regions (corrections), never overwritten by analysis.
+  const [manual, setManualState] = useState([]);
+  const manualRef = useRef([]);
+  const setManual = (fn) =>
+    setManualState((ms) => {
+      const next = typeof fn === 'function' ? fn(ms) : fn;
+      manualRef.current = next;
+      return next;
+    });
+  const [saving, setSaving] = useState(0); // pending region writes; shown in the status bar
+  const labelOf = (k) =>
+    doc.fields.find((f) => f.key === k)?.label ||
+    SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((f) => f.key === k)?.name ||
+    k;
+  useEffect(() => {
+    let alive = true;
+    loadRegions(doc.id)
+      .then((rs) => alive && setManual(rs.map((r) => regionToObject(r, labelOf)).filter(Boolean)))
+      .catch(() => alive && A.toast('Manuelle Struktur konnte nicht geladen werden.'));
+    return () => {
+      alive = false;
+    };
+  }, [doc.id]);
+  const [hist, setHist] = useState({ past: [], future: [] });
+  // A manual object replaces the recognized one it covers (same field, or the same area).
+  const autoObjs = base.objs.filter(
+    (a) =>
+      !manual.some((m) =>
+        a.type === 'field' ? m.type === 'field' && m.key === a.key : overlap(a, m) > 0.6
+      )
+  );
+  const objs = [...autoObjs, ...manual.filter((o) => o.page === pg)];
+  const current = (id) => manualRef.current.find((m) => m.id === id);
+  async function persist(o) {
+    setSaving((n) => n + 1);
+    try {
+      const r = await saveObject(doc.id, o);
+      const next = r ? { ...regionToObject(r, labelOf), id: o.id } : o;
+      setManual((ms) =>
+        ms.some((m) => m.id === o.id) ? ms.map((m) => (m.id === o.id ? next : m)) : [...ms, next]
+      );
+      if (o.type === 'field') A.reload(doc.id).catch(() => {});
+      return next;
+    } catch (e) {
+      A.toast('Nicht gespeichert: ' + e.message);
+      throw e;
+    } finally {
+      setSaving((n) => n - 1);
+    }
+  }
+  async function unpersist(o) {
+    if (!o) return;
+    setSaving((n) => n + 1);
+    try {
+      await removeObject(doc.id, o);
+      setManual((ms) => ms.filter((m) => m.id !== o.id));
+      if (o.type === 'field') A.reload(doc.id).catch(() => {});
+    } catch (e) {
+      A.toast('Nicht gelöscht: ' + e.message);
+      throw e;
+    } finally {
+      setSaving((n) => n - 1);
+    }
+  }
+  // One change of a manual object, undoable; `after` and `before` are full object states.
+  const change = (label, before, after) =>
+    commit(
+      label,
+      () => persist({ ...after, regionId: current(after.id)?.regionId }),
+      () => persist({ ...before, regionId: current(before.id)?.regionId })
+    );
+  // A recognized object becomes manual on its first edit.
+  const adopt = (o) =>
+    o.manual ? o : { ...o, id: 'm-' + uid(), manual: true, regionId: undefined };
+  const [tab, setTab] = usePersisted('ed.tab', 'home');
+  // Reading and confirming values needs no tools; the ribbon and structure view come with "Bearbeiten".
+  const [expert, setExpert] = usePersisted('ed.expert', false);
+  const [ribbonOpen, setRibbonOpen] = usePersisted('ed.ribbon', true);
+  const [leftOpen, setLeftOpen] = usePersisted('ed.left', true);
+  const [rightOpen, setRightOpen] = usePersisted('ed.right', true);
+  const [lw, setLw] = usePersisted('ed.lw', 230);
+  const [rw, setRw] = usePersisted('ed.rw', 320);
+  const [zoom, setZoom] = usePersisted('ed.zoom', 100);
+  const [rep, setRep] = useState('original');
+  const [tool, setTool] = useState('select');
+  const [drawType, setDrawType] = useState('table');
+  const [showAnn, setShowAnn] = usePersisted('ed.ann', true);
+  const [sel, setSel] = useState(() => (focusKey ? 'f-' + focusKey : null));
+  const [cell, setCell] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [leftTab, setLeftTab] = useState('outline');
+  const sheetRef = useRef(null);
+  const viewerRef = useRef(null);
+  useEffect(() => {
+    if (focusKey) {
+      setSel('f-' + focusKey);
+      setTab('fields');
+    }
+  }, [focusKey]);
+  // First open on a narrow viewer: fit the page width instead of clipping it.
+  useEffect(() => {
+    const v = viewerRef.current;
+    if (v && v.clientWidth - 48 < PW * (zoom / 100)) fit('width');
+  }, []);
+  // A value without a place in the document can still be selected and edited.
+  const virtualKey = sel?.startsWith('f-') ? sel.slice(2) : null;
+  const selObj =
+    objs.find((o) => o.id === sel) ??
+    (virtualKey && doc.fields.some((x) => x.key === virtualKey)
+      ? {
+          id: sel,
+          type: 'field',
+          key: virtualKey,
+          page: pg,
+          label: labelOf(virtualKey),
+          virtual: true,
+        }
+      : undefined);
+  const selectField = (key) => {
+    const o = [...manual, ...source.objs].find((x) => x.type === 'field' && x.key === key);
+    if (o && o.page !== pg) setPg(o.page);
+    setSel(o ? o.id : 'f-' + key);
+    setCell(null);
+  };
+  const field = selObj?.type === 'field' ? doc.fields.find((x) => x.key === selObj.key) : null;
+  const scale = zoom / 100;
+  const busy = ['processing', 'queued', 'uploaded'].includes(doc.state);
+
+  const commit = (label, apply, revert) => {
+    apply();
+    setHist((h) => ({ past: [...h.past, { label, apply, revert }], future: [] }));
+  };
+  const undo = () =>
+    setHist((h) => {
+      const last = h.past.at(-1);
+      if (!last) return h;
+      last.revert();
+      A.toast('Rückgängig: ' + last.label);
+      return { past: h.past.slice(0, -1), future: [last, ...h.future] };
+    });
+  const redo = () =>
+    setHist((h) => {
+      const nx = h.future[0];
+      if (!nx) return h;
+      nx.apply();
+      return { past: [...h.past, nx], future: h.future.slice(1) };
+    });
+
+  useEffect(() => {
+    function onKey(e) {
+      if (e.target.closest('input,textarea,select')) return;
+      const mod = e.metaKey || e.ctrlKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === 'z') {
+        e.preventDefault();
+        e.shiftKey ? redo() : undo();
+        return;
+      }
+      if (mod && k === 'y') {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (mod) return;
+      if (k === 'v' || k === 'escape') {
+        setTool('select');
+        setDraft(null);
+      } else if (k === 'b' && expert) setTool('draw');
+      else if (k === 'h') setTool('pan');
+      else if (k === '[' && expert) setLeftOpen((x) => !x);
+      else if (k === ']') setRightOpen((x) => !x);
+      else if (k === '+' || k === '=') setZoom((z) => Math.min(300, z + 10));
+      else if (k === '-') setZoom((z) => Math.max(40, z - 10));
+      else if (field && (k === 'enter' || k === 'a')) {
+        A.decide(doc.id, field.key, 'confirm');
+        e.preventDefault();
+      } else if (k === 'delete' && selObj && manual.find((o) => o.id === selObj.id))
+        removeObj(selObj);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  function removeObj(o) {
+    commit(
+      'Bereich löschen',
+      () => unpersist(current(o.id)),
+      () => persist({ ...o, regionId: undefined })
+    );
+    setSel(null);
+  }
+  const pt = (e) => {
+    const r = sheetRef.current.getBoundingClientRect();
+    return {
+      x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+    };
+  };
+  function onDown(e) {
+    if (e.button !== 0) return;
+    if (tool === 'pan') {
+      const v = viewerRef.current;
+      const sx = e.clientX,
+        sy = e.clientY,
+        l = v.scrollLeft,
+        t = v.scrollTop;
+      const mv = (ev) => {
+        v.scrollLeft = l - (ev.clientX - sx);
+        v.scrollTop = t - (ev.clientY - sy);
+      };
+      const up = () => {
+        window.removeEventListener('mousemove', mv);
+        window.removeEventListener('mouseup', up);
+      };
+      window.addEventListener('mousemove', mv);
+      window.addEventListener('mouseup', up);
+      return;
+    }
+    if (tool !== 'draw') {
+      if (e.target === sheetRef.current || e.target.classList.contains('pg-txt')) {
+        setSel(null);
+        setCell(null);
+      }
+      return;
+    }
+    const p0 = pt(e);
+    setDraft({ x: p0.x, y: p0.y, w: 0, h: 0 });
+    const mv = (ev) => {
+      const p = pt(ev);
+      setDraft({
+        x: Math.min(p0.x, p.x),
+        y: Math.min(p0.y, p.y),
+        w: Math.abs(p.x - p0.x),
+        h: Math.abs(p.y - p0.y),
+      });
+    };
+    const up = (ev) => {
+      window.removeEventListener('mousemove', mv);
+      window.removeEventListener('mouseup', up);
+      const p = pt(ev);
+      const r = {
+        x: Math.min(p0.x, p.x),
+        y: Math.min(p0.y, p.y),
+        w: Math.abs(p.x - p0.x),
+        h: Math.abs(p.y - p0.y),
+      };
+      setDraft(null);
+      if (r.w < 0.02 || r.h < 0.012) return;
+      const snap = (v) => Math.round(v * 200) / 200; // snaps to a 0.5 % grid (text-hull snapping in the product)
+      const o = {
+        id: 'm-' + uid(),
+        type: drawType,
+        page: pg,
+        x: snap(r.x),
+        y: snap(r.y),
+        w: snap(r.w),
+        h: snap(r.h),
+        label: TYPE_NAME[drawType] + ' (manuell)',
+        manual: true,
+        ...(drawType === 'table'
+          ? {
+              cols: [0.5],
+              rows: [0.5],
+              roles: { 0: 'header' },
+              cells: [],
+              head: [],
+              semantic: 'Nicht zugeordnet',
+              borders: 'keine',
+            }
+          : {}),
+        ...(drawType === 'heading' ? { level: 2 } : {}),
+        ...(drawType === 'image'
+          ? { meta: { kind: 'Bild', px: '—', cls: 'nicht klassifiziert', conf: null } }
+          : {}),
+      };
+      if (o.type === 'field')
+        setManual((ms) => [...ms, { ...o, pending: true }]); // persisted once a field is chosen
+      else
+        commit(
+          'Bereich anlegen',
+          () => persist({ ...o, regionId: undefined }),
+          () => unpersist(current(o.id))
+        );
+      setSel(o.id);
+      setTool('select');
+    };
+    window.addEventListener('mousemove', mv);
+    window.addEventListener('mouseup', up);
+  }
+  // resize a manual object from its corner handle; internal table boundaries stay in table-relative units
+  function startResize(e, o) {
+    e.stopPropagation();
+    e.preventDefault();
+    const before = { ...o };
+    let last = o;
+    const mv = (ev) => {
+      const p = pt(ev);
+      last = { ...o, w: Math.max(0.03, p.x - o.x), h: Math.max(0.015, p.y - o.y) };
+      setManual((x) => x.map((y) => (y.id === o.id ? { ...y, w: last.w, h: last.h } : y)));
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', mv);
+      window.removeEventListener('mouseup', up);
+      if (last !== o && !o.pending) change('Größe ändern', before, last);
+    };
+    window.addEventListener('mousemove', mv);
+    window.addEventListener('mouseup', up);
+  }
+  function tableOp(op) {
+    const t = selObj;
+    if (!t || t.type !== 'table') return;
+    const cur = { cols: t.cols, rows: t.rows, merges: t.merges || [], roles: t.roles || {} };
+    let next = { ...cur };
+    if (op === 'addcol') {
+      const at = cell ? ([0, ...cur.cols, 1][cell.c] + [0, ...cur.cols, 1][cell.c + 1]) / 2 : 0.5;
+      next.cols = [...cur.cols, at].sort((a, b) => a - b);
+    }
+    if (op === 'addrow') {
+      const at = cell ? ([0, ...cur.rows, 1][cell.r] + [0, ...cur.rows, 1][cell.r + 1]) / 2 : 0.5;
+      next.rows = [...cur.rows, at].sort((a, b) => a - b);
+    }
+    if (op === 'delcol' && cell && cur.cols.length)
+      next.cols = cur.cols.filter((_, i) => i !== Math.min(cell.c, cur.cols.length - 1));
+    if (op === 'delrow' && cell && cur.rows.length)
+      next.rows = cur.rows.filter((_, i) => i !== Math.min(cell.r, cur.rows.length - 1));
+    if (op === 'merge' && cell) next.merges = [...cur.merges, { r: cell.r, c: cell.c, cs: 2 }];
+    if (op === 'split' && cell)
+      next.merges = cur.merges.filter((m) => !(m.r === cell.r && m.c === cell.c));
+    if (op.startsWith('role:') && cell) next.roles = { ...cur.roles, [cell.r]: op.slice(5) };
+    const label =
+      {
+        addcol: 'Spaltengrenze',
+        addrow: 'Zeilengrenze',
+        delcol: 'Spaltengrenze löschen',
+        delrow: 'Zeilengrenze löschen',
+        merge: 'Zellen verbinden',
+        split: 'Zelle teilen',
+      }[op] || 'Zellrolle';
+    const m = adopt(t);
+    if (!t.manual) {
+      setSel(m.id);
+      commit(
+        label,
+        () => persist({ ...m, ...next, regionId: undefined }),
+        () => unpersist(current(m.id))
+      );
+    } else change(label, { ...t, ...cur }, { ...t, ...next });
+  }
+  async function recognizeInRegion() {
+    const t = selObj;
+    if (!t || t.type !== 'table') return;
+    if (!t.manual) {
+      A.toast('Diese Tabelle stammt bereits aus der Erkennung.');
+      return;
+    }
+    try {
+      const r = await api(`/documents/${doc.id}/table-corrections`, {
+        method: 'POST',
+        body: {
+          id: crypto.randomUUID(),
+          op: 'create',
+          beforeRegionId: t.regionId ?? null,
+          page: t.page,
+          x0: t.x,
+          y0: t.y,
+          x1: t.x + t.w,
+          y1: t.y + t.h,
+        },
+      });
+      if (r?.region) {
+        const next = { ...regionToObject(r.region, labelOf), id: t.id };
+        setManual((ms) => ms.map((m) => (m.id === t.id ? next : m)));
+        // Undoable like any other change: undo restores the boundaries drawn before.
+        setHist((h) => ({
+          past: [
+            ...h.past,
+            {
+              label: 'Im Bereich erkennen',
+              apply: () => persist({ ...next, regionId: current(t.id)?.regionId }),
+              revert: () => persist({ ...t, regionId: current(t.id)?.regionId }),
+            },
+          ],
+          future: [],
+        }));
+        A.toast(
+          'Zeilen und Spalten aus dem Text im Bereich vorgeschlagen. Sie bleiben bearbeitbar.'
+        );
+      }
+    } catch (e) {
+      A.toast('Erkennung im Bereich fehlgeschlagen: ' + e.message);
+    }
+  }
+
+  function exportJson() {
+    const data = {
+      document: {
+        id: doc.id,
+        title: doc.title,
+        file: doc.file,
+        date: doc.date,
+        labels: doc.labels,
+        schema: SCHEMAS.find((x) => x.id === doc.schema)?.name ?? null,
+      },
+      fields: doc.fields.map((f) => ({
+        key: f.key,
+        label: f.label,
+        value: f.raw ?? f.value,
+        confirmed: f.st === 'confirmed' || f.st === 'corrected',
+        confidence: f.conf,
+      })),
+      structure: objs
+        .concat(manual.filter((o) => o.page !== pg))
+        .map((o) => ({
+          type: o.type,
+          page: o.page,
+          box: [o.x, o.y, o.x + o.w, o.y + o.h],
+          manual: !!o.manual,
+          label: o.label,
+          ...(o.type === 'table' ? { rows: o.grid ?? [o.head ?? [], ...(o.cells ?? [])] } : {}),
+        })),
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    );
+    const a = Object.assign(document.createElement('a'), {
+      href: url,
+      download: (doc.title || 'dokument') + '.json',
+    });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  /* ---- ribbon content ---- */
+  const RB = ({ ic, l, on, dis, why, run, k }) =>
+    html`<button class="rb" aria-pressed=${on} disabled=${dis} title=${dis ? why : k ? `${l} (${k})` : l} onClick=${run}><${Icon} n=${ic} s=${18} />${l}</button>`;
+  const RS = ({ ic, l, dis, why, run, on }) =>
+    html`<button class="rb small" aria-pressed=${on} disabled=${dis} title=${dis ? why : l} onClick=${run}><${Icon} n=${ic} s=${14} />${l}</button>`;
+  const docSchema = SCHEMAS.find((x) => x.id === doc.schema);
+  const G = ({ cap, children }) =>
+    html`<div class="grp"><div class="items">${children}</div><div class="cap">${cap}</div></div>`;
+  const tools = html`<${G} cap="Werkzeug"><${RB} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${() => setTool('select')} /><${RB} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => setTool('pan')} /><${RB} ic="square-dashed" l="Bereich" k="B" on=${tool === 'draw'} run=${() => setTool('draw')} /></${G}>`;
+  const history = html`<${G} cap="Verlauf"><div class="rcol"><${RS} ic="undo-2" l="Rückgängig" dis=${!hist.past.length} why="Nichts rückgängig zu machen" run=${undo} /><${RS} ic="redo-2" l="Wiederholen" dis=${!hist.future.length} why="Nichts zu wiederholen" run=${redo} /></div></${G}>`;
+  const drawAs = html`<${G} cap="Neuer Bereich als"><div class="seg">${[
+    'heading',
+    'text',
+    'field',
+    'table',
+    'image',
+  ].map(
+    (t) =>
+      html`<button key=${t} class=${drawType === t ? 'on' : ''} onClick=${() => {
+        setDrawType(t);
+        setTool('draw');
+      }}><span class="state-dot" style=${{ background: TYPE_COLOR[t] }}></span>${TYPE_NAME[t]}</button>`
+  )}</div></${G}>`;
+  const isTable = selObj?.type === 'table';
+  const fieldOpen = field && !['confirmed', 'corrected'].includes(field.st);
+  const bands = {
+    home: html`${history}${tools}<${G} cap="Einordnen"><div class="rcol" style=${{ gap: 4 }}>
+        <select class="input rsel" aria-label="Schema" value=${docSchema?.id ?? ''} onChange=${(e) => e.target.value && e.target.value !== docSchema?.id && A.setSchema(doc.id, e.target.value)}>${docSchema ? null : html`<option value="">Schema zuordnen …</option>`}${SCHEMAS.filter((x) => x.active || x.id === docSchema?.id).map((x) => html`<option key=${x.id} value=${x.id}>Schema: ${x.name}</option>`)}</select>
+        <select class="input rsel" aria-label="Label hinzufügen" value="" onChange=${(e) => e.target.value && A.setLabels(doc.id, [...doc.labels, e.target.value])}><option value="">Label hinzufügen …</option>${LABELS.filter((l) => !doc.labels.includes(l)).map((l) => html`<option key=${l} value=${l}>${l}</option>`)}</select></div>
+        <div class="rchips">${
+          doc.labels.length
+            ? doc.labels.map(
+                (l) =>
+                  html`<span key=${l} class="chip">${l}<button aria-label=${'Label entfernen: ' + l} onClick=${() =>
+                    A.setLabels(
+                      doc.id,
+                      doc.labels.filter((x) => x !== l)
+                    )}>×</button></span>`
+              )
+            : html`<span class="muted" style=${{ fontSize: 12 }}>Keine Labels</span>`
+        }</div></${G}>
+      <${G} cap="Anzeigen"><${RB} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${G}>
+      <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Revision.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
+    page: html`${history}<${G} cap="Erkennung"><${RB} ic="scan-text" l="Neu lesen" dis=${busy} why="Analyse läuft bereits." run=${() => A.retry(doc.id)} /></${G}>`,
+    text: html`${history}<${G} cap="Text"><${RB} ic="text-cursor" l="Textblock" on=${tool === 'draw' && drawType === 'text'} run=${() => {
+      setDrawType('text');
+      setTool('draw');
+    }} /><${RB} ic="list-ordered" l="Lesereihenfolge" run=${() => {
+      setLeftOpen(true);
+      setLeftTab('outline');
+    }} /></${G}><${G} cap="Darstellung"><${RB} ic="file-type" l="Erkannter Text" on=${rep === 'text'} run=${() => setRep(rep === 'text' ? 'original' : 'text')} /></${G}>`,
+    fields: html`${history}<${G} cap="Wert"><${RB} ic="check" l="Bestätigen" k="Enter" dis=${!fieldOpen} why=${field ? 'Wert ist bereits bestätigt.' : 'Wählen Sie ein Feld im Dokument oder links.'} run=${() => A.decide(doc.id, field.key, 'confirm')} /><${RB} ic="pencil" l="Korrigieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => {
+      setRightOpen(true);
+      document.getElementById('insp-value')?.focus();
+    }} /><${RB} ic="circle-slash" l="Verwerfen" dis=${!fieldOpen || field?.value == null} why="Kein offener Vorschlag ausgewählt." run=${() => A.decide(doc.id, field.key, 'reject')} /><${RB} ic="circle-off" l="Nicht vorhanden" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => A.decide(doc.id, field.key, 'absent')} /></${G}>
+      <${G} cap="Position"><${RB} ic="crosshair" l="Neu markieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => {
+        setDrawType('field');
+        setTool('draw');
+      }} /></${G}>
+      <${G} cap="Dokument"><${RB} ic="list-checks" l="Nächster offener" run=${() => {
+        const nx = doc.fields.find(
+          (x) =>
+            ['extracted', 'missing'].includes(x.st) &&
+            (x.conf < 0.85 || x.st === 'missing') &&
+            x.key !== field?.key
+        );
+        if (nx) setSel('f-' + nx.key);
+        else A.toast('Keine offenen Werte mehr in diesem Dokument.');
+      }} /></${G}>`,
+    tables: html`${history}<${G} cap="Anlegen"><${RB} ic="table-2" l="Tabelle zeichnen" on=${tool === 'draw' && drawType === 'table'} run=${() => {
+      setDrawType('table');
+      setTool('draw');
+    }} /><${RB} ic="wand-sparkles" l="Im Bereich erkennen" dis=${!isTable} why="Zeichnen oder wählen Sie zuerst eine Tabelle." run=${recognizeInRegion} /></${G}>
+      <${G} cap="Grenzen"><div class="rcol"><${RS} ic="between-vertical-start" l="Spalte teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addcol')} /><${RS} ic="between-horizontal-start" l="Zeile teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addrow')} /></div><div class="rcol"><${RS} ic="eraser" l="Spaltengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delcol')} /><${RS} ic="eraser" l="Zeilengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delrow')} /></div></${G}>
+      <${G} cap="Zellen"><div class="rcol"><${RS} ic="merge" l="Verbinden" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('merge')} /><${RS} ic="split" l="Teilen" dis=${!cell} why="Wählen Sie eine verbundene Zelle." run=${() => tableOp('split')} /></div><div class="rcol"><${RS} ic="heading" l="Kopfzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:header')} /><${RS} ic="sigma" l="Summenzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:total')} /></div></${G}>`,
+    images: html`${history}<${G} cap="Bild"><${RB} ic="image-plus" l="Bild markieren" on=${tool === 'draw' && drawType === 'image'} run=${() => {
+      setDrawType('image');
+      setTool('draw');
+    }} /></${G}>`,
+    structure: html`${history}${tools}${drawAs}<${G} cap="Gliederung"><${RB} ic="list-tree" l="Gliederung" on=${leftOpen && leftTab === 'outline'} run=${() => {
+      setLeftOpen(true);
+      setLeftTab('outline');
+    }} /></${G}>`,
+  };
+  const openFields = doc.fields.filter(
+    (x) => (x.st === 'missing' && !x.notPresent) || (x.st === 'extracted' && x.conf < 0.85)
+  );
+  const openN = openFields.length;
+  const firstOpen = doc.dupOf ? null : openFields[0];
+  const TABS = [
+    ['home', 'Start'],
+    ['page', 'Seite'],
+    ['text', 'Text'],
+    ['fields', 'Felder', openN],
+    ['tables', 'Tabellen'],
+    ['images', 'Bilder'],
+    ['structure', 'Struktur'],
+  ];
+
+  function dragPane(side, e) {
+    const sx = e.clientX,
+      w0 = side === 'l' ? lw : rw;
+    const el = e.currentTarget;
+    el.classList.add('drag');
+    const mv = (ev) => {
+      const d = ev.clientX - sx;
+      const w = Math.max(180, Math.min(460, side === 'l' ? w0 + d : w0 - d));
+      side === 'l' ? setLw(w) : setRw(w);
+    };
+    const up = () => {
+      el.classList.remove('drag');
+      window.removeEventListener('mousemove', mv);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', mv);
+    window.addEventListener('mouseup', up);
+  }
+  function fit(kind) {
+    const v = viewerRef.current;
+    if (!v) return;
+    const zw = ((v.clientWidth - 48) / PW) * 100,
+      zh = ((v.clientHeight - 48) / PH) * 100;
+    setZoom(Math.round(kind === 'width' ? zw : Math.min(zw, zh)));
+  }
+  const procIdx =
+    doc.state === 'queued' || doc.state === 'uploaded'
+      ? -1
+      : doc.state === 'processing'
+        ? (doc.stage ?? 2)
+        : doc.state === 'failed'
+          ? 1
+          : doc.state === 'partial'
+            ? 3
+            : 6;
+
+  return html`<${Fragment}>
+  <div class="ed">
+    <div class="edhead">
+      <a class="icon-btn" href=${BASE + 'documents'} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
+      <h2>${doc.title}</h2><${Badge} state=${doc.state} />
+      ${doc.state === 'published' && hist.past.length ? html`<span class="badge b-warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</span>` : null}
+      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
+        setSel(null);
+        setRightOpen(true);
+      }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
+      <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+        ${firstOpen ? html`<a class="btn sm" href=${BASE + 'review/' + doc.id + '~' + firstOpen.key}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
+        ${doc.state === 'ready' && docSchema ? html`<button class="btn sm primary" onClick=${() => A.publish(doc.id)}><${Icon} n="send" s=${14} />Veröffentlichen</button>` : null}
+        <button class="btn sm" aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
+          setExpert(!expert);
+          setTool('select');
+          if (expert && selObj && selObj.type !== 'field') setSel(null);
+        }}><${Icon} n=${expert ? 'check' : 'pencil-ruler'} s=${14} />${expert ? 'Fertig' : 'Bearbeiten'}</button>
+        ${expert ? null : html`<button class="icon-btn" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} aria-label="Werte ein/aus" title="Werte ( ] )"><${Icon} n="panel-right" /></button>`}
+        <button class="icon-btn" title="Dokument löschen" aria-label="Dokument löschen" onClick=${() => {
+          A.deleteDocs([doc.id]);
+          nav('documents');
+        }}><${Icon} n="trash-2" /></button>
+      </span>
+    </div>
+    ${
+      expert
+        ? html`<div class=${'ribbon' + (ribbonOpen ? '' : ' collapsed')}>
+      <div class="rtabs" role="tablist" aria-label="Werkzeugleiste">
+        ${TABS.map(
+          ([id, l, n]) =>
+            html`<button key=${id} role="tab" aria-selected=${tab === id} class=${'rtab' + (tab === id ? ' on' : '')} onClick=${() => {
+              setTab(id);
+              if (!ribbonOpen) setRibbonOpen(true);
+            }}>${l}${n ? html`<span class="n num">${n}</span>` : null}</button>`
+        )}
+        <span class="r">
+          <button class="icon-btn" aria-pressed=${leftOpen} onClick=${() => setLeftOpen(!leftOpen)} aria-label="Strukturbereich ein/aus" title="Struktur ( [ )"><${Icon} n="panel-left" /></button>
+          <button class="icon-btn" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} aria-label="Inspektor ein/aus" title="Inspektor ( ] )"><${Icon} n="panel-right" /></button>
+          <button class="icon-btn" onClick=${() => setRibbonOpen(!ribbonOpen)} aria-label=${ribbonOpen ? 'Ribbon einklappen' : 'Ribbon ausklappen'} title="Ribbon ein/aus"><${Icon} n=${ribbonOpen ? 'chevron-up' : 'chevron-down'} /></button>
+        </span>
+      </div>
+      <div class="band" role="tabpanel">${bands[tab]}</div>
+    </div>`
+        : null
+    }
+    ${
+      doc.state !== 'ready' && doc.state !== 'published' && doc.state !== 'review'
+        ? html`<div class="proc" role="status">
+      <span class="stages" style=${{ width: 220, flex: 'none' }}>${STAGES.map((s, i) => html`<span key=${s} title=${s} class=${doc.state === 'failed' && i === procIdx ? 'fail' : i < procIdx ? 'done' : i === procIdx && doc.state === 'processing' ? 'run' : ''}></span>`)}</span>
+      <span>${doc.state === 'failed' ? doc.note : doc.state === 'partial' ? doc.note || 'Text und Layout fertig; Felder nur teilweise.' : doc.state === 'processing' ? `Analyse läuft: ${STAGES[procIdx]}. Sie können weiterarbeiten; manuelle Bereiche bleiben erhalten.` : 'Wartet auf einen freien Analyse-Platz.'}</span>
+      ${doc.state === 'failed' ? html`<button class="btn sm" style=${{ marginLeft: 'auto' }} onClick=${() => A.retry(doc.id)}>Erneut versuchen</button>` : null}
+      ${
+        doc.state === 'partial'
+          ? html`<button class="btn sm" style=${{ marginLeft: 'auto' }} onClick=${() => {
+              setExpert(true);
+              setTab('structure');
+              setTool('draw');
+            }}>Manuell strukturieren</button>`
+          : null
+      }</div>`
+        : null
+    }
+    <div class="edbody">
+      ${
+        expert && leftOpen
+          ? html`<aside class="pane l" style=${{ width: lw }} aria-label="Struktur">
+        <div class="ptabs">${[
+          ['pages', 'Seiten'],
+          ['outline', 'Gliederung'],
+          ['fields', 'Felder'],
+        ].map(
+          ([id, l]) =>
+            html`<button key=${id} class=${'chip' + (leftTab === id ? ' on' : '')} onClick=${() => setLeftTab(id)}>${l}</button>`
+        )}</div>
+        ${
+          leftTab === 'pages'
+            ? html`<div style=${{ padding: 10, display: 'grid', gap: 10 }}>${Array.from(
+                { length: source.count },
+                (_, i) =>
+                  html`<button key=${i} class=${'card' + (pg === i + 1 ? ' on' : '')} aria-current=${pg === i + 1 ? 'page' : undefined} style=${{ padding: 6, outline: pg === i + 1 ? '2px solid var(--accent)' : undefined }} onClick=${() => {
+                    setPg(i + 1);
+                    setSel(null);
+                  }}><div class="thumb" style=${{ aspectRatio: '1/1.41' }}><i class="h"></i><i></i><i></i><i style=${{ width: '60%' }}></i></div><span class="muted num" style=${{ textAlign: 'center' }}>Seite ${i + 1}</span></button>`
+              )}</div>`
+            : leftTab === 'fields'
+              ? html`<div class="outline" style=${{ padding: 6 }}>${
+                  doc.fields.length
+                    ? doc.fields.map(
+                        (fl) =>
+                          html`<button key=${fl.key} class=${sel === 'f-' + fl.key ? 'on' : ''} onClick=${() => {
+                            selectField(fl.key);
+                            setTab('fields');
+                          }}><${ValState} st=${fl.st} conf=${fl.conf} /><span style=${{ flex: 1 }}>${fl.label}</span><span class="muted num" style=${{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>${fmtVal(fl)}</span></button>`
+                      )
+                    : html`<div class="empty" style=${{ padding: 20 }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><button class="btn sm" onClick=${() => {
+                        setDrawType('field');
+                        setTool('draw');
+                      }}>Feld markieren</button></div>`
+                }</div>`
+              : html`<div class="outline" style=${{ padding: 6 }}>
+            ${['heading', 'text', 'table', 'image', 'field'].map((t) => {
+              const list = objs.filter((o) => o.type === t);
+              return html`<${Fragment} key=${t}><div class="section-t" style=${{ padding: '0 10px', display: 'flex', alignItems: 'center' }}>${TYPE_NAME[t]}${t === 'table' ? 'n' : t === 'heading' ? 'en' : t === 'image' ? 'er' : t === 'text' ? 'e' : 'er'}<button class="icon-btn" style=${{ marginLeft: 'auto', width: 22, height: 22 }} aria-label=${TYPE_NAME[t] + ' anlegen'} title=${TYPE_NAME[t] + ' zeichnen'} onClick=${() => {
+                setDrawType(t);
+                setTool('draw');
+              }}><${Icon} n="plus" s=${13} /></button></div>
+              ${
+                list.length
+                  ? list.map(
+                      (o) =>
+                        html`<button key=${o.id} class=${sel === o.id ? 'on' : ''} onClick=${() => {
+                          setSel(o.id);
+                          setCell(null);
+                        }} style=${{ paddingLeft: o.level === 2 ? 22 : 10 }}><span class="sw" style=${{ background: TYPE_COLOR[o.type] }}></span><span style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${o.label}</span>${o.manual ? html`<span class="muted" style=${{ marginLeft: 'auto', fontSize: 11 }}>manuell</span>` : null}</button>`
+                    )
+                  : html`<div class="muted" style=${{ padding: '2px 10px', fontSize: 12 }}>Keine</div>`
+              }</${Fragment}>`;
+            })}</div>`
+        }
+      </aside><div class="resizer" role="separator" aria-orientation="vertical" aria-label="Struktur-Breite" onMouseDown=${(e) => dragPane('l', e)}></div>`
+          : null
+      }
+      <div class="viewer" ref=${viewerRef} style=${{ cursor: tool === 'draw' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default' }}>
+        ${
+          rep === 'text'
+            ? html`<div class="sheet" style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'Inter, sans-serif', minHeight: PH * scale }}>${base.items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 6px', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}</div>`
+            : html`<div class="sheet" ref=${sheetRef} style=${{ width: PW * scale, height: PH * scale }} onMouseDown=${onDown}>
+          ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<${PageWait} doc=${doc} status=${source.status} />`}
+          ${
+            (showAnn || !expert) &&
+            (expert ? objs : objs.filter((x) => x.type === 'field')).map((o) => {
+              const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null;
+              const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
+              const color = TYPE_COLOR[o.type];
+              return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && fl.st === 'extracted' && fl.conf < 0.85) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,rgba(225,140,137,.12) 4px 8px)' : undefined }}
+              onMouseDown=${(e) => {
+                if (tool === 'select') {
+                  e.stopPropagation();
+                  setSel(o.id);
+                  if (o.type !== 'table') setCell(null);
+                  if (o.type === 'field')
+                    setTab((t) => (t === 'home' || t === 'structure' ? 'fields' : t));
+                }
+              }} title=${TYPE_NAME[o.type] + ': ' + o.label}>
+              ${sel === o.id ? html`<span class="tag" style=${{ background: color }}>${TYPE_NAME[o.type]} · ${o.label}${fl ? ' · ' + ({ confirmed: 'bestätigt', corrected: 'korrigiert', missing: 'fehlt', rejected: 'verworfen' }[fl.st] || pct(fl.conf)) : ''}</span>` : null}
+              ${
+                o.type === 'table' &&
+                html`${o.cols.map((c, i) => html`<div key=${'c' + i} class="vline" style=${{ left: c * 100 + '%' }}></div>`)}${o.rows.map((r, i) => html`<div key=${'r' + i} class="hline" style=${{ top: r * 100 + '%', borderTopStyle: (o.roles || {})[i] === 'header' ? 'solid' : 'dashed' }}></div>`)}
+                ${
+                  sel === o.id
+                    ? (() => {
+                        const cs = [0, ...o.cols, 1],
+                          rs = [0, ...o.rows, 1];
+                        return rs.slice(0, -1).flatMap((r0, ri) =>
+                          cs.slice(0, -1).map((c0, ci) => {
+                            const m = (o.merges || []).find((x) => x.r === ri && x.c === ci);
+                            const c1 = m ? cs[Math.min(ci + m.cs, cs.length - 1)] : cs[ci + 1];
+                            const on = cell && cell.r === ri && cell.c === ci;
+                            return html`<div key=${ri + '-' + ci} onMouseDown=${(e) => {
+                              e.stopPropagation();
+                              setSel(o.id);
+                              setCell({ r: ri, c: ci });
+                              setTab('tables');
+                            }} class=${on ? 'cellsel' : ''} style=${{ position: 'absolute', left: c0 * 100 + '%', top: r0 * 100 + '%', width: (c1 - c0) * 100 + '%', height: (rs[ri + 1] - r0) * 100 + '%', cursor: 'cell' }}></div>`;
+                          })
+                        );
+                      })()
+                    : null
+                }`
+              }
+              ${o.manual && sel === o.id ? html`<span class="h" style=${{ right: -5, bottom: -5, cursor: 'nwse-resize' }} onMouseDown=${(e) => startResize(e, o)}></span>` : null}
+            </div>`;
+            })
+          }
+          ${draft ? html`<div class="draw" style=${{ left: draft.x * 100 + '%', top: draft.y * 100 + '%', width: draft.w * 100 + '%', height: draft.h * 100 + '%' }}></div>` : null}
+        </div>`
+        }
+      </div>
+      ${
+        rightOpen
+          ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted">${fl.label}</span><span class="num" style=${{ marginLeft: 'auto', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
+              setSel(null);
+              setCell(null);
+            }} onChange=${(patch) => {
+              const o = selObj;
+              if (o.pending) {
+                const next = { ...o, ...patch, pending: false };
+                setManual((ms) => ms.filter((m) => m.id !== o.id));
+                commit(
+                  'Feld markieren',
+                  () => persist({ ...next, regionId: undefined }),
+                  () => unpersist(current(next.id))
+                );
+              } else {
+                const m = adopt(o);
+                if (!o.manual) {
+                  setSel(m.id);
+                  commit(
+                    'Ändern',
+                    () => persist({ ...m, ...patch, regionId: undefined }),
+                    () => unpersist(current(m.id))
+                  );
+                } else change('Ändern', o, { ...o, ...patch });
+              }
+            }}
+              onCell=${async (r, c, text) => {
+                const o = selObj;
+                if (!o.manual || !o.regionId) {
+                  A.toast(
+                    'Erst die Tabelle übernehmen: eine Grenze verschieben oder „Im Bereich erkennen“.'
+                  );
+                  return;
+                }
+                try {
+                  const reg = await editCell(doc.id, o, r, c, text);
+                  if (reg)
+                    setManual((ms) =>
+                      ms.map((m) =>
+                        m.id === o.id ? { ...regionToObject(reg, labelOf), id: o.id } : m
+                      )
+                    );
+                } catch (e) {
+                  A.toast('Nicht gespeichert: ' + e.message);
+                }
+              }}
+              onDelete=${() => removeObj(selObj)} /></aside>`
+          : null
+      }
+    </div>
+    <footer class="status" aria-label="Ansicht">
+      <select aria-label="Darstellung" value=${rep} onChange=${(e) => setRep(e.target.value)}><option value="original">Original</option><option value="text">Erkannter Text</option></select>
+      <span class="sep"></span>
+      <button class="icon-btn" aria-label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => {
+        setPg(pg - 1);
+        setSel(null);
+      }}><${Icon} n="chevron-left" s=${14} /></button><span class="num">Seite ${pg} von ${source.count}</span><button class="icon-btn" aria-label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => {
+        setPg(pg + 1);
+        setSel(null);
+      }}><${Icon} n="chevron-right" s=${14} /></button>
+      <span class="sep"></span>
+      <button class="icon-btn" aria-label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))}><${Icon} n="minus" s=${14} /></button><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><button class="icon-btn" aria-label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))}><${Icon} n="plus" s=${14} /></button>
+      <button class="btn sm ghost" onClick=${() => fit('page')}>Ganze Seite</button><button class="btn sm ghost" onClick=${() => fit('width')}>Seitenbreite</button>
+      <span class="r muted">${saving ? 'Speichert … · ' : ''}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : expert ? 'V Auswahl · B Bereich · [ ] Bereiche' : ''}</span>
+    </footer>
+  </div></${Fragment}>`;
+}

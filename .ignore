@@ -1,0 +1,8 @@
+# Search tools (ripgrep, and agents built on it) skip generated files. Open them by path if needed.
+pnpm-lock.yaml
+uv.lock
+openapi/docuvate.v1.json
+packages/sdk-node/src/generated/
+packages/sdk-flutter/lib/src/generated/
+tools/library-admin-audit/matrix/
+tools/ux-metrics/baseline/

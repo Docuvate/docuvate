@@ -1,0 +1,9 @@
+# Cursor: keep out of the index (still readable on request).
+pnpm-lock.yaml
+uv.lock
+openapi/docuvate.v1.json
+packages/sdk-node/src/generated/
+packages/sdk-flutter/lib/src/generated/
+tools/library-admin-audit/matrix/
+tools/ux-metrics/baseline/
+apps/web/
