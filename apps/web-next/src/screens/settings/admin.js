@@ -25,6 +25,12 @@ const AUDIT_ACTIONS = [
   [/oidc-providers/, 'Anmeldeanbieter geändert'],
   [/marketplace\/submissions/, 'Marktplatz-Einreichung geprüft'],
   [/connectors\/oauth\/apps/, 'Google- oder Microsoft-Zugang geändert'],
+  [/^automation\.create$/, 'Automation angelegt'],
+  [/^automation\.update$/, 'Automation geändert'],
+  [/^automation\.delete$/, 'Automation gelöscht'],
+  [/^agent\.create$/, 'Agent verbunden'],
+  [/^agent\.update$/, 'Agent geändert'],
+  [/^agent\.delete$/, 'Agent entfernt'],
   [/ml-pipeline/, 'ML-Pipeline geändert'],
   [/model-arena/, 'Modell-Arena'],
   [/\/ml\//, 'Modellverwaltung'],
@@ -77,7 +83,6 @@ export function AuditLog({ users }) {
 export function Members({ users, reload }) {
   const { S, A } = useApp();
   const [form, setForm] = useState(null);
-  const [armed, setArmed] = useState(null);
   const act = async (fn, ok) => {
     try {
       await fn();
@@ -86,14 +91,6 @@ export function Members({ users, reload }) {
     } catch (e) {
       A.toast(errorText(e, 'Nicht möglich: ' + e.message));
     }
-  };
-  const confirmThen = (key, fn) => {
-    if (armed !== key) {
-      setArmed(key);
-      return;
-    }
-    setArmed(null);
-    fn();
   };
   const invite = (e) => {
     e.preventDefault();
@@ -117,19 +114,61 @@ export function Members({ users, reload }) {
     ${(users || []).map((u) => {
       const me = u.id === S.user?.id;
       const invited = u.accountStatus === 'invited';
-      return html`<div key=${u.id} class="srow"><div><div class="n">${u.name}${me ? ' (Sie)' : ''}</div><div class="d">${u.email}${invited ? ' · eingeladen' : u.lastLoginAt ? ' · zuletzt ' + new Date(u.lastLoginAt).toLocaleDateString('de-DE') : ''}${u.banned ? ' · gesperrt' : ''}</div></div>
-      <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        <select class="input" style=${{ width: 150 }} aria-label=${'Rolle von ' + u.name} disabled=${me} value=${u.role} onChange=${(e) => act(() => api(`/admin/users/${u.id}/role`, { method: 'PATCH', body: { role: e.target.value } }), 'Rolle geändert.')}><option value="member">Mitglied</option><option value="admin">Administration</option></select>
-        ${
-          invited
-            ? html`<button class="btn sm" onClick=${() => act(() => api(`/admin/users/${u.id}/resend-invitation`, { method: 'POST' }), 'Einladung erneut gesendet.')}>Erneut senden</button><button class="btn sm danger" onBlur=${() => setArmed(null)} onClick=${() => confirmThen('rev' + u.id, () => act(() => api(`/admin/users/${u.id}/revoke-invitation`, { method: 'POST' }), 'Einladung zurückgezogen.'))}>${armed === 'rev' + u.id ? 'Wirklich zurückziehen?' : 'Zurückziehen'}</button>`
-            : me
-              ? null
-              : u.banned
-                ? html`<button class="btn sm" onClick=${() => act(() => api(`/admin/users/${u.id}/unban`, { method: 'POST' }), 'Konto entsperrt.')}>Entsperren</button>`
-                : html`<button class="btn sm" onClick=${() => act(() => api(`/admin/users/${u.id}/revoke-sessions`, { method: 'POST' }), 'Alle Sitzungen beendet.')}>Abmelden</button><button class="btn sm danger" onBlur=${() => setArmed(null)} onClick=${() => confirmThen('ban' + u.id, () => act(() => api(`/admin/users/${u.id}/ban`, { method: 'POST', body: {} }), 'Konto gesperrt.'))}>${armed === 'ban' + u.id ? 'Wirklich sperren?' : 'Sperren'}</button>`
-        }
-      </div></div>`;
+      return html`<div key=${u.id} class="srow">
+        <div>
+          <div class="n">${u.name}${me ? ' (Sie)' : ''}</div>
+          <div class="d">
+            ${u.email}${invited ? ' · eingeladen' : u.lastLoginAt ? ' · zuletzt ' + new Date(u.lastLoginAt).toLocaleDateString('de-DE') : ''}${u.banned ? ' · gesperrt' : ''}
+          </div>
+        </div>
+        <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <select
+            class="input"
+            style=${{ width: 150 }}
+            aria-label=${'Rolle von ' + u.name}
+            disabled=${me}
+            value=${u.role}
+            onChange=${(e) => act(() => api(`/admin/users/${u.id}/role`, { method: 'PATCH', body: { role: e.target.value } }), 'Rolle geändert.')}
+          >
+            <option value="member">Mitglied</option>
+            <option value="admin">Administration</option>
+          </select>
+          ${
+            invited
+              ? html`<button
+                    class="btn sm"
+                    onClick=${() => act(() => api(`/admin/users/${u.id}/resend-invitation`, { method: 'POST' }), 'Einladung erneut gesendet.')}
+                  >
+                    Erneut senden</button
+                  ><button
+                    class="btn sm danger"
+                    onClick=${() => A.ask(`Einladung an ${u.email} zurückziehen?`, 'Der Link in der E-Mail gilt dann nicht mehr.', () => act(() => api(`/admin/users/${u.id}/revoke-invitation`, { method: 'POST' }), 'Einladung zurückgezogen.'), 'Zurückziehen')}
+                  >
+                    Zurückziehen
+                  </button>`
+              : me
+                ? null
+                : u.banned
+                  ? html`<button
+                      class="btn sm"
+                      onClick=${() => act(() => api(`/admin/users/${u.id}/unban`, { method: 'POST' }), 'Konto entsperrt.')}
+                    >
+                      Entsperren
+                    </button>`
+                  : html`<button
+                        class="btn sm"
+                        onClick=${() => act(() => api(`/admin/users/${u.id}/revoke-sessions`, { method: 'POST' }), 'Alle Sitzungen beendet.')}
+                      >
+                        Abmelden</button
+                      ><button
+                        class="btn sm danger"
+                        onClick=${() => A.ask(`Konto von ${u.name} sperren?`, 'Die Person wird abgemeldet und kann sich nicht mehr anmelden. Ihre Daten bleiben, und Sie können das Konto wieder entsperren.', () => act(() => api(`/admin/users/${u.id}/ban`, { method: 'POST', body: {} }), 'Konto gesperrt.'), 'Sperren')}
+                      >
+                        Sperren
+                      </button>`
+          }
+        </div>
+      </div>`;
     })}
   </${Fragment}>`;
 }

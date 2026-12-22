@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Loads the signed-in user's workspace from the API and maps it to the shapes the screens use. */
 import { failureText } from '../i18n.js';
+import { typed } from '../lib/values.js';
+import { needsLook } from '../state/model.js';
 import { api } from './client.js';
 
 const FIELD_TYPE = { text: 'text', date: 'date', number: 'decimal', currency: 'currency' };
@@ -30,35 +32,12 @@ export function toDraft(s) {
     labelIds: s.assign.labelIds,
   };
 }
-const DETAIL_LIMIT = 60;
 
 function formatBytes(n) {
   if (!n && n !== 0) return '—';
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
   return `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
-}
-
-/** German or plain amount text to a number; null when it is not one. */
-function parseAmount(text) {
-  if (text == null) return null;
-  const s = String(text).replace(/[^\d,.-]/g, '');
-  if (!s) return null;
-  const lastComma = s.lastIndexOf(',');
-  const lastDot = s.lastIndexOf('.');
-  const normalized =
-    lastComma > lastDot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-  const n = Number(normalized);
-  return Number.isFinite(n) ? n : null;
-}
-
-function currencyOf(text) {
-  const t = String(text ?? '');
-  if (/€|\bEUR\b/i.test(t)) return 'EUR';
-  if (/\bCHF\b/i.test(t)) return 'CHF';
-  if (/£|\bGBP\b/i.test(t)) return 'GBP';
-  if (/\$|\bUSD\b/i.test(t)) return 'USD';
-  return null;
 }
 
 export function mapSchema(dto, tagsById) {
@@ -125,28 +104,31 @@ function plainKey(key) {
   return key.replace(/^(global|suggestion):/, '');
 }
 
-function mapFields(detail, schema) {
+function mapFields(extracted, schema) {
   if (!schema) return [];
-  const extracted = detail?.extraction?.fields ?? [];
   const byKey = new Map(extracted.map((f) => [plainKey(f.key), f]));
   const out = [];
   for (const sf of schema.fields) {
     const hit = byKey.get(sf.key);
     const text = hit?.value?.trim() ? hit.value.trim() : null;
     if (!text && !sf.required) continue;
-    const numeric = sf.type === 'currency' || sf.type === 'decimal';
-    const value = text == null ? null : numeric ? (parseAmount(text) ?? text) : text;
+    const read = text === null ? null : typed(sf.type, text);
+    // Text that is no date or amount is shown as it is, but never counts as one.
+    const bad = text !== null && read === null;
+    const money = sf.type === 'currency' && read ? read : null;
     out.push({
       key: sf.key,
       label: sf.name,
-      value,
+      type: sf.type,
+      value: bad ? text : money ? money.v : read,
+      bad,
       raw: text,
       // Confirmed as empty: the document really does not contain this value.
       notPresent: text == null && !!hit?.userConfirmed,
-      conf: text == null ? 0 : (hit.confidence ?? 0.5),
-      st: text == null ? 'missing' : hit.userConfirmed ? 'confirmed' : 'extracted',
-      cur: sf.type === 'currency' ? (currencyOf(text) ?? undefined) : undefined,
-      apiKey: hit?.key ?? sf.key,
+      conf: text == null || bad ? 0 : (hit.confidence ?? 0.5),
+      st: text == null ? 'missing' : hit.userConfirmed && !bad ? 'confirmed' : 'extracted',
+      cur: money?.cur ?? undefined,
+      apiKey: hit?.key ?? 'global:' + sf.key,
     });
   }
   return out;
@@ -159,70 +141,36 @@ const STATUS = {
   failed: 'failed',
 };
 
-function mapDocument(dto, detail, schemas) {
+/** `values`: current field values from the bulk endpoint or from the document itself. */
+function mapDocument(dto, values, schemas, pages) {
   const schema = schemaForDoc(dto, schemas);
-  const fields = mapFields(detail, schema);
-  const labels = dto.tags.filter((t) => !t.isInbox).map((t) => t.name);
-  let state = STATUS[dto.status];
-  if (!state) {
-    const open =
-      fields.some(
-        (f) => (f.st === 'missing' && !f.notPresent) || (f.st === 'extracted' && f.conf < 0.85)
-      ) || (dto.tagSuggestions?.length ?? 0) > 0;
-    state = open ? 'review' : 'ready';
-  }
-  const total = fields.find((f) => f.key === 'total_amount' || f.key === 'invoice_amount');
-  const vendor = fields.find((f) => f.key === 'vendor');
+  const fields = mapFields(values, schema);
+  const open = fields.some(needsLook) || (!schema && dto.tags.some((t) => t.isInbox));
   return {
     id: dto.id,
-    title: dto.title?.trim() || dto.filename,
+    title: titleOf(dto),
     file: dto.filename,
     folder: dto.folderId ?? 'all',
     schema: schema?.id ?? null,
-    labels,
-    state,
+    labels: dto.tags.filter((t) => !t.isInbox).map((t) => t.name),
+    labelIds: dto.tags.filter((t) => !t.isInbox).map((t) => t.id),
+    inbox: dto.tags.find((t) => t.isInbox)?.id ?? null,
+    state: STATUS[dto.status] ?? (open ? 'review' : 'ready'),
     note: failureText(dto.extractionFailureReason),
     date: (dto.documentDate ?? dto.createdAt ?? '').slice(0, 10),
-    pages: detail?.extraction?.layoutIrPages?.length ?? null,
+    pages: pages ?? null,
     size: formatBytes(dto.fileSizeBytes),
-    from: vendor?.raw ?? dto.ownerLine ?? '—',
-    total:
-      total && typeof total.value === 'number'
-        ? { v: total.value, cur: total.cur ?? 'EUR' }
-        : undefined,
+    from: dto.ownerLine ?? '—',
     fields,
     mime: dto.mimeType,
-    api: detail ?? dto,
+    api: dto,
   };
 }
 
-async function inBatches(items, size, fn) {
-  const out = [];
-  for (let i = 0; i < items.length; i += size)
-    out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
-  return out;
-}
-
-function mapFolders(items) {
-  const byParent = new Map();
-  for (const f of items) {
-    const p = f.parentId ?? null;
-    if (!byParent.has(p)) byParent.set(p, []);
-    byParent.get(p).push(f);
-  }
-  const node = (f) => {
-    const kids = byParent.get(f.id) ?? [];
-    return {
-      id: f.id,
-      name: f.name,
-      icon: 'folder',
-      ...(kids.length ? { children: kids.map(node) } : {}),
-    };
-  };
-  return [
-    { id: 'all', name: 'Alle Dokumente', icon: 'files' },
-    ...(byParent.get(null) ?? []).map(node),
-  ];
+/** The file name without its extension when nobody has given the document a title. */
+function titleOf(dto) {
+  const title = dto.title?.trim();
+  return title && title !== dto.filename ? title : dto.filename.replace(/\.[a-z0-9]{2,5}$/i, '');
 }
 
 /** The oldest member of a duplicate set is the original; the others point at it. */
@@ -247,37 +195,81 @@ export function markDuplicates(docs, sets) {
 
 /** Fresh state of one document (after an action, or while it is being processed). */
 export async function loadDocument(id, schemas) {
-  const detail = await api(`/documents/${id}`);
-  return mapDocument(detail, detail, schemas);
+  const dto = await api(`/documents/${id}`);
+  const values = dto.extraction?.fields ?? [];
+  return {
+    ...mapDocument(dto, values, schemas, dto.extraction?.layoutIrPages?.length),
+    suggestions: (dto.tagSuggestions ?? []).map((t) => ({
+      id: t.tag.id,
+      confidence: t.confidence ?? null,
+    })),
+  };
 }
+
+async function allDocuments() {
+  const items = [];
+  let cursor = null;
+  do {
+    const page = await api(
+      '/documents?limit=200&sort=createdAt&order=desc' +
+        (cursor ? '&cursor=' + encodeURIComponent(cursor) : '')
+    );
+    items.push(...(page.items ?? []));
+    cursor = page.hasMore ? page.nextCursor : null;
+  } while (cursor);
+  return items;
+}
+
+async function allValues() {
+  const byDocument = new Map();
+  let after = null;
+  do {
+    const page = await api('/field-values' + (after ? '?after=' + after : ''));
+    for (const x of page.items) byDocument.set(x.documentId, x);
+    after = page.nextAfter;
+  } while (after);
+  return byDocument;
+}
+
+const optional = (promise, fallback) => promise.catch(() => fallback);
+
+/** Questions appear in the language of the account. */
+export const loadTasks = (locale) =>
+  optional(api('/automations/tasks?locale=' + (locale === 'en' ? 'en' : 'de')), []);
 
 /** Everything the screens need right after sign-in. */
 export async function loadWorkspace() {
-  const [docsRes, foldersRes, tagsRes, schemasRes, stats, dupRes] = await Promise.all([
-    api('/documents?limit=200&sort=createdAt&order=desc'),
-    api('/folders'),
-    api('/tags'),
-    api('/extraction-schemas'),
-    api('/dashboard/statistics'),
-    api('/duplicate-sets?limit=100').catch(() => ({ items: [] })),
-  ]);
+  const settings = optional(api('/settings'), {});
+  const [list, values, foldersRes, tagsRes, schemasRes, dupRes, serverTasks, automations, agents] =
+    await Promise.all([
+      allDocuments(),
+      allValues(),
+      api('/folders'),
+      api('/tags'),
+      api('/extraction-schemas'),
+      optional(api('/duplicate-sets?limit=100'), { items: [] }),
+      settings.then((x) => loadTasks(x.locale)),
+      optional(api('/automations'), { items: [], references: null }),
+      optional(api('/agents'), []),
+    ]);
   const tags = tagsRes.items ?? [];
   const tagsById = new Map(tags.map((t) => [t.id, t]));
   const schemas = (schemasRes.items ?? []).map((s) => mapSchema(s, tagsById));
-  const list = docsRes.items ?? [];
-  const details = await inBatches(list.slice(0, DETAIL_LIMIT), 6, (d) =>
-    api(`/documents/${d.id}`).catch(() => null)
-  );
-  const docs = list.map((d, i) => mapDocument(d, details[i] ?? null, schemas));
+  const docs = list.map((d) => {
+    const v = values.get(d.id);
+    return mapDocument(d, v?.fields ?? [], schemas, v?.pageCount);
+  });
   const dupSets = dupRes.items ?? [];
   markDuplicates(docs, dupSets);
   return {
     dupSets,
     docs,
     schemas,
-    folders: mapFolders(foldersRes.items ?? []),
-    labels: tags.filter((t) => !t.isInbox).map((t) => t.name),
+    folders: foldersRes.items ?? [],
     tags,
-    stats,
+    serverTasks,
+    automations,
+    agents,
+    settings: await settings,
   };
 }

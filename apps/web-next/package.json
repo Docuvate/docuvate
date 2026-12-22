@@ -8,8 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node --test \"test/*.test.js\"",
-    "test-ci": "node --test \"test/*.test.js\""
+    "test": "node --import ./test/json-modules.mjs --test \"test/*.test.js\"",
+    "test-ci": "node --import ./test/json-modules.mjs --test \"test/*.test.js\""
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.7",

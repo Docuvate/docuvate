@@ -44,7 +44,7 @@ function csvCell(value: string): string {
   return /[";\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-export function factsAsCsv(doc: AutomationDocumentFacts): string {
+function factsAsCsv(doc: AutomationDocumentFacts): string {
   const rows = [
     ['Dokument', ...doc.fields.map((f) => f.label)],
     [doc.title, ...doc.fields.map((f) => f.text)],
@@ -52,7 +52,7 @@ export function factsAsCsv(doc: AutomationDocumentFacts): string {
   return '\uFEFF' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n');
 }
 
-export interface ActionContext {
+interface ActionContext {
   automation: AutomationRecord;
   definition: AutomationDefinition;
   document: AutomationDocumentFacts;

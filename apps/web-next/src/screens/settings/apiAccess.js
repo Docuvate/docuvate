@@ -14,7 +14,6 @@ export function ApiAccess() {
   const [items, setItems] = useState(null);
   const [form, setForm] = useState(null);
   const [created, setCreated] = useState(null);
-  const [armed, setArmed] = useState(null);
   const load = () =>
     api('/access-tokens')
       .then((r) => setItems(r.items))
@@ -23,8 +22,7 @@ export function ApiAccess() {
     load();
   }, []);
   const mcpUrl = location.origin + '/api/v1/mcp';
-  const copy = (v, what) =>
-    navigator.clipboard?.writeText(v).then(() => A.toast(what + ' kopiert.'));
+  const { copy } = A;
   async function create(e) {
     e.preventDefault();
     try {
@@ -44,11 +42,6 @@ export function ApiAccess() {
     }
   }
   async function revoke(tk) {
-    if (armed !== tk.id) {
-      setArmed(tk.id);
-      return;
-    }
-    setArmed(null);
     try {
       await api('/access-tokens/' + tk.id, { method: 'DELETE' });
       A.toast(`„${tk.name}“ widerrufen.`);
@@ -107,11 +100,29 @@ export function ApiAccess() {
         : !items.length
           ? html`<p class="muted">Noch kein Schlüssel.</p>`
           : items.map(
-              (
-                tk
-              ) => html`<div key=${tk.id} class="srow"><div><div class="n">${tk.name} <span class=${'badge ' + (tk.scope === 'write' ? 'b-warn' : '')}>${tk.scope === 'write' ? 'lesen und ändern' : 'nur lesen'}</span></div>
-        <div class="d num">${tk.prefix}… · angelegt ${fmtDate(tk.createdAt.slice(0, 10))}${tk.expiresAt ? ' · gültig bis ' + fmtDate(tk.expiresAt.slice(0, 10)) : ''} · ${tk.lastUsedAt ? 'zuletzt benutzt ' + new Date(tk.lastUsedAt).toLocaleString('de-DE') : 'noch nicht benutzt'}</div></div>
-      <button class="btn sm danger" onClick=${() => revoke(tk)} onBlur=${() => setArmed(null)}>${armed === tk.id ? 'Wirklich widerrufen?' : 'Widerrufen'}</button></div>`
+              (tk) =>
+                html`<div key=${tk.id} class="srow">
+                  <div>
+                    <div class="n">
+                      ${tk.name}
+                      <span class=${'badge ' + (tk.scope === 'write' ? 'b-warn' : '')}
+                        >${tk.scope === 'write' ? 'lesen und ändern' : 'nur lesen'}</span
+                      >
+                    </div>
+                    <div class="d num">
+                      ${tk.prefix}… · angelegt
+                      ${fmtDate(tk.createdAt.slice(0, 10))}${tk.expiresAt ? ' · gültig bis ' + fmtDate(tk.expiresAt.slice(0, 10)) : ''}
+                      ·
+                      ${tk.lastUsedAt ? 'zuletzt benutzt ' + new Date(tk.lastUsedAt).toLocaleString('de-DE') : 'noch nicht benutzt'}
+                    </div>
+                  </div>
+                  <button
+                    class="btn sm danger"
+                    onClick=${() => A.ask(`Schlüssel „${tk.name}“ widerrufen?`, 'Programme, die ihn benutzen, haben sofort keinen Zugriff mehr.', () => revoke(tk), 'Widerrufen')}
+                  >
+                    Widerrufen
+                  </button>
+                </div>`
             )
     }
   </${Fragment}>`;

@@ -5,6 +5,7 @@
 import './lib/boot.js';
 import '@fontsource-variable/inter/wght.css';
 import './styles.css';
+import './ui.css';
 
 import { createRoot } from 'react-dom/client';
 

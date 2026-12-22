@@ -15,13 +15,20 @@ export function confirmField(docId, apiKey, value) {
   return api(`/documents/${docId}/field-confirmations`, { method: 'POST', body: { fieldKey: apiKey, value: String(value ?? '') } });
 }
 
-/** Writes one field into the document's extraction fields; the API records it as a correction. */
-export function writeField(doc, apiKey, value, userConfirmed) {
-  const current = doc.api?.extraction?.fields ?? [];
+/**
+ * Writes one field into the document's extraction fields; the API records it as a correction. The
+ * request replaces the whole list, so it always starts from what the server has right now.
+ */
+export async function writeField(docId, apiKey, value, userConfirmed, confidence) {
+  const fresh = await api(`/documents/${docId}`);
+  const current = fresh.extraction?.fields ?? [];
+  const text = String(value ?? '');
+  // A confirmed value has full confidence; an open one gets back what the recognition gave it.
+  const field = { value: text, userConfirmed, ...(userConfirmed ? {} : { confidence }) };
   const next = current.some((f) => f.key === apiKey)
-    ? current.map((f) => (f.key === apiKey ? { ...f, value: String(value ?? ''), userConfirmed } : f))
-    : [...current, { key: apiKey, value: String(value ?? ''), userConfirmed }];
-  return api(`/documents/${doc.id}`, { method: 'PATCH', body: { extractionFields: next } });
+    ? current.map((f) => (f.key === apiKey ? { ...f, ...field } : f))
+    : [...current, { key: apiKey, ...field }];
+  return api(`/documents/${docId}`, { method: 'PATCH', body: { extractionFields: next } });
 }
 
 export function patchDocument(docId, body) {
@@ -51,6 +58,42 @@ export function moveDocuments(documentIds, folderId) {
 export function createFolder(name, parentId) {
   return api('/folders', { method: 'POST', body: { name, parentId: parentId && parentId !== 'all' ? parentId : null } });
 }
+
+export const listFolders = () => api('/folders');
+
+export function patchFolder(id, body) {
+  return api(`/folders/${id}`, { method: 'PATCH', body });
+}
+
+export function deleteFolder(id) {
+  return api(`/folders/${id}`, { method: 'DELETE' });
+}
+
+export function deleteLabel(id) {
+  return api(`/tags/${id}`, { method: 'DELETE' });
+}
+
+export function deleteSchema(id) {
+  return api(`/extraction-schemas/${id}`, { method: 'DELETE' });
+}
+
+/* Automations, agents and their open tasks */
+export const getAutomations = () => api('/automations');
+export const createAutomation = (body) => api('/automations', { method: 'POST', body });
+export const patchAutomation = (id, body) => api(`/automations/${id}`, { method: 'PATCH', body });
+export const deleteAutomation = (id) => api(`/automations/${id}`, { method: 'DELETE' });
+export const automationRuns = (id) => api(`/automations/${id}/runs`);
+export const runAutomation = (id) => api(`/automations/${id}/run`, { method: 'POST' });
+export const answerTask = (id, answer) =>
+  api(`/automations/tasks/${id}/answer`, { method: 'POST', body: { answer } });
+export const getAgents = () => api('/agents');
+export const createAgent = (name) => api('/agents', { method: 'POST', body: { name } });
+export const patchAgent = (id, body) => api(`/agents/${id}`, { method: 'PATCH', body });
+export const deleteAgent = (id) => api(`/agents/${id}`, { method: 'DELETE' });
+export const agentJobs = (id) => api(`/agents/${id}/jobs`);
+export const orderAgent = (id, body) => api(`/agents/${id}/jobs`, { method: 'POST', body });
+export const decideAgentJob = (id, accept) =>
+  api(`/agents/jobs/${id}/decision`, { method: 'POST', body: { accept } });
 
 export function decideDuplicateSet(setId, action) {
   return api(`/duplicate-sets/${setId}/${action === 'archive' ? 'archive' : 'dismiss'}`, { method: 'POST' });

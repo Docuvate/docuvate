@@ -8,6 +8,7 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 
+import { DOCUMENT_TITLE_SQL } from '../../../shared/infrastructure/database/document-title.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { parseAutomationDefinition } from '../domain/automation-definition.js';
 
@@ -25,7 +26,7 @@ export interface AutomationRecord {
   updatedAt: string;
 }
 
-export type StoredRunStatus = AutomationRunStatus | 'skipped';
+type StoredRunStatus = AutomationRunStatus | 'skipped';
 
 interface Row {
   id: string;
@@ -194,7 +195,7 @@ export class PgAutomationRepository {
       created_at: Date;
     }>(
       `SELECT r.id, r.automation_id, r.document_id, r.status, r.log, r.created_at,
-              COALESCE(NULLIF(btrim(d.title), ''), d.filename) AS title
+              ${DOCUMENT_TITLE_SQL} AS title
          FROM automation_runs r
          JOIN automations a ON a.id = r.automation_id
          JOIN documents d ON d.id = r.document_id AND d.user_id = a.user_id

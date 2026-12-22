@@ -4,11 +4,12 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
+import { Dialog } from '../../components/kit.js';
 import { errorText, t } from '../../i18n.js';
 import { BASE, Icon, html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
-import { FOLDERS } from '../../state/workspace.js';
-import { PLUGIN_ICON, pluginName } from './Connectors.js';
+import { folderPath, folderTree } from '../../state/model.js';
+import { pluginName } from './Connectors.js';
 
 const OPTION_FIELDS = {
   security: [
@@ -90,13 +91,61 @@ function OAuthAppForm({ plugin, onSaved }) {
     }
   }
   return html`<form onSubmit=${save} class="cs-form" style=${{ display: 'grid', gap: 10 }}>
-    <div class="reason"><${Icon} n="shield" /><span>Einmalig für diesen Server, als Administration. Danach melden sich alle Nutzer nur noch mit ihrem ${provider === 'gmail' ? 'Google' : 'Microsoft'}-Konto an.</span></div>
-    <ol class="steps">${steps.map((x, i) => html`<li key=${i}>${x}</li>`)}</ol>
-    <div class="field-copy"><label for="oa-uri">Weiterleitungs-URI</label><div><input id="oa-uri" class="input num" readOnly value=${oauth.redirectUri || ''} onFocus=${(e) => e.target.select()} /><button type="button" class="btn sm" onClick=${() => navigator.clipboard?.writeText(oauth.redirectUri || '').then(() => A.toast('Kopiert.'))}><${Icon} n="copy" s=${13} />Kopieren</button></div></div>
-    <div class="form-row"><label for="oa-id">Client-ID *</label><input id="oa-id" class="input" required autocomplete="off" value=${v.clientId} onInput=${(e) => setV({ ...v, clientId: e.target.value })} /></div>
-    <div class="form-row"><label for="oa-secret">Client-Secret *</label><input id="oa-secret" class="input" type="password" required autocomplete="new-password" value=${v.clientSecret} onInput=${(e) => setV({ ...v, clientSecret: e.target.value })} /></div>
+    <div class="reason">
+      <${Icon} n="shield" /><span
+        >Einmalig für diesen Server, als Administration. Danach melden sich alle Nutzer nur noch mit
+        ihrem ${provider === 'gmail' ? 'Google' : 'Microsoft'}-Konto an.</span
+      >
+    </div>
+    <ol class="steps">
+      ${steps.map((x, i) => html`<li key=${i}>${x}</li>`)}
+    </ol>
+    <div class="field-copy">
+      <label for="oa-uri">Weiterleitungs-URI</label>
+      <div>
+        <input
+          id="oa-uri"
+          class="input num"
+          readonly
+          value=${oauth.redirectUri || ''}
+          onFocus=${(e) => e.target.select()}
+        /><button
+          type="button"
+          class="btn sm"
+          onClick=${() => A.copy(oauth.redirectUri || '', 'Adresse')}
+        >
+          <${Icon} n="copy" s=${13} />Kopieren
+        </button>
+      </div>
+    </div>
+    <div class="form-row">
+      <label for="oa-id">Client-ID *</label
+      ><input
+        id="oa-id"
+        class="input"
+        required
+        autocomplete="off"
+        value=${v.clientId}
+        onInput=${(e) => setV({ ...v, clientId: e.target.value })}
+      />
+    </div>
+    <div class="form-row">
+      <label for="oa-secret">Client-Secret *</label
+      ><input
+        id="oa-secret"
+        class="input"
+        type="password"
+        required
+        autocomplete="new-password"
+        value=${v.clientSecret}
+        onInput=${(e) => setV({ ...v, clientSecret: e.target.value })}
+      />
+    </div>
     ${error && html`<p class="signin-error" role="alert">${error}</p>`}
-    <div style=${{ display: 'flex', gap: 6 }}><button class="btn primary" disabled=${busy}>Speichern</button>${oauth.source === 'app' ? html`<button type="button" class="btn danger" onClick=${remove}>Entfernen</button>` : null}</div>
+    <div style=${{ display: 'flex', gap: 6 }}>
+      <button class="btn primary" disabled=${busy}>Speichern</button
+      >${oauth.source === 'app' ? html`<button type="button" class="btn danger" onClick=${() => A.ask('Zugangsdaten entfernen?', 'Niemand auf diesem Server kann sich danach noch über diesen Anbieter verbinden.', remove, 'Entfernen')}>Entfernen</button>` : null}
+    </div>
   </form>`;
 }
 
@@ -187,10 +236,29 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
   const fieldLabel = (f) => preset?.label[f.key] ?? FIELD_LABEL[f.key] ?? t(f.labelKey) ?? f.key;
   const fieldPlaceholder = (f) =>
     preset?.placeholder[f.key] ?? (f.placeholderKey ? (t(f.placeholderKey) ?? '') : '');
-  return html`<div class="drawer" role="dialog" aria-label=${title + ' einrichten'}><div class="dh"><${Icon} n=${preset ? 'mail' : (PLUGIN_ICON[plugin.id] ?? 'plug')} />${title}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
-    <form class="db cs-form" onSubmit=${submit}>
+  return html`<${Dialog} drawer title=${title + ' einrichten'} onClose=${onClose}>
+    <form class="cs-form" onSubmit=${submit}>
       <p class="muted" style=${{ marginTop: 0 }}>${preset?.description ?? t(plugin.descriptionKey)}</p>
-      ${preset ? html`<div class="reason" style=${{ marginBottom: 12 }}><${Icon} n="key-round" /><span>Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noreferrer">Bestätigung in zwei Schritten</a> ein und erstellen Sie unter <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">App-Passwörter</a> eines für Docuvate. Es hat 16 Zeichen.</span></div>` : null}
+      ${
+        preset
+          ? html`<div class="reason" style=${{ marginBottom: 12 }}>
+              <${Icon} n="key-round" /><span
+                >Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die
+                <a
+                  href="https://myaccount.google.com/signinoptions/twosv"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Bestätigung in zwei Schritten</a
+                >
+                ein und erstellen Sie unter
+                <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer"
+                  >App-Passwörter</a
+                >
+                eines für Docuvate. Es hat 16 Zeichen.</span
+              >
+            </div>`
+          : null
+      }
       ${
         notConfigured
           ? admin
@@ -199,62 +267,115 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
           : oauth && editApp
             ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />`
             : html`${preset ? null : html`<div class="form-row"><label for="cs-name">Name</label><input id="cs-name" class="input" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>`}
-        ${fields.map(
-          (
-            f
-          ) => html`<div key=${f.key} class="form-row" style=${{ alignItems: 'start' }}><label for=${'cs-' + f.key}>${fieldLabel(f)}${f.required ? ' *' : ''}</label><div>
-          ${
-            f.key === 'target_folder_id'
-              ? html`<select id=${'cs-' + f.key} class="input" value=${vals[f.key] || 'all'} onChange=${(e) => set(f.key, e.target.value === 'all' ? '' : e.target.value)}>${FOLDERS.map((x) => html`<option key=${x.id} value=${x.id}>${x.id === 'all' ? 'Kein Ordner' : x.name}</option>`)}</select>`
-              : f.key === 'label_ids'
-                ? html`<div style=${{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>${S.tags
-                    .filter((x) => !x.isInbox)
-                    .map((x) => {
-                      const on = String(vals[f.key] || '')
-                        .split(',')
-                        .includes(x.id);
-                      return html`<button type="button" key=${x.id} class=${'chip' + (on ? ' on' : '')} aria-pressed=${on} onClick=${() => {
-                        const ids = String(vals[f.key] || '')
-                          .split(',')
-                          .filter(Boolean);
-                        set(f.key, (on ? ids.filter((i) => i !== x.id) : [...ids, x.id]).join(','));
-                      }}>${x.name}</button>`;
-                    })}</div>`
-                : OPTION_FIELDS[f.key]
-                  ? html`<select id=${'cs-' + f.key} class="input" value=${vals[f.key]} onChange=${(
-                      e
-                    ) => {
-                      set(f.key, e.target.value);
-                      if (
-                        f.key === 'security' &&
-                        ['993', '143', ''].includes(String(vals.port || ''))
-                      )
-                        set('port', e.target.value === 'tls' ? '993' : '143');
-                    }}>${OPTION_FIELDS[f.key].map(([v, k]) => html`<option key=${v} value=${v}>${t(k)}</option>`)}</select>`
-                  : f.key === 'private_key'
-                    ? html`<textarea id=${'cs-' + f.key} class="input" rows="3" autocomplete="off" spellcheck="false" value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)}></textarea>`
-                    : html`<input id=${'cs-' + f.key} class="input" type=${f.type === 'password' ? 'password' : (preset?.type[f.key] ?? f.type) === 'email' ? 'email' : 'text'} autocomplete=${f.secret ? 'new-password' : 'off'} required=${f.required && !(f.key === 'host_key_fingerprint')} placeholder=${fieldPlaceholder(f)} value=${vals[f.key]} onInput=${(e) => set(f.key, e.target.value)} />`
-          }
-          ${f.key === 'host_key_fingerprint' ? html`<button type="button" class="btn sm" style=${{ marginTop: 6 }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</button>` : null}
-          ${!preset && (FIELD_HELP[f.key] || f.helpKey) ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>${FIELD_HELP[f.key] ?? t(f.helpKey)}</div>` : null}</div></div>`
-        )}
-        ${error && html`<p class="signin-error" role="alert">${error}</p>`}
-        <button class="btn primary" disabled=${busy || (plugin.id === 'sftp_fetch' && !vals.host_key_fingerprint)}>${oauth ? 'Anmelden und verbinden' : busy ? 'Wird geprüft …' : 'Verbinden'}</button>
-        ${oauth && admin ? html`<button type="button" class="btn ghost sm" onClick=${() => setEditApp(true)}>Client-Zugangsdaten ändern</button>` : null}
-        ${preset && plugin.oauthAlternative?.auth?.oauth?.configured ? html`<button type="button" class="btn ghost sm" onClick=${() => setPlugin(plugin.oauthAlternative)}>Stattdessen mit Google anmelden</button>` : null}
-        ${plugin.category === 'mail' || ['gmail', 'outlook', 'imap'].includes(plugin.id) ? html`<p class="muted" style=${{ fontSize: 12, margin: 0 }}>Docuvate liest nur neue Mails ab dem Verbindungsdatum und nur deren Anhänge. Nachrichten werden nie verändert oder gelöscht. Sie können beliebig viele Postfächer verbinden.</p>` : null}
-        ${plugin.id === 'sftp_fetch' ? html`<p class="muted" style=${{ fontSize: 12 }}>Docuvate verbindet sich nur mit öffentlich erreichbaren Servern und prüft den Fingerabdruck bei jeder Verbindung.</p>` : null}`
+                ${fields.map(
+                  (f) =>
+                    html`<div key=${f.key} class="form-row" style=${{ alignItems: 'start' }}>
+                      <label for=${'cs-' + f.key}>${fieldLabel(f)}${f.required ? ' *' : ''}</label>
+                      <div>
+                        ${
+                          f.key === 'target_folder_id'
+                            ? html`<select
+                                id=${'cs-' + f.key}
+                                class="input"
+                                value=${vals[f.key] || 'all'}
+                                onChange=${(e) => set(f.key, e.target.value === 'all' ? '' : e.target.value)}
+                              >
+                                <option value="all">Kein Ordner</option>
+                                ${folderTree(S).map((x) => html`<option key=${x.id} value=${x.id}>${folderPath(S, x.id)}</option>`)}
+                              </select>`
+                            : f.key === 'label_ids'
+                              ? html`<div style=${{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                  ${S.tags
+                                    .filter((x) => !x.isInbox)
+                                    .map((x) => {
+                                      const on = String(vals[f.key] || '')
+                                        .split(',')
+                                        .includes(x.id);
+                                      return html`<button
+                                        type="button"
+                                        key=${x.id}
+                                        class=${'chip' + (on ? ' on' : '')}
+                                        aria-pressed=${on}
+                                        onClick=${() => {
+                                          const ids = String(vals[f.key] || '')
+                                            .split(',')
+                                            .filter(Boolean);
+                                          set(
+                                            f.key,
+                                            (on
+                                              ? ids.filter((i) => i !== x.id)
+                                              : [...ids, x.id]
+                                            ).join(',')
+                                          );
+                                        }}
+                                      >
+                                        ${x.name}
+                                      </button>`;
+                                    })}
+                                </div>`
+                              : OPTION_FIELDS[f.key]
+                                ? html`<select
+                                    id=${'cs-' + f.key}
+                                    class="input"
+                                    value=${vals[f.key]}
+                                    onChange=${(e) => {
+                                      set(f.key, e.target.value);
+                                      if (
+                                        f.key === 'security' &&
+                                        ['993', '143', ''].includes(String(vals.port || ''))
+                                      )
+                                        set('port', e.target.value === 'tls' ? '993' : '143');
+                                    }}
+                                  >
+                                    ${OPTION_FIELDS[f.key].map(([v, k]) => html`<option key=${v} value=${v}>${t(k)}</option>`)}
+                                  </select>`
+                                : f.key === 'private_key'
+                                  ? html`<textarea
+                                      id=${'cs-' + f.key}
+                                      class="input"
+                                      rows="3"
+                                      autocomplete="off"
+                                      spellcheck="false"
+                                      value=${vals[f.key]}
+                                      onInput=${(e) => set(f.key, e.target.value)}
+                                    ></textarea>`
+                                  : html`<input
+                                      id=${'cs-' + f.key}
+                                      class="input"
+                                      type=${f.type === 'password' ? 'password' : (preset?.type[f.key] ?? f.type) === 'email' ? 'email' : 'text'}
+                                      autocomplete=${f.secret ? 'new-password' : 'off'}
+                                      required=${f.required && !(f.key === 'host_key_fingerprint')}
+                                      placeholder=${fieldPlaceholder(f)}
+                                      value=${vals[f.key]}
+                                      onInput=${(e) => set(f.key, e.target.value)}
+                                    />`
+                        }
+                        ${f.key === 'host_key_fingerprint' ? html`<button type="button" class="btn sm" style=${{ marginTop: 6 }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</button>` : null}
+                        ${!preset && (FIELD_HELP[f.key] || f.helpKey) ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>${FIELD_HELP[f.key] ?? t(f.helpKey)}</div>` : null}
+                      </div>
+                    </div>`
+                )}
+                ${error && html`<p class="signin-error" role="alert">${error}</p>`}
+                <button
+                  class="btn primary"
+                  disabled=${busy || (plugin.id === 'sftp_fetch' && !vals.host_key_fingerprint)}
+                >
+                  ${oauth ? 'Anmelden und verbinden' : busy ? 'Wird geprüft …' : 'Verbinden'}
+                </button>
+                ${oauth && admin ? html`<button type="button" class="btn ghost sm" onClick=${() => setEditApp(true)}>Client-Zugangsdaten ändern</button>` : null}
+                ${preset && plugin.oauthAlternative?.auth?.oauth?.configured ? html`<button type="button" class="btn ghost sm" onClick=${() => setPlugin(plugin.oauthAlternative)}>Stattdessen mit Google anmelden</button>` : null}
+                ${plugin.category === 'mail' || ['gmail', 'outlook', 'imap'].includes(plugin.id) ? html`<p class="muted" style=${{ fontSize: 12, margin: 0 }}>Docuvate liest nur neue Mails ab dem Verbindungsdatum und nur deren Anhänge. Nachrichten werden nie verändert oder gelöscht. Sie können beliebig viele Postfächer verbinden.</p>` : null}
+                ${plugin.id === 'sftp_fetch' ? html`<p class="muted" style=${{ fontSize: 12 }}>Docuvate verbindet sich nur mit öffentlich erreichbaren Servern und prüft den Fingerabdruck bei jeder Verbindung.</p>` : null}`
       }
-    </form></div>`;
+    </form></${Dialog}>`;
 }
 
 export function SftpInbox() {
-  const { A } = useApp();
+  const { S, A } = useApp();
   const [server, setServer] = useState(null);
   const [accounts, setAccounts] = useState(null);
   const [form, setForm] = useState(null);
   const [created, setCreated] = useState(null);
-  const [armed, setArmed] = useState(null);
   const [events, setEvents] = useState({});
   const load = () => {
     api('/sftp-ingress/server')
@@ -286,11 +407,6 @@ export function SftpInbox() {
     }
   }
   async function revoke(a) {
-    if (armed !== a.id) {
-      setArmed(a.id);
-      return;
-    }
-    setArmed(null);
     try {
       await api(`/sftp-ingress/accounts/${a.id}`, { method: 'DELETE' });
       A.toast(`Zugang „${a.displayName}“ gesperrt.`);
@@ -309,7 +425,6 @@ export function SftpInbox() {
     }));
     setEvents({ ...events, [a.id]: r.events ?? [] });
   };
-  const copy = (v) => navigator.clipboard?.writeText(v).then(() => A.toast('Kopiert.'));
   return html`<${Fragment}>
     <div class="section-t">${t('sftpIngress.title') ?? 'Scanner-Eingang (SFTP)'}</div>
     ${
@@ -318,26 +433,113 @@ export function SftpInbox() {
         : !available
           ? html`<p class="muted" style=${{ marginBottom: 18 }}>Der Scanner-Eingang ist auf diesem Server noch nicht freigeschaltet. Scanner können bis dahin über einen eigenen SFTP-Server angebunden werden („SFTP-Server abholen“).</p>`
           : html`<section class="panel" style=${{ marginBottom: 18 }}>
-      <div class="srow" style=${{ padding: 12 }}><div><div class="n">Server</div><div class="d num">${server.host}:${server.port}${server.hostKeyFingerprintSha256 ? ' · ' + server.hostKeyFingerprintSha256 : ''}</div></div><button class="btn sm" onClick=${() => setForm({ name: '', username: '', folder: 'all', labels: [] })}><${Icon} n="plus" s=${14} />Zugang anlegen</button></div>
-      ${created ? html`<div class="reason" style=${{ margin: 12 }}><${Icon} n="key-round" /><span>Zugang „${created.account.displayName}“: Benutzer <b class="num">${created.account.username}</b>${created.passwordPlain ? html`, Passwort <b class="num">${created.passwordPlain}</b> <button class="btn sm" onClick=${() => copy(created.passwordPlain)}>Kopieren</button>` : null}. Das Passwort wird nur jetzt angezeigt.</span><button class="icon-btn" aria-label="Schließen" onClick=${() => setCreated(null)}><${Icon} n="x" /></button></div>` : null}
-      ${
-        form
-          ? html`<form style=${{ padding: 12, display: 'grid', gap: 6, borderTop: '1px solid var(--border-soft)' }} onSubmit=${create}>
-        <div class="form-row"><label for="si-name">Name</label><input id="si-name" class="input" required placeholder="z. B. Drucker Büro" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
-        <div class="form-row"><label for="si-user">Benutzername</label><input id="si-user" class="input" pattern="[a-z0-9][a-z0-9._-]{2,53}" placeholder="optional, sonst automatisch" value=${form.username} onInput=${(e) => setForm({ ...form, username: e.target.value.toLowerCase() })} /></div>
-        <div class="form-row"><label for="si-folder">Ordner</label><select id="si-folder" class="input" value=${form.folder} onChange=${(e) => setForm({ ...form, folder: e.target.value })}>${FOLDERS.map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select></div>
-        <div style=${{ display: 'flex', gap: 6 }}><button class="btn primary">Anlegen</button><button type="button" class="btn" onClick=${() => setForm(null)}>Abbrechen</button></div></form>`
-          : null
-      }
-      ${(accounts || []).map(
-        (
-          a
-        ) => html`<div key=${a.id} style=${{ borderTop: '1px solid var(--border-soft)' }}><div class="conn"><div class="ic"><${Icon} n="scan" /></div><div><div style=${{ fontWeight: 600 }}>${a.displayName}</div><div class="muted num" style=${{ fontSize: 12 }}>${a.username}${a.hasSshPublicKey ? ' · SSH-Schlüssel' : ''}</div></div>
-        <span style=${{ display: 'flex', gap: 6 }}><button class="btn sm" onClick=${() => showEvents(a)}>Verlauf</button><button class="btn sm danger" onClick=${() => revoke(a)} onBlur=${() => setArmed(null)}>${armed === a.id ? 'Wirklich sperren?' : 'Sperren'}</button></span></div>
-        ${events[a.id] ? html`<div style=${{ padding: '0 12px 10px 52px', fontSize: 12 }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}</div>`
-      )}
-      ${accounts && !accounts.length && !form ? html`<p class="muted" style=${{ padding: '0 12px 12px' }}>Noch kein Zugang. Jeder Scanner bekommt einen eigenen.</p>` : null}
-    </section>`
+              <div class="srow" style=${{ padding: 12 }}>
+                <div>
+                  <div class="n">Server</div>
+                  <div class="d num">
+                    ${server.host}:${server.port}${server.hostKeyFingerprintSha256 ? ' · ' + server.hostKeyFingerprintSha256 : ''}
+                  </div>
+                </div>
+                <button
+                  class="btn sm"
+                  onClick=${() => setForm({ name: '', username: '', folder: 'all', labels: [] })}
+                >
+                  <${Icon} n="plus" s=${14} />Zugang anlegen
+                </button>
+              </div>
+              ${
+                created
+                  ? html`<div class="reason" style=${{ margin: 12 }}>
+                      <${Icon} n="key-round" /><span
+                        >Zugang „${created.account.displayName}“: Benutzer
+                        <b class="num">${created.account.username}</b
+                        >${created.passwordPlain ? html`, Passwort <b class="num">${created.passwordPlain}</b> <button class="btn sm" onClick=${() => A.copy(created.passwordPlain, 'Passwort')}>Kopieren</button>` : null}.
+                        Das Passwort wird nur jetzt angezeigt.</span
+                      ><button
+                        class="icon-btn"
+                        aria-label="Schließen"
+                        onClick=${() => setCreated(null)}
+                      >
+                        <${Icon} n="x" />
+                      </button>
+                    </div>`
+                  : null
+              }
+              ${
+                form
+                  ? html`<form
+                      style=${{ padding: 12, display: 'grid', gap: 6, borderTop: '1px solid var(--border-soft)' }}
+                      onSubmit=${create}
+                    >
+                      <div class="form-row">
+                        <label for="si-name">Name</label
+                        ><input
+                          id="si-name"
+                          class="input"
+                          required
+                          placeholder="z. B. Drucker Büro"
+                          value=${form.name}
+                          onInput=${(e) => setForm({ ...form, name: e.target.value })}
+                        />
+                      </div>
+                      <div class="form-row">
+                        <label for="si-user">Benutzername</label
+                        ><input
+                          id="si-user"
+                          class="input"
+                          pattern="[a-z0-9][a-z0-9._-]{2,53}"
+                          placeholder="optional, sonst automatisch"
+                          value=${form.username}
+                          onInput=${(e) => setForm({ ...form, username: e.target.value.toLowerCase() })}
+                        />
+                      </div>
+                      <div class="form-row">
+                        <label for="si-folder">Ordner</label
+                        ><select
+                          id="si-folder"
+                          class="input"
+                          value=${form.folder}
+                          onChange=${(e) => setForm({ ...form, folder: e.target.value })}
+                        >
+                          <option value="all">Kein Ordner</option>
+                          ${folderTree(S).map((f) => html`<option key=${f.id} value=${f.id}>${folderPath(S, f.id)}</option>`)}
+                        </select>
+                      </div>
+                      <div style=${{ display: 'flex', gap: 6 }}>
+                        <button class="btn primary">Anlegen</button
+                        ><button type="button" class="btn" onClick=${() => setForm(null)}>
+                          Abbrechen
+                        </button>
+                      </div>
+                    </form>`
+                  : null
+              }
+              ${(accounts || []).map(
+                (a) =>
+                  html`<div key=${a.id} style=${{ borderTop: '1px solid var(--border-soft)' }}>
+                    <div class="conn">
+                      <div class="ic"><${Icon} n="scan" /></div>
+                      <div>
+                        <div style=${{ fontWeight: 600 }}>${a.displayName}</div>
+                        <div class="muted num" style=${{ fontSize: 12 }}>
+                          ${a.username}${a.hasSshPublicKey ? ' · SSH-Schlüssel' : ''}
+                        </div>
+                      </div>
+                      <span style=${{ display: 'flex', gap: 6 }}
+                        ><button class="btn sm" onClick=${() => showEvents(a)}>Verlauf</button
+                        ><button
+                          class="btn sm danger"
+                          onClick=${() => A.ask(`Zugang „${a.displayName}“ sperren?`, 'Der Scanner kann danach nichts mehr senden. Importierte Dokumente bleiben.', () => revoke(a), 'Sperren')}
+                        >
+                          Sperren
+                        </button></span
+                      >
+                    </div>
+                    ${events[a.id] ? html`<div style=${{ padding: '0 12px 10px 52px', fontSize: 12 }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}
+                  </div>`
+              )}
+              ${accounts && !accounts.length && !form ? html`<p class="muted" style=${{ padding: '0 12px 12px' }}>Noch kein Zugang. Jeder Scanner bekommt einen eigenen.</p>` : null}
+            </section>`
     }
   </${Fragment}>`;
 }

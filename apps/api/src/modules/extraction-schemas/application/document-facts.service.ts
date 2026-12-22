@@ -23,7 +23,7 @@ import { currencyOfAmountText } from './deadlines.service.js';
 const PAGE_LIMIT = 500;
 
 /** The active schema of a document: by label first, else one that applies to all documents. */
-export function schemaOfDocument(
+function schemaOfDocument(
   labelIds: readonly string[],
   schemas: readonly ExtractionSchemaRecord[]
 ): ExtractionSchemaRecord | null {
@@ -36,7 +36,7 @@ export function schemaOfDocument(
   );
 }
 
-export function factsOf(
+function factsOf(
   doc: DocumentBaseRow,
   values: readonly StoredValueRow[],
   schemas: readonly ExtractionSchemaRecord[]

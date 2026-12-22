@@ -58,13 +58,7 @@ export function AccountSecurity() {
       loadKeys();
     }
   };
-  const [armed, setArmed] = useState(null);
   const delKey = async (k) => {
-    if (armed !== k.id) {
-      setArmed(k.id);
-      return;
-    }
-    setArmed(null);
     const { error } = await authClient.passkey.deletePasskey({ id: k.id });
     if (error) A.toast('Passkey nicht entfernt.');
     else loadKeys();
@@ -97,6 +91,17 @@ export function AccountSecurity() {
     setTf({ ...tf, step: 'done', code: '' });
     A.toast('Zwei-Faktor-Anmeldung ist aktiv.');
   };
+  /** New codes replace the old ones; better-auth asks for the password again. */
+  const renewCodes = async () => {
+    const { data, error } = await authClient.twoFactor.generateBackupCodes({
+      password: tf.password,
+    });
+    if (error || !data) {
+      A.toast('Passwort stimmt nicht.');
+      return;
+    }
+    setTf({ ...tf, step: 'codes', password: '', backup: data.backupCodes ?? [] });
+  };
   const disableTf = async (e) => {
     e.preventDefault();
     const { error } = await authClient.twoFactor.disable({ password: tf.password });
@@ -114,19 +119,140 @@ export function AccountSecurity() {
       <div style=${{ display: 'grid', gap: 6, minWidth: 260 }}><input class="input" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort" required value=${pw.current} onInput=${(e) => setPw({ ...pw, current: e.target.value })} /><input class="input" type="password" autocomplete="new-password" placeholder="Neues Passwort" aria-label="Neues Passwort" required value=${pw.next} onInput=${(e) => setPw({ ...pw, next: e.target.value })} /><button class="btn sm">Ändern</button></div></form>
     <div class="section-t">Passkeys</div>
     <div class="srow"><div><div class="n">Anmelden ohne Passwort</div><div class="d">${keys === null ? 'Wird geladen …' : keys.length ? keys.length + ' Passkey' + (keys.length === 1 ? '' : 's') : 'Noch kein Passkey.'}</div></div><button class="btn sm" onClick=${addKey}><${Icon} n="fingerprint" s=${14} />Passkey hinzufügen</button></div>
-    ${(keys || []).map((k) => html`<div key=${k.id} class="srow"><div><div class="n">${k.name || 'Passkey'}</div><div class="d">angelegt ${fmtDate(String(k.createdAt).slice(0, 10))}</div></div><button class="btn sm danger" onClick=${() => delKey(k)} onBlur=${() => setArmed(null)}>${armed === k.id ? 'Wirklich entfernen?' : 'Entfernen'}</button></div>`)}
+    ${(keys || []).map(
+      (k) =>
+        html`<div key=${k.id} class="srow">
+          <div>
+            <div class="n">${k.name || 'Passkey'}</div>
+            <div class="d">angelegt ${fmtDate(String(k.createdAt).slice(0, 10))}</div>
+          </div>
+          <button
+            class="btn sm danger"
+            onClick=${() => A.ask(`Passkey „${k.name || 'Passkey'}“ entfernen?`, 'Mit diesem Gerät können Sie sich danach nur noch mit Passwort anmelden.', () => delKey(k), 'Entfernen')}
+          >
+            Entfernen
+          </button>
+        </div>`
+    )}
     <div class="section-t">Zwei-Faktor-Anmeldung</div>
     ${
-      twoFactorOn && tf.step !== 'done'
-        ? html`<form class="srow" onSubmit=${disableTf}><div><div class="n">Aktiv</div><div class="d">Zum Ausschalten Passwort bestätigen.</div></div><div style=${{ display: 'flex', gap: 6 }}><input class="input" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required value=${tf.password} onInput=${(e) => setTf({ ...tf, password: e.target.value })} /><button class="btn sm danger">Ausschalten</button></div></form>`
-        : tf.step === 'verify'
-          ? html`<form class="srow" onSubmit=${verifyTf} style=${{ alignItems: 'start' }}><div><div class="n">App einrichten</div><div class="d">QR-Code mit einer Authenticator-App scannen, dann den angezeigten Code eingeben. Bewahren Sie die Wiederherstellungscodes sicher auf.</div>
-        <img src=${tf.qr} alt="QR-Code für die Authenticator-App" width="180" height="180" style=${{ marginTop: 8, background: '#fff', borderRadius: 6 }} />
-        <div class="crop num" style=${{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: '2px 16px' }}>${tf.backup.map((c) => html`<span key=${c}>${c}</span>`)}</div></div>
-        <div style=${{ display: 'flex', gap: 6 }}><input class="input" inputmode="numeric" autocomplete="one-time-code" placeholder="Code" aria-label="Code aus der App" required value=${tf.code} onInput=${(e) => setTf({ ...tf, code: e.target.value })} /><button class="btn sm primary">Aktivieren</button></div></form>`
-          : tf.step === 'done'
-            ? html`<div class="srow"><div><div class="n">Aktiv</div><div class="d">Ab der nächsten Anmeldung wird ein Code abgefragt.</div></div></div>`
-            : html`<form class="srow" onSubmit=${startTf}><div><div class="n">Aus</div><div class="d">Mit Passwort bestätigen, dann eine Authenticator-App verbinden.</div></div><div style=${{ display: 'flex', gap: 6 }}><input class="input" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required value=${tf.password} onInput=${(e) => setTf({ ...tf, password: e.target.value })} /><button class="btn sm">Einrichten</button></div></form>`
+      tf.step === 'codes' || (tf.step === 'done' && tf.backup.length)
+        ? html`<div class="srow" style=${{ alignItems: 'start' }}>
+            <div>
+              <div class="n">Ihre Wiederherstellungscodes</div>
+              <div class="d">
+                Jeder Code meldet Sie einmal an, wenn Sie Ihr Telefon nicht haben. Sie sehen die
+                Codes nur jetzt; frühere gelten nicht mehr.
+              </div>
+              <div
+                class="crop num"
+                style=${{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: '2px 16px' }}
+              >
+                ${tf.backup.map((c) => html`<span key=${c}>${c}</span>`)}
+              </div>
+            </div>
+            <div style=${{ display: 'flex', gap: 6 }}>
+              <button class="btn sm" onClick=${() => A.copy(tf.backup.join('\n'), 'Codes')}>
+                <${Icon} n="copy" s=${14} />Kopieren</button
+              ><button
+                class="btn sm primary"
+                onClick=${() => setTf({ ...tf, step: 'idle', backup: [] })}
+              >
+                Ich habe sie gesichert
+              </button>
+            </div>
+          </div>`
+        : twoFactorOn && tf.step !== 'done'
+          ? html`<form class="srow" onSubmit=${disableTf}>
+              <div>
+                <div class="n">Aktiv</div>
+                <div class="d">
+                  Bei der Anmeldung wird ein Code aus Ihrer App abgefragt. Für Änderungen Passwort
+                  eingeben.
+                </div>
+              </div>
+              <div style=${{ display: 'flex', gap: 6 }}>
+                <input
+                  class="input"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Passwort"
+                  aria-label="Passwort"
+                  required
+                  value=${tf.password}
+                  onInput=${(e) => setTf({ ...tf, password: e.target.value })}
+                /><button
+                  type="button"
+                  class="btn sm"
+                  disabled=${!tf.password}
+                  onClick=${renewCodes}
+                >
+                  Neue Wiederherstellungscodes</button
+                ><button class="btn sm danger">Ausschalten</button>
+              </div>
+            </form>`
+          : tf.step === 'verify'
+            ? html`<form class="srow" onSubmit=${verifyTf} style=${{ alignItems: 'start' }}>
+                <div>
+                  <div class="n">App einrichten</div>
+                  <div class="d">
+                    QR-Code mit einer Authenticator-App scannen, dann den angezeigten Code eingeben.
+                    Bewahren Sie die Wiederherstellungscodes sicher auf.
+                  </div>
+                  <img
+                    src=${tf.qr}
+                    alt="QR-Code für die Authenticator-App"
+                    width="180"
+                    height="180"
+                    style=${{ marginTop: 8, background: '#fff', borderRadius: 6 }}
+                  />
+                  <div
+                    class="crop num"
+                    style=${{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: '2px 16px' }}
+                  >
+                    ${tf.backup.map((c) => html`<span key=${c}>${c}</span>`)}
+                  </div>
+                </div>
+                <div style=${{ display: 'flex', gap: 6 }}>
+                  <input
+                    class="input"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    placeholder="Code"
+                    aria-label="Code aus der App"
+                    required
+                    value=${tf.code}
+                    onInput=${(e) => setTf({ ...tf, code: e.target.value })}
+                  /><button class="btn sm primary">Aktivieren</button>
+                </div>
+              </form>`
+            : tf.step === 'done'
+              ? html`<div class="srow">
+                  <div>
+                    <div class="n">Aktiv</div>
+                    <div class="d">Ab der nächsten Anmeldung wird ein Code abgefragt.</div>
+                  </div>
+                </div>`
+              : html`<form class="srow" onSubmit=${startTf}>
+                  <div>
+                    <div class="n">Aus</div>
+                    <div class="d">
+                      Mit Passwort bestätigen, dann eine Authenticator-App verbinden.
+                    </div>
+                  </div>
+                  <div style=${{ display: 'flex', gap: 6 }}>
+                    <input
+                      class="input"
+                      type="password"
+                      autocomplete="current-password"
+                      placeholder="Passwort"
+                      aria-label="Passwort"
+                      required
+                      value=${tf.password}
+                      onInput=${(e) => setTf({ ...tf, password: e.target.value })}
+                    /><button class="btn sm">Einrichten</button>
+                  </div>
+                </form>`
     }
   </${Fragment}>`;
 }

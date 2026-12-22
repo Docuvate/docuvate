@@ -10,6 +10,7 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 
+import { DOCUMENT_TITLE_SQL } from '../../../shared/infrastructure/database/document-title.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 
 export interface AgentRecord extends AgentDto {
@@ -146,7 +147,7 @@ export class PgAgentRepository {
       created_at: Date;
       finished_at: Date | null;
     }>(
-      `SELECT j.*, COALESCE(NULLIF(btrim(d.title), ''), d.filename) AS title
+      `SELECT j.*, ${DOCUMENT_TITLE_SQL} AS title
          FROM agent_jobs j JOIN agents a ON a.id = j.agent_id
          LEFT JOIN documents d ON d.id = j.document_id
         WHERE a.user_id = $1 AND ($2::uuid IS NULL OR j.agent_id = $2::uuid)

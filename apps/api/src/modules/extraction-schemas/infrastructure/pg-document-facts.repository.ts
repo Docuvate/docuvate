@@ -4,6 +4,7 @@ import type { DocumentFieldValuesPageDto } from '@docuvate/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 
+import { DOCUMENT_TITLE_SQL } from '../../../shared/infrastructure/database/document-title.js';
 import { withTenantPgClient } from '../../../shared/infrastructure/database/tenant-pg.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 
@@ -90,7 +91,7 @@ export class PgDocumentFactsRepository {
   ): Promise<DocumentBaseRow[]> {
     return withTenantPgClient(this.pool, tenantId, async (client) => {
       const result = await client.query<DocumentBaseRow>(
-        `SELECT d.id, COALESCE(NULLIF(btrim(d.title), ''), d.filename) AS title, d.folder_id,
+        `SELECT d.id, ${DOCUMENT_TITLE_SQL} AS title, d.folder_id,
                 ARRAY(SELECT dt.tag_id::text FROM document_tags dt WHERE dt.document_id = d.id)
                   AS label_ids
            FROM documents d
@@ -108,7 +109,7 @@ export class PgDocumentFactsRepository {
   async base(tenantId: string, documentId: string): Promise<DocumentBaseRow | null> {
     return withTenantPgClient(this.pool, tenantId, async (client) => {
       const result = await client.query<DocumentBaseRow>(
-        `SELECT d.id, COALESCE(NULLIF(btrim(d.title), ''), d.filename) AS title, d.folder_id,
+        `SELECT d.id, ${DOCUMENT_TITLE_SQL} AS title, d.folder_id,
                 ARRAY(SELECT dt.tag_id::text FROM document_tags dt WHERE dt.document_id = d.id)
                   AS label_ids
            FROM documents d WHERE d.user_id = $1 AND d.id = $2::uuid`,

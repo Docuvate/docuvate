@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '../../api/client.js';
+import { IconBtn, useKeydown } from '../../components/kit.js';
 import { Badge, ValState, fmtVal } from '../../components/ui.js';
 import {
   NoPreviewError,
@@ -26,6 +27,7 @@ import { nav } from '../../lib/router.js';
 import { usePersisted } from '../../lib/store.js';
 import { useApp } from '../../state/context.js';
 import { STAGES } from '../../state/fieldTypes.js';
+import { needsLook } from '../../state/model.js';
 import { LABELS, SCHEMAS } from '../../state/workspace.js';
 import { Inspector } from './Inspector.js';
 import { MlSuggestions } from './MlSuggestions.js';
@@ -195,7 +197,11 @@ export function Editor({ docId, focusKey }) {
   const [rightOpen, setRightOpen] = usePersisted('ed.right', true);
   const [lw, setLw] = usePersisted('ed.lw', 230);
   const [rw, setRw] = usePersisted('ed.rw', 320);
-  const [zoom, setZoom] = usePersisted('ed.zoom', 100);
+  // Fits the page width until someone chooses a zoom; a narrow window is no reason to remember one.
+  const [chosen, setChosen] = usePersisted('ed.zoom.chosen', null);
+  const [fitted, setFitted] = useState(100);
+  const zoom = chosen ?? fitted;
+  const setZoom = (z) => setChosen(typeof z === 'function' ? z(zoom) : z);
   const [rep, setRep] = useState('original');
   const [tool, setTool] = useState('select');
   const [drawType, setDrawType] = useState('table');
@@ -213,10 +219,13 @@ export function Editor({ docId, focusKey }) {
       setTab('fields');
     }
   }, [focusKey]);
-  // First open on a narrow viewer: fit the page width instead of clipping it.
   useEffect(() => {
     const v = viewerRef.current;
-    if (v && v.clientWidth - 48 < PW * (zoom / 100)) fit('width');
+    const o = new ResizeObserver(() =>
+      setFitted(Math.max(40, Math.min(130, Math.floor(((v.clientWidth - 48) / PW) * 100))))
+    );
+    o.observe(v);
+    return () => o.disconnect();
   }, []);
   // A value without a place in the document can still be selected and edited.
   const virtualKey = sel?.startsWith('f-') ? sel.slice(2) : null;
@@ -262,39 +271,36 @@ export function Editor({ docId, focusKey }) {
       return { past: [...h.past, nx], future: h.future.slice(1) };
     });
 
-  useEffect(() => {
-    function onKey(e) {
-      if (e.target.closest('input,textarea,select')) return;
-      const mod = e.metaKey || e.ctrlKey;
-      const k = e.key.toLowerCase();
-      if (mod && k === 'z') {
-        e.preventDefault();
-        e.shiftKey ? redo() : undo();
-        return;
-      }
-      if (mod && k === 'y') {
-        e.preventDefault();
-        redo();
-        return;
-      }
-      if (mod) return;
-      if (k === 'v' || k === 'escape') {
-        setTool('select');
-        setDraft(null);
-      } else if (k === 'b' && expert) setTool('draw');
-      else if (k === 'h') setTool('pan');
-      else if (k === '[' && expert) setLeftOpen((x) => !x);
-      else if (k === ']') setRightOpen((x) => !x);
-      else if (k === '+' || k === '=') setZoom((z) => Math.min(300, z + 10));
-      else if (k === '-') setZoom((z) => Math.max(40, z - 10));
-      else if (field && (k === 'enter' || k === 'a')) {
-        A.decide(doc.id, field.key, 'confirm');
-        e.preventDefault();
-      } else if (k === 'delete' && selObj && manual.find((o) => o.id === selObj.id))
-        removeObj(selObj);
+  useKeydown((e) => {
+    if (e.target.closest('input,textarea,select,[role=dialog],[role=menu]')) return;
+    const mod = e.metaKey || e.ctrlKey;
+    const k = e.key.toLowerCase();
+    if (mod && k === 'z') {
+      e.preventDefault();
+      e.shiftKey ? redo() : undo();
+      return;
     }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    if (mod && k === 'y') {
+      e.preventDefault();
+      redo();
+      return;
+    }
+    if (mod) return;
+    if (k === 'v' || k === 'escape') {
+      setTool('select');
+      setDraft(null);
+    } else if (k === 'b' && expert) setTool('draw');
+    else if (k === 'h') setTool('pan');
+    else if (k === '[' && expert) setLeftOpen((x) => !x);
+    else if (k === ']') setRightOpen((x) => !x);
+    else if (k === '+' || k === '=') setZoom((z) => Math.min(300, z + 10));
+    else if (k === '-') setZoom((z) => Math.max(40, z - 10));
+    else if (field && needsLook(field) && !field.bad && field.value !== null && k === 'enter') {
+      if (e.target.closest('button,a')) return;
+      A.decide(doc.id, field.key, 'confirm');
+      e.preventDefault();
+    } else if (k === 'delete' && selObj && manual.find((o) => o.id === selObj.id))
+      removeObj(selObj);
   });
 
   function removeObj(o) {
@@ -422,6 +428,12 @@ export function Editor({ docId, focusKey }) {
     window.addEventListener('mousemove', mv);
     window.addEventListener('mouseup', up);
   }
+  // A cell joins its right neighbour, if there is one and neither is part of a joined cell yet.
+  const canMerge =
+    cell &&
+    selObj?.type === 'table' &&
+    cell.c < selObj.cols.length &&
+    !(selObj.merges ?? []).some((m) => m.r === cell.r && Math.abs(m.c - cell.c) < 2);
   function tableOp(op) {
     const t = selObj;
     if (!t || t.type !== 'table') return;
@@ -439,7 +451,7 @@ export function Editor({ docId, focusKey }) {
       next.cols = cur.cols.filter((_, i) => i !== Math.min(cell.c, cur.cols.length - 1));
     if (op === 'delrow' && cell && cur.rows.length)
       next.rows = cur.rows.filter((_, i) => i !== Math.min(cell.r, cur.rows.length - 1));
-    if (op === 'merge' && cell) next.merges = [...cur.merges, { r: cell.r, c: cell.c, cs: 2 }];
+    if (op === 'merge' && canMerge) next.merges = [...cur.merges, { r: cell.r, c: cell.c, cs: 2 }];
     if (op === 'split' && cell)
       next.merges = cur.merges.filter((m) => !(m.r === cell.r && m.c === cell.c));
     if (op.startsWith('role:') && cell) next.roles = { ...cur.roles, [cell.r]: op.slice(5) };
@@ -589,7 +601,7 @@ export function Editor({ docId, focusKey }) {
             : html`<span class="muted" style=${{ fontSize: 12 }}>Keine Labels</span>`
         }</div></${G}>
       <${G} cap="Anzeigen"><${RB} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${G}>
-      <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Revision.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
+      <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Fassung.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
     page: html`${history}<${G} cap="Erkennung"><${RB} ic="scan-text" l="Neu lesen" dis=${busy} why="Analyse läuft bereits." run=${() => A.retry(doc.id)} /></${G}>`,
     text: html`${history}<${G} cap="Text"><${RB} ic="text-cursor" l="Textblock" on=${tool === 'draw' && drawType === 'text'} run=${() => {
       setDrawType('text');
@@ -601,18 +613,13 @@ export function Editor({ docId, focusKey }) {
     fields: html`${history}<${G} cap="Wert"><${RB} ic="check" l="Bestätigen" k="Enter" dis=${!fieldOpen} why=${field ? 'Wert ist bereits bestätigt.' : 'Wählen Sie ein Feld im Dokument oder links.'} run=${() => A.decide(doc.id, field.key, 'confirm')} /><${RB} ic="pencil" l="Korrigieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => {
       setRightOpen(true);
       document.getElementById('insp-value')?.focus();
-    }} /><${RB} ic="circle-slash" l="Verwerfen" dis=${!fieldOpen || field?.value == null} why="Kein offener Vorschlag ausgewählt." run=${() => A.decide(doc.id, field.key, 'reject')} /><${RB} ic="circle-off" l="Nicht vorhanden" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => A.decide(doc.id, field.key, 'absent')} /></${G}>
+    }} /><${RB} ic="circle-off" l="Nicht vorhanden" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => A.decide(doc.id, field.key, 'absent')} /></${G}>
       <${G} cap="Position"><${RB} ic="crosshair" l="Neu markieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => {
         setDrawType('field');
         setTool('draw');
       }} /></${G}>
       <${G} cap="Dokument"><${RB} ic="list-checks" l="Nächster offener" run=${() => {
-        const nx = doc.fields.find(
-          (x) =>
-            ['extracted', 'missing'].includes(x.st) &&
-            (x.conf < 0.85 || x.st === 'missing') &&
-            x.key !== field?.key
-        );
+        const nx = doc.fields.find((x) => needsLook(x) && x.key !== field?.key);
         if (nx) setSel('f-' + nx.key);
         else A.toast('Keine offenen Werte mehr in diesem Dokument.');
       }} /></${G}>`,
@@ -621,7 +628,7 @@ export function Editor({ docId, focusKey }) {
       setTool('draw');
     }} /><${RB} ic="wand-sparkles" l="Im Bereich erkennen" dis=${!isTable} why="Zeichnen oder wählen Sie zuerst eine Tabelle." run=${recognizeInRegion} /></${G}>
       <${G} cap="Grenzen"><div class="rcol"><${RS} ic="between-vertical-start" l="Spalte teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addcol')} /><${RS} ic="between-horizontal-start" l="Zeile teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addrow')} /></div><div class="rcol"><${RS} ic="eraser" l="Spaltengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delcol')} /><${RS} ic="eraser" l="Zeilengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delrow')} /></div></${G}>
-      <${G} cap="Zellen"><div class="rcol"><${RS} ic="merge" l="Verbinden" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('merge')} /><${RS} ic="split" l="Teilen" dis=${!cell} why="Wählen Sie eine verbundene Zelle." run=${() => tableOp('split')} /></div><div class="rcol"><${RS} ic="heading" l="Kopfzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:header')} /><${RS} ic="sigma" l="Summenzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:total')} /></div></${G}>`,
+      <${G} cap="Zellen"><div class="rcol"><${RS} ic="merge" l="Verbinden" dis=${!canMerge} why=${cell ? 'Rechts davon gibt es keine freie Zelle.' : 'Wählen Sie eine Zelle.'} run=${() => tableOp('merge')} /><${RS} ic="split" l="Teilen" dis=${!cell} why="Wählen Sie eine verbundene Zelle." run=${() => tableOp('split')} /></div><div class="rcol"><${RS} ic="heading" l="Kopfzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:header')} /><${RS} ic="sigma" l="Summenzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:total')} /></div></${G}>`,
     images: html`${history}<${G} cap="Bild"><${RB} ic="image-plus" l="Bild markieren" on=${tool === 'draw' && drawType === 'image'} run=${() => {
       setDrawType('image');
       setTool('draw');
@@ -631,9 +638,7 @@ export function Editor({ docId, focusKey }) {
       setLeftTab('outline');
     }} /></${G}>`,
   };
-  const openFields = doc.fields.filter(
-    (x) => (x.st === 'missing' && !x.notPresent) || (x.st === 'extracted' && x.conf < 0.85)
-  );
+  const openFields = doc.fields.filter(needsLook);
   const openN = openFields.length;
   const firstOpen = doc.dupOf ? null : openFields[0];
   const TABS = [
@@ -667,9 +672,9 @@ export function Editor({ docId, focusKey }) {
   function fit(kind) {
     const v = viewerRef.current;
     if (!v) return;
-    const zw = ((v.clientWidth - 48) / PW) * 100,
-      zh = ((v.clientHeight - 48) / PH) * 100;
-    setZoom(Math.round(kind === 'width' ? zw : Math.min(zw, zh)));
+    const zw = ((v.clientWidth - 48) / PW) * 100;
+    const zh = ((v.clientHeight - 48) / PH) * 100;
+    setChosen(kind === 'width' ? null : Math.round(Math.max(20, Math.min(zw, zh))));
   }
   const procIdx =
     doc.state === 'queued' || doc.state === 'uploaded'
@@ -685,6 +690,7 @@ export function Editor({ docId, focusKey }) {
   return html`<${Fragment}>
   <div class="ed">
     <div class="edhead">
+      <${IconBtn} n="menu" label="Menü öffnen" class="only-s" onClick=${() => A.setNavOpen(true)} />
       <a class="icon-btn" href=${BASE + 'documents'} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
       <h2>${doc.title}</h2><${Badge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<span class="badge b-warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</span>` : null}
@@ -693,7 +699,7 @@ export function Editor({ docId, focusKey }) {
         setRightOpen(true);
       }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-        ${firstOpen ? html`<a class="btn sm" href=${BASE + 'review/' + doc.id + '~' + firstOpen.key}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
+        ${firstOpen ? html`<a class="btn sm" href=${`${BASE}tasks/${doc.id}/${firstOpen.key}`}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
         ${doc.state === 'ready' && docSchema ? html`<button class="btn sm primary" onClick=${() => A.publish(doc.id)}><${Icon} n="send" s=${14} />Veröffentlichen</button>` : null}
         <button class="btn sm" aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
           setExpert(!expert);
@@ -702,8 +708,7 @@ export function Editor({ docId, focusKey }) {
         }}><${Icon} n=${expert ? 'check' : 'pencil-ruler'} s=${14} />${expert ? 'Fertig' : 'Bearbeiten'}</button>
         ${expert ? null : html`<button class="icon-btn" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} aria-label="Werte ein/aus" title="Werte ( ] )"><${Icon} n="panel-right" /></button>`}
         <button class="icon-btn" title="Dokument löschen" aria-label="Dokument löschen" onClick=${() => {
-          A.deleteDocs([doc.id]);
-          nav('documents');
+          A.askDeleteDocs([doc.id], () => nav('documents'));
         }}><${Icon} n="trash-2" /></button>
       </span>
     </div>
@@ -808,16 +813,26 @@ export function Editor({ docId, focusKey }) {
       <div class="viewer" ref=${viewerRef} style=${{ cursor: tool === 'draw' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default' }}>
         ${
           rep === 'text'
-            ? html`<div class="sheet" style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'Inter, sans-serif', minHeight: PH * scale }}>${base.items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 6px', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}</div>`
-            : html`<div class="sheet" ref=${sheetRef} style=${{ width: PW * scale, height: PH * scale }} onMouseDown=${onDown}>
-          ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<${PageWait} doc=${doc} status=${source.status} />`}
-          ${
-            (showAnn || !expert) &&
-            (expert ? objs : objs.filter((x) => x.type === 'field')).map((o) => {
+            ? html`<div
+                class="sheet"
+                style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'Inter, sans-serif', minHeight: PH * scale }}
+              >
+                ${base.items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 6px', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}
+              </div>`
+            : html`<div
+                class="sheet"
+                ref=${sheetRef}
+                style=${{ width: PW * scale, height: PH * scale }}
+                onMouseDown=${onDown}
+              >
+                ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<${PageWait} doc=${doc} status=${source.status} />`}
+                ${
+                  (showAnn || !expert) &&
+                  (expert ? objs : objs.filter((x) => x.type === 'field')).map((o) => {
               const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null;
               const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
               const color = TYPE_COLOR[o.type];
-              return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && fl.st === 'extracted' && fl.conf < 0.85) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,rgba(225,140,137,.12) 4px 8px)' : undefined }}
+              return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,rgba(225,140,137,.12) 4px 8px)' : undefined }}
               onMouseDown=${(e) => {
                 if (tool === 'select') {
                   e.stopPropagation();
@@ -864,7 +879,7 @@ export function Editor({ docId, focusKey }) {
       </div>
       ${
         rightOpen
-          ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${!selObj ? html`<${MlSuggestions} docId=${doc.id} docState=${doc.state} toast=${A.toast} fieldLabel=${(key) => doc.fields.find((x) => x.key === key || x.apiKey === 'global:' + key)?.label ?? SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((x) => x.key === key)?.name ?? key} onShow=${(s) => { if (s) setPg(s.page); setMlSource(s); }} onAccepted=${() => A.reload(doc.id)} />` : null}${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted">${fl.label}</span><span class="num" style=${{ marginLeft: 'auto', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
+          ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${!selObj ? html`<${MlSuggestions} docId=${doc.id} docState=${doc.state} toast=${A.toast} fieldLabel=${(key) => doc.fields.find((x) => x.key === key || x.apiKey === 'global:' + key)?.label ?? SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((x) => x.key === key)?.name ?? key} onShow=${(s) => { if (s) setPg(s.page); setMlSource(s); }} onAccepted=${() => A.reload(doc.id)} />` : null}${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted" style=${{ flex: '1 1 45%' }}>${fl.label}</span><span class="num" title=${fmtVal(fl)} style=${{ flex: '0 1 auto', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
               setSel(null);
               setCell(null);
             }} onChange=${(patch) => {
