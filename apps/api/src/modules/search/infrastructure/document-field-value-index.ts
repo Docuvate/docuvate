@@ -131,8 +131,12 @@ export function toDocumentFieldValueRow(
 async function insertFieldValueRow(
   db: SqlQueryable,
   documentId: string,
-  row: DocumentFieldValueRow
+  row: DocumentFieldValueRow,
+  keepConfirmed = false
 ): Promise<void> {
+  const guard = keepConfirmed
+    ? 'WHERE NOT document_field_values.user_confirmed OR EXCLUDED.user_confirmed'
+    : '';
   await db.query(
     `INSERT INTO document_field_values (
        document_id, field_storage_key, value_text, confidence, user_confirmed,
@@ -144,7 +148,8 @@ async function insertFieldValueRow(
        user_confirmed = EXCLUDED.user_confirmed,
        value_text_norm = EXCLUDED.value_text_norm,
        value_numeric = EXCLUDED.value_numeric,
-       value_date = EXCLUDED.value_date`,
+       value_date = EXCLUDED.value_date
+     ${guard}`,
     [
       documentId,
       row.fieldStorageKey,
@@ -189,15 +194,24 @@ export async function upsertDocumentFieldValue(
   );
 }
 
-/** Single writer for a document's field values (extraction result or user edit). */
+/**
+ * Single writer for a document's field values (extraction result or user edit).
+ * `keepConfirmed` is for extraction results: values a person confirmed stay as they are.
+ */
 export async function replaceDocumentFieldValues(
   db: SqlQueryable,
   documentId: string,
   userId: string,
-  fields: ExtractedField[]
+  fields: ExtractedField[],
+  options: { keepConfirmed?: boolean } = {}
 ): Promise<void> {
+  const keepConfirmed = options.keepConfirmed === true;
   const defs = await loadFieldDefinitionLookup(db, userId);
-  await db.query(`DELETE FROM document_field_values WHERE document_id = $1`, [documentId]);
+  await db.query(
+    `DELETE FROM document_field_values WHERE document_id = $1
+     ${keepConfirmed ? 'AND NOT user_confirmed' : ''}`,
+    [documentId]
+  );
   for (const field of dedupeExtractedFields(fields)) {
     const storageKey = fieldStorageKey(field);
     if (!storageKey) continue;
@@ -210,7 +224,8 @@ export async function replaceDocumentFieldValues(
         field.confidence ?? null,
         defs,
         field.userConfirmed === true
-      )
+      ),
+      keepConfirmed
     );
   }
 }

@@ -46,9 +46,10 @@ export async function replaceDocumentExtractionFields(
   client: Db,
   documentId: string,
   userId: string,
-  fields: ExtractedField[]
+  fields: ExtractedField[],
+  options: { keepConfirmed?: boolean } = {}
 ): Promise<void> {
-  await replaceDocumentFieldValues(client, documentId, userId, fields);
+  await replaceDocumentFieldValues(client, documentId, userId, fields, options);
   await refreshDocumentVocabularyTerms(client, userId, documentId);
 }
 

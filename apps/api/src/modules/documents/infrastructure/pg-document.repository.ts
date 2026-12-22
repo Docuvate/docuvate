@@ -206,7 +206,6 @@ export class PgDocumentRepository implements DocumentRepository {
     return result.rows.map((row) => parseString(requireRecord(row).id));
   }
 
-
   async listFieldValuesForDocuments(
     userId: string,
     documentIds: readonly string[]
@@ -542,7 +541,8 @@ export class PgDocumentRepository implements DocumentRepository {
           client,
           id,
           userId,
-          mergeExtractionFieldRows(result.fields, result.fieldSuggestions ?? [])
+          mergeExtractionFieldRows(result.fields, result.fieldSuggestions ?? []),
+          { keepConfirmed: true }
         );
         await replaceDocumentExtractionBlocks(client, id, result.blocks ?? []);
       }
