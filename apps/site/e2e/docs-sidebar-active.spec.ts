@@ -20,6 +20,13 @@ test.describe('docs sidebar active state', () => {
     await expect(page.locator('.docs-sidebar a[aria-current="page"]')).toHaveText('Übersicht');
   });
 
+  test('English docs pages highlight only their own entry', async ({ page }) => {
+    await page.goto('/en/docs/outlook');
+    await expect(page.locator('.docs-sidebar a[aria-current="page"]')).toHaveText([
+      'Status and outlook',
+    ]);
+  });
+
   test('quickstart hash keeps Übersicht active', async ({ page }) => {
     await page.goto('/docs#quickstart');
     await expect(page.locator('.docs-sidebar a[aria-current="page"]')).toHaveCount(1);

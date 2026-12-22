@@ -338,26 +338,26 @@ export const enContent: SiteContent = {
     ],
     quickstart: {
       heading: 'Quickstart with Docker Compose',
-      lead: 'You need Docker with Compose and about 4 GB of free memory.',
+      lead: 'You need Docker with Compose and a machine with at least 6 GB of memory.',
       steps: [
         {
           title: 'Get the repository',
-          body: 'Clone the repository and create the configuration.',
-          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate && cp .env.example .env',
-        },
-        {
-          title: 'Set secrets',
-          body: 'Put random values for `BETTER_AUTH_SECRET` (at least 32 characters) and `DOCUVATE_CONNECTOR_SECRETS_KEY` into `.env`.',
-          code: 'openssl rand -base64 48',
+          body: 'Clone the repository.',
+          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate',
         },
         {
           title: 'Start',
-          body: 'The first start downloads the models and takes a few minutes. Then the web app runs on port 5173, the API on 3001.',
-          code: 'docker compose up --build',
+          body: 'The script checks Docker and memory, creates `.env` with random secrets, pulls the images and waits until everything runs. The first time takes a few minutes.',
+          code: 'bash scripts/quickstart.sh',
+        },
+        {
+          title: 'Sign in',
+          body: 'Open `http://localhost:5173` and register. You can create the first account yourself, all others need an invitation. If something is stuck, run the diagnosis:',
+          code: 'bash scripts/doctor.sh',
         },
         {
           title: 'First document',
-          body: 'Register the first user, adopt a schema from the gallery and upload a document.',
+          body: 'Adopt a schema from the marketplace and upload a document. [Working with Docuvate](/docs/using-docuvate) shows what comes next.',
         },
       ],
     },
@@ -373,12 +373,12 @@ export const enContent: SiteContent = {
         {
           icon: 'schema',
           title: 'Schemas and fields',
-          body: 'A schema defines which values are read from a kind of document. Ready-made schemas are in the gallery.',
+          body: 'A schema defines which values are read from a kind of document. Ready-made schemas are in the [marketplace](/marktplatz).',
         },
         {
           icon: 'review',
           title: 'Review',
-          body: 'Uncertain values go to review. You confirm and correct right in the document; corrections take precedence.',
+          body: 'Uncertain values go to the inbox. You confirm and correct right in the document; corrections take precedence.',
         },
         {
           icon: 'tag',
@@ -400,7 +400,8 @@ export const enContent: SiteContent = {
     topicsHeading: 'Topics',
     selfHosting: {
       heading: 'Self-hosting configuration',
-      intro: 'Variables from `.env.example`. Values shown are local development defaults.',
+      intro:
+        'The most important variables from `.env.example`. `scripts/quickstart.sh` creates the three secrets `BETTER_AUTH_SECRET`, `DOCUVATE_CONNECTOR_SECRETS_KEY` and `WORKER_SECRET`. If you set them by hand, use at least 32 random characters each; the API does not start with the example values.',
       envGroups: [
         {
           title: 'Database and cache',
@@ -427,7 +428,7 @@ export const enContent: SiteContent = {
           vars: [
             {
               name: 'BETTER_AUTH_SECRET',
-              description: 'Signing secret for sessions (long, random).',
+              description: 'Secret for sign-in sessions (required).',
             },
             { name: 'BETTER_AUTH_URL', description: 'Public API URL for auth callbacks.' },
             { name: 'WEB_ORIGIN', description: 'Allowed browser origin for CORS and cookies.' },
@@ -440,7 +441,7 @@ export const enContent: SiteContent = {
             { name: 'WORKER_URL', description: 'Internal URL of the extraction service.' },
             {
               name: 'WORKER_SECRET',
-              description: 'Shared secret between API and extraction service.',
+              description: 'Shared secret between the API and recognition (required).',
             },
           ],
         },
@@ -453,7 +454,7 @@ export const enContent: SiteContent = {
             },
             {
               name: 'DOCUVATE_CONNECTOR_SECRETS_KEY',
-              description: 'AES key for connection secrets.',
+              description: 'Key for stored credentials (required). Keep it safe.',
             },
             {
               name: 'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',

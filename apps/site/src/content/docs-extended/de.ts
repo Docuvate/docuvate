@@ -8,8 +8,10 @@ export const docsExtendedDe: DocsExtendedContent = {
       title: 'Einstieg',
       items: [
         { path: '/docs', label: 'Übersicht' },
+        { path: '/docs/benutzen', label: 'Mit Docuvate arbeiten' },
+        { path: '/docs/umstieg-von-paperless', label: 'Umstieg von Paperless-ngx' },
+        { path: '/docs/ausblick', label: 'Stand und Ausblick' },
         { path: '/docs/motivation', label: 'Motivation' },
-        { path: '/docs/architektur', label: 'Architektur' },
       ],
     },
     {
@@ -17,13 +19,14 @@ export const docsExtendedDe: DocsExtendedContent = {
       items: [
         { path: '/docs#self-hosting', label: 'Self-Hosting-Konfiguration' },
         { path: '/docs/backup-und-upgrade', label: 'Backup und Upgrade' },
-        { path: '/docs/modelle', label: 'Modelle (KI)' },
+        { path: '/docs/modelle', label: 'Modelle und Hardware' },
         { path: '/docs/kubernetes', label: 'Kubernetes' },
       ],
     },
     {
       title: 'Entwickler',
       items: [
+        { path: '/docs/architektur', label: 'Architektur' },
         { path: '/docs/api', label: 'API-Referenz' },
         { path: '/docs/sdks', label: 'SDKs' },
         { path: '/docs/service-schluessel', label: 'Zugriffsschlüssel und MCP' },
@@ -41,6 +44,256 @@ export const docsExtendedDe: DocsExtendedContent = {
       ],
     },
   ],
+  usingDocuvate: {
+    meta: {
+      title: 'Mit Docuvate arbeiten | Docuvate Dokumentation',
+      description:
+        'Der tägliche Ablauf in der App: importieren, offene Punkte klären, Fristen im Blick behalten und Daten nutzen.',
+    },
+    title: 'Mit Docuvate arbeiten',
+    lead: 'Dokumente hineingeben, offene Punkte klären, Fristen sehen, Daten nutzen: So läuft der Alltag in der App.',
+    sections: [
+      {
+        id: 'menue',
+        heading: 'Wo Sie was finden',
+        paragraphs: [
+          'Links steht das Menü. Oben die tägliche Arbeit, darunter alles, was Sie einmal einrichten.',
+        ],
+        bullets: [
+          '**Übersicht:** was als Nächstes ansteht.',
+          '**Eingang:** alles, was Sie entscheiden müssen, zum Beispiel unsichere Werte oder fehlende Pflichtangaben.',
+          '**Dokumente:** Ihre Ablage mit Ordnern, Labels und Suche.',
+          '**Fristen:** Fälligkeiten und Kündigungstermine als Kalender und Liste.',
+          '**Datenansichten:** die gelesenen Werte als Tabelle, je Schema.',
+          '**Duplikate:** erscheint nur, wenn es welche gibt.',
+          '**Einrichten:** Schemas, Labels, Marktplatz und Konnektoren.',
+        ],
+        callout: {
+          variant: 'info',
+          text: 'Mit `Strg K` suchen Sie von überall. `I` öffnet den Import.',
+        },
+      },
+      {
+        id: 'einrichten',
+        heading: 'Einmal einrichten',
+        paragraphs: [],
+        steps: [
+          {
+            title: 'Schema übernehmen',
+            body: 'Ein Schema sagt Docuvate, welche Werte es lesen soll. Im [Marktplatz](/marktplatz) gibt es fertige für Rechnungen, Verträge und mehr. Sie erhalten eine eigene Kopie, die Sie anpassen können.',
+          },
+          {
+            title: 'Erste Dokumente labeln',
+            body: 'Ist ein Schema an ein Label gebunden, etwa „Rechnung“, werden seine Felder nur in Dokumenten mit diesem Label gelesen. Vergeben Sie es bei den ersten Dokumenten selbst. Nach einigen Beispielen schlägt Docuvate Labels vor.',
+          },
+          {
+            title: 'Eingänge verbinden',
+            body: 'Unter **Einrichten → Konnektoren** verbinden Sie Postfächer, Scanner, S3 oder Paperless-ngx. Neue Dokumente kommen dann von selbst.',
+          },
+        ],
+      },
+      {
+        id: 'importieren',
+        heading: 'Dokumente importieren',
+        paragraphs: [
+          'Klicken Sie auf **Importieren** und wählen Sie Ihre Dateien. Docuvate liest sie im Hintergrund, Sie können weiterarbeiten.',
+        ],
+        bullets: [
+          '**PDF und Bilder:** PDF, JPEG, PNG, TIFF, WebP, GIF.',
+          '**Office:** Word, Excel, PowerPoint und OpenDocument.',
+          '**Text und E-Mail:** TXT, Markdown, CSV, RTF, HTML, EML und MSG.',
+        ],
+        callout: {
+          variant: 'info',
+          text: 'Passwortgeschützte PDFs kann Docuvate nicht lesen. Entfernen Sie vorher den Schutz.',
+        },
+      },
+      {
+        id: 'pruefen',
+        heading: 'Werte prüfen',
+        paragraphs: [
+          '**Werte prüfen** im Eingang zeigt offene Werte nacheinander neben dem Dokument. Bestätigte und korrigierte Werte ersetzt eine erneute Erkennung nicht. Eine Ausnahme gilt beim [Abgleich mit Paperless-ngx](/docs/umstieg-von-paperless#abgleich).',
+          'Mit der Tastatur geht es am schnellsten:',
+        ],
+        bullets: [
+          '`Enter` oder `A`: Wert bestätigen',
+          '`E`: Wert korrigieren',
+          '`X`: Vorschlag verwerfen',
+          '`N`: Angabe steht nicht im Dokument',
+          '`J` und `K`: vor und zurück',
+          '`S`: überspringen',
+        ],
+      },
+      {
+        id: 'fristen',
+        heading: 'Fristen im Blick',
+        paragraphs: [
+          'Docuvate sammelt Datumswerte aus Ihren Schemas unter **Fristen**. Dafür braucht das Datumsfeld im Schema eine Rolle, zum Beispiel „Fälligkeit“ oder „Kündbar bis“. Unbestätigte Termine erscheinen auch, mit dem Hinweis „unsicher“.',
+          'Auf Wunsch erinnert Docuvate per E-Mail. Den Vorlauf bestimmt die Rolle:',
+        ],
+        bullets: [
+          'Termin: 1 Tag vorher',
+          'Fälligkeit und Frist: 3 Tage vorher',
+          'Kündbar bis und Gültig bis: 14 Tage vorher',
+          'Laufzeitende: 30 Tage vorher',
+          'Über einen privaten Link erscheinen die Fristen auch in Google Kalender, Outlook oder Apple Kalender. Wer den Link hat, sieht Titel, Daten und Beträge, aber keine Dateien.',
+        ],
+        callout: {
+          variant: 'warning',
+          text: 'Verlassen Sie sich bei wichtigen Fristen nicht allein auf die Erkennung. Prüfen Sie das Datum im Original und bestätigen Sie es.',
+        },
+      },
+      {
+        id: 'daten',
+        heading: 'Daten nutzen',
+        paragraphs: [
+          'Unter **Datenansichten** steht jedes Schema als Tabelle, die Sie als CSV herunterladen können.',
+        ],
+        bullets: [
+          '**Aktuell:** der jetzige Stand, auch mit unbestätigten Werten.',
+          '**Veröffentlicht:** ein festgeschriebener Stand, der sich nicht mehr ändert. Neue Werte ergeben eine neue Revision.',
+          'Summen bildet Docuvate nur innerhalb einer Währung.',
+        ],
+      },
+    ],
+  },
+  paperlessSwitch: {
+    meta: {
+      title: 'Umstieg von Paperless-ngx | Docuvate Dokumentation',
+      description:
+        'Paperless-ngx mit Docuvate verbinden: was übernommen wird, was fehlt und was beim erneuten Abgleich passiert.',
+    },
+    title: 'Umstieg von Paperless-ngx',
+    lead: 'Docuvate übernimmt Ihr Archiv aus Paperless-ngx (2.x und 3.x) und ändert dort nichts. Sie können beide Systeme nebeneinander testen.',
+    sections: [
+      {
+        id: 'ablauf',
+        heading: 'So gehen Sie vor',
+        paragraphs: [],
+        steps: [
+          {
+            title: 'Verbinden',
+            body: 'Unter **Einrichten → Konnektoren** Paperless-ngx wählen, Adresse und API-Token eintragen. Benutzername und Passwort gehen auch.',
+          },
+          {
+            title: 'Vorschau ansehen',
+            body: '**Import-Vorschau** zählt, was übernommen würde, und speichert noch nichts.',
+          },
+          {
+            title: 'Texterkennung wählen',
+            body: 'Standard ist der Text aus Paperless-ngx. Das ist schneller, liefert aber keine Positionen auf der Seite. Wenn Sie Felder nach Schema lesen wollen, wählen Sie die erneute Erkennung durch Docuvate.',
+          },
+          {
+            title: 'Import starten',
+            body: 'Fehlgeschlagene Dokumente stehen danach in einer Liste und lassen sich erneut importieren.',
+          },
+        ],
+      },
+      {
+        id: 'zuordnung',
+        heading: 'Was übernommen wird',
+        paragraphs: [],
+        bullets: [
+          '**Originaldatei**, auf Wunsch auch die archivierte PDF.',
+          '**Tags und Dokumenttypen** werden Labels. Farben von Tags bleiben erhalten.',
+          '**Korrespondenten** werden Absender.',
+          '**Speicherpfade** werden Ordner.',
+          '**Benutzerdefinierte Felder, Archivnummer (ASN), Notizen und Datum** bleiben erhalten.',
+        ],
+      },
+      {
+        id: 'grenzen',
+        heading: 'Was noch fehlt',
+        paragraphs: [],
+        bullets: [
+          'Verschachtelte Tags kommen ohne ihre Hierarchie an.',
+          'Benutzerdefinierte Felder vom Typ „Langtext“ werden ohne Meldung ausgelassen.',
+          'Verknüpfungen zwischen Dokumenten bleiben nur als Text erhalten.',
+          'Benutzer, Rechte und Workflows werden nicht übernommen.',
+        ],
+      },
+      {
+        id: 'abgleich',
+        heading: 'Erneuter Abgleich',
+        paragraphs: ['Spätere Läufe holen nur, was sich in Paperless-ngx geändert hat.'],
+        callout: {
+          variant: 'warning',
+          text: 'Ändert sich ein Dokument in Paperless-ngx, überschreibt der nächste Lauf Titel, Labels, Ordner, Notizen und Feldwerte in Docuvate, **auch bestätigte**. Importieren Sie nach dem Umstieg nicht erneut, wenn Sie in Docuvate weiterarbeiten.',
+        },
+      },
+      {
+        id: 'pruefen',
+        heading: 'Vor dem Abschalten',
+        paragraphs: [],
+        bullets: [
+          'Vergleichen Sie die Zahl der Dokumente in beiden Systemen und öffnen Sie Stichproben.',
+          'Richten Sie ein [Backup](/docs/backup-und-upgrade) für Docuvate ein.',
+          'Behalten Sie Paperless-ngx und seine Sicherung, bis Sie sicher sind.',
+          'Die Unterschiede beider Programme stehen im [Vergleich](/docs/vergleiche/paperless-ngx).',
+        ],
+      },
+    ],
+  },
+  outlook: {
+    meta: {
+      title: 'Stand und Ausblick | Docuvate Dokumentation',
+      description: 'Was Docuvate heute kann, welche Grenzen bekannt sind und woran wir arbeiten.',
+    },
+    title: 'Stand und Ausblick',
+    lead: 'Docuvate ist in der Beta. Hier steht, was Sie heute erwarten können, was noch nicht stimmt und woran wir arbeiten.',
+    sections: [
+      {
+        id: 'heute',
+        heading: 'Was heute geht',
+        paragraphs: [],
+        bullets: [
+          'Dokumente importieren, durchsuchen, in Ordner legen und labeln',
+          'Felder nach eigenem Schema lesen, prüfen und veröffentlichen',
+          'Fristen als Kalender, mit Erinnerung per E-Mail',
+          'Daten als Tabelle, CSV, über REST-API und [MCP](/docs/service-schluessel)',
+          'Import aus [Paperless-ngx](/docs/umstieg-von-paperless)',
+        ],
+      },
+      {
+        id: 'grenzen',
+        heading: 'Bekannte Grenzen',
+        paragraphs: ['Stand: 22. Dezember 2026.'],
+        bullets: [
+          '**Große Archive:** Die Web-App lädt die 200 neuesten Dokumente und den genauen Prüfstatus der ersten 60. Ältere Dokumente sind gespeichert und über API und Suche erreichbar, fehlen aber in Listen und Zählern.',
+          '**Fundstelle:** Zu automatisch gelesenen Werten wird die Stelle im Original noch nicht dauerhaft gespeichert. Über die API und MCP fehlt sie.',
+          '**Beträge:** Ohne Tausenderpunkt kann die erste Ziffer fehlen, etwa 644,76 statt 1644,76. Prüfen Sie Beträge vor dem Bestätigen.',
+          '**E-Rechnungen:** Die eingebetteten Daten von ZUGFeRD und Factur-X werden noch nicht ausgelesen, nur die sichtbare Seite.',
+          '**Labels:** Docuvate braucht einige Beispiele, bevor es Labels vorschlägt.',
+        ],
+      },
+      {
+        id: 'arbeit',
+        heading: 'Woran wir arbeiten',
+        paragraphs: ['Ohne Termine, denn die Reihenfolge kann sich ändern.'],
+        bullets: [
+          '**Fundstelle an jedem Wert:** Seite und Position werden mitgespeichert und auch über API und MCP ausgegeben.',
+          '**Assistenten schlagen nur vor:** Mit einem Zugriffsschlüssel lassen sich Werte dann nicht mehr bestätigen. Das entscheidet immer ein Mensch in der App.',
+          '**Einfacheres Menü:** Aus „Eingang“ wird „Offene Fragen“. Kalender und Datenansichten ziehen zu „Dokumente“, Schemas, Labels und Konnektoren unter „Struktur“.',
+          '**Automationen:** Einordnen, Lücken schließen und Duplikate erkennen als Abläufe, die Sie einsehen und anpassen können.',
+          '**Prism:** ein neues Modell zum Lesen von Feldern, noch im Versuch. Mehr unter [Modelle](/docs/modelle#prism).',
+        ],
+      },
+      {
+        id: 'bleibt',
+        heading: 'Was so bleibt',
+        paragraphs: [],
+        bullets: [
+          'Die Community Edition läuft ohne GPU und ohne externen KI-Dienst.',
+          'Ihre Originale bleiben unverändert.',
+          'Was Sie bestätigen, ersetzt keine erneute Erkennung.',
+        ],
+        callout: {
+          variant: 'info',
+          text: 'Fehlt Ihnen etwas oder stimmt hier etwas nicht? Schreiben Sie an hello@docuvate.de.',
+        },
+      },
+    ],
+  },
   motivation: {
     meta: {
       title: 'Motivation | Docuvate Dokumentation',
@@ -72,7 +325,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'prinzipien',
         heading: 'Unsere Prinzipien',
         bullets: [
-          '**Belege statt Behauptungen:** Jeder Wert zeigt auf seine Stelle im Original.',
+          '**Belege statt Behauptungen:** Jeder Wert soll auf seine Stelle im Original zeigen. Wie weit wir damit sind, steht unter [Stand und Ausblick](/docs/ausblick#grenzen).',
           '**Der Mensch hat das letzte Wort:** Korrekturen gehen vor und überleben jede erneute Erkennung. Unsichere Werte gehen in die Prüfung statt in die Daten.',
           '**Ehrliche Unsicherheit:** Die Erkennung ist kalibriert. Lieber eine Lücke melden als falsch raten.',
           '**CPU statt Rechenzentrum:** Docuvate läuft auf einem normalen Server mit 2 bis 4 Kernen, ohne GPU und ohne externe KI-Dienste.',
@@ -84,7 +337,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'ziel',
         heading: 'Wohin es geht',
         paragraphs: [
-          'Der Maßstab ist nicht die Erkennungsrate allein, sondern wie viele Dokumente pro Minute menschlicher Arbeit zu verlässlichen Daten werden. Auf diesen geprüften Daten entstehen Anwendungen: eine Liquiditätsvorschau aus Rechnungen und Verträgen, ein Fristenkalender, eine Nebenkostenprüfung.',
+          'Der Maßstab ist nicht die Erkennungsrate allein, sondern wie viele Dokumente pro Minute menschlicher Arbeit zu verlässlichen Daten werden. Den Fristenkalender gibt es schon. Weitere Anwendungen auf den geprüften Daten sollen folgen, etwa eine Liquiditätsvorschau oder eine Nebenkostenprüfung.',
           'Mehr zum Aufbau steht in der [Architektur](/docs/architektur), die Abgrenzung zu anderen Werkzeugen in den [Vergleichen](/docs/vergleiche/methodik).',
         ],
       },
@@ -135,14 +388,14 @@ export const docsExtendedDe: DocsExtendedContent = {
           '**Abschnitte und Tabellen:** LUNA gliedert den Text, TACO erkennt Tabellen mit Zeilen und Zellen, auch ohne Linien.',
           '**Einbettung:** multilingual-e5-small als int8-Modell in ONNX Runtime, etwa 118 MB, ohne GPU.',
           '**Labels:** wenige Beispiele genügen; die Wahrscheinlichkeiten sind kalibriert, damit „sicher“ auch sicher bedeutet.',
-          '**Felder:** Vorschläge nach dem Schema des Dokuments, jeweils mit Region im Original als Beleg.',
+          '**Felder:** Vorschläge nach dem Schema des Dokuments. Der Worker bestimmt dazu die Stelle im Original; dauerhaft gespeichert wird sie [noch nicht](/docs/ausblick#grenzen).',
         ],
       },
       {
         id: 'schichten',
         heading: 'Daten in Schichten',
         paragraphs: [
-          'Docuvate trennt, was erkannt wurde, von dem, was ein Mensch festgelegt hat. Darum kann die Erkennung jederzeit neu laufen, ohne Korrekturen zu verlieren.',
+          'Docuvate trennt, was erkannt wurde, von dem, was ein Mensch festgelegt hat. Darum kann die Erkennung jederzeit neu laufen, ohne Korrekturen zu verlieren. Der Abgleich mit [Paperless-ngx](/docs/umstieg-von-paperless#abgleich) ist davon ausgenommen.',
         ],
         figure: {
           kind: 'layers',
@@ -151,16 +404,16 @@ export const docsExtendedDe: DocsExtendedContent = {
         },
         bullets: [
           '**Original:** die Datei, wie sie ankam.',
-          '**Beobachtungen:** automatische Vorschläge mit Sicherheit und Beleg.',
+          '**Beobachtungen:** automatische Vorschläge mit Sicherheit.',
           '**Korrekturen:** Änderungen von Menschen. Auch absichtlich leere Werte bleiben erhalten.',
-          '**Bestätigte Werte und Revisionen:** veröffentlichte Revisionen sind unveränderlich und versioniert. Exporte, API und künftige Anwendungen lesen nur diese.',
+          '**Bestätigte Werte und Revisionen:** veröffentlichte Revisionen sind unveränderlich und versioniert. Datenansichten, API und MCP liefern wahlweise den aktuellen oder den veröffentlichten Stand. Für Auswertungen und Schnittstellen empfehlen wir den veröffentlichten.',
         ],
       },
       {
         id: 'betrieb',
         heading: 'Betrieb',
         paragraphs: [
-          'Für den Start reicht Docker Compose auf einem Server mit 2 bis 4 Kernen und 4 bis 8 GB Arbeitsspeicher; für Kubernetes gibt es eine eigene Anleitung. OpenTelemetry ist vorbereitet und standardmäßig aus.',
+          'Für den Start reicht Docker Compose auf einem Server mit 2 bis 4 Kernen und mindestens 6 GB Arbeitsspeicher; für Kubernetes gibt es eine eigene Anleitung. OpenTelemetry ist vorbereitet und standardmäßig aus.',
         ],
       },
     ],
@@ -195,8 +448,12 @@ export const docsExtendedDe: DocsExtendedContent = {
         bullets: [
           'Lesen: `search_documents`, `list_documents`, `get_document`, `list_labels`, `list_schemas`, `get_schema_data`.',
           'Ändern (nur mit Schreibrecht): `add_label`, `remove_label`, `confirm_field`, `upload_document`.',
-          'Bestätigungen über MCP zählen wie Korrekturen in der App und werden bei erneuter Erkennung nicht überschrieben.',
+          'Der veröffentlichte Stand kommt aus `get_schema_data` mit `published`. `current` enthält auch unbestätigte Werte.',
         ],
+        callout: {
+          variant: 'warning',
+          text: '`confirm_field` speichert einen Wert derzeit so, als hätte ihn ein Mensch bestätigt. Geben Sie Assistenten deshalb nur Leserechte. Künftig können Schlüssel Werte nur noch vorschlagen; Skripte mit `confirm_field` müssen dann angepasst werden.',
+        },
       },
       {
         id: 'rest',
@@ -224,17 +481,30 @@ export const docsExtendedDe: DocsExtendedContent = {
       description: 'Daten sichern, Migrationen und kontrollierte Upgrades bei Self-Hosting.',
     },
     title: 'Backup und Upgrade',
-    lead: 'Docuvate speichert Metadaten in PostgreSQL und Dateien in MinIO. Planen Sie Backups beider Ebenen und führen Sie Schema-Änderungen über TypeORM-Migrationen aus.',
+    lead: 'Docuvate speichert Daten in PostgreSQL und Dateien in MinIO. Sichern Sie immer beides zusammen, vor jedem Upgrade und regelmäßig.',
     sections: [
       {
         id: 'volumes',
         heading: 'Was sichern?',
         bullets: [
-          'PostgreSQL-Volume (`pgdata`): Benutzer, Labels, Dokumentmetadaten, Embeddings.',
-          'MinIO-Volume (`miniodata`): Dokument-Blobs.',
-          'Optional Worker-ML-Cache (`workermlcache`): beschleunigt Rebuilds, nicht zwingend für Datenwiederherstellung.',
+          'PostgreSQL-Volume (`pgdata`): Benutzer, Labels, Felder, Korrekturen und Revisionen.',
+          'MinIO-Volume (`miniodata`): die Originaldateien.',
+          'Die Datei `.env`: Ohne `DOCUVATE_CONNECTOR_SECRETS_KEY` lassen sich gespeicherte Zugangsdaten nicht mehr entschlüsseln. Bewahren Sie sie getrennt und geschützt auf.',
+          'Optional Worker-ML-Cache (`workermlcache`): enthält nur geladene Modelle und muss nicht gesichert werden.',
         ],
         paragraphs: [],
+      },
+      {
+        id: 'sichern',
+        heading: 'Sicherung mit Docker Compose',
+        paragraphs: [
+          'Führen Sie die Befehle im Ordner von Docuvate aus. Die App ist währenddessen nicht erreichbar.',
+        ],
+        code: 'docker compose stop api worker web sftp-ingest\ndocker compose exec -T postgres pg_dump -Fc -U docuvate docuvate > docuvate.dump\ndocker compose stop minio\ndocker run --rm -v docuvate_miniodata:/data:ro -v "$PWD":/backup alpine tar czf /backup/documents.tgz -C /data .\ndocker compose up -d',
+        callout: {
+          variant: 'warning',
+          text: 'Führen Sie nie `docker compose down -v` aus: Das löscht alle Dokumente und die Datenbank. Testen Sie die Wiederherstellung, bevor Sie sich auf eine Sicherung verlassen.',
+        },
       },
       {
         id: 'migrationen',
@@ -247,12 +517,9 @@ export const docsExtendedDe: DocsExtendedContent = {
       {
         id: 'upgrade',
         heading: 'Upgrade-Ablauf',
-        bullets: [
-          'Backup von Postgres und MinIO erstellen.',
-          'Neues Image bauen oder pullen, `docker compose up --build` (Migrate-Job muss erfolgreich sein).',
-          'Release Notes und OpenAPI auf Breaking Changes prüfen; SDK bei Bedarf neu generieren.',
-        ],
+        code: 'docker compose pull api web worker migrate\ndocker compose up -d\nbash scripts/doctor.sh',
         paragraphs: [
+          'Lesen Sie zuerst die Versionshinweise und erstellen Sie eine Sicherung. Danach laden Sie die neuen Images und starten neu. `doctor.sh` prüft anschließend, ob alles läuft.',
           'Der `db-storage-guard` stoppt den Start, wenn Postgres leer ist, aber der MinIO-Bucket noch Dateien enthält (häufig nach Projekt-Umbenennung). Nur mit `DOCUVATE_FRESH_STACK=1` bewusst überschreiben.',
         ],
       },
@@ -260,28 +527,60 @@ export const docsExtendedDe: DocsExtendedContent = {
   },
   models: {
     meta: {
-      title: 'Modelle (KI) | Docuvate Dokumentation',
-      description: 'OCR und Embeddings: CPU-first, optional GPU.',
+      title: 'Modelle und Hardware | Docuvate Dokumentation',
+      description:
+        'Welche Modelle Docuvate nutzt, was sie auf der CPU brauchen und wie weit das neue Feldmodell Prism ist.',
     },
     title: 'Modelle und Hardware',
-    lead: 'Docuvate ist CPU-first: OCR und Embeddings laufen ohne GPU. Schwere Modelle sind optional und in den Einstellungen dokumentiert.',
+    lead: 'Docuvate setzt mehrere kleine Modelle ein, jedes für eine Aufgabe. Alle laufen auf der CPU, keines davon ist ein großes Sprachmodell.',
     sections: [
       {
-        id: 'ocr',
-        heading: 'OCR und Extraktion',
-        bullets: [
-          'Standard: PaddleOCR PP-OCRv4 (lateinische Schrift, Deutsch inklusive) im Worker.',
-          'PDFs mit Textlayer werden ohne OCR gelesen; optional Tesseract oder Docling.',
-          'Heuristische Felder (Betrag, Datum, Absender) aus dem erkannten Text.',
-        ],
+        id: 'ueberblick',
+        heading: 'Welche Modelle laufen',
         paragraphs: [],
+        bullets: [
+          '**Text aus PDFs:** wird direkt gelesen, ohne Modell.',
+          '**Scans und Fotos:** PP-OCRv5 mobile für lateinische Schrift, etwa 8 MB, Apache-2.0.',
+          '**Suche, Labels und Duplikate:** `multilingual-e5-small` als int8-Modell in ONNX Runtime, etwa 118 MB, MIT.',
+          '**Felder nach Schema:** ein eigenes kleines Modell, das mögliche Werte im Dokument vergleicht und den passenden auswählt.',
+        ],
       },
       {
-        id: 'embeddings',
-        heading: 'Embeddings und Suche',
+        id: 'felder',
+        heading: 'Wie Felder gelesen werden',
         paragraphs: [
-          'Dokument-Embeddings über den Worker (`paraphrase-multilingual-MiniLM-L12-v2`). Label-Vorschläge nutzen Cosinus-Ähnlichkeit, kein LLM.',
-          'Volltextsuche mit optionaler Tippfehler-Toleranz (`pg_trgm`) und Feldfiltern; semantische Komponenten laut Repository-Konfiguration.',
+          'Docuvate sucht zuerst alle Stellen, die der Form nach passen, etwa jedes Datum. Das Modell vergleicht sie mit Name, Bedeutung und Beispielen Ihres Feldes und mit Werten, die Sie schon bestätigt haben. Ist keine Stelle sicher genug, übernimmt es keinen Wert. Dann bleibt nur eine einfache Suche nach der Feldbezeichnung, deren Treffer Sie prüfen.',
+          'Bestätigte Beispiele helfen deutlich: Im internen Test mit 120 künstlich erzeugten Rechnungen und 7 Feldern waren ohne Beispiele 44 % der Werte richtig, mit drei bestätigten Dokumenten je Layout 90 %. Mit echten Dokumenten kann das Ergebnis abweichen.',
+        ],
+      },
+      {
+        id: 'prism',
+        heading: 'Prism (Versuch)',
+        paragraphs: [
+          'Prism ist ein möglicher Nachfolger für das Lesen von Feldern. Auch Prism erfindet keinen Text: Es wählt nur Stellen aus, die im Dokument stehen, jeweils mit Seite und Position, und kann ein Feld offen lassen.',
+        ],
+        bullets: [
+          '**Noch nicht freigegeben:** Das mitgelieferte Modell `prism-synthetic-1` wurde nur mit künstlich erzeugten Seiten trainiert. Ob es bei echten Dokumenten besser ist, wissen wir noch nicht.',
+          '**Kein stiller Wechsel:** Docuvate lässt sich nicht auf ein Modell ohne Freigabe umstellen.',
+          '**Ausprobieren:** Administratoren finden Prism unter **Administration → ML-Pipeline**. Das bisherige Modell arbeitet weiter, Prism ergänzt bei neuen Dokumenten Vorschläge. Gespeichert wird nur, was ein Mensch annimmt.',
+        ],
+      },
+      {
+        id: 'hardware',
+        heading: 'Welche Hardware reicht',
+        paragraphs: [
+          'Für die Community Edition mit Docker Compose empfehlen wir 2 bis 4 Kerne und mindestens 6 GB Arbeitsspeicher. Eine GPU ist nicht nötig.',
+        ],
+        bullets: [
+          'Die Erkennung braucht im Betrieb etwa 0,9 bis 1,2 GB, der Rest der Dienste 1,5 bis 2,5 GB.',
+          'Nach einem Wechsel des Suchmodells werden vorhandene Dokumente im Hintergrund neu eingelesen. Bei großen Archiven kann das Stunden dauern.',
+        ],
+      },
+      {
+        id: 'optional',
+        heading: 'Andere Texterkennung',
+        paragraphs: [
+          'Selbst-Hoster können statt des Standards PaddleOCR (PP-OCRv4), Tesseract oder Docling einsetzen. Tesseract und Docling müssen eigens installiert werden. Alle Modelle mit Version und Lizenz stehen in [THIRD_PARTY_MODELS.md](https://github.com/Docuvate/docuvate/blob/main/THIRD_PARTY_MODELS.md).',
         ],
       },
     ],

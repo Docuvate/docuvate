@@ -5,7 +5,7 @@ import { BUILTIN_LABEL_SETS, BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts'
 import { getContent } from '../content';
 import { getDocsExtended } from '../content/docsExtended';
 import { comparePageBySlug } from './compareData';
-import { localeFromPathname, stripLocalePrefix } from './routes';
+import { localeFromPathname, stripLocalePrefix, switchLocalePath } from './routes';
 import { PUBLIC_SITE_URL } from './siteUrl';
 
 export type PageHelmet = {
@@ -24,10 +24,7 @@ function withTrailingSlashPath(path: string): string {
 }
 
 function alternatePaths(path: string): { de: string; en: string } {
-  const stripped = stripLocalePrefix(path);
-  const dePath = stripped === '/' ? '/' : stripped;
-  const enPath = stripped === '/' ? '/en' : `/en${stripped}`;
-  return { de: dePath, en: enPath };
+  return { de: switchLocalePath('de', path), en: switchLocalePath('en', path) };
 }
 
 export function pageMetaForPath(pathname: string): PageHelmet {
@@ -121,6 +118,12 @@ export function pageMetaForPath(pathname: string): PageHelmet {
   }
 
   const guidePages: Record<string, { title: string; description: string } | undefined> = {
+    '/docs/benutzen': docsExt.usingDocuvate.meta,
+    '/docs/using-docuvate': docsExt.usingDocuvate.meta,
+    '/docs/umstieg-von-paperless': docsExt.paperlessSwitch.meta,
+    '/docs/moving-from-paperless': docsExt.paperlessSwitch.meta,
+    '/docs/ausblick': docsExt.outlook.meta,
+    '/docs/outlook': docsExt.outlook.meta,
     '/docs/motivation': docsExt.motivation.meta,
     '/docs/architektur': docsExt.architecture.meta,
     '/docs/architecture': docsExt.architecture.meta,

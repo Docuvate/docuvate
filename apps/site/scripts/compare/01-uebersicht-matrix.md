@@ -1,6 +1,6 @@
 # Vergleiche: Docuvate und Alternativen
 
-> Seitenvorschlag: `/docs/vergleiche` (EN später: `/en/docs/comparisons`). Stand: 09.10.2026.
+> Seitenvorschlag: `/docs/vergleiche` (EN später: `/en/docs/comparisons`). Stand: 09.10.2026 (Docuvate-Spalte: 22.12.2026).
 
 Es gibt gute Werkzeuge für Dokumentenablage. Hier sehen Sie ehrlich, wo Docuvate passt und wo eine Alternative besser zu Ihnen passt. Alle Vergleiche nutzen dieselben 19 Kriterien in derselben Reihenfolge ([Rubrik](./00-rubrik.md)). Unbekanntes markieren wir als „nicht verifiziert“.
 

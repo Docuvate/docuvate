@@ -34,8 +34,8 @@ function isActive(
   }
 
   const normalizedItem = itemPath.replace(/\/$/, '') || '/';
-  if (normalizedItem === '/docs') {
-    if (normalizedPath !== '/docs') return false;
+  if (normalizedItem === '/docs' || normalizedItem === '/en/docs') {
+    if (normalizedPath !== normalizedItem) return false;
     if (normalizedHash) {
       const frag = normalizedHash.slice(1);
       if (sidebarHashFragments.has(frag)) return false;

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { DocsCallout } from '../components/DocsCallout';
 import { DocsPageLayout } from '../components/DocsPageLayout';
 import { DocsFigure } from '../components/DocsFigure';
 import { DocsHeading } from '../components/DocsHeading';
@@ -33,6 +34,28 @@ export function DocsGuidePageView({ page }: DocsGuidePageProps) {
               <RichText text={paragraph} />
             </p>
           ))}
+          {section.steps?.length ? (
+            <ol className="docs-steps">
+              {section.steps.map((step, i) => (
+                <li key={step.title}>
+                  <span className="docs-step-num" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <div className="docs-step-body">
+                    <strong>{step.title}</strong>
+                    <p>
+                      <RichText text={step.body} />
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {section.code ? (
+            <pre className="docs-step-code">
+              <code>{section.code}</code>
+            </pre>
+          ) : null}
           {section.figure ? (
             <DocsFigure kind={section.figure.kind} caption={section.figure.caption} />
           ) : null}
@@ -44,6 +67,11 @@ export function DocsGuidePageView({ page }: DocsGuidePageProps) {
                 </li>
               ))}
             </ul>
+          ) : null}
+          {section.callout ? (
+            <DocsCallout variant={section.callout.variant}>
+              <RichText text={section.callout.text} />
+            </DocsCallout>
           ) : null}
         </section>
       ))}

@@ -341,26 +341,26 @@ export const deContent: SiteContent = {
     ],
     quickstart: {
       heading: 'Schnellstart mit Docker Compose',
-      lead: 'Sie brauchen Docker mit Compose und etwa 4 GB freien Arbeitsspeicher.',
+      lead: 'Sie brauchen Docker mit Compose und einen Rechner mit mindestens 6 GB Arbeitsspeicher.',
       steps: [
         {
           title: 'Repository holen',
-          body: 'Klonen Sie das Repository und legen Sie die Konfiguration an.',
-          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate && cp .env.example .env',
-        },
-        {
-          title: 'Geheimnisse setzen',
-          body: 'Tragen Sie in `.env` zufällige Werte für `BETTER_AUTH_SECRET` (mindestens 32 Zeichen) und `DOCUVATE_CONNECTOR_SECRETS_KEY` ein.',
-          code: 'openssl rand -base64 48',
+          body: 'Klonen Sie das Repository.',
+          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate',
         },
         {
           title: 'Starten',
-          body: 'Der erste Start lädt die Modelle und dauert einige Minuten. Danach läuft die Web-App auf Port 5173, die API auf 3001.',
-          code: 'docker compose up --build',
+          body: 'Das Skript prüft Docker und Arbeitsspeicher, legt `.env` mit zufälligen Geheimnissen an, lädt die Images und wartet, bis alles läuft. Das dauert beim ersten Mal einige Minuten.',
+          code: 'bash scripts/quickstart.sh',
+        },
+        {
+          title: 'Anmelden',
+          body: 'Öffnen Sie `http://localhost:5173` und registrieren Sie sich. Das erste Konto können Sie selbst anlegen, alle weiteren nur per Einladung. Klemmt etwas, hilft die Diagnose:',
+          code: 'bash scripts/doctor.sh',
         },
         {
           title: 'Erstes Dokument',
-          body: 'Registrieren Sie den ersten Benutzer, übernehmen Sie ein Schema aus der Galerie und laden Sie ein Dokument hoch.',
+          body: 'Übernehmen Sie ein Schema aus dem Marktplatz und laden Sie ein Dokument hoch. Wie es weitergeht, steht unter [Mit Docuvate arbeiten](/docs/benutzen).',
         },
       ],
     },
@@ -376,12 +376,12 @@ export const deContent: SiteContent = {
         {
           icon: 'schema',
           title: 'Schemas und Felder',
-          body: 'Ein Schema legt fest, welche Werte aus einer Dokumentart gelesen werden. Fertige Schemas gibt es in der Galerie.',
+          body: 'Ein Schema legt fest, welche Werte aus einer Dokumentart gelesen werden. Fertige Schemas gibt es im [Marktplatz](/marktplatz).',
         },
         {
           icon: 'review',
           title: 'Prüfen',
-          body: 'Unsichere Werte landen in der Prüfung. Bestätigen und Korrigieren geht direkt im Dokument; Korrekturen haben Vorrang.',
+          body: 'Unsichere Werte landen im Eingang. Bestätigen und Korrigieren geht direkt im Dokument; Korrekturen haben Vorrang.',
         },
         {
           icon: 'tag',
@@ -403,7 +403,8 @@ export const deContent: SiteContent = {
     topicsHeading: 'Themen',
     selfHosting: {
       heading: 'Self-Hosting-Konfiguration',
-      intro: 'Relevante Variablen aus `.env.example`. Werte sind Beispiele für lokale Entwicklung.',
+      intro:
+        'Die wichtigsten Variablen aus `.env.example`. `scripts/quickstart.sh` erzeugt die drei Geheimnisse `BETTER_AUTH_SECRET`, `DOCUVATE_CONNECTOR_SECRETS_KEY` und `WORKER_SECRET`. Setzen Sie sie von Hand, brauchen sie mindestens 32 zufällige Zeichen; mit den Beispielwerten startet die API nicht.',
       envGroups: [
         {
           title: 'Datenbank und Cache',
@@ -430,7 +431,7 @@ export const deContent: SiteContent = {
           vars: [
             {
               name: 'BETTER_AUTH_SECRET',
-              description: 'Signing-Secret für Sessions (lang und zufällig).',
+              description: 'Geheimnis für Anmeldesitzungen (Pflicht).',
             },
             { name: 'BETTER_AUTH_URL', description: 'Öffentliche API-URL für Auth-Callbacks.' },
             { name: 'WEB_ORIGIN', description: 'Erlaubter Browser-Origin für CORS und Cookies.' },
@@ -443,7 +444,7 @@ export const deContent: SiteContent = {
             { name: 'WORKER_URL', description: 'Interne URL des Erkennungsdienstes.' },
             {
               name: 'WORKER_SECRET',
-              description: 'Gemeinsames Geheimnis zwischen API und Erkennung.',
+              description: 'Gemeinsames Geheimnis zwischen API und Erkennung (Pflicht).',
             },
           ],
         },
@@ -456,7 +457,7 @@ export const deContent: SiteContent = {
             },
             {
               name: 'DOCUVATE_CONNECTOR_SECRETS_KEY',
-              description: 'AES-Schlüssel für Geheimnisse von Verbindungen.',
+              description: 'Schlüssel für gespeicherte Zugangsdaten (Pflicht). Gut aufbewahren.',
             },
             {
               name: 'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',

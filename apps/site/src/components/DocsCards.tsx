@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
   ArrowRight,
+  ArrowRightLeft,
   BookOpen,
   Boxes,
   Braces,
@@ -11,6 +12,8 @@ import {
   Lightbulb,
   Scale,
   Ship,
+  Milestone,
+  MousePointerClick,
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -18,6 +21,10 @@ import { getDocsExtended } from '../content/docsExtended';
 import { useLocale } from '../context/LocaleContext';
 
 const ICON_BY_SLUG: [RegExp, LucideIcon][] = [
+  [/vergleiche|comparisons/, Scale],
+  [/benutzen|using/, MousePointerClick],
+  [/paperless/, ArrowRightLeft],
+  [/ausblick|outlook/, Milestone],
   [/motivation/, Lightbulb],
   [/archite/, Boxes],
   [/backup/, DatabaseBackup],
@@ -26,7 +33,6 @@ const ICON_BY_SLUG: [RegExp, LucideIcon][] = [
   [/\/api$/, Braces],
   [/sdks/, BookOpen],
   [/service/, KeyRound],
-  [/vergleiche|comparisons/, Scale],
 ];
 
 /** Entry points into the docs, one card per page in the sidebar (except the overview itself). */
@@ -42,7 +48,7 @@ export function DocsCards() {
       seen.add(base);
       return true;
     })
-    .slice(0, 9);
+    .slice(0, 12);
   return (
     <ul className="docs-cards">
       {items.map((i) => {

@@ -9,6 +9,9 @@ import { DocsPage } from './pages/DocsPage';
 import { DocsApiPage } from './pages/DocsApiPage';
 import { DocsSdksPage } from './pages/DocsSdksPage';
 import { ImprintPage, LicensePage, PrivacyPage } from './pages/LegalPage';
+import { DocsUsingPage } from './pages/docs/DocsUsingPage';
+import { DocsPaperlessSwitchPage } from './pages/docs/DocsPaperlessSwitchPage';
+import { DocsOutlookPage } from './pages/docs/DocsOutlookPage';
 import { DocsMotivationPage } from './pages/docs/DocsMotivationPage';
 import { DocsArchitecturePage } from './pages/docs/DocsArchitecturePage';
 import { DocsServiceApiKeysPage } from './pages/docs/DocsServiceApiKeysPage';
@@ -33,6 +36,9 @@ function SiteRoutes() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/docs" element={<DocsPage />} />
+          <Route path="/docs/benutzen" element={<DocsUsingPage />} />
+          <Route path="/docs/umstieg-von-paperless" element={<DocsPaperlessSwitchPage />} />
+          <Route path="/docs/ausblick" element={<DocsOutlookPage />} />
           <Route path="/docs/motivation" element={<DocsMotivationPage />} />
           <Route path="/docs/architektur" element={<DocsArchitecturePage />} />
           <Route path="/docs/service-schluessel" element={<DocsServiceApiKeysPage />} />
@@ -56,6 +62,9 @@ function SiteRoutes() {
 
           <Route path="/en" element={<LandingPage />} />
           <Route path="/en/docs" element={<DocsPage />} />
+          <Route path="/en/docs/using-docuvate" element={<DocsUsingPage />} />
+          <Route path="/en/docs/moving-from-paperless" element={<DocsPaperlessSwitchPage />} />
+          <Route path="/en/docs/outlook" element={<DocsOutlookPage />} />
           <Route path="/en/docs/motivation" element={<DocsMotivationPage />} />
           <Route path="/en/docs/architecture" element={<DocsArchitecturePage />} />
           <Route path="/en/docs/service-api-keys" element={<DocsServiceApiKeysPage />} />

@@ -5,7 +5,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { observeSiteHeaderHeight } from '../lib/siteHeaderHeight';
 import { useLocale } from '../context/LocaleContext';
-import { withLocale, type SiteLocale } from '../lib/routes';
+import { switchLocalePath, type SiteLocale } from '../lib/routes';
 import { comparisonsDetailPath, comparisonsHubPath } from '../lib/compareData';
 import { resolvePrimaryNavKey, type PrimaryNavKey } from '../lib/sitePrimaryNav';
 import { useDocuvateTheme } from '../lib/useDocuvateTheme';
@@ -19,10 +19,8 @@ const RELEASES_URL = `${GITHUB_URL}/releases`;
 
 function LocaleSwitcher({ locale, onDarkHero }: { locale: SiteLocale; onDarkHero: boolean }) {
   const location = useLocation();
-  const pathWithoutLocale =
-    locale === 'en' ? location.pathname.replace(/^\/en/, '') || '/' : location.pathname;
   const targetLocale: SiteLocale = locale === 'de' ? 'en' : 'de';
-  const href = withLocale(targetLocale, pathWithoutLocale);
+  const href = switchLocalePath(targetLocale, location.pathname);
   return (
     <Link
       className={`btn btn-ghost locale-switch${onDarkHero ? ' locale-switch-on-hero' : ''}`}
@@ -215,11 +213,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <p>
             {content.footer.copyrightLine} ·{' '}
             <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a> ·{' '}
-            <Link to={withLocale('de', path)} hrefLang="de">
+            <Link to={switchLocalePath('de', location.pathname)} hrefLang="de">
               Deutsch
             </Link>
             {' / '}
-            <Link to={withLocale('en', path)} hrefLang="en">
+            <Link to={switchLocalePath('en', location.pathname)} hrefLang="en">
               English
             </Link>
           </p>

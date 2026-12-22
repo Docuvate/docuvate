@@ -19,7 +19,7 @@
 }
 
 .inline-code-chip,
-.docs-prose code:not(.shiki code, .inline-code-chip) {
+.docs-prose code:not(.shiki code, .docs-step-code code, .inline-code-chip) {
   font-family: var(--dv-font-family-mono);
   font-size: 0.88em;
   padding: 0.12em 0.38em;
@@ -29,7 +29,7 @@
   color: var(--dv-color-text);
 }
 
-.docs-prose code:not(.shiki code) {
+.docs-prose code:not(.shiki code, .docs-step-code code) {
   font-size: 0.88em;
 }
 

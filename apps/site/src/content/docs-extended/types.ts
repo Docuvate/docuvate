@@ -7,6 +7,12 @@ export type DocGuideSection = {
   heading: string;
   paragraphs: string[];
   bullets?: string[];
+  /** Numbered steps, shown after the paragraphs. */
+  steps?: { title: string; body: string }[];
+  /** Commands to copy, shown after the paragraphs. */
+  code?: string;
+  /** A limit or warning the reader must not miss, shown last. */
+  callout?: { variant: 'info' | 'warning'; text: string };
   /** A drawn diagram shown after the paragraphs. */
   figure?: { kind: DocFigureKind; caption: string };
 };
@@ -25,6 +31,9 @@ export type DocsNavGroup = { title: string; items: DocsNavLink[] };
 
 export type DocsExtendedContent = {
   nav: DocsNavGroup[];
+  usingDocuvate: DocGuidePage;
+  paperlessSwitch: DocGuidePage;
+  outlook: DocGuidePage;
   motivation: DocGuidePage;
   architecture: DocGuidePage;
   serviceApiKeys: DocGuidePage;
