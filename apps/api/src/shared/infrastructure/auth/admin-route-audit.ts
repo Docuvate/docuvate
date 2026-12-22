@@ -23,6 +23,7 @@ export const ADMIN_ROUTE_ALLOWLIST: PublicRouteEntry[] = [
   { method: 'GET', path: '/ml/models/families' },
   { method: 'GET', path: '/ml/models/families/:familyId/versions' },
   { method: 'GET', path: '/ml/retrain/jobs' },
+  { method: 'GET', path: '/settings/ml-pipeline' },
   { method: 'PATCH', path: '/admin/users/:userId/feature-flags' },
   { method: 'PATCH', path: '/admin/users/:userId/role' },
   { method: 'PATCH', path: '/ml/models/versions/:versionId/lifecycle' },
@@ -35,9 +36,13 @@ export const ADMIN_ROUTE_ALLOWLIST: PublicRouteEntry[] = [
   { method: 'POST', path: '/admin/users/:userId/unban' },
   { method: 'POST', path: '/marketplace/submissions/:id/review' },
   { method: 'POST', path: '/ml/retrain' },
+  { method: 'POST', path: '/settings/ml-pipeline/profiles' },
+  { method: 'POST', path: '/settings/ml-pipeline/profiles/:revision/validate' },
   { method: 'PUT', path: '/admin/oidc-providers/:id' },
   { method: 'PUT', path: '/admin/password-policy' },
   { method: 'PUT', path: '/connectors/oauth/apps/:provider' },
+  { method: 'PUT', path: '/settings/ml-pipeline/active' },
+  { method: 'PUT', path: '/settings/ml-pipeline/candidate' },
 ];
 
 function guardsOf(target: object): unknown[] {

@@ -69,9 +69,7 @@ const SKIP_DIRS = new Set([
 ]);
 
 function isAllowlisted(relPath) {
-  return ALLOWLIST.some((rule) =>
-    rule instanceof RegExp ? rule.test(relPath) : relPath === rule
-  );
+  return ALLOWLIST.some((rule) => (rule instanceof RegExp ? rule.test(relPath) : relPath === rule));
 }
 
 function walk(dir, out = []) {

@@ -118,6 +118,10 @@ function run(name, cfg) {
       `${name} doctor regressed: ${score} < baseline ${cfg.baselineScore} (target ${baseline.targetMinScore})`
     );
     if (score === 0) printDiagnostics(name, cfg.command, cwd, res);
+    // `--score` prints the number alone; the findings say what to fix.
+    if (cfg.command.includes(' --score')) {
+      console.error(runCommand(cfg.command.replace(' --score', ''), cwd).stdout.slice(-20_000));
+    }
     process.exit(1);
   }
   console.log(`${name} doctor OK: ${score} (baseline ${cfg.baselineScore}, target ${baseline.targetMinScore})`);

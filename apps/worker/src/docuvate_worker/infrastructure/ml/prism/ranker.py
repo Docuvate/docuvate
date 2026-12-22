@@ -112,6 +112,6 @@ def fuse_examples(posterior: Array, similarity: Array) -> Array:
 
 def ranked(scores: Array, eligible: npt.NDArray[np.bool_], ids: list[str], top: int) -> list[int]:
     """Best eligible unit indices; ties are broken by unit id, independent of input order."""
-    index = np.flatnonzero(eligible)
-    order = sorted(index.tolist(), key=lambda i: (-float(scores[i]), ids[i]))
+    index: list[int] = [int(i) for i in np.flatnonzero(eligible)]
+    order = sorted(index, key=lambda i: (-float(scores[i]), ids[i]))
     return order[:top]
