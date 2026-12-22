@@ -37,13 +37,15 @@ export class RefreshHeuristicFieldSuggestionsUseCase {
     });
     const firstLine = text.split('\n').find((line) => line.trim().length > 0) ?? null;
     const merged = dedupeExtractedFields(
-      stripJunkHeuristicFieldSuggestions(
-        mergeExtractionFieldRows(kept, suggestions),
-        { title: doc.title, filename: doc.filename, firstLine }
-      )
+      stripJunkHeuristicFieldSuggestions(mergeExtractionFieldRows(kept, suggestions), {
+        title: doc.title,
+        filename: doc.filename,
+        firstLine,
+      })
     );
     await this.documents.updateForUser(documentId, userId, {
       extractionFields: merged,
+      automatic: true,
     });
     await this.documents.setHeuristicFieldExtractorVersion(
       documentId,

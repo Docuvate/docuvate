@@ -61,6 +61,7 @@ export class PromoteHighConfidenceExtractionSuggestionsUseCase {
     }
     await this.documents.updateForUser(documentId, userId, {
       extractionFields: dedupeExtractedFields(working),
+      automatic: true,
       ...(documentDate ? { documentDate } : {}),
     });
   }

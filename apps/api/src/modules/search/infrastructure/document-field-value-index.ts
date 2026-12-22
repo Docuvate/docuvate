@@ -134,9 +134,7 @@ async function insertFieldValueRow(
   row: DocumentFieldValueRow,
   keepConfirmed = false
 ): Promise<void> {
-  const guard = keepConfirmed
-    ? 'WHERE NOT document_field_values.user_confirmed OR EXCLUDED.user_confirmed'
-    : '';
+  const guard = keepConfirmed ? 'WHERE NOT document_field_values.user_confirmed' : '';
   await db.query(
     `INSERT INTO document_field_values (
        document_id, field_storage_key, value_text, confidence, user_confirmed,

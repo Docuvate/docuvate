@@ -58,6 +58,11 @@ export interface DocumentUpdatePatch {
   folderId?: string | null;
   tagIds?: string[];
   extractionFields?: ExtractedField[];
+  /**
+   * The field list comes from recognition, not from a person. Values confirmed in the meantime
+   * then stay as they are, even when the list was read before that.
+   */
+  automatic?: boolean;
   extractionBlocks?: ExtractionBlock[];
 }
 

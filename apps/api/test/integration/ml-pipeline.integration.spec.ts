@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { randomUUID } from 'node:crypto';
 
-import type { FeatureFlagsDto } from '@docuvate/contracts';
+import type { ExtractedField, FeatureFlagsDto } from '@docuvate/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { PgDocumentRepository } from '../../src/modules/documents/infrastructure/pg-document.repository.js';
@@ -343,5 +343,37 @@ describe('ML pipeline profiles (integration)', () => {
       ])
     );
     expect(fields).toHaveLength(3);
+  });
+
+  it('an automatic write holding an old field list keeps what a person decided meanwhile', async () => {
+    const documents = new PgDocumentRepository(pool);
+    const write = (fields: ExtractedField[], automatic = false) =>
+      documents.updateForUser(documentId, alice, {
+        extractionFields: fields,
+        ...(automatic ? { automatic: true } : {}),
+      });
+    const stored = async () =>
+      (await documents.findByIdForUser(documentId, alice))?.extraction?.fields ?? [];
+
+    await write([
+      { key: 'global:total', value: 'recognized', confidence: 0.9 },
+      { key: 'global:note', value: 'confirmed earlier', userConfirmed: true },
+    ]);
+    const stale = await stored();
+    // A person confirms one value and takes back another while the model runs.
+    await write([
+      { key: 'global:total', value: 'by a person', userConfirmed: true },
+      { key: 'global:empty', value: '', userConfirmed: true },
+    ]);
+    await write([...stale, { key: 'global:empty', value: 'invented', confidence: 0.9 }], true);
+
+    const fields = await stored();
+    expect(fields).toContainEqual(
+      expect.objectContaining({ key: 'global:total', value: 'by a person', userConfirmed: true })
+    );
+    expect(fields).toContainEqual(
+      expect.objectContaining({ key: 'global:empty', value: '', userConfirmed: true })
+    );
+    expect(fields.some((f) => f.key === 'global:note')).toBe(false);
   });
 });

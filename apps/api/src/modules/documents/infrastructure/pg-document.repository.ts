@@ -684,7 +684,15 @@ export class PgDocumentRepository implements DocumentRepository {
           );
         }
         if (nextFields !== undefined) {
-          await replaceDocumentExtractionFields(client, id, userId, nextFields);
+          const automatic = patch.automatic === true;
+          await replaceDocumentExtractionFields(
+            client,
+            id,
+            userId,
+            // Confirmed rows in an automatic list are only copies, possibly outdated ones.
+            automatic ? nextFields.filter((f) => f.userConfirmed !== true) : nextFields,
+            { keepConfirmed: automatic }
+          );
         }
         if (nextBlocks !== undefined) {
           const stored = await client.query(

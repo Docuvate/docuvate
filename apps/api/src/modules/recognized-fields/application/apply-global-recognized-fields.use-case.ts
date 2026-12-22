@@ -290,6 +290,7 @@ export class ApplyGlobalRecognizedFieldsUseCase {
         if (clearedFields !== existing) {
           await this.documents.updateForUser(documentId, userId, {
             extractionFields: clearedFields,
+            automatic: true,
           });
         }
         return;
@@ -302,6 +303,7 @@ export class ApplyGlobalRecognizedFieldsUseCase {
 
       await this.documents.updateForUser(documentId, userId, {
         extractionFields: nextFields,
+        automatic: true,
       });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);

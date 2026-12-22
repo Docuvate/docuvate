@@ -113,14 +113,18 @@ export class AcceptDocumentReviewUseCase {
     const fieldDefinitions = await loadFieldDefinitionLookup(this.pool, userId);
     const fields = doc.extraction?.fields ?? [];
     const extractedText = doc.extraction?.text ?? '';
-    const firstLine =
-      extractedText.split('\n').find((line) => line.trim().length > 0) ?? null;
-    const builtReviewableFields = buildReviewFieldSuggestions(fields, catalogKeys, fieldDefinitions, {
-      title: doc.title,
-      filename: doc.filename,
-      firstLine,
-      minConfidence,
-    });
+    const firstLine = extractedText.split('\n').find((line) => line.trim().length > 0) ?? null;
+    const builtReviewableFields = buildReviewFieldSuggestions(
+      fields,
+      catalogKeys,
+      fieldDefinitions,
+      {
+        title: doc.title,
+        filename: doc.filename,
+        firstLine,
+        minConfidence,
+      }
+    );
     const rejects = await this.regions.listActiveFieldSuggestionRejects(documentId);
     const reviewableFields = filterRejectedReviewFieldSuggestions(builtReviewableFields, rejects);
     const reviewableKeys = new Set(reviewableFields.map((field) => field.key));
@@ -152,8 +156,7 @@ export class AcceptDocumentReviewUseCase {
       const semantic = suggestion.key;
       nextFields = nextFields.filter(
         (row) =>
-          parseSuggestionStorageKey(row.key) !== semantic &&
-          semanticFieldKey(row) !== semantic
+          parseSuggestionStorageKey(row.key) !== semantic && semanticFieldKey(row) !== semantic
       );
       if (!nextFields.some((row) => semanticFieldKey(row) === semantic)) {
         const accepted: ExtractedField = {
@@ -175,10 +178,15 @@ export class AcceptDocumentReviewUseCase {
     }
 
     if (acceptedFields > 0 || documentDatePatch !== undefined) {
-      await this.updateDocument.execute(documentId, userId, {
-        extractionFields: dedupeExtractedFields(nextFields),
-        ...(documentDatePatch ? { documentDate: documentDatePatch } : {}),
-      });
+      await this.updateDocument.execute(
+        documentId,
+        userId,
+        {
+          extractionFields: dedupeExtractedFields(nextFields),
+          ...(documentDatePatch ? { documentDate: documentDatePatch } : {}),
+        },
+        { automatic: !confirmedByUser }
+      );
       const updated = await this.documents.findByIdForUser(documentId, userId);
       if (updated) {
         await this.syncSearchIndex.execute(userId, documentId, {

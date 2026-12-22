@@ -39,7 +39,9 @@ export class UpdateDocumentUseCase {
   async execute(
     id: string,
     userId: string,
-    body: UpdateDocumentRequest
+    body: UpdateDocumentRequest,
+    /** Set by automatic review, never by a request. */
+    options: { automatic?: boolean } = {}
   ): Promise<UpdateDocumentResult> {
     const existing = await this.documents.findByIdForUser(id, userId);
     if (!existing) {
@@ -108,6 +110,7 @@ export class UpdateDocumentUseCase {
       folderId: placement ? placement.folderId : undefined,
       tagIds: body.tagIds,
       extractionFields: body.extractionFields,
+      ...(options.automatic ? { automatic: true } : {}),
       extractionBlocks: body.extractionBlocks,
     });
 
