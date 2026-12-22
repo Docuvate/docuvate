@@ -15,9 +15,12 @@ export function confirmField(docId, apiKey, value) {
   return api(`/documents/${docId}/field-confirmations`, { method: 'POST', body: { fieldKey: apiKey, value: String(value ?? '') } });
 }
 
-/** Writes one field into the document's extraction fields; the API records it as a correction. */
-export function writeField(doc, apiKey, value, userConfirmed) {
-  const current = doc.api?.extraction?.fields ?? [];
+/** Writes one field into the document's extraction fields; the API records it as a correction.
+ * The API replaces the whole list, so it is built from the stored fields and never from what the
+ * screen happened to load: a missing entry would delete that value, confirmed or not. */
+export async function writeField(doc, apiKey, value, userConfirmed) {
+  const stored = await api(`/documents/${doc.id}`);
+  const current = stored.extraction?.fields ?? [];
   const next = current.some((f) => f.key === apiKey)
     ? current.map((f) => (f.key === apiKey ? { ...f, value: String(value ?? ''), userConfirmed } : f))
     : [...current, { key: apiKey, value: String(value ?? ''), userConfirmed }];

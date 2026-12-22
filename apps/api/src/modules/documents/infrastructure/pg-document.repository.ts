@@ -26,7 +26,10 @@ import { layoutTokensFromIr } from '../../document-regions/domain/layout-tokens.
 import { remapActiveRegionsOnClient } from '../../document-regions/infrastructure/pg-document-region.repository.js';
 import { hashNormalizedExtractedText } from '../../duplicates/domain/normalized-extracted-text-hash.js';
 import { globalFieldStorageKey } from '../../recognized-fields/domain/recognized-field.entity.js';
-import { upsertDocumentFieldValue } from '../../search/infrastructure/document-field-value-index.js';
+import {
+  loadDocumentFieldValues,
+  upsertDocumentFieldValue,
+} from '../../search/infrastructure/document-field-value-index.js';
 import type { DocumentEntity, DocumentStatus } from '../domain/document.entity.js';
 import { rewriteLayoutIrText } from '../domain/layout-ir-text.js';
 import {
@@ -326,9 +329,16 @@ export class PgDocumentRepository implements DocumentRepository {
     const emptyExtraction: DocumentExtractionRows = { fields: [], blocks: [], images: [] };
     let entities: DocumentEntity[];
     if (paginated) {
+      const fields = filters.includeFields
+        ? await loadDocumentFieldValues(
+            this.pool,
+            rows.map((raw) => parseString(requireRecord(raw).id))
+          )
+        : null;
       entities = rows.map((raw) => {
         const row = requireRecord(raw);
-        return this.mapRow(row, emptyExtraction);
+        const own = fields?.get(parseString(row.id));
+        return this.mapRow(row, own ? { ...emptyExtraction, fields: own } : emptyExtraction);
       });
     } else {
       const extractions = await loadExtractionForDocuments(

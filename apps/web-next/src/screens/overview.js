@@ -20,7 +20,7 @@ export function Overview() {
   const recent = [...docs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Übersicht' }]} />
   <div class="content"><div class="pad">
-    <div class="ph"><div><h1>${S.open.length === 0 ? 'Alles erledigt' : S.open.length === 1 ? 'Eine Entscheidung offen' : S.open.length + ' Entscheidungen offen'}</h1><p>${docs.filter((d) => d.schema && ['ready', 'published'].includes(d.state)).length} von ${docs.length} Dokumenten sind vollständig erfasst.</p></div>
+    <div class="ph"><div><h1>${S.open.length === 0 ? (S.loading ? 'Dokumente werden geladen' : 'Alles erledigt') : S.open.length === 1 ? 'Eine Entscheidung offen' : S.open.length + ' Entscheidungen offen'}</h1><p>${docs.filter((d) => d.schema && ['ready', 'published'].includes(d.state)).length} von ${docs.length} Dokumenten sind vollständig erfasst.</p></div>
       <div class="act">${S.open.some((i) => i.field) ? html`<button class="btn" onClick=${() => nav('review')}><${Icon} n="list-checks" />Werte prüfen</button>` : null}<button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button></div></div>
     <div class="stats">
       <button class="stat" onClick=${() => nav('documents')}><div class="v num">${fmtNum(S.stats?.documentsTotal ?? S.docs.length, 0)}</div><div class="l">Dokumente</div></button>

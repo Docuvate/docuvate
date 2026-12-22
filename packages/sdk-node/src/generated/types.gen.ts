@@ -2935,6 +2935,10 @@ export type ListDocumentsData = {
          */
         includeTagSuggestions?: boolean;
         /**
+         * When true, include the field values of each document as `fields`.
+         */
+        includeFields?: boolean;
+        /**
          * Maximum documents per page (default 50, max 200).
          */
         limit?: number;
@@ -3046,6 +3050,10 @@ export type ExportDocumentFieldValuesData = {
          * When true, include open tag suggestions on each document.
          */
         includeTagSuggestions?: boolean;
+        /**
+         * When true, include the field values of each document as `fields`.
+         */
+        includeFields?: boolean;
         /**
          * Maximum documents per page (default 50, max 200).
          */

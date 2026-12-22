@@ -7,6 +7,7 @@ import { Topbar } from '../components/shell.js';
 import { Badge, ValState, fmtVal } from '../components/ui.js';
 import { downloadCsv } from '../lib-csv.js';
 import { fmtDate, fmtMoney } from '../lib/format.js';
+import { useGrowing } from '../lib/growing.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { usePersisted } from '../lib/store.js';
@@ -23,7 +24,6 @@ const COLS = [
   ['date', 'Datum'],
   ['state', 'Status'],
   ['total', 'Betrag'],
-  ['pages', 'Seiten'],
 ];
 
 function folderMatch(d, fid) {
@@ -87,6 +87,10 @@ export function Library({ sub }) {
         : String(d[k] ?? '');
     return [...r].sort((a, b) => (v(a) > v(b) ? 1 : v(a) < v(b) ? -1 : 0) * dir);
   }, [S.docs, folder, q, filters, sort]);
+  const [shown, onScroll] = useGrowing(
+    docs.length,
+    [folder, q, view, sort, filters.map((x) => x.id)].join('|')
+  );
   const focused = S.docs.find((d) => d.id === focus);
   const month = new Date().toISOString().slice(0, 7);
   const FILTERS = [
@@ -248,7 +252,7 @@ export function Library({ sub }) {
             }}><${Icon} n="trash-2" s=${14} />Löschen</button><button class="btn sm ghost" style=${{ marginLeft: 'auto' }} onClick=${() => setSel([])}>Auswahl aufheben</button></div>`
           : null
       }
-      <div class=${'libbody' + (drop ? ' drop' : '')} onDragOver=${(e) => {
+      <div class=${'libbody' + (drop ? ' drop' : '')} onScroll=${onScroll} onDragOver=${(e) => {
         if (![...e.dataTransfer.types].includes('Files')) return;
         e.preventDefault();
         setDrop(true);
@@ -274,9 +278,9 @@ export function Library({ sub }) {
                     : html`<h3>Noch keine Dokumente</h3><p>Ziehen Sie Dateien hierher oder wählen Sie sie aus.</p><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button>`
               }</div>`
             : view === 'gallery'
-              ? html`<div class="gal">${docs.map((d) => html`<button key=${d.id} class=${'card' + (sel.includes(d.id) ? ' sel' : '')} onClick=${(e) => (e.ctrlKey || e.metaKey ? toggleSel(d.id) : setFocus(d.id))} onDblClick=${() => nav('doc/' + d.id)}><div class="thumb"><i class="h"></i><i></i><i style=${{ width: '80%' }}></i><i></i><i style=${{ width: '60%' }}></i></div><div style=${{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${d.title}</div><${Badge} state=${d.state} /></button>`)}</div>`
+              ? html`<div class="gal">${docs.slice(0, shown).map((d) => html`<button key=${d.id} class=${'card' + (sel.includes(d.id) ? ' sel' : '')} onClick=${(e) => (e.ctrlKey || e.metaKey ? toggleSel(d.id) : setFocus(d.id))} onDblClick=${() => nav('doc/' + d.id)}><div class="thumb"><i class="h"></i><i></i><i style=${{ width: '80%' }}></i><i></i><i style=${{ width: '60%' }}></i></div><div style=${{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${d.title}</div><${Badge} state=${d.state} /></button>`)}</div>`
               : html`<table class="grid"><thead><tr><th style=${{ width: 32 }}><input type="checkbox" class="cb" aria-label="Alle auswählen" checked=${allOn} onChange=${() => setSel(allOn ? [] : docs.map((d) => d.id))} /></th>${COLS.filter(([k]) => cols.includes(k)).map(([k, l]) => html`<th key=${k} class=${k === 'total' ? 'r' : ''}><button style=${{ border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit', display: 'inline-flex', gap: 4, alignItems: 'center' }} onClick=${() => setSort([k, sort[0] === k ? -sort[1] : 1])}>${l}${sort[0] === k && html`<${Icon} n=${sort[1] > 0 ? 'arrow-up' : 'arrow-down'} s=${12} />`}</button></th>`)}</tr></thead>
-          <tbody>${docs.map((d) => html`<tr key=${d.id} class=${sel.includes(d.id) || focus === d.id ? 'sel' : ''} onClick=${() => setFocus(d.id)} onDblClick=${() => nav('doc/' + d.id)} style=${{ cursor: 'default' }}><td onClick=${(e) => e.stopPropagation()}><input type="checkbox" class="cb" aria-label=${'Auswählen: ' + d.title} checked=${sel.includes(d.id)} onChange=${() => toggleSel(d.id)} /></td>${COLS.filter(([k]) => cols.includes(k)).map(([k]) => html`<td key=${k} class=${k === 'total' ? 'r' : ''}>${cell(d, k)}</td>`)}</tr>`)}</tbody></table>`
+          <tbody>${docs.slice(0, shown).map((d) => html`<tr key=${d.id} class=${sel.includes(d.id) || focus === d.id ? 'sel' : ''} onClick=${() => setFocus(d.id)} onDblClick=${() => nav('doc/' + d.id)} style=${{ cursor: 'default' }}><td onClick=${(e) => e.stopPropagation()}><input type="checkbox" class="cb" aria-label=${'Auswählen: ' + d.title} checked=${sel.includes(d.id)} onChange=${() => toggleSel(d.id)} /></td>${COLS.filter(([k]) => cols.includes(k)).map(([k]) => html`<td key=${k} class=${k === 'total' ? 'r' : ''}>${cell(d, k)}</td>`)}</tr>`)}</tbody></table>`
         }
       </div>
     </div>
@@ -289,7 +293,7 @@ function DocInspector({ d, onClose }) {
     <div style=${{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}><b style=${{ flex: 1, fontSize: 14 }}>${d.title}</b><button class="icon-btn" onClick=${onClose} aria-label="Schließen"><${Icon} n="x" /></button></div>
     <div class="thumb" style=${{ marginBottom: 12, maxHeight: 220, aspectRatio: 'auto', height: 180 }}><i class="h"></i><i></i><i style=${{ width: '70%' }}></i><i></i><i></i><i style=${{ width: '40%' }}></i></div>
     <div style=${{ display: 'flex', gap: 6, marginBottom: 12 }}><a class="btn primary" href=${BASE + 'doc/' + d.id}><${Icon} n="square-pen" />Öffnen</a><${Badge} state=${d.state} /></div>
-    <dl class="kv"><dt>Absender</dt><dd>${d.from}</dd><dt>Schema</dt><dd>${d.schema ? (SCHEMAS.find((s) => s.id === d.schema)?.name ?? '—') : '—'}</dd><dt>Datum</dt><dd>${fmtDate(d.date)}</dd><dt>Datei</dt><dd class="muted" style=${{ overflowWrap: 'anywhere' }}>${d.file} · ${d.pages} S. · ${d.size}</dd></dl>
+    <dl class="kv"><dt>Absender</dt><dd>${d.from}</dd><dt>Schema</dt><dd>${d.schema ? (SCHEMAS.find((s) => s.id === d.schema)?.name ?? '—') : '—'}</dd><dt>Datum</dt><dd>${fmtDate(d.date)}</dd><dt>Datei</dt><dd class="muted" style=${{ overflowWrap: 'anywhere' }}>${d.file}${d.pages ? ` · ${d.pages} S.` : ''} · ${d.size}</dd></dl>
     ${d.fields.length ? html`<div class="section-t">Strukturierte Daten</div><dl class="kv">${d.fields.map((fl) => html`<${Fragment} key=${fl.key}><dt>${fl.label}</dt><dd><${ValState} st=${fl.st} conf=${fl.conf} />${fmtVal(fl)}</dd></${Fragment}>`)}</dl>` : null}
     ${d.note ? html`<div class="reason" style=${{ marginTop: 12 }}><${Icon} n="info" />${d.note}</div>` : null}
   </aside>`;

@@ -73,7 +73,8 @@ export function toDocumentListItemDto(
 
 export function toDocumentListResponse(
   page: ListedDocumentPage,
-  libraryUi?: { showDocumentOwnerLine: boolean }
+  libraryUi?: { showDocumentOwnerLine: boolean },
+  includeFields = false
 ): {
   items: DocumentListItemDto[];
   nextCursor: string | null;
@@ -82,9 +83,10 @@ export function toDocumentListResponse(
   libraryUi?: { showDocumentOwnerLine: boolean };
 } {
   return {
-    items: page.items.map(({ entity, duplicateCandidateCount, duplicateStack }) =>
-      toDocumentListItemDto(entity, duplicateCandidateCount, duplicateStack)
-    ),
+    items: page.items.map(({ entity, duplicateCandidateCount, duplicateStack }) => ({
+      ...toDocumentListItemDto(entity, duplicateCandidateCount, duplicateStack),
+      ...(includeFields ? { fields: entity.extraction?.fields ?? [] } : {}),
+    })),
     nextCursor: page.nextCursor,
     hasMore: page.hasMore,
     total: page.total,

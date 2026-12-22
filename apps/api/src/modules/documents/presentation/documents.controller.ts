@@ -168,7 +168,7 @@ export class DocumentsController {
     const userCount = await this.installationUserCount.countActiveUsers();
     const libraryUi = { showDocumentOwnerLine: userCount > 1 };
     if (!filters.includeTagSuggestions) {
-      return toDocumentListResponse(page, libraryUi);
+      return toDocumentListResponse(page, libraryUi, filters.includeFields);
     }
     const items = await Promise.all(
       page.items.map(async ({ entity, duplicateCandidateCount, duplicateStack }) => {

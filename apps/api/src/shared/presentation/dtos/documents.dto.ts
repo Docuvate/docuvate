@@ -137,6 +137,15 @@ export class DocumentListQueryDto {
   includeTagSuggestions?: boolean;
 
   @ApiPropertyOptional({
+    type: Boolean,
+    description: 'When true, include the field values of each document as `fields`.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalQueryBoolean(value))
+  @IsBoolean()
+  includeFields?: boolean;
+
+  @ApiPropertyOptional({
     default: 50,
     minimum: 1,
     maximum: 200,

@@ -66,6 +66,27 @@ describe('document list keyset pagination', () => {
     expect(total).toBe(5);
   });
 
+  it('returns field values with the page only when asked for', async () => {
+    const before = await repo.listPageForUser(userId, { limit: 5 });
+    const [withValues, withoutValues] = before.entities.map((d) => d.id);
+    await pool.query(
+      `INSERT INTO document_field_values (document_id, field_storage_key, value_text, confidence, user_confirmed)
+       VALUES ($1, 'vendor', 'Stadtwerke', 0.7, true), ($1, 'total_amount', '84,20 EUR', 0.6, false)`,
+      [withValues]
+    );
+
+    const plain = await repo.listPageForUser(userId, { limit: 5 });
+    expect(plain.entities.flatMap((d) => d.extraction?.fields ?? [])).toEqual([]);
+
+    const full = await repo.listPageForUser(userId, { limit: 5, includeFields: true });
+    const byId = new Map(full.entities.map((d) => [d.id, d.extraction?.fields ?? []]));
+    expect(byId.get(withValues)).toEqual([
+      expect.objectContaining({ key: 'total_amount', value: '84,20 EUR' }),
+      expect.objectContaining({ key: 'vendor', value: 'Stadtwerke', userConfirmed: true }),
+    ]);
+    expect(byId.get(withoutValues)).toEqual([]);
+  });
+
   it('lists all rows when limit is not set on repository filters', async () => {
     const all = await repo.listForUser(userId, {});
     expect(all).toHaveLength(5);

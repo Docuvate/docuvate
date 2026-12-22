@@ -30,7 +30,7 @@ export function toDraft(s) {
     labelIds: s.assign.labelIds,
   };
 }
-const DETAIL_LIMIT = 60;
+const PAGE_SIZE = 200;
 
 function formatBytes(n) {
   if (!n && n !== 0) return '—';
@@ -196,13 +196,6 @@ function mapDocument(dto, detail, schemas) {
   };
 }
 
-async function inBatches(items, size, fn) {
-  const out = [];
-  for (let i = 0; i < items.length; i += size)
-    out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
-  return out;
-}
-
 function mapFolders(items) {
   const byParent = new Map();
   for (const f of items) {
@@ -251,10 +244,38 @@ export async function loadDocument(id, schemas) {
   return mapDocument(detail, detail, schemas);
 }
 
-/** Everything the screens need right after sign-in. */
+/** One page of the document list with field values, newest first. */
+async function documentPage(cursor) {
+  const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+  return api(
+    `/documents?limit=${PAGE_SIZE}&sort=createdAt&order=desc&includeFields=true${after}`
+  );
+}
+
+const mapPage = (items, schemas) =>
+  items.map((d) => mapDocument(d, { ...d, extraction: { fields: d.fields ?? [] } }, schemas));
+
+/** Adds a page to the list. Documents already there may be newer than the page and stay. */
+export function mergeDocuments(docs, page) {
+  const known = new Set(docs.map((d) => d.id));
+  return [...docs, ...page.filter((d) => !known.has(d.id))];
+}
+
+/** Loads every page after the first; `onPage` gets the mapped documents of each one. */
+export async function loadRemainingDocuments(cursor, getSchemas, onPage, isCancelled) {
+  let next = cursor;
+  while (next && !isCancelled()) {
+    const res = await documentPage(next);
+    if (isCancelled()) return;
+    next = res.hasMore ? res.nextCursor : null;
+    onPage(mapPage(res.items ?? [], getSchemas()), next);
+  }
+}
+
+/** Everything the screens need right after sign-in. Further documents follow in the background. */
 export async function loadWorkspace() {
   const [docsRes, foldersRes, tagsRes, schemasRes, stats, dupRes] = await Promise.all([
-    api('/documents?limit=200&sort=createdAt&order=desc'),
+    documentPage(null),
     api('/folders'),
     api('/tags'),
     api('/extraction-schemas'),
@@ -264,16 +285,14 @@ export async function loadWorkspace() {
   const tags = tagsRes.items ?? [];
   const tagsById = new Map(tags.map((t) => [t.id, t]));
   const schemas = (schemasRes.items ?? []).map((s) => mapSchema(s, tagsById));
-  const list = docsRes.items ?? [];
-  const details = await inBatches(list.slice(0, DETAIL_LIMIT), 6, (d) =>
-    api(`/documents/${d.id}`).catch(() => null)
-  );
-  const docs = list.map((d, i) => mapDocument(d, details[i] ?? null, schemas));
+  const docs = mapPage(docsRes.items ?? [], schemas);
   const dupSets = dupRes.items ?? [];
   markDuplicates(docs, dupSets);
   return {
     dupSets,
     docs,
+    nextCursor: docsRes.hasMore ? docsRes.nextCursor : null,
+    total: docsRes.total ?? docs.length,
     schemas,
     folders: mapFolders(foldersRes.items ?? []),
     labels: tags.filter((t) => !t.isInbox).map((t) => t.name),

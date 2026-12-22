@@ -8,9 +8,11 @@ import { onUnauthorized } from './api/client.js';
 import { getSession, signOut } from './api/session.js';
 import {
   loadDocument,
+  loadRemainingDocuments,
   loadWorkspace,
   mapSchema,
   markDuplicates,
+  mergeDocuments,
   toDraft,
 } from './api/workspace.js';
 import { ImportDrawer, Palette, Sidebar } from './components/shell.js';
@@ -33,7 +35,7 @@ import { Overview } from './screens/overview.js';
 import { Duplicates, LabelsScreen, Review } from './screens/review.js';
 import { SchemaEditor, SchemaLibrary, SchemaWizard } from './screens/schemas.js';
 import { Settings } from './screens/settings/Settings.js';
-import { Ctx, openItems } from './state/context.js';
+import { Ctx, openItems, useApp } from './state/context.js';
 import {
   DOCS,
   FOLDERS,
@@ -44,6 +46,8 @@ import {
   setLabelNames,
   setSchemaGlobals,
 } from './state/workspace.js';
+
+const POLL_BATCH = 20;
 
 export function Root() {
   const [session, setSession] = useState(undefined);
@@ -106,6 +110,35 @@ function App({ session, workspace, onSignedOut }) {
     setSchemas(list);
   };
   const [dupSets, setDupSets] = useState(workspace.dupSets);
+  // The first page is shown at once, the rest of the archive follows in the background.
+  const [rest, setRest] = useState({ cursor: workspace.nextCursor, failed: false });
+  const restCursor = useRef(workspace.nextCursor);
+  const removedIds = useRef(new Set());
+  useEffect(() => {
+    if (!restCursor.current || rest.failed) return undefined;
+    let cancelled = false;
+    loadRemainingDocuments(
+      restCursor.current,
+      () => schemasRef.current,
+      (page, next) => {
+        restCursor.current = next;
+        markDuplicates(page, dupSets);
+        setDocs((ds) =>
+          mergeDocuments(
+            ds,
+            page.filter((d) => !removedIds.current.has(d.id))
+          )
+        );
+        if (!next) setRest({ cursor: null, failed: false });
+      },
+      () => cancelled
+    ).catch(() => {
+      if (!cancelled) setRest({ cursor: restCursor.current, failed: true });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rest.failed]);
   const [, setFolderRev] = useState(0);
   const [toast, setToast] = useState(null);
   useEffect(() => {
@@ -121,14 +154,16 @@ function App({ session, workspace, onSignedOut }) {
   const queueRef = useRef([]);
   // Decided values stay in the list (ticked off); new documents and deleted ones are followed.
   const reviewQueue = useMemo(() => {
-    const has = (it) => docs.find((d) => d.id === it.docId)?.fields.some((x) => x.key === it.key);
+    const byId = new Map(docs.map((d) => [d.id, d]));
+    const has = (it) => byId.get(it.docId)?.fields.some((x) => x.key === it.key);
     const q = queueRef.current.filter(has);
+    const queued = new Set(q.map((x) => x.id));
     for (const d of docs)
       for (const fl of d.fields)
         if (
           !d.dupOf &&
           ((fl.st === 'missing' && !fl.notPresent) || (fl.st === 'extracted' && fl.conf < 0.85)) &&
-          !q.some((x) => x.docId === d.id && x.key === fl.key)
+          !queued.has(d.id + ':' + fl.key)
         )
           q.push({ id: d.id + ':' + fl.key, docId: d.id, key: fl.key });
     queueRef.current = q;
@@ -183,12 +218,23 @@ function App({ session, workspace, onSignedOut }) {
     .join(',');
   useEffect(() => {
     if (!busyIds) return undefined;
+    // A large import can queue thousands: ask for a few at a time, in turns.
+    const ids = busyIds.split(',');
+    let at = 0;
     const t = setInterval(() => {
-      busyIds.split(',').forEach((id) => reload(id).catch(() => {}));
+      const turn = ids.length > POLL_BATCH ? [...ids, ...ids].slice(at, at + POLL_BATCH) : ids;
+      at = (at + POLL_BATCH) % ids.length;
+      turn.forEach((id) => reload(id).catch(() => {}));
     }, 4000);
     return () => clearInterval(t);
   }, [busyIds]);
   const A = {
+    resumeLoading: () => setRest((r) => ({ ...r, failed: false })),
+    async openDocument(id) {
+      const d = await loadDocument(id, schemasRef.current);
+      markDuplicates([d], dupSets);
+      setDocs((ds) => mergeDocuments(ds, [d]));
+    },
     setTheme,
     setCollapsed,
     setPalette,
@@ -342,11 +388,14 @@ function App({ session, workspace, onSignedOut }) {
       }
     },
     deleteDocs(ids) {
-      const order = docs.map((d) => d.id);
+      // Documents loaded in the meantime are older than the ones known here and stay behind them.
+      const order = new Map(docs.map((d, i) => [d.id, i]));
+      const rank = (d) => order.get(d.id) ?? order.size;
       const removed = docs.filter((d) => ids.includes(d.id));
       if (!removed.length) return;
       const restore = (back) =>
-        setDocs((ds) => [...ds, ...back].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)));
+        setDocs((ds) => [...ds, ...back].sort((a, b) => rank(a) - rank(b)));
+      ids.forEach((id) => removedIds.current.add(id));
       setDocs((ds) => ds.filter((d) => !ids.includes(d.id)));
       const pending = { ids: removed.map((d) => d.id) };
       pending.timer = setTimeout(async () => {
@@ -542,6 +591,9 @@ function App({ session, workspace, onSignedOut }) {
     user,
     dupSets,
     stats: workspace.stats,
+    loading: rest.cursor
+      ? { loaded: docs.length, total: workspace.total, failed: rest.failed }
+      : null,
     tags: workspace.tags,
   };
   useEffect(() => {
@@ -588,8 +640,7 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'settings') screen = html`<${Settings} sub=${r1} />`;
   else if (r0 === 'admin') screen = html`<${Settings} sub=${r1} area="admin" />`;
   else if (r0 === 'overview') screen = html`<${Overview} />`;
-  else if (r0 === 'doc')
-    screen = html`<${NotFound} crumbs=${[{ t: 'Dokumente', href: BASE + 'documents' }, { t: 'Nicht gefunden' }]} title="Dokument nicht gefunden" text="Es wurde gelöscht oder gehört zu einem anderen Arbeitsbereich." back="documents" backLabel="Zu den Dokumenten" />`;
+  else if (r0 === 'doc') screen = html`<${DocumentGate} key=${r1} id=${r1} />`;
   else screen = html`<${NotFound} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}</main></div>
     ${palette && html`<${Palette} />`}${importOpen && html`<${ImportDrawer} />`}
@@ -605,6 +656,17 @@ function App({ session, workspace, onSignedOut }) {
       }<button class="icon-btn" aria-label="Schließen" onClick=${() => setToast(null)}><${Icon} n="x" s=${14} /></button></div>`
     }
   </${Ctx.Provider}>`;
+}
+
+/* A link can point to a document that is not loaded yet: fetch it before calling it missing. */
+function DocumentGate({ id }) {
+  const { A } = useApp();
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    A.openDocument(id).catch(() => setMissing(true));
+  }, [id]);
+  if (!missing) return html`<div class="boot">Dokument wird geladen …</div>`;
+  return html`<${NotFound} crumbs=${[{ t: 'Dokumente', href: BASE + 'documents' }, { t: 'Nicht gefunden' }]} title="Dokument nicht gefunden" text="Es wurde gelöscht oder gehört zu einem anderen Arbeitsbereich." back="documents" backLabel="Zu den Dokumenten" />`;
 }
 
 /* A render error must not leave a blank page: report it, keep the user's place, offer a reload. */

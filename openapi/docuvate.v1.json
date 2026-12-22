@@ -4771,6 +4771,15 @@
             }
           },
           {
+            "name": "includeFields",
+            "required": false,
+            "in": "query",
+            "description": "When true, include the field values of each document as `fields`.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -5195,6 +5204,15 @@
             "required": false,
             "in": "query",
             "description": "When true, include open tag suggestions on each document.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeFields",
+            "required": false,
+            "in": "query",
+            "description": "When true, include the field values of each document as `fields`.",
             "schema": {
               "type": "boolean"
             }

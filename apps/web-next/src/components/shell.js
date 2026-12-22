@@ -7,6 +7,7 @@ import { api } from '../api/client.js';
 import { initials } from '../api/session.js';
 import { loadWebExtension } from '../extensions.js';
 import { errorText } from '../i18n.js';
+import { fmtNum } from '../lib/format.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { usePersisted } from '../lib/store.js';
@@ -109,6 +110,11 @@ export function Topbar({ crumbs }) {
   return html`<header class="top">
     <button class="icon-btn mobile-only" aria-label="Navigation öffnen" onClick=${() => A.setCollapsed(false)}><${Icon} n="menu" /></button>
     <nav class="crumbs" aria-label="Pfad">${crumbs.map((c, i) => html`<${Fragment} key=${i}>${i > 0 && html`<span class="sep">/</span>`}${c.href ? html`<a href=${c.href}>${c.t}</a>` : html`<span>${c.t}</span>`}</${Fragment}>`)}</nav>
+    ${
+      S.loading
+        ? html`<span class="muted num load-more" role="status">${S.loading.failed ? 'Nicht alle Dokumente geladen' : `Lädt Dokumente: ${fmtNum(S.loading.loaded, 0)} von ${fmtNum(S.loading.total, 0)}`}${S.loading.failed ? html` <button class="btn sm" onClick=${A.resumeLoading}>Weiter laden</button>` : null}</span>`
+        : null
+    }
     <button class="search-trigger" onClick=${() => A.setPalette(true)}><${Icon} n="search" s=${15} /><span>Suchen, springen …</span><kbd>Ctrl K</kbd></button>
     <div style=${{ position: 'relative' }}>
       <button class="icon-btn" aria-label="Aktivität" aria-expanded=${actOpen} onClick=${() => setActOpen(!actOpen)}><${Icon} n="bell" />${S.jobs.some((j) => j.state === 'failed') && html`<span class="dot"></span>`}</button>

@@ -6,6 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Topbar } from '../components/shell.js';
 import { confTone, fmtVal } from '../components/ui.js';
 import { fmtDate, pct } from '../lib/format.js';
+import { useGrowing } from '../lib/growing.js';
 import { BASE, Icon, Swatch, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
@@ -27,11 +28,12 @@ export function Review({ sub }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const item = queue[idx];
-  const doc = item && S.docs.find((d) => d.id === item.docId);
+  const docById = useMemo(() => new Map(S.docs.map((d) => [d.id, d])), [S.docs]);
+  const [shown, onScroll] = useGrowing(queue.length, '');
+  const doc = item && docById.get(item.docId);
   const fl = doc && doc.fields.find((x) => x.key === item.key);
   const done = (it) => {
-    const d = S.docs.find((x) => x.id === it.docId);
-    const v = d.fields.find((x) => x.key === it.key);
+    const v = docById.get(it.docId).fields.find((x) => x.key === it.key);
     return (
       ['confirmed', 'corrected', 'rejected'].includes(v.st) || (v.st === 'missing' && v.notPresent)
     );
@@ -80,6 +82,8 @@ export function Review({ sub }) {
     return () => window.removeEventListener('keydown', onKey);
   });
   const left = queue.filter((x) => !done(x)).length;
+  if (!item && S.loading)
+    return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Eingang', href: BASE + 'inbox' }, { t: 'Werte prüfen' }]} /><div class="content"><div class="empty"><h3>Weitere Dokumente werden geladen</h3><p>Bisher ist nichts offen.</p></div></div></${Fragment}>`;
   if (!item)
     return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Eingang', href: BASE + 'inbox' }, { t: 'Werte prüfen' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="check-check" s=${22} /></div><h3>Alles geprüft</h3><p>Es gibt keine unsicheren oder fehlenden Werte.</p><button class="btn" onClick=${() => nav('inbox')}>Zum Eingang</button></div></div></${Fragment}>`;
   const reason =
@@ -91,8 +95,8 @@ export function Review({ sub }) {
   const schemaField = SCHEMAS.find((s) => s.id === doc.schema)?.fields.find((x) => x.id === fl.key);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Eingang', href: BASE + 'inbox' }, { t: `Werte prüfen: ${left} offen` }]} />
   <div class="content" style=${{ overflow: 'hidden' }}><div class="rv">
-    <nav class="queue" aria-label="Prüfwarteschlange">${queue.map((it, k) => {
-      const d = S.docs.find((x) => x.id === it.docId);
+    <nav class="queue" aria-label="Prüfwarteschlange" onScroll=${onScroll}>${queue.slice(0, Math.max(shown, idx + 50)).map((it, k) => {
+      const d = docById.get(it.docId);
       const v = d.fields.find((x) => x.key === it.key);
       return html`<button key=${it.id} class=${'qi' + (k === idx ? ' on' : '') + (done(it) ? ' done' : '')} onClick=${() => {
         setIdx(k);

@@ -959,6 +959,8 @@ export interface DocumentListQuery {
   order?: SortOrder;
   /** Include open tag suggestions on each list item (library label chips). */
   includeTagSuggestions?: boolean;
+  /** Include the field values of each document, so a client need not load every document. */
+  includeFields?: boolean;
   /** Page size (HTTP list only; internal repository calls omit for unpaginated reads). */
   limit?: number;
   /** Opaque keyset cursor from a previous response's `nextCursor`. */
@@ -969,7 +971,10 @@ export interface DocumentListQuery {
 export type DocumentListItemDto = Omit<
   DocumentDto,
   'extraction' | 'recognizedFieldAttempts' | 'tagSuggestions' | 'notes'
->;
+> & {
+  /** Present when the list was requested with `includeFields`. */
+  fields?: ExtractedField[];
+};
 
 export interface DocumentListResponseDto {
   items: DocumentListItemDto[];
