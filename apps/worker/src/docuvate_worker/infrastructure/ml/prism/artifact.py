@@ -129,49 +129,53 @@ def _path_model(name: str, data: dict[str, Any], calibration: dict[str, Any]) ->
     )
 
 
+def _parse_artifact(directory: Path) -> PrismArtifact:
+    manifest_bytes = _read(directory / "manifest.json")
+    manifest = json.loads(manifest_bytes)
+    if manifest.get("schemaVersion") != SCHEMA_VERSION or manifest.get("kind") != KIND:
+        raise ArtifactError("unsupported manifest version or kind")
+    artifact_id = str(manifest.get("artifactId", ""))
+    if not _ID.match(artifact_id) or artifact_id != directory.name:
+        raise ArtifactError("artifactId must equal the directory name")
+    weights_bytes = _read(directory / "weights.json")
+    if hashlib.sha256(weights_bytes).hexdigest() != manifest.get("weightsSha256"):
+        raise ArtifactError("weights.json does not match the manifest checksum")
+    fixture = manifest.get("fixture") is True
+    encoder = manifest.get("encoder") or {}
+    encoder_id = str(encoder.get("spaceId", ""))
+    if encoder.get("dim") != EMBEDDING_DIM:
+        raise ArtifactError(f"encoder dimension must be {EMBEDDING_DIM}")
+    known = encoder_id == encoder_space_id()
+    if not known and not (fixture and encoder_id == FIXTURE_ENCODER_ID):
+        raise ArtifactError("trained for another embedding space")
+    if fixture and not fixtures_allowed():
+        raise ArtifactError("test fixture; not usable in this environment")
+    weights = json.loads(weights_bytes)
+    calibration = manifest.get("calibration") or {}
+    names = [n for n in ("direct", "relation") if n in weights]
+    if not names:
+        raise ArtifactError("no ranking path in weights.json")
+    return PrismArtifact(
+        artifact_id=artifact_id,
+        digest=hashlib.sha256(manifest_bytes).hexdigest(),
+        encoder_id=encoder_id,
+        paths={n: _path_model(n, weights[n], calibration.get(n) or {}) for n in names},
+        license_commercial_use=str(
+            (manifest.get("license") or {}).get("commercialUse", "unverified")
+        ),
+        release_status=str((manifest.get("release") or {}).get("status", "not_approved")),
+        fixture=fixture,
+    )
+
+
 def load_artifact(directory: Path) -> PrismArtifact:
     """Read and validate one artifact directory (manifest.json + weights.json)."""
     try:
-        manifest_bytes = _read(directory / "manifest.json")
-        manifest = json.loads(manifest_bytes)
-        if manifest.get("schemaVersion") != SCHEMA_VERSION or manifest.get("kind") != KIND:
-            raise ArtifactError("unsupported manifest version or kind")  # noqa: TRY301
-        artifact_id = str(manifest.get("artifactId", ""))
-        if not _ID.match(artifact_id) or artifact_id != directory.name:
-            raise ArtifactError("artifactId must equal the directory name")  # noqa: TRY301
-        weights_bytes = _read(directory / "weights.json")
-        if hashlib.sha256(weights_bytes).hexdigest() != manifest.get("weightsSha256"):
-            raise ArtifactError("weights.json does not match the manifest checksum")  # noqa: TRY301
-        fixture = manifest.get("fixture") is True
-        encoder = manifest.get("encoder") or {}
-        encoder_id = str(encoder.get("spaceId", ""))
-        if encoder.get("dim") != EMBEDDING_DIM:
-            raise ArtifactError(f"encoder dimension must be {EMBEDDING_DIM}")  # noqa: TRY301
-        known = encoder_id == encoder_space_id()
-        if not known and not (fixture and encoder_id == FIXTURE_ENCODER_ID):
-            raise ArtifactError("trained for another embedding space")  # noqa: TRY301
-        if fixture and not fixtures_allowed():
-            raise ArtifactError("test fixture; not usable in this environment")  # noqa: TRY301
-        weights = json.loads(weights_bytes)
-        calibration = manifest.get("calibration") or {}
-        names = [n for n in ("direct", "relation") if n in weights]
-        if not names:
-            raise ArtifactError("no ranking path in weights.json")  # noqa: TRY301
-        return PrismArtifact(
-            artifact_id=artifact_id,
-            digest=hashlib.sha256(manifest_bytes).hexdigest(),
-            encoder_id=encoder_id,
-            paths={n: _path_model(n, weights[n], calibration.get(n) or {}) for n in names},
-            license_commercial_use=str(
-                (manifest.get("license") or {}).get("commercialUse", "unverified")
-            ),
-            release_status=str((manifest.get("release") or {}).get("status", "not_approved")),
-            fixture=fixture,
-        )
-    except ArtifactError:
-        raise
+        return _parse_artifact(directory)
     except (OSError, ValueError, TypeError, AttributeError, KeyError) as error:
-        raise ArtifactError(f"unreadable artifact: {type(error).__name__}") from error
+        known = isinstance(error, ArtifactError)
+        reason = str(error) if known else f"unreadable artifact: {type(error).__name__}"
+        raise ArtifactError(reason) from error
 
 
 _cache: dict[tuple[str, str], PrismArtifact] = {}
