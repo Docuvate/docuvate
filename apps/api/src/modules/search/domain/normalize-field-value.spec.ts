@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   digitsOnlyForSearch,
   normalizeFieldValue,
+  parseDateValue,
   parseQueryScalarProbe,
 } from './normalize-field-value.js';
 
@@ -26,7 +27,36 @@ describe('normalizeFieldValue', () => {
   });
 });
 
+describe('parseDateValue', () => {
+  it.each([
+    ['19.12.2026', '2026-12-19'],
+    ['19.12.26', '2026-12-19'],
+    ['1. 2. 2027', '2027-02-01'],
+    ['04.04.2023 14:58:00', '2023-04-04'],
+    ['zum 31.12.2026 (Zugang beim Anbieter)', '2026-12-31'],
+    ['31. Dez. 2026', '2026-12-31'],
+    ['Köln, den 1. März 2027', '2027-03-01'],
+    ['31/12/2026', '2026-12-31'],
+    ['December 31, 2026', '2026-12-31'],
+    ['2026-12-31T00:00:00Z', '2026-12-31'],
+  ])('reads %s', (text, iso) => {
+    expect(parseDateValue(text)).toBe(iso);
+  });
+
+  it.each(['31.02.2026', '01.01.2026 - 31.12.2026', '3 Monate zum Vertragsende', '12.2026', ''])(
+    'does not guess: %s',
+    (text) => {
+      expect(parseDateValue(text)).toBeNull();
+    }
+  );
+});
+
 describe('parseQueryScalarProbe', () => {
+  it('treats a query as a date only when it is nothing else', () => {
+    expect(parseQueryScalarProbe('15. März 2024').dateIso).toBe('2024-03-15');
+    expect(parseQueryScalarProbe('Rechnung 15.03.2024').dateIso).toBeNull();
+  });
+
   it('detects query amount and date probes', () => {
     expect(parseQueryScalarProbe('12,50').numeric).toBe(12.5);
     expect(parseQueryScalarProbe('15.03.2024').dateIso).toBe('2024-03-15');

@@ -423,6 +423,22 @@ describe('extraction schemas (Postgres)', () => {
       )
     ).toEqual([]);
     expect((await deadlines.list(userB, '2027-01-01', '2027-12-31')).items).toEqual([]);
+
+    // A value stored without a date column is read from its text; an unclear one is reported.
+    await pool.query(
+      `UPDATE document_field_values SET value_date = NULL,
+              value_text = CASE field_storage_key WHEN 'global:kuendbar_bis' THEN 'zum 30.06.27'
+                                                  ELSE 'drei Monate zum Ende' END
+        WHERE document_id = $1 AND field_storage_key IN ('global:kuendbar_bis', 'global:vertragsende')`,
+      [docId]
+    );
+    const reread = await deadlines.list(userA, '2027-01-01', '2027-12-31');
+    expect(reread.items.filter((d) => d.documentId === docId).map((d) => d.date)).toEqual([
+      '2027-06-30',
+    ]);
+    expect(reread.unreadable.filter((d) => d.documentId === docId)).toMatchObject([
+      { fieldKey: 'vertragsende', role: 'term_end', text: 'drei Monate zum Ende' },
+    ]);
     await expect(deadlines.list(userA, '2027-12-31', '2027-01-01')).rejects.toThrow();
 
     const people = new PersonScopeResolver(

@@ -26,13 +26,17 @@ from docuvate_worker.infrastructure.extract_memory.raster_settings import (
 from docuvate_worker.infrastructure.extractors.pdf_raster import iter_pdf_page_images
 from docuvate_worker.infrastructure.extractors.rapidocr_loader import build_rapidocr_engine
 from docuvate_worker.infrastructure.extractors.rapidocr_protocol import OcrImage, RapidOcrEngine
-from docuvate_worker.infrastructure.ml.docai.paths import docai_model_dir
+from docuvate_worker.infrastructure.ml.docai.paths import (
+    ocr_recognition_keys_path,
+    ocr_recognition_model_path,
+)
 from docuvate_worker.infrastructure.onnx_runtime_env import configure_onnx_runtime_env
 from docuvate_worker.infrastructure.worker_memory_hygiene import reclaim_python_heap
 
 logger = logging.getLogger(__name__)
 
-RAPIDOCR_BUNDLE_ID = "rapidocr:docai-v0.3-en-latin-rec"
+# Registered in third-party-models.manifest.json (CI-enforced).
+RAPIDOCR_BUNDLE_ID = "rapidocr:latin-PP-OCRv5-mobile-rec"
 _REC_BATCH_NUM = 3
 
 
@@ -52,25 +56,20 @@ def _get_rapidocr() -> RapidOcrEngine:
     if _rapidocr_holder.instance is not None:
         return _rapidocr_holder.instance
     configure_onnx_runtime_env()
-    model_dir = docai_model_dir()
-    ocr_cfg_path = model_dir / "config.json"
-    rec_path = model_dir / "ocr" / "en_PP-OCRv5_rec_mobile.onnx"
     threads = int(os.environ.get("DOCUVATE_DOCAI_THREADS", "2"))
     kwargs: dict[str, Any] = {
         "intra_op_num_threads": threads,
         "inter_op_num_threads": 1,
         "rec_batch_num": _REC_BATCH_NUM,
+        "rec_model_path": str(ocr_recognition_model_path()),
+        "rec_keys_path": str(ocr_recognition_keys_path()),
     }
-    if rec_path.is_file():
-        kwargs["rec_model_path"] = str(rec_path)
     logger.info(
-        "Initializing RapidOCR DocAI v0.3 (rec_batch_num=%s, bundle=%s)",
+        "Initializing RapidOCR (rec_batch_num=%s, bundle=%s)",
         _REC_BATCH_NUM,
         RAPIDOCR_BUNDLE_ID,
     )
     _rapidocr_holder.instance = build_rapidocr_engine(**kwargs)
-    if not ocr_cfg_path.is_file():
-        logger.warning("DocAI config.json missing at %s", ocr_cfg_path)
     return _rapidocr_holder.instance
 
 

@@ -17,23 +17,6 @@ from tests.synthetic_scan_pdfs import scanned_image_only_pdf
 logger = logging.getLogger(__name__)
 
 
-def _paddle_ocr_usable() -> bool:
-    try:
-        from docuvate_worker.infrastructure.extractors.paddle_engine import (  # noqa: PLC0415
-            _get_paddle_ocr,
-        )
-
-        _get_paddle_ocr()
-    except Exception:
-        return False
-    return True
-
-
-def _require_paddle_ocr() -> None:
-    if not _paddle_ocr_usable():
-        pytest.skip("PaddleOCR cannot be imported or initialised in this environment")
-
-
 def _png_ocr_fixture_bytes() -> bytes:
     w_px, h_px = 900, 220
     img = Image.new("RGB", (w_px, h_px), color=(255, 255, 255))
@@ -97,24 +80,21 @@ def _assert_equivalent(
 
 
 @pytest.mark.parametrize(
-    ("content_factory", "mime_type", "require_ocr", "require_nonempty_blocks"),
+    ("content_factory", "mime_type", "require_nonempty_blocks"),
     [
-        (delivery_note_table_pdf, "application/pdf", False, False),
-        (scanned_image_only_pdf, "application/pdf", True, True),
-        (_png_ocr_fixture_bytes, "image/png", True, True),
+        (delivery_note_table_pdf, "application/pdf", False),
+        (scanned_image_only_pdf, "application/pdf", True),
+        (_png_ocr_fixture_bytes, "image/png", True),
     ],
     ids=["native_pdf", "scanned_image_only", "png_image"],
 )
 def test_pipeline_extractor_matches_baseline(
     content_factory: Callable[[], bytes],
     mime_type: str,
-    require_ocr: bool,
     require_nonempty_blocks: bool,
     request: pytest.FixtureRequest,
 ) -> None:
     case_id = request.node.callspec.id if request.node.callspec else "unknown"
-    if require_ocr:
-        _require_paddle_ocr()
     content = content_factory()
     _assert_equivalent(
         content,

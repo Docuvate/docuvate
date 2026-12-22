@@ -151,10 +151,11 @@ export function mapDocumentRow(
   const text = parseOptionalString(row.extracted_text);
   const layoutIrAvailable = parseBoolean(row.layout_ir_available);
   const layoutIrPages = parseLayoutIrPagesJson(row.layout_ir_pages_json);
+  // Values entered by hand count without recognized text, or the next edit would drop them.
   const extraction =
-    text != null
+    text != null || fields.length > 0
       ? {
-          text,
+          text: text ?? '',
           fields,
           blocks: blocks.length > 0 ? blocks : undefined,
           images: images.length > 0 ? images : undefined,

@@ -96,10 +96,23 @@ export interface DeadlineDto {
   } | null;
 }
 
+/** A value in a field with a date role that does not name one clear date. */
+export interface UnreadableDeadlineDto {
+  documentId: string;
+  documentTitle: string;
+  fieldKey: string;
+  fieldLabel: string;
+  role: DateFieldRole;
+  /** The value as it stands in the document. */
+  text: string;
+}
+
 export interface DeadlineListDto {
   from: string;
   to: string;
   items: DeadlineDto[];
+  /** Independent of the range: these would otherwise be missing without a word. */
+  unreadable: UnreadableDeadlineDto[];
 }
 
 /** The private calendar subscription link of the signed-in user (or workspace scope). */

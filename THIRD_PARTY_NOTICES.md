@@ -16,9 +16,9 @@ Copyright Beijing Academy of Artificial Intelligence (BAAI) and contributors. Us
 
 Copyright PaddlePaddle authors and contributors. Detection and recognition weights downloaded by PaddleOCR at runtime. See [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR).
 
-### RapidOCR / PP-OCRv5 English-Latin recognition (Apache-2.0)
+### RapidOCR / PP-OCRv5 Latin recognition (Apache-2.0)
 
-Copyright PaddlePaddle and RapidAI contributors. Shipped in the DocAI v0.3 bundle (`en_PP-OCRv5_rec_mobile.onnx`) for optional `DOCUVATE_OCR_BACKEND=rapidocr`. See [RapidOCR](https://github.com/RapidAI/RapidOCR).
+Copyright PaddlePaddle and RapidAI contributors. `latin_PP-OCRv5_mobile_rec.onnx` is the default text recognition; the DocAI v0.3 bundle also contains `en_PP-OCRv5_rec_mobile.onnx`. See [RapidOCR](https://github.com/RapidAI/RapidOCR).
 
 ### DocAI v0.3 CPU bundle — CORD field/link heads (CC-BY-4.0)
 

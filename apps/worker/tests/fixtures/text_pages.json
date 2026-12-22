@@ -1,0 +1,130 @@
+{
+  "grid": {
+    "cols": 90,
+    "rows": 60,
+    "marginX": 0.08,
+    "marginY": 0.06
+  },
+  "cases": [
+    {
+      "name": "short list",
+      "text": "Todos\r\n- Miete zahlen\r\n\r\n\tKündigen\r\n",
+      "pages": [["Todos", "- Miete zahlen", "", "    Kündigen"]]
+    },
+    {
+      "name": "empty file",
+      "text": "",
+      "pages": [[""]]
+    },
+    {
+      "name": "wraps at a space",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb",
+      "pages": [
+        [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbb"
+        ]
+      ]
+    },
+    {
+      "name": "space exactly after the last column",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+      "pages": [
+        [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "breaks a long word",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "pages": [
+        [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "xxxxxxxxxx"
+        ]
+      ]
+    },
+    {
+      "name": "keeps the indent of a long word",
+      "text": "    xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "pages": [
+        [
+          "    xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "xxxxxxxxxxxxxx"
+        ]
+      ]
+    },
+    {
+      "name": "new page after 60 lines",
+      "text": "Zeile\n",
+      "repeat": 61,
+      "pages": [
+        [
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile",
+          "Zeile"
+        ],
+        ["Zeile"]
+      ]
+    }
+  ]
+}

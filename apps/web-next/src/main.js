@@ -20,7 +20,7 @@ import React, {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { buildObjects, loadLayout, loadPages, pageText } from './editor/documentLayout.js';
+import { buildObjects, loadLayout, loadPages, NoPreviewError, pageText } from './editor/documentLayout.js';
 import { editCell, loadRegions, overlap, regionToObject, removeObject, saveObject } from './editor/regions.js';
 
 import { api, onUnauthorized } from './api/client.js';
@@ -161,7 +161,7 @@ function SubmitDialog({ onClose, initialKind = 'schema', initialSchemaId, catego
       await Api.submitToMarketplace(kind === 'schema' ? { ...common, schemaId, ...(replaces ? { replacesEntryId: replaces } : {}) } : { ...common, labelIds, name: setName.trim(), description: setDesc.trim(), icon: 'package' });
       A.toast('Eingereicht. Sie sehen den Status unter „Meine Einreichungen“.'); onClose(true);
     } catch (e) {
-      A.toast(e.message.includes('notYourEntry') ? 'Dieser Eintrag stammt von jemand anderem. Speichern Sie eine Kopie, um sie einzureichen.' : e.message.includes('tooManyPending') ? 'Sie haben schon fünf Einreichungen in Prüfung.' : 'Nicht eingereicht: ' + e.message);
+      A.toast(e.key?.includes('notYourEntry') ? 'Dieser Eintrag stammt von jemand anderem. Speichern Sie eine Kopie, um sie einzureichen.' : e.key?.includes('tooManyPending') ? 'Sie haben schon fünf Einreichungen in Prüfung.' : 'Nicht eingereicht: ' + e.message);
       setBusy(false);
     }
   }
@@ -365,12 +365,12 @@ document.addEventListener('click', (e) => {
 function openItems(docs) {
   const items = [];
   for (const d of docs) {
-    if (d.state === 'failed') items.push({ id: d.id + ':fail', doc: d, kind: 'error', title: 'Texterkennung erneut starten', detail: d.note, icon: 'triangle-alert', tone: 'err' });
+    if (d.state === 'failed') items.push({ id: d.id + ':fail', doc: d, kind: 'error', title: 'Texterkennung erneut starten', detail: `${d.title} · ${d.note ?? 'Grund unbekannt'}`, icon: 'triangle-alert', tone: 'err' });
     if (d.dupOf) items.push({ id: d.id + ':dup', doc: d, kind: 'duplicate', title: 'Mögliches Duplikat prüfen', detail: `Sehr ähnlich wie „${docs.find((x) => x.id === d.dupOf)?.title}“`, icon: 'copy', tone: 'warn' });
     if (!d.schema && d.state !== 'failed' && d.state !== 'queued' && d.state !== 'processing') items.push({ id: d.id + ':cls', doc: d, kind: 'classify', title: 'Dokumenttyp bestimmen', detail: `${d.title} · ${d.note || 'kein Schema zugeordnet'}`, icon: 'shapes', tone: 'info' });
     for (const fl of d.fields || []) {
       if (d.dupOf) continue;
-      if (fl.st === 'missing') items.push({ id: d.id + ':' + fl.key, doc: d, field: fl, kind: 'missing', title: `${fl.label} fehlt`, detail: `${d.title} · Pflichtfeld laut Schema nicht gefunden`, icon: 'circle-dashed', tone: 'warn' });
+      if (fl.st === 'missing' && !fl.notPresent) items.push({ id: d.id + ':' + fl.key, doc: d, field: fl, kind: 'missing', title: `${fl.label} fehlt`, detail: `${d.title} · Pflichtfeld laut Schema nicht gefunden`, icon: 'circle-dashed', tone: 'warn' });
       else if (fl.st === 'extracted' && fl.conf < 0.85) items.push({ id: d.id + ':' + fl.key, doc: d, field: fl, kind: 'uncertain', title: `${fl.label} bestätigen`, detail: `${d.title} · ${fl.alt ? 'zwei Kandidaten' : 'Konfidenz ' + pct(fl.conf)}`, icon: 'circle-help', tone: 'acc' });
     }
   }
@@ -395,19 +395,24 @@ function fmtVal(fl) {
 }
 
 /* ---------- sidebar ---------- */
+/* Daily work first; what is set up once is folded away. "Prüfen" is a mode of the inbox, and
+ * duplicates only show up while there are any. */
 const NAV = [
-  { h: 'Arbeitsbereich', items: [['overview', 'Übersicht', 'layout-dashboard'], ['inbox', 'Eingang', 'inbox', 'open'], ['documents', 'Dokumente', 'files'], ['review', 'Prüfen', 'list-checks', 'review'], ['deadlines', 'Fristen', 'calendar-clock'], ['duplicates', 'Duplikate', 'copy', 'dup']] },
-  { h: 'Wissen', items: [['data', 'Datenansichten', 'table-2'], ['schemas', 'Schemas', 'blocks'], ['labels', 'Labels', 'tags'], ['marketplace', 'Marktplatz', 'store']] },
-  { h: 'System', items: [['connectors', 'Konnektoren', 'plug'], ['settings', 'Einstellungen', 'settings']] },
+  { id: 'work', items: [['overview', 'Übersicht', 'layout-dashboard'], ['inbox', 'Eingang', 'inbox', 'open'], ['documents', 'Dokumente', 'files'], ['deadlines', 'Fristen', 'calendar-clock'], ['data', 'Datenansichten', 'table-2'], ['duplicates', 'Duplikate', 'copy', 'dup']] },
+  { id: 'setup', h: 'Einrichten', icon: 'sliders-horizontal', items: [['schemas', 'Schemas', 'blocks'], ['labels', 'Labels', 'tags'], ['marketplace', 'Marktplatz', 'store'], ['connectors', 'Konnektoren', 'plug']] },
+  { id: 'system', items: [['settings', 'Einstellungen', 'settings']] },
 ];
+const NAV_OF = { doc: 'documents', schema: 'schemas', review: 'inbox' };
 function Sidebar() {
   const { S, A, route } = useApp();
-  const counts = { open: S.open.length, review: S.open.filter((i) => i.field).length, dup: S.dupSets.length };
+  const counts = { open: S.open.length, dup: S.dupSets.length };
+  const active = NAV_OF[route[0]] ?? route[0];
+  const [setupOpen, setSetupOpen] = usePersisted('nav.setup', false);
   const [wsOpen, setWsOpen] = useState(false);
   const [wsLabel, setWsLabel] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => { api('/admin/access').then((a) => setIsAdmin(!!a.isAdministrator)).catch(() => {}); }, []);
-  const groups = isAdmin ? NAV.map((g) => (g.h === 'System' ? { ...g, items: [...g.items, ['admin', 'Administration', 'shield']] } : g)) : NAV;
+  const groups = isAdmin ? NAV.map((g) => (g.id === 'system' ? { ...g, items: [...g.items, ['admin', 'Administration', 'shield']] } : g)) : NAV;
   useEffect(() => { loadWebExtension().then((m) => (m?.workspaceLabel ? m.workspaceLabel({ api, user: S.user, errorText }) : null)).then(setWsLabel).catch(() => {}); }, []);
   return html`<aside class=${'side' + (S.collapsed ? ' collapsed' : '')} aria-label="Hauptnavigation">
     <div class="ws" style=${{ position: 'relative' }}>
@@ -419,8 +424,9 @@ function Sidebar() {
     </div>
     <div class="side-import"><button class="btn primary" style=${{ width: '100%', justifyContent: 'center' }} onClick=${() => A.setImportOpen(true)} title="Importieren (I)"><${Icon} n="upload" s=${15} /><span class="lbl">Importieren</span></button></div>
     <nav class="nav">
-      ${groups.map((g) => html`<${Fragment} key=${g.h}><div class="nav-h">${g.h}</div>
-        ${g.items.map(([id, label, ic, c]) => html`<a key=${id} href=${BASE + id} class=${route[0] === id || (id === 'documents' && route[0] === 'doc') || (id === 'schemas' && route[0] === 'schema') ? 'on' : ''} title=${S.collapsed ? label : undefined}><${Icon} n=${ic} /><span class="lbl">${label}</span>${c && counts[c] ? html`<span class="cnt num">${counts[c]}</span>` : null}</a>`)}</${Fragment}>`)}
+      ${groups.map((g) => { const inside = g.items.some(([id]) => id === active); const shown = !g.h || setupOpen || inside; return html`<${Fragment} key=${g.id}>
+        ${g.h ? html`<button class="nav-fold" aria-expanded=${shown} disabled=${inside} title=${S.collapsed ? g.h : undefined} onClick=${() => setSetupOpen(!setupOpen)}><${Icon} n=${g.icon} /><span class="lbl">${g.h}</span><${Icon} n=${shown ? 'chevron-down' : 'chevron-right'} s=${14} /></button>` : null}
+        ${shown ? g.items.filter(([id]) => id !== 'duplicates' || counts.dup || active === id).map(([id, label, ic, c]) => html`<a key=${id} href=${BASE + id} class=${[active === id ? 'on' : '', g.h ? 'sub' : ''].join(' ').trim()} title=${S.collapsed ? label : undefined}><${Icon} n=${ic} /><span class="lbl">${label}</span>${c && counts[c] ? html`<span class="cnt num">${counts[c]}</span>` : null}</a>`) : null}</${Fragment}>`; })}
     </nav>
     <div class="side-foot">
       <button class="icon-btn" onClick=${() => A.setCollapsed(!S.collapsed)} aria-label=${S.collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'} title="Seitenleiste ( [ )"><${Icon} n=${S.collapsed ? 'panel-left-open' : 'panel-left-close'} /></button>
@@ -458,27 +464,42 @@ function Overview() {
   const { S, A } = useApp();
   const docs = S.docs;
   const n = (st) => docs.filter((d) => d.state === st).length;
+  if (!docs.length) return html`<${Welcome} />`;
+  const running = docs.filter((d) => ['processing', 'queued', 'failed'].includes(d.state));
   const recent = [...docs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Übersicht' }]} />
   <div class="content"><div class="pad">
-    <div class="ph"><div><h1>${S.open.length} Entscheidungen offen</h1><p>${docs.filter((d) => d.schema && ['ready', 'published'].includes(d.state)).length} von ${docs.length} Dokumenten sind vollständig strukturiert. Hier ist nur, was Sie brauchen.</p></div>
-      <div class="act"><button class="btn" onClick=${() => nav('review')}><${Icon} n="list-checks" />Prüfen starten</button><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button></div></div>
+    <div class="ph"><div><h1>${S.open.length === 0 ? 'Alles erledigt' : S.open.length === 1 ? 'Eine Entscheidung offen' : S.open.length + ' Entscheidungen offen'}</h1><p>${docs.filter((d) => d.schema && ['ready', 'published'].includes(d.state)).length} von ${docs.length} Dokumenten sind vollständig erfasst.</p></div>
+      <div class="act">${S.open.some((i) => i.field) ? html`<button class="btn" onClick=${() => nav('review')}><${Icon} n="list-checks" />Werte prüfen</button>` : null}<button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button></div></div>
     <div class="stats">
-      <button class="stat" onClick=${() => nav('documents')}><div class="v num">${fmtNum(S.stats?.documentsTotal ?? S.docs.length, 0)}</div><div class="l">Dokumente im Bereich</div></button>
+      <button class="stat" onClick=${() => nav('documents')}><div class="v num">${fmtNum(S.stats?.documentsTotal ?? S.docs.length, 0)}</div><div class="l">Dokumente</div></button>
       <button class="stat" onClick=${() => nav('inbox')}><div class="v num" style=${{ color: 'var(--accent-h)' }}>${S.open.length}</div><div class="l">brauchen eine Entscheidung</div></button>
-      <button class="stat" onClick=${() => nav('documents/processing')}><div class="v num">${n('processing') + n('queued')}</div><div class="l">werden gerade analysiert</div></button>
-      <button class="stat" onClick=${() => nav('inbox/error')}><div class="v num" style=${{ color: n('failed') ? 'var(--err)' : undefined }}>${n('failed')}</div><div class="l">fehlgeschlagen</div></button>
+      ${n('processing') + n('queued') ? html`<button class="stat" onClick=${() => nav('documents/processing')}><div class="v num">${n('processing') + n('queued')}</div><div class="l">werden gerade analysiert</div></button>` : null}
+      ${n('failed') ? html`<button class="stat" onClick=${() => nav('inbox/error')}><div class="v num" style=${{ color: 'var(--err)' }}>${n('failed')}</div><div class="l">fehlgeschlagen</div></button>` : null}
     </div>
     <div class="ov">
       <section class="panel"><div class="panel-h"><${Icon} n="inbox" />Als Nächstes<span class="r"><a href=${BASE + 'inbox'}>Alle im Eingang</a></span></div>
-        ${S.open.slice(0, 7).map((it) => html`<${TaskRow} key=${it.id} it=${it} />`)}</section>
+        ${S.open.length ? S.open.slice(0, 7).map((it) => html`<${TaskRow} key=${it.id} it=${it} />`) : html`<div class="empty" style=${{ padding: 24 }}><p>Es wartet nichts auf Sie. Neue Dokumente erscheinen hier, sobald etwas zu entscheiden ist.</p></div>`}</section>
       <div style=${{ display: 'grid', gap: '14px', alignContent: 'start' }}>
-        <section class="panel"><div class="panel-h"><${Icon} n="loader" />Verarbeitung</div>
-          ${docs.filter((d) => ['processing', 'queued', 'failed'].includes(d.state)).map((d) => html`<${JobRow} key=${d.id} d=${d} />`)}</section>
+        ${running.length ? html`<section class="panel"><div class="panel-h"><${Icon} n="loader" />Verarbeitung</div>
+          ${running.map((d) => html`<${JobRow} key=${d.id} d=${d} />`)}</section>` : null}
         <section class="panel"><div class="panel-h"><${Icon} n="history" />Zuletzt</div>
           ${recent.map((d) => html`<a key=${d.id} href=${BASE + 'doc/' + d.id} class="task" style=${{ textDecoration: 'none', color: 'inherit' }}><${Icon} n="file-text" c="var(--muted)" /><div><div class="tt" style=${{ fontWeight: 500 }}>${d.title}</div><div class="td">${d.from} · ${fmtDate(d.date)}</div></div><${Badge} state=${d.state} /></a>`)}</section>
       </div>
     </div>
+  </div></div></${Fragment}>`;
+}
+/* First visit: the three steps that lead to the first usable data. */
+function Welcome() {
+  const { A } = useApp();
+  const steps = [
+    ['Dokumente importieren', 'PDF, Fotos, Scans oder Office-Dateien. Docuvate liest den Text und erkennt die Dokumentart.', html`<button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button>`],
+    ['Vorschläge bestätigen', 'Was Docuvate nicht sicher weiß, fragt es im Eingang. Alles andere müssen Sie nicht ansehen.', null],
+    ['Daten nutzen', 'Beträge, Fristen und Vertragsdaten stehen als Tabelle, Kalender und Export bereit.', null],
+  ];
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Übersicht' }]} /><div class="content"><div class="pad" style=${{ maxWidth: 720 }}>
+    <div class="ph"><div><h1>Willkommen bei Docuvate</h1><p>In drei Schritten vom Dokument zu Ihren Daten.</p></div></div>
+    <ol class="steps">${steps.map(([title, text, action], i) => html`<li key=${title}><span class="num" aria-hidden="true">${i + 1}</span><div><b>${title}</b><p>${text}</p>${action}</div></li>`)}</ol>
   </div></div></${Fragment}>`;
 }
 const TONE = { err: ['var(--err-soft)', 'var(--err)'], warn: ['var(--warn-soft)', 'var(--warn)'], acc: ['var(--accent-soft)', 'var(--accent-h)'], info: ['var(--info-soft)', 'var(--info)'] };
@@ -509,8 +530,8 @@ function Inbox({ sub }) {
   const items = kind === 'all' ? all : all.filter((i) => i.kind === kind);
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Eingang' }]} />
   <div class="content"><div class="pad">
-    <div class="ph"><div><h1>Eingang</h1><p>Jede Zeile ist eine Entscheidung. Erfolgreich verarbeitete Dokumente müssen Sie nicht öffnen.</p></div>
-      <div class="act"><button class="btn primary" disabled=${!S.open.some((i) => i.field)} onClick=${() => nav('review')}><${Icon} n="play" />Unsichere Werte nacheinander prüfen</button></div></div>
+    <div class="ph"><div><h1>Eingang</h1><p>Alles, was Sie entscheiden müssen. „Werte prüfen“ zeigt Ihnen unsichere und fehlende Werte nacheinander, direkt neben dem Dokument.</p></div>
+      <div class="act"><button class="btn primary" disabled=${!S.open.some((i) => i.field)} onClick=${() => nav('review')}><${Icon} n="list-checks" />Werte prüfen</button></div></div>
     <div class="filterbar" style=${{ padding: '0 0 10px', border: 0 }}>${KINDS.map(([id, l]) => { const c = id === 'all' ? all.length : all.filter((i) => i.kind === id).length; return html`<button key=${id} class=${'chip' + (kind === id ? ' on' : '')} onClick=${() => setKind(id)}>${l} <span class="num">${c}</span></button>`; })}</div>
     <section class="panel">${items.length ? items.map((it) => html`<${InboxRow} key=${it.id} it=${it} />`) : html`<div class="empty"><div class="ico"><${Icon} n="check-check" s=${22} /></div><h3>Nichts offen</h3><p>In dieser Kategorie wartet keine Entscheidung.</p><button class="btn" onClick=${() => setKind('all')}>Alle Kategorien zeigen</button></div>`}</section>
   </div></div></${Fragment}>`;
@@ -530,7 +551,7 @@ function Palette() {
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
   const ql = q.trim().toLowerCase();
-  const cmds = [['Importieren', 'upload', () => A.setImportOpen(true)], ['Prüfen starten', 'list-checks', () => nav('review')], ['Neues Schema', 'blocks', () => nav('schemas/new')], ['Datenansichten', 'table-2', () => nav('data')], ['Thema wechseln', 'sun-moon', () => A.setTheme(S.theme === 'dark' ? 'light' : 'dark')], ['Einstellungen', 'settings', () => nav('settings')]];
+  const cmds = [['Importieren', 'upload', () => A.setImportOpen(true)], ['Werte prüfen', 'list-checks', () => nav('review')], ['Neues Schema', 'blocks', () => nav('schemas/new')], ['Datenansichten', 'table-2', () => nav('data')], ['Thema wechseln', 'sun-moon', () => A.setTheme(S.theme === 'dark' ? 'light' : 'dark')], ['Einstellungen', 'settings', () => nav('settings')]];
   // Documents, values and labels come from the hybrid search of the API (full text, fields, semantics).
   useEffect(() => {
     if (ql.length < 2) { setHits([]); return undefined; }
@@ -600,6 +621,7 @@ function Library({ sub }) {
   const [sel, setSel] = useState([]);
   const [focus, setFocus] = useState(null);
   const [colMenu, setColMenu] = useState(false);
+  const [drop, setDrop] = useState(false);
   const [addFilter, setAddFilter] = useState(false);
   useEffect(() => { if (sub === 'processing') setFolder('processing'); }, [sub]);
   const docs = useMemo(() => {
@@ -643,7 +665,7 @@ function Library({ sub }) {
         : html`<form style=${{ padding: '2px 6px' }} onSubmit=${async (e) => { e.preventDefault(); const n = newFolder.trim(); if (n) { const id = await A.createFolder(n, folder === 'all' || folder === 'processing' ? null : folder); if (id) setFolder(id); } setNewFolder(null); }}><input class="input" autoFocus aria-label="Name des neuen Ordners" placeholder="Ordnername, Enter" value=${newFolder} onInput=${(e) => setNewFolder(e.target.value)} onBlur=${() => !newFolder.trim() && setNewFolder(null)} onKeyDown=${(e) => e.key === 'Escape' && setNewFolder(null)} /></form>`}
       ${SMART.length ? html`<div class="section-t" style=${{ padding: '0 8px' }}>Intelligente Ordner</div>` : null}
       ${SMART.map((s) => html`<button key=${s.id} class=${'node' + (folder === s.id ? ' on' : '')} onClick=${() => setFolder(s.id)}><${Icon} n=${s.icon} s=${15} />${s.name}<span class="cnt num">${S.docs.filter((d) => folderMatch(d, s.id)).length}</span></button>`)}
-      <div class="section-t" style=${{ padding: '0 8px' }}>Gespeicherte Ansichten</div>
+      <div class="section-t" style=${{ padding: '0 8px' }}>Schnellfilter</div>
       <button class="node" onClick=${() => { setFolder('all'); setFilters([FILTERS[0]]); }}><${Icon} n="bookmark" s=${15} />Zu prüfen</button>
       <button class="node" onClick=${() => { setFolder('all'); setFilters([FILTERS[1]]); }}><${Icon} n="bookmark" s=${15} />Fehlgeschlagen</button>
     </aside>` : html`<span></span>`}
@@ -657,21 +679,24 @@ function Library({ sub }) {
           <option value="date:-1">Neueste zuerst</option><option value="date:1">Älteste zuerst</option><option value="title:1">Titel A–Z</option><option value="total:-1">Betrag absteigend</option></select>
         <span class="grow"></span>
         <span class="muted num">${docs.length} ${docs.length === 1 ? 'Dokument' : 'Dokumente'}</span>
-        <div class="seg" role="group" aria-label="Ansicht">${[['list', 'list', 'Liste'], ['gallery', 'layout-grid', 'Galerie'], ['focus', 'panel-right', 'Vorschau']].map(([id, ic, l]) => html`<button key=${id} class=${view === id ? 'on' : ''} aria-pressed=${view === id} onClick=${() => setView(id)} title=${l}><${Icon} n=${ic} s=${14} /></button>`)}</div>
-        <div style=${{ position: 'relative' }}><button class="icon-btn" aria-label="Spalten" aria-expanded=${colMenu} onClick=${() => setColMenu(!colMenu)}><${Icon} n="columns-3" /></button>
-          ${colMenu && html`<div class="menu" style=${{ right: 0, top: 32 }}>${COLS.map(([k, l]) => html`<button key=${k} onClick=${() => setCols(cols.includes(k) ? cols.filter((x) => x !== k) : [...cols, k])} disabled=${k === 'title'}><${Icon} n=${cols.includes(k) ? 'square-check' : 'square'} s=${14} />${l}</button>`)}</div>`}</div>
-        <button class="btn" onClick=${() => exportDocs(docs)}><${Icon} n="download" />Export</button>
+        <div style=${{ position: 'relative' }}><button class="btn" aria-expanded=${colMenu} onClick=${() => setColMenu(!colMenu)}><${Icon} n="ellipsis" />Ansicht</button>
+          ${colMenu && html`<div class="menu" style=${{ right: 0, top: 32, minWidth: 190 }} onMouseLeave=${() => setColMenu(false)}>
+            ${[['list', 'list', 'Liste'], ['gallery', 'layout-grid', 'Galerie']].map(([id, ic, l]) => html`<button key=${id} aria-pressed=${(view === 'gallery' ? 'gallery' : 'list') === id} onClick=${() => setView(id)}><${Icon} n=${ic} s=${14} />${l}${(view === 'gallery' ? 'gallery' : 'list') === id ? html`<span style=${{ marginLeft: 'auto', display: 'inline-flex' }}><${Icon} n="check" s=${14} /></span>` : null}</button>`)}
+            <div class="menu-h">Spalten</div>
+            ${COLS.map(([k, l]) => html`<button key=${k} onClick=${() => setCols(cols.includes(k) ? cols.filter((x) => x !== k) : [...cols, k])} disabled=${k === 'title'}><${Icon} n=${cols.includes(k) ? 'square-check' : 'square'} s=${14} />${l}</button>`)}
+            <div class="menu-h">Liste</div>
+            <button onClick=${() => { setColMenu(false); exportDocs(docs); }}><${Icon} n="download" s=${14} />Als CSV exportieren</button></div>`}</div>
       </div>
-      ${filters.length ? html`<div class="filterbar">${filters.map((x) => html`<span key=${x.id} class="chip on">${x.l}<button aria-label="Filter entfernen" style=${{ border: 0, background: 'none', color: 'inherit', padding: 0, display: 'inline-flex' }} onClick=${() => setFilters(filters.filter((y) => y !== x))}><${Icon} n="x" s=${12} /></button></span>`)}<button class="btn sm ghost" onClick=${() => setFilters([])}>Zurücksetzen</button><button class="btn sm ghost" onClick=${() => A.toast('Ansicht gespeichert.')}><${Icon} n="bookmark-plus" s=${14} />Als Ansicht speichern</button></div>` : null}
+      ${filters.length ? html`<div class="filterbar">${filters.map((x) => html`<span key=${x.id} class="chip on">${x.l}<button aria-label="Filter entfernen" style=${{ border: 0, background: 'none', color: 'inherit', padding: 0, display: 'inline-flex' }} onClick=${() => setFilters(filters.filter((y) => y !== x))}><${Icon} n="x" s=${12} /></button></span>`)}<button class="btn sm ghost" onClick=${() => setFilters([])}>Zurücksetzen</button></div>` : null}
       ${sel.length ? html`<div class="batch"><b class="num">${sel.length} ausgewählt</b><select class="input" style=${{ width: 150, height: 28 }} aria-label="Label vergeben" value="" onChange=${async (e) => { const n = e.target.value; if (!n) return; for (const id of sel) { const d = S.docs.find((x) => x.id === id); if (d && !d.labels.includes(n)) await A.setLabels(id, [...d.labels, n]); } A.toast(`Label „${n}“ vergeben.`); }}><option value="">Label vergeben …</option>${LABELS.map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select><select class="input" style=${{ width: 160, height: 28 }} aria-label="Verschieben" value="" onChange=${async (e) => { const f = e.target.value; if (!f) return; await A.moveDocs(sel, f); setSel([]); }}><option value="">Verschieben nach …</option>${FOLDERS.map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select><button class="btn sm" onClick=${() => { sel.forEach((id) => A.retry(id)); setSel([]); }}><${Icon} n="refresh-cw" s=${14} />Neu analysieren</button><button class="btn sm" onClick=${() => exportDocs(S.docs.filter((d) => sel.includes(d.id)))}><${Icon} n="download" s=${14} />Export</button><button class="btn sm danger" onClick=${() => { A.deleteDocs(sel); setSel([]); }}><${Icon} n="trash-2" s=${14} />Löschen</button><button class="btn sm ghost" style=${{ marginLeft: 'auto' }} onClick=${() => setSel([])}>Auswahl aufheben</button></div>` : null}
-      <div class="libbody">
-        ${docs.length === 0 ? html`<div class="empty"><div class="ico"><${Icon} n=${q || filters.length ? 'search-x' : 'folder-open'} s=${22} /></div>${q || filters.length ? html`<h3>Keine Treffer</h3><p>Kein Dokument in „${folderName}“ passt zu Suche und Filtern.</p><button class="btn" onClick=${() => { setQ(''); setFilters([]); }}>Suche und Filter zurücksetzen</button>` : html`<h3>Dieser Ordner ist leer</h3><p>Ziehen Sie Dateien hierher oder verschieben Sie Dokumente aus der Bibliothek.</p><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />In diesen Ordner importieren</button>`}</div>`
+      <div class=${'libbody' + (drop ? ' drop' : '')} onDragOver=${(e) => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); setDrop(true); }} onDragLeave=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrop(false); }} onDrop=${(e) => { const files = [...e.dataTransfer.files]; if (!files.length) return; e.preventDefault(); setDrop(false); A.importFiles(files, folder === 'processing' ? 'all' : folder); }}>
+        ${docs.length === 0 ? html`<div class="empty"><div class="ico"><${Icon} n=${q || filters.length ? 'search-x' : 'folder-open'} s=${22} /></div>${q || filters.length ? html`<h3>Keine Treffer</h3><p>Kein Dokument in „${folderName}“ passt zu Suche und Filtern.</p><button class="btn" onClick=${() => { setQ(''); setFilters([]); }}>Suche und Filter zurücksetzen</button>` : S.docs.length ? html`<h3>Dieser Ordner ist leer</h3><p>Ziehen Sie Dateien hierher. Vorhandene Dokumente verschieben Sie so: „Alle Dokumente“ öffnen, Dokumente ankreuzen, „Verschieben nach …“ wählen.</p><span style=${{ display: 'flex', gap: 6 }}><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button><button class="btn" onClick=${() => setFolder('all')}>Alle Dokumente öffnen</button></span>` : html`<h3>Noch keine Dokumente</h3><p>Ziehen Sie Dateien hierher oder wählen Sie sie aus.</p><button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button>`}</div>`
         : view === 'gallery' ? html`<div class="gal">${docs.map((d) => html`<button key=${d.id} class=${'card' + (sel.includes(d.id) ? ' sel' : '')} onClick=${(e) => (e.ctrlKey || e.metaKey ? toggleSel(d.id) : setFocus(d.id))} onDblClick=${() => nav('doc/' + d.id)}><div class="thumb"><i class="h"></i><i></i><i style=${{ width: '80%' }}></i><i></i><i style=${{ width: '60%' }}></i></div><div style=${{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${d.title}</div><${Badge} state=${d.state} /></button>`)}</div>`
         : html`<table class="grid"><thead><tr><th style=${{ width: 32 }}><input type="checkbox" class="cb" aria-label="Alle auswählen" checked=${allOn} onChange=${() => setSel(allOn ? [] : docs.map((d) => d.id))} /></th>${COLS.filter(([k]) => cols.includes(k)).map(([k, l]) => html`<th key=${k} class=${k === 'total' ? 'r' : ''}><button style=${{ border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit', display: 'inline-flex', gap: 4, alignItems: 'center' }} onClick=${() => setSort([k, sort[0] === k ? -sort[1] : 1])}>${l}${sort[0] === k && html`<${Icon} n=${sort[1] > 0 ? 'arrow-up' : 'arrow-down'} s=${12} />`}</button></th>`)}</tr></thead>
           <tbody>${docs.map((d) => html`<tr key=${d.id} class=${sel.includes(d.id) || focus === d.id ? 'sel' : ''} onClick=${() => setFocus(d.id)} onDblClick=${() => nav('doc/' + d.id)} style=${{ cursor: 'default' }}><td onClick=${(e) => e.stopPropagation()}><input type="checkbox" class="cb" aria-label=${'Auswählen: ' + d.title} checked=${sel.includes(d.id)} onChange=${() => toggleSel(d.id)} /></td>${COLS.filter(([k]) => cols.includes(k)).map(([k]) => html`<td key=${k} class=${k === 'total' ? 'r' : ''}>${cell(d, k)}</td>`)}</tr>`)}</tbody></table>`}
       </div>
     </div>
-    ${(view === 'focus' || focused) && focused ? html`<${DocInspector} d=${focused} onClose=${() => setFocus(null)} />` : html`<span></span>`}
+    ${focused ? html`<${DocInspector} d=${focused} onClose=${() => setFocus(null)} />` : html`<span></span>`}
   </div></div></${Fragment}>`;
 }
 function DocInspector({ d, onClose }) {
@@ -714,10 +739,10 @@ function Review({ sub }) {
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   });
   const left = queue.filter((x) => !done(x)).length;
-  if (!item) return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Prüfen' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="check-check" s=${22} /></div><h3>Alles geprüft</h3><p>Es gibt keine unsicheren oder fehlenden Werte.</p><button class="btn" onClick=${() => nav('inbox')}>Zum Eingang</button></div></div></${Fragment}>`;
+  if (!item) return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Eingang', href: BASE + 'inbox' }, { t: 'Werte prüfen' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="check-check" s=${22} /></div><h3>Alles geprüft</h3><p>Es gibt keine unsicheren oder fehlenden Werte.</p><button class="btn" onClick=${() => nav('inbox')}>Zum Eingang</button></div></div></${Fragment}>`;
   const reason = fl.st === 'missing' ? 'Pflichtfeld laut Schema, im Dokument nicht gefunden.' : fl.alt ? `Zwei plausible Kandidaten; der zweite liegt ${pct(fl.alt[0].c)} dahinter.` : `Konfidenz ${pct(fl.conf)} liegt unter der Schwelle des Schemas (85 %).`;
   const schemaField = SCHEMAS.find((s) => s.id === doc.schema)?.fields.find((x) => x.id === fl.key);
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Prüfen', href: BASE + 'review' }, { t: `${left} offen` }]} />
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Eingang', href: BASE + 'inbox' }, { t: `Werte prüfen: ${left} offen` }]} />
   <div class="content" style=${{ overflow: 'hidden' }}><div class="rv">
     <nav class="queue" aria-label="Prüfwarteschlange">${queue.map((it, k) => { const d = S.docs.find((x) => x.id === it.docId); const v = d.fields.find((x) => x.key === it.key); return html`<button key=${it.id} class=${'qi' + (k === idx ? ' on' : '') + (done(it) ? ' done' : '')} onClick=${() => { setIdx(k); setEditing(false); }}><${Icon} n=${done(it) ? 'circle-check' : v.st === 'missing' ? 'circle-dashed' : 'circle-help'} c=${done(it) ? 'var(--ok)' : 'var(--accent-h)'} /><span style=${{ fontWeight: 600 }}>${v.label}</span><span></span><span class="muted" style=${{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${d.title}</span></button>`; })}</nav>
     <div class="viewer" style=${{ padding: 18 }}><${MiniPage} doc=${doc} highlight=${fl.key} /></div>
@@ -738,7 +763,7 @@ function Review({ sub }) {
         <a class="btn ghost" href=${BASE + 'doc/' + doc.id + '/' + fl.key}><${Icon} n="square-pen" />Im Editor öffnen</a>
       </div>
       <div class="muted" style=${{ fontSize: 12, display: 'flex', justifyContent: 'space-between' }}><span>J/K oder ↑↓: vorheriger/nächster</span><span class="num">${idx + 1} / ${queue.length}</span></div>
-      ${(() => { const safe = S.docs.flatMap((d) => d.fields.filter((x) => x.st === 'extracted' && x.conf >= 0.9).map((x) => [d.id, x.key])); return safe.length ? html`<div class="panel" style=${{ padding: 10 }}><div style=${{ fontWeight: 600 }}>${safe.length} Werte über 90 % Konfidenz</div><div class="muted" style=${{ fontSize: 12, margin: '2px 0 8px' }}>Die Schwelle ist je Feld im Schema kalibriert. Nur diese dürfen gesammelt bestätigt werden.</div><button class="btn sm" onClick=${() => A.confirmSafe(safe)}><${Icon} n="check-check" s=${14} />Gesammelt bestätigen</button></div>` : null; })()}
+      ${(() => { const safe = S.docs.flatMap((d) => d.fields.filter((x) => x.st === 'extracted' && x.conf >= 0.9).map((x) => [d.id, x.key])); return safe.length ? html`<div class="panel" style=${{ padding: 10 }}><div style=${{ fontWeight: 600 }}>${safe.length === 1 ? "Ein Wert" : safe.length + " Werte"} über 90 % Konfidenz</div><div class="muted" style=${{ fontSize: 12, margin: '2px 0 8px' }}>Die Schwelle ist je Feld im Schema kalibriert. Nur diese dürfen gesammelt bestätigt werden.</div><button class="btn sm" onClick=${() => A.confirmSafe(safe)}><${Icon} n="check-check" s=${14} />Gesammelt bestätigen</button></div>` : null; })()}
     </section>
   </div></div></${Fragment}>`;
 }
@@ -749,7 +774,7 @@ function MiniPage({ doc, highlight }) {
   const box = src.objs.find((o) => o.type === 'field' && o.key === highlight);
   useEffect(() => { if (box && box.page !== pg) setPg(box.page); }, [box?.page]);
   return html`<div class="sheet" style=${{ width: 560, height: 560 * (src.img?.ratio || 1.414) }}>
-    ${src.img ? html`<img class="pg-img" src=${src.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<div class="pg-wait">${src.status === 'error' ? 'Original konnte nicht geladen werden.' : 'Seite wird geladen …'}</div>`}
+    ${src.img ? html`<img class="pg-img" src=${src.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<${PageWait} doc=${doc} status=${src.status} />`}
     ${box && box.page === pg ? html`<div class="ann sel" style=${{ left: box.x * 100 + '%', top: box.y * 100 + '%', width: box.w * 100 + '%', height: box.h * 100 + '%', borderColor: 'var(--a-field)', background: 'rgba(214,122,80,.18)' }}></div>` : null}
   </div>`;
 }
@@ -790,18 +815,29 @@ const TYPE_NAME = { field: 'Feld', table: 'Tabelle', image: 'Bild', heading: 'Ü
  * layout IR plus located field values. One geometry (page-relative 0..1) for render, hit test and
  * editing. */
 function useDocumentSource(doc, page) {
-  const [src, setSrc] = useState({ status: 'loading', count: doc.pages || 1, ir: null, objs: [] });
+  const [src, setSrc] = useState({ status: 'loading', count: doc.pages || 1 });
+  const [ir, setIr] = useState(null);
   const [img, setImg] = useState(null);
   const pagesRef = useRef(null);
+  // Office files get their page view during the analysis, so a new preview loads the pages again.
+  const preview = !!doc.api?.previewAvailable;
   useEffect(() => {
     let alive = true;
     pagesRef.current = null;
     setSrc((s) => ({ ...s, status: 'loading' }));
-    Promise.all([loadPages(doc), loadLayout(doc.id)])
-      .then(([pages, ir]) => { if (!alive) return; pagesRef.current = pages; setSrc({ status: 'ready', count: pages.count, ir, objs: buildObjects(ir, doc) }); })
-      .catch(() => alive && setSrc((s) => ({ ...s, status: 'error' })));
+    loadPages(doc)
+      .then((pages) => { if (!alive) return; pagesRef.current = pages; setSrc({ status: 'ready', count: pages.count }); })
+      .catch((e) => alive && setSrc((s) => ({ ...s, status: e instanceof NoPreviewError ? 'no-preview' : 'error' })));
     return () => { alive = false; };
-  }, [doc.id]);
+  }, [doc.id, preview]);
+  // The recognized layout arrives with the analysis; the pages stay on screen.
+  const analysed = !['uploaded', 'queued', 'processing'].includes(doc.state);
+  useEffect(() => {
+    let alive = true;
+    loadLayout(doc.id).then((next) => alive && setIr(next));
+    return () => { alive = false; };
+  }, [doc.id, analysed]);
+  const objs = useMemo(() => buildObjects(ir, doc), [ir, doc.fields]);
   useEffect(() => {
     let alive = true;
     const pages = pagesRef.current;
@@ -809,8 +845,9 @@ function useDocumentSource(doc, page) {
     pages.page(page).then((p) => alive && setImg(p)).catch(() => alive && setImg(null));
     return () => { alive = false; };
   }, [src.status, page, doc.id]);
-  return { ...src, img };
+  return { ...src, ir, objs, img };
 }
+const PageWait = ({ doc, status }) => html`<div class="pg-wait">${status === 'loading' || status === 'ready' ? 'Seite wird geladen …' : html`<div style=${{ textAlign: 'center' }}><p style=${{ margin: '0 0 10px' }}>${status === 'no-preview' ? 'Für diese Datei gibt es noch keine Seitenansicht.' : 'Das Original konnte nicht geladen werden.'}</p><a class="btn sm" href=${`/api/v1/documents/${doc.id}/content`} download=${doc.file}><${Icon} n="download" s=${14} />Original herunterladen</a></div>`}</div>`;
 
 function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
@@ -854,6 +891,8 @@ function Editor({ docId, focusKey }) {
   // A recognized object becomes manual on its first edit.
   const adopt = (o) => (o.manual ? o : { ...o, id: 'm-' + uid(), manual: true, regionId: undefined });
   const [tab, setTab] = usePersisted('ed.tab', 'home');
+  // Reading and confirming values needs no tools; the ribbon and structure view come with "Bearbeiten".
+  const [expert, setExpert] = usePersisted('ed.expert', false);
   const [ribbonOpen, setRibbonOpen] = usePersisted('ed.ribbon', true);
   const [leftOpen, setLeftOpen] = usePersisted('ed.left', true);
   const [rightOpen, setRightOpen] = usePersisted('ed.right', true);
@@ -873,7 +912,10 @@ function Editor({ docId, focusKey }) {
   useEffect(() => { if (focusKey) { setSel('f-' + focusKey); setTab('fields'); } }, [focusKey]);
   // First open on a narrow viewer: fit the page width instead of clipping it.
   useEffect(() => { const v = viewerRef.current; if (v && v.clientWidth - 48 < PW * (zoom / 100)) fit('width'); }, []);
-  const selObj = objs.find((o) => o.id === sel);
+  // A value without a place in the document can still be selected and edited.
+  const virtualKey = sel?.startsWith('f-') ? sel.slice(2) : null;
+  const selObj = objs.find((o) => o.id === sel) ?? (virtualKey && doc.fields.some((x) => x.key === virtualKey) ? { id: sel, type: 'field', key: virtualKey, page: pg, label: labelOf(virtualKey), virtual: true } : undefined);
+  const selectField = (key) => { const o = [...manual, ...source.objs].find((x) => x.type === 'field' && x.key === key); if (o && o.page !== pg) setPg(o.page); setSel(o ? o.id : 'f-' + key); setCell(null); };
   const field = selObj?.type === 'field' ? doc.fields.find((x) => x.key === selObj.key) : null;
   const scale = zoom / 100;
   const busy = ['processing', 'queued', 'uploaded'].includes(doc.state);
@@ -890,9 +932,9 @@ function Editor({ docId, focusKey }) {
       if (mod && k === 'y') { e.preventDefault(); redo(); return; }
       if (mod) return;
       if (k === 'v' || k === 'escape') { setTool('select'); setDraft(null); }
-      else if (k === 'b') setTool('draw');
+      else if (k === 'b' && expert) setTool('draw');
       else if (k === 'h') setTool('pan');
-      else if (k === '[') setLeftOpen((x) => !x);
+      else if (k === '[' && expert) setLeftOpen((x) => !x);
       else if (k === ']') setRightOpen((x) => !x);
       else if (k === '+' || k === '=') setZoom((z) => Math.min(300, z + 10));
       else if (k === '-') setZoom((z) => Math.max(40, z - 10));
@@ -1001,7 +1043,9 @@ function Editor({ docId, focusKey }) {
     images: html`${history}<${G} cap="Bild"><${RB} ic="image-plus" l="Bild markieren" on=${tool === 'draw' && drawType === 'image'} run=${() => { setDrawType('image'); setTool('draw'); }} /></${G}>`,
     structure: html`${history}${tools}${drawAs}<${G} cap="Gliederung"><${RB} ic="list-tree" l="Gliederung" on=${leftOpen && leftTab === 'outline'} run=${() => { setLeftOpen(true); setLeftTab('outline'); }} /></${G}>`,
   };
-  const openN = doc.fields.filter((x) => x.st === 'missing' || (x.st === 'extracted' && x.conf < 0.85)).length;
+  const openFields = doc.fields.filter((x) => (x.st === 'missing' && !x.notPresent) || (x.st === 'extracted' && x.conf < 0.85));
+  const openN = openFields.length;
+  const firstOpen = doc.dupOf ? null : openFields[0];
   const TABS = [['home', 'Start'], ['page', 'Seite'], ['text', 'Text'], ['fields', 'Felder', openN], ['tables', 'Tabellen'], ['images', 'Bilder'], ['structure', 'Struktur']];
 
   function dragPane(side, e) {
@@ -1016,16 +1060,19 @@ function Editor({ docId, focusKey }) {
   return html`<${Fragment}>
   <div class="ed">
     <div class="edhead">
-      <a class="icon-btn" href=${BASE + 'documents'} aria-label="Zur Bibliothek"><${Icon} n="arrow-left" /></a>
+      <a class="icon-btn" href=${BASE + 'documents'} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
       <h2>${doc.title}</h2><${Badge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<span class="badge b-warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</span>` : null}
-      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels im Reiter Start" onClick=${() => { setTab('home'); setRibbonOpen(true); }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
+      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => { setSel(null); setRightOpen(true); }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-        <a class="btn sm" href=${BASE + 'review'}><${Icon} n="list-checks" s=${14} />Prüfen</a>
+        ${firstOpen ? html`<a class="btn sm" href=${BASE + 'review/' + doc.id + '~' + firstOpen.key}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
+        ${doc.state === 'ready' ? html`<button class="btn sm primary" onClick=${() => A.publish(doc.id)}><${Icon} n="send" s=${14} />Veröffentlichen</button>` : null}
+        <button class="btn sm" aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => { setExpert(!expert); setTool('select'); if (expert && selObj && selObj.type !== 'field') setSel(null); }}><${Icon} n=${expert ? 'check' : 'pencil-ruler'} s=${14} />${expert ? 'Fertig' : 'Bearbeiten'}</button>
+        ${expert ? null : html`<button class="icon-btn" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} aria-label="Werte ein/aus" title="Werte ( ] )"><${Icon} n="panel-right" /></button>`}
         <button class="icon-btn" title="Dokument löschen" aria-label="Dokument löschen" onClick=${() => { A.deleteDocs([doc.id]); nav('documents'); }}><${Icon} n="trash-2" /></button>
       </span>
     </div>
-    <div class=${'ribbon' + (ribbonOpen ? '' : ' collapsed')}>
+    ${expert ? html`<div class=${'ribbon' + (ribbonOpen ? '' : ' collapsed')}>
       <div class="rtabs" role="tablist" aria-label="Werkzeugleiste">
         ${TABS.map(([id, l, n]) => html`<button key=${id} role="tab" aria-selected=${tab === id} class=${'rtab' + (tab === id ? ' on' : '')} onClick=${() => { setTab(id); if (!ribbonOpen) setRibbonOpen(true); }}>${l}${n ? html`<span class="n num">${n}</span>` : null}</button>`)}
         <span class="r">
@@ -1035,17 +1082,17 @@ function Editor({ docId, focusKey }) {
         </span>
       </div>
       <div class="band" role="tabpanel">${bands[tab]}</div>
-    </div>
+    </div>` : null}
     ${doc.state !== 'ready' && doc.state !== 'published' && doc.state !== 'review' ? html`<div class="proc" role="status">
       <span class="stages" style=${{ width: 220, flex: 'none' }}>${STAGES.map((s, i) => html`<span key=${s} title=${s} class=${doc.state === 'failed' && i === procIdx ? 'fail' : i < procIdx ? 'done' : i === procIdx && doc.state === 'processing' ? 'run' : ''}></span>`)}</span>
       <span>${doc.state === 'failed' ? doc.note : doc.state === 'partial' ? doc.note || 'Text und Layout fertig; Felder nur teilweise.' : doc.state === 'processing' ? `Analyse läuft: ${STAGES[procIdx]}. Sie können weiterarbeiten; manuelle Bereiche bleiben erhalten.` : 'Wartet auf einen freien Analyse-Platz.'}</span>
       ${doc.state === 'failed' ? html`<button class="btn sm" style=${{ marginLeft: 'auto' }} onClick=${() => A.retry(doc.id)}>Erneut versuchen</button>` : null}
-      ${doc.state === 'partial' ? html`<button class="btn sm" style=${{ marginLeft: 'auto' }} onClick=${() => { setTab('structure'); setTool('draw'); }}>Manuell strukturieren</button>` : null}</div>` : null}
+      ${doc.state === 'partial' ? html`<button class="btn sm" style=${{ marginLeft: 'auto' }} onClick=${() => { setExpert(true); setTab('structure'); setTool('draw'); }}>Manuell strukturieren</button>` : null}</div>` : null}
     <div class="edbody">
-      ${leftOpen ? html`<aside class="pane l" style=${{ width: lw }} aria-label="Struktur">
+      ${expert && leftOpen ? html`<aside class="pane l" style=${{ width: lw }} aria-label="Struktur">
         <div class="ptabs">${[['pages', 'Seiten'], ['outline', 'Gliederung'], ['fields', 'Felder']].map(([id, l]) => html`<button key=${id} class=${'chip' + (leftTab === id ? ' on' : '')} onClick=${() => setLeftTab(id)}>${l}</button>`)}</div>
         ${leftTab === 'pages' ? html`<div style=${{ padding: 10, display: 'grid', gap: 10 }}>${Array.from({ length: source.count }, (_, i) => html`<button key=${i} class=${'card' + (pg === i + 1 ? ' on' : '')} aria-current=${pg === i + 1 ? 'page' : undefined} style=${{ padding: 6, outline: pg === i + 1 ? '2px solid var(--accent)' : undefined }} onClick=${() => { setPg(i + 1); setSel(null); }}><div class="thumb" style=${{ aspectRatio: '1/1.41' }}><i class="h"></i><i></i><i></i><i style=${{ width: '60%' }}></i></div><span class="muted num" style=${{ textAlign: 'center' }}>Seite ${i + 1}</span></button>`)}</div>`
-        : leftTab === 'fields' ? html`<div class="outline" style=${{ padding: 6 }}>${doc.fields.length ? doc.fields.map((fl) => html`<button key=${fl.key} class=${sel === 'f-' + fl.key ? 'on' : ''} onClick=${() => { setSel('f-' + fl.key); setTab('fields'); }}><${ValState} st=${fl.st} conf=${fl.conf} /><span style=${{ flex: 1 }}>${fl.label}</span><span class="muted num" style=${{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>${fmtVal(fl)}</span></button>`) : html`<div class="empty" style=${{ padding: 20 }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><button class="btn sm" onClick=${() => { setDrawType('field'); setTool('draw'); }}>Feld markieren</button></div>`}</div>`
+        : leftTab === 'fields' ? html`<div class="outline" style=${{ padding: 6 }}>${doc.fields.length ? doc.fields.map((fl) => html`<button key=${fl.key} class=${sel === 'f-' + fl.key ? 'on' : ''} onClick=${() => { selectField(fl.key); setTab('fields'); }}><${ValState} st=${fl.st} conf=${fl.conf} /><span style=${{ flex: 1 }}>${fl.label}</span><span class="muted num" style=${{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>${fmtVal(fl)}</span></button>`) : html`<div class="empty" style=${{ padding: 20 }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><button class="btn sm" onClick=${() => { setDrawType('field'); setTool('draw'); }}>Feld markieren</button></div>`}</div>`
         : html`<div class="outline" style=${{ padding: 6 }}>
             ${['heading', 'text', 'table', 'image', 'field'].map((t) => { const list = objs.filter((o) => o.type === t); return html`<${Fragment} key=${t}><div class="section-t" style=${{ padding: '0 10px', display: 'flex', alignItems: 'center' }}>${TYPE_NAME[t]}${t === 'table' ? 'n' : t === 'heading' ? 'en' : t === 'image' ? 'er' : t === 'text' ? 'e' : 'er'}<button class="icon-btn" style=${{ marginLeft: 'auto', width: 22, height: 22 }} aria-label=${TYPE_NAME[t] + ' anlegen'} title=${TYPE_NAME[t] + ' zeichnen'} onClick=${() => { setDrawType(t); setTool('draw'); }}><${Icon} n="plus" s=${13} /></button></div>
               ${list.length ? list.map((o) => html`<button key=${o.id} class=${sel === o.id ? 'on' : ''} onClick=${() => { setSel(o.id); setCell(null); }} style=${{ paddingLeft: o.level === 2 ? 22 : 10 }}><span class="sw" style=${{ background: TYPE_COLOR[o.type] }}></span><span style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${o.label}</span>${o.manual ? html`<span class="muted" style=${{ marginLeft: 'auto', fontSize: 11 }}>manuell</span>` : null}</button>`) : html`<div class="muted" style=${{ padding: '2px 10px', fontSize: 12 }}>Keine</div>`}</${Fragment}>`; })}</div>`}
@@ -1053,8 +1100,8 @@ function Editor({ docId, focusKey }) {
       <div class="viewer" ref=${viewerRef} style=${{ cursor: tool === 'draw' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default' }}>
         ${rep === 'text' ? html`<div class="sheet" style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'Inter, sans-serif', minHeight: PH * scale }}>${base.items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 6px', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}</div>`
         : html`<div class="sheet" ref=${sheetRef} style=${{ width: PW * scale, height: PH * scale }} onMouseDown=${onDown}>
-          ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<div class="pg-wait">${source.status === 'error' ? 'Original konnte nicht geladen werden.' : 'Seite wird geladen …'}</div>`}
-          ${showAnn && objs.map((o) => { const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null; const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok'; const color = TYPE_COLOR[o.type];
+          ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<${PageWait} doc=${doc} status=${source.status} />`}
+          ${(showAnn || !expert) && (expert ? objs : objs.filter((x) => x.type === 'field')).map((o) => { const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null; const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok'; const color = TYPE_COLOR[o.type];
             return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && fl.st === 'extracted' && fl.conf < 0.85) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,rgba(225,140,137,.12) 4px 8px)' : undefined }}
               onMouseDown=${(e) => { if (tool === 'select') { e.stopPropagation(); setSel(o.id); if (o.type !== 'table') setCell(null); if (o.type === 'field') setTab((t) => (t === 'home' || t === 'structure' ? 'fields' : t)); } }} title=${TYPE_NAME[o.type] + ': ' + o.label}>
               ${sel === o.id ? html`<span class="tag" style=${{ background: color }}>${TYPE_NAME[o.type]} · ${o.label}${fl ? ' · ' + ({ confirmed: 'bestätigt', corrected: 'korrigiert', missing: 'fehlt', rejected: 'verworfen' }[fl.st] || pct(fl.conf)) : ''}</span>` : null}
@@ -1065,7 +1112,7 @@ function Editor({ docId, focusKey }) {
           ${draft ? html`<div class="draw" style=${{ left: draft.x * 100 + '%', top: draft.y * 100 + '%', width: draft.w * 100 + '%', height: draft.h * 100 + '%' }}></div>` : null}
         </div>`}
       </div>
-      ${rightOpen ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor"><${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} onChange=${(patch) => { const o = selObj; if (o.pending) { const next = { ...o, ...patch, pending: false }; setManual((ms) => ms.filter((m) => m.id !== o.id)); commit('Feld markieren', () => persist({ ...next, regionId: undefined }), () => unpersist(current(next.id))); } else { const m = adopt(o); if (!o.manual) { setSel(m.id); commit('Ändern', () => persist({ ...m, ...patch, regionId: undefined }), () => unpersist(current(m.id))); } else change('Ändern', o, { ...o, ...patch }); } }}
+      ${rightOpen ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted">${fl.label}</span><span class="num" style=${{ marginLeft: 'auto', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => { setSel(null); setCell(null); }} onChange=${(patch) => { const o = selObj; if (o.pending) { const next = { ...o, ...patch, pending: false }; setManual((ms) => ms.filter((m) => m.id !== o.id)); commit('Feld markieren', () => persist({ ...next, regionId: undefined }), () => unpersist(current(next.id))); } else { const m = adopt(o); if (!o.manual) { setSel(m.id); commit('Ändern', () => persist({ ...m, ...patch, regionId: undefined }), () => unpersist(current(m.id))); } else change('Ändern', o, { ...o, ...patch }); } }}
               onCell=${async (r, c, text) => { const o = selObj; if (!o.manual || !o.regionId) { A.toast('Erst die Tabelle übernehmen: eine Grenze verschieben oder „Im Bereich erkennen“.'); return; } try { const reg = await editCell(doc.id, o, r, c, text); if (reg) setManual((ms) => ms.map((m) => (m.id === o.id ? { ...regionToObject(reg, labelOf), id: o.id } : m))); } catch (e) { A.toast('Nicht gespeichert: ' + e.message); } }}
               onDelete=${() => removeObj(selObj)} /></aside>` : null}
     </div>
@@ -1076,12 +1123,12 @@ function Editor({ docId, focusKey }) {
       <span class="sep"></span>
       <button class="icon-btn" aria-label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))}><${Icon} n="minus" s=${14} /></button><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><button class="icon-btn" aria-label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))}><${Icon} n="plus" s=${14} /></button>
       <button class="btn sm ghost" onClick=${() => fit('page')}>Ganze Seite</button><button class="btn sm ghost" onClick=${() => fit('width')}>Seitenbreite</button>
-      <span class="r muted">${saving ? "Speichert … · " : ""}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : 'V Auswahl · B Bereich · [ ] Bereiche'}</span>
+      <span class="r muted">${saving ? "Speichert … · " : ""}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : expert ? 'V Auswahl · B Bereich · [ ] Bereiche' : ''}</span>
     </footer>
   </div></${Fragment}>`;
 }
 
-function Inspector({ doc, o, field, cell, onChange, onCell, onDelete }) {
+function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCell, onDelete }) {
   const { A } = useApp();
   const [val, setVal] = useState(field?.value ?? '');
   useEffect(() => setVal(field?.value ?? ''), [field?.key, field?.value]);
@@ -1096,20 +1143,20 @@ function Inspector({ doc, o, field, cell, onChange, onCell, onDelete }) {
       <dt>Schema</dt><dd>${schema ? html`<a href=${BASE + 'schema/' + schema.id}>${schema.name}</a>${schema.assign.labels.length ? html` <span class="muted" style=${{ fontSize: 12 }}>über Label „${schema.assign.labels[0]}“</span>` : null}` : html`<select class="input" onChange=${(e) => e.target.value && A.setSchema(doc.id, e.target.value)}><option value="">Schema zuordnen …</option>${SCHEMAS.filter((x) => x.active).map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select>`}</dd></dl>
     <div class="section-t">Revisionen</div>
     ${schema ? html`<a class="btn sm" href=${BASE + 'data/' + schema.id}>Daten und Revisionen ansehen</a>` : html`<p class="muted" style=${{ fontSize: 12 }}>Revisionen gibt es für Dokumente mit Schema.</p>`}
-    <p class="muted" style=${{ fontSize: 12, marginTop: 14 }}>Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.</p></div>`;
-  const head = html`<div class="pane-h"><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 2 }}></span>${TYPE_NAME[o.type]}<span class="r muted" style=${{ fontWeight: 400, fontSize: 12 }}>${o.pending ? 'noch nicht gespeichert' : o.manual ? 'manuell' : 'erkannt'}</span></div>`;
-  const geom = html`<div class="section-t">Geometrie</div><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${o.manual ? html`<div style=${{ display: 'flex', gap: 6, marginTop: 8 }}><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Löschen</button></div>` : null}`;
+    ${expert ? html`<p class="muted" style=${{ fontSize: 12, marginTop: 14 }}>Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.</p>` : null}</div>`;
+  const head = html`<div class="pane-h"><button class="icon-btn" style=${{ marginLeft: -6 }} aria-label="Zurück zu allen Werten" title="Alle Werte" onClick=${onBack}><${Icon} n="arrow-left" s=${14} /></button><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 2 }}></span>${TYPE_NAME[o.type]}<span class="r muted" style=${{ fontWeight: 400, fontSize: 12 }}>${o.pending ? 'noch nicht gespeichert' : o.virtual ? '' : o.manual ? 'manuell' : 'erkannt'}</span></div>`;
+  const geom = !expert || o.virtual ? null : html`<div class="section-t">Geometrie</div><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${o.manual ? html`<div style=${{ display: 'flex', gap: 6, marginTop: 8 }}><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Löschen</button></div>` : null}`;
   if (o.type === 'field') {
     if (!field) return html`${head}<div style=${{ padding: 12 }}><div class="form-row"><label for="insp-fieldkey">Feld</label><select id="insp-fieldkey" class="input" value="" onChange=${(e) => e.target.value && onChange({ key: e.target.value, apiKey: undefined, label: schema?.fields.find((x) => x.key === e.target.value)?.name })}><option value="">Feld wählen …</option>${(schema?.fields || []).map((x) => html`<option key=${x.key} value=${x.key}>${x.name}</option>`)}</select></div>
       ${schema ? html`<p class="muted" style=${{ fontSize: 12 }}>Der Text im Bereich wird zum Wert des Feldes; die Markierung lernt Docuvate als Beispiel.</p>` : html`<p class="muted" style=${{ fontSize: 12 }}>Ordnen Sie zuerst ein Schema zu.</p>`}${geom}</div>`;
     const done = ['confirmed', 'corrected'].includes(field.st);
     return html`${head}<div style=${{ padding: 12, display: 'grid', gap: 10 }}>
-      <div><div class="muted" style=${{ fontSize: 12 }}>${field.label}</div><div style=${{ display: 'flex', alignItems: 'center', gap: 6 }}><${ValState} st=${field.st} conf=${field.conf} /><b>${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: 'Nicht gefunden', rejected: 'Verworfen', extracted: field.conf >= 0.85 ? 'Erkannt' : 'Unsicher' }[field.st]}</b>${field.st === 'extracted' ? html`<span class=${'badge ' + confTone(field.conf)}>${pct(field.conf)}</span>` : null}</div></div>
+      <div><div class="muted" style=${{ fontSize: 12 }}>${field.label}</div><div style=${{ display: 'flex', alignItems: 'center', gap: 6 }}><${ValState} st=${field.st} conf=${field.conf} /><b>${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: field.notPresent ? 'Nicht vorhanden (bestätigt)' : 'Nicht gefunden', rejected: 'Verworfen', extracted: field.conf >= 0.85 ? 'Erkannt' : 'Unsicher' }[field.st]}</b>${field.st === 'extracted' ? html`<span class=${'badge ' + confTone(field.conf)}>${pct(field.conf)}</span>` : null}</div></div>
       <form onSubmit=${(e) => { e.preventDefault(); A.decide(doc.id, field.key, 'correct', field.cur || field.unit ? Number(String(val).replace(/\./g, '').replace(',', '.')) || val : val); }}><label class="muted" style=${{ fontSize: 12 }} for="insp-value">Wert</label><div style=${{ display: 'flex', gap: 6, marginTop: 3 }}><input id="insp-value" class="input" value=${val ?? ''} onInput=${(e) => setVal(e.target.value)} /><button class="btn" type="submit">Speichern</button></div>
         ${field.st === 'corrected' ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>Erkannt war: ${fmtVal({ ...field, value: field.orig ?? field.value })} · Ihre Korrektur gilt.</div>` : null}</form>
       <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button class="btn primary sm" disabled=${done || field.value == null} onClick=${() => A.decide(doc.id, field.key, 'confirm')}><${Icon} n="check" s=${14} />Bestätigen</button><button class="btn sm" disabled=${done} onClick=${() => A.decide(doc.id, field.key, 'reject')}>Verwerfen</button><button class="btn sm" onClick=${() => A.decide(doc.id, field.key, 'absent')}>Nicht vorhanden</button>${done ? html`<button class="btn sm ghost" onClick=${() => A.decide(doc.id, field.key, 'reopen')}>Wieder öffnen</button>` : null}</div>
       ${field.alt ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>Kandidaten</div>${[{ v: field.value, why: 'aktueller Vorschlag', c: field.conf }, ...field.alt].map((a) => html`<button key=${a.v} class="cand" style=${{ marginBottom: 4 }} onClick=${() => A.decide(doc.id, field.key, 'correct', a.v)}><b class="num">${fmtVal({ ...field, value: a.v })}</b><span class="muted" style=${{ fontSize: 12 }}>${a.why}</span><span class="c num">${pct(a.c)}</span></button>`)}</div>` : null}
-      <div><div class="section-t" style=${{ marginTop: 0 }}>Beleg</div><div class="crop">${field.value == null ? html`<span style=${{ color: 'var(--page-muted)' }}>Keine Fundstelle. Markieren Sie die Stelle mit „Neu markieren“.</span>` : html`<mark>${field.raw ?? fmtVal(field)}</mark>`}</div><div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>Seite ${o.page} · Extraktion ${field.st === 'missing' ? '—' : pct(field.conf)}</div></div>
+      <div><div class="section-t" style=${{ marginTop: 0 }}>Beleg</div><div class="crop">${field.value == null ? html`<span style=${{ color: 'var(--page-muted)' }}>Keine Fundstelle. Sie können den Wert oben eintragen${expert ? ' oder die Stelle mit „Neu markieren“ zeigen' : ''}.</span>` : html`<mark>${field.raw ?? fmtVal(field)}</mark>`}</div>${o.virtual || field.st === 'missing' ? null : html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>Seite ${o.page} · Konfidenz ${pct(field.conf)}</div>`}</div>
       ${geom}</div>`;
   }
   if (o.type === 'table') {
@@ -1413,7 +1460,7 @@ function OAuthAppForm({ plugin, onSaved }) {
   async function save(e) {
     e.preventDefault(); setBusy(true); setError(null);
     try { await api(`/connectors/oauth/apps/${provider}`, { method: 'PUT', body: { clientId: v.clientId.trim(), clientSecret: v.clientSecret.trim() } }); A.toast('Zugangsdaten gespeichert.'); onSaved(); }
-    catch (e2) { setError(errorText(e2.message, 'Nicht gespeichert: ' + e2.message)); }
+    catch (e2) { setError(errorText(e2, 'Nicht gespeichert: ' + e2.message)); }
     setBusy(false);
   }
   async function remove() { try { await api(`/connectors/oauth/apps/${provider}`, { method: 'DELETE' }); A.toast('Zugangsdaten entfernt.'); onSaved(); } catch (e2) { A.toast('Nicht entfernt: ' + e2.message); } }
@@ -1445,7 +1492,7 @@ function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
   async function probe() {
     setBusy(true); setError(null);
     try { const r = await api('/connectors/plugins/sftp_fetch/probe-host-key', { method: 'POST', body: { host: vals.host, port: Number(vals.port || 22), username: vals.username } }); set('host_key_fingerprint', r.hostKeyFingerprintSha256); }
-    catch (e) { setError(errorText(e.message, 'Der Server antwortet nicht oder ist nicht erlaubt.')); }
+    catch (e) { setError(errorText(e, 'Der Server antwortet nicht oder ist nicht erlaubt.')); }
     setBusy(false);
   }
   async function submit(e) {
@@ -1455,7 +1502,7 @@ function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
       const credentials = Object.fromEntries(Object.entries(vals).filter(([, v]) => String(v).trim() !== ''));
       await api('/connectors/installations', { method: 'POST', body: { pluginId: plugin.id, displayName: preset ? preset.name(vals) : name.trim() || pluginName(plugin), credentials } });
       A.toast(`${title} verbunden.`); onDone();
-    } catch (e2) { setError(errorText(e2.message, 'Verbindung fehlgeschlagen: ' + e2.message)); }
+    } catch (e2) { setError(errorText(e2, 'Verbindung fehlgeschlagen: ' + e2.message)); }
     setBusy(false);
   }
   const notConfigured = oauth && plugin.auth.oauth && !plugin.auth.oauth.configured;
@@ -1501,7 +1548,7 @@ function SftpInbox() {
     try {
       const r = await api('/sftp-ingress/accounts', { method: 'POST', body: { displayName: form.name.trim(), username: form.username.trim() || undefined, folderId: form.folder !== 'all' ? form.folder : null, labelIds: form.labels } });
       setCreated(r); setForm(null); load();
-    } catch (err) { A.toast(errorText(err.message, 'Zugang nicht angelegt: ' + err.message)); }
+    } catch (err) { A.toast(errorText(err, 'Zugang nicht angelegt: ' + err.message)); }
   }
   async function revoke(a) {
     if (armed !== a.id) { setArmed(a.id); return; }
@@ -1555,11 +1602,11 @@ function ConnectorSources({ inst, onClose, onSaved }) {
   const [nodes, setNodes] = useState(null);
   const [scope, setScope] = useState(inst.sourceScope ?? { mode: 'all', paths: [] });
   const [busy, setBusy] = useState(false);
-  useEffect(() => { api(`/connectors/installations/${inst.id}/source-nodes`).then((r) => setNodes(r.nodes)).catch((e) => setNodes({ error: errorText(e.message, t('connectors.sources.loadFailed')) })); }, []);
+  useEffect(() => { api(`/connectors/installations/${inst.id}/source-nodes`).then((r) => setNodes(r.nodes)).catch((e) => setNodes({ error: errorText(e, t('connectors.sources.loadFailed')) })); }, []);
   const dirty = JSON.stringify(scope) !== JSON.stringify(inst.sourceScope ?? { mode: 'all', paths: [] });
   const save = async () => {
     setBusy(true);
-    try { await api(`/connectors/installations/${inst.id}`, { method: 'PATCH', body: { sourceScope: scope } }); A.toast('Quellen gespeichert.'); onSaved(); } catch (e) { A.toast('Nicht gespeichert: ' + errorText(e.message, e.message)); }
+    try { await api(`/connectors/installations/${inst.id}`, { method: 'PATCH', body: { sourceScope: scope } }); A.toast('Quellen gespeichert.'); onSaved(); } catch (e) { A.toast('Nicht gespeichert: ' + errorText(e, e.message)); }
     setBusy(false);
   };
   const root = inst.pluginId === 'amazon_s3' ? t('connectors.sources.rootBucket', { name: inst.displayName }) : t('connectors.sources.rootServer');
@@ -1587,7 +1634,7 @@ function PaperlessImport({ inst, onClose }) {
   useEffect(() => { api(base).then(setCfg).catch((e) => setCfg({ error: e.message })); loadRun(); }, []);
   const active = run?.run && (run.run.status === 'pending' || run.run.status === 'running');
   useEffect(() => { if (!active) return undefined; const h = setInterval(loadRun, 3000); return () => clearInterval(h); }, [active]);
-  const act = async (key, fn) => { setBusy(key); setMsg(null); try { await fn(); } catch (e) { setMsg(errorText(e.message, e.message)); } setBusy(''); };
+  const act = async (key, fn) => { setBusy(key); setMsg(null); try { await fn(); } catch (e) { setMsg(errorText(e, e.message)); } setBusy(''); };
   const setOpt = (patch) => act('save', async () => { const next = { ...cfg, ...patch }; await api(base, { method: 'PUT', body: { keepOcrText: next.keepOcrText, rerunOcr: next.rerunOcr, includeArchivedPdf: next.includeArchivedPdf } }); setCfg(next); });
   const test = () => act('test', async () => { const r = await api(`${base}/test-connection`, { method: 'POST', body: { credentials: {} } }); A.toast(PL('testSuccess', { version: r.apiVersion })); });
   const dry = () => act('dry', async () => { const r = await api(`${base}/dry-run`, { method: 'POST', body: {} }); setPreview(r.summary); });
@@ -1722,11 +1769,11 @@ const amountText = (a) => (a ? (a.currency ? fmtMoney(a.value, a.currency) : fmt
 
 function DeadlineItem({ d, compact }) {
   const n = daysUntil(d.date);
-  return html`<a class=${'dl-item' + (compact ? ' compact' : '')} href=${BASE + 'doc/' + d.documentId} title=${`${SCHEMA_FIELD_ROLE_LABELS[d.role]} · ${d.documentTitle}${d.confirmed ? '' : ' · noch nicht bestätigt'}`}>
+  return html`<a class=${'dl-item' + (compact ? ' compact' : '') + (d.confirmed ? '' : ' open')} href=${BASE + 'doc/' + d.documentId} title=${`${SCHEMA_FIELD_ROLE_LABELS[d.role]} · ${d.documentTitle}${d.confirmed ? '' : ' · noch nicht bestätigt'}`}>
     <span class=${'dl-dot r-' + d.role}></span>
     <span class="dl-main"><b>${SCHEMA_FIELD_ROLE_LABELS[d.role]}</b> ${d.documentTitle}${compact ? null : html`<span class="muted"> · ${d.schemaName}</span>`}</span>
     ${compact ? null : html`<span class="num dl-amt">${amountText(d.amount)}</span>`}
-    ${d.confirmed ? null : html`<span class="badge b-warn" title="Von Docuvate erkannt, noch nicht bestätigt">unsicher</span>`}
+    ${d.confirmed || compact ? null : html`<span class="badge b-warn" title="Von Docuvate erkannt, noch nicht bestätigt">unsicher</span>`}
     ${compact ? null : html`<span class=${'muted num dl-when' + (n < 0 ? ' past' : n <= 14 ? ' soon' : '')}>${fmtDate(d.date)} · ${dueLabel(n)}</span>`}
   </a>`;
 }
@@ -1771,23 +1818,32 @@ function Deadlines() {
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [data, setData] = useState(null);
   const [upcoming, setUpcoming] = useState(null);
+  const [unreadable, setUnreadable] = useState([]);
+  const [allLater, setAllLater] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
+  const { S } = useApp();
   const first = month; const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
   const gridStart = new Date(first); gridStart.setDate(first.getDate() - ((first.getDay() + 6) % 7));
   const gridEnd = new Date(last); gridEnd.setDate(last.getDate() + (6 - ((last.getDay() + 6) % 7)));
   useEffect(() => { setData(null); api(`/deadlines?from=${isoOf(gridStart)}&to=${isoOf(gridEnd)}`).then(setData).catch((e) => setData({ error: e.message, items: [] })); }, [month.getTime()]);
-  useEffect(() => { const t = new Date(); const to = new Date(t); to.setDate(t.getDate() + 90); const from = new Date(t); from.setDate(t.getDate() - 14); api(`/deadlines?from=${isoOf(from)}&to=${isoOf(to)}`).then((r) => setUpcoming(r.items)).catch(() => setUpcoming([])); }, []);
+  useEffect(() => { const t = new Date(); const to = new Date(t); to.setDate(t.getDate() + 1080); const from = new Date(t); from.setDate(t.getDate() - 14); api(`/deadlines?from=${isoOf(from)}&to=${isoOf(to)}`).then((r) => { setUpcoming(r.items); setUnreadable(r.unreadable ?? []); }).catch(() => setUpcoming([])); }, []);
   const byDay = {}; for (const d of data?.items ?? []) (byDay[d.date] ||= []).push(d);
   const days = []; for (let d = new Date(gridStart); d <= gridEnd; d.setDate(d.getDate() + 1)) days.push(new Date(d));
   const today = isoOf(new Date());
   const shift = (n) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
   const overdue = (upcoming ?? []).filter((d) => d.date < today);
-  const next = (upcoming ?? []).filter((d) => d.date >= today);
-  const empty = upcoming && upcoming.length === 0 && data && !data.error && data.items.length === 0;
+  const horizon = new Date(); horizon.setDate(horizon.getDate() + 90);
+  const next = (upcoming ?? []).filter((d) => d.date >= today && d.date <= isoOf(horizon));
+  const later = (upcoming ?? []).filter((d) => d.date > isoOf(horizon));
+  // Schemas made before roles existed: their dates cannot appear here until a role is set.
+  const noRole = S.schemas.filter((x) => x.active && x.docs && x.fields.some((y) => y.apiType === 'date') && !x.fields.some((y) => y.apiType === 'date' && y.role));
+  const empty = upcoming && upcoming.length === 0 && !unreadable.length && data && !data.error && data.items.length === 0;
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Fristen' }]} />
   <div class="content"><div class="pad">
     <div class="ph"><div><h1>Fristen</h1><p>Fälligkeiten, Kündigungsfristen und Termine aus allen Dokumenten. Welche Felder hier erscheinen, legt ihre Rolle im Schema fest.</p></div>
       <div class="act"><${ReminderToggle} /><button class="btn" onClick=${() => setFeedOpen(true)}><${Icon} n="calendar-plus" />Im Kalender abonnieren</button></div></div>
+    ${noRole.map((x) => html`<div key=${x.id} class="reason" style=${{ marginBottom: 10 }}><${Icon} n="info" /><span>Die Datumsfelder im Schema „${x.name}“ haben noch keine Rolle, deshalb fehlen sie hier. <a href=${BASE + 'schema/' + x.id}>Rolle festlegen</a></span></div>`)}
+    ${unreadable.map((d) => html`<div key=${d.documentId + d.fieldKey} class="reason" style=${{ marginBottom: 10 }}><${Icon} n="triangle-alert" c="var(--warn)" /><span>${d.fieldLabel} in „${d.documentTitle}“ ist kein eindeutiges Datum: „${d.text}“. <a href=${BASE + 'doc/' + d.documentId + '/' + d.fieldKey}>Wert korrigieren</a></span></div>`)}
     ${empty ? html`<div class="empty"><div class="ico"><${Icon} n="calendar-clock" s=${22} /></div><h3>Noch keine Fristen</h3><p>Fristen entstehen aus Datumsfeldern mit einer Rolle wie „Fällig am“ oder „Kündbar bis“. Die Vorlagen für Rechnungen, Verträge, Versicherungen und Abos bringen sie mit.</p><a class="btn primary" href=${BASE + 'marketplace'}>Zum Marktplatz</a></div>` : html`
     <div class="dl-wrap">
       <section class="card dl-cal" aria-label="Monatskalender">
@@ -1801,6 +1857,7 @@ function Deadlines() {
         ${overdue.length ? html`<h3>Überfällig (14 Tage)</h3>${overdue.map((d) => html`<${DeadlineItem} key=${d.documentId + d.fieldKey} d=${d} />`)}` : null}
         <h3>Nächste 90 Tage</h3>
         ${!upcoming ? html`<p class="muted">Wird geladen …</p>` : next.length ? next.map((d) => html`<${DeadlineItem} key=${d.documentId + d.fieldKey} d=${d} />`) : html`<p class="muted">Keine Fristen in den nächsten 90 Tagen.</p>`}
+        ${later.length ? html`<h3>Später</h3>${(allLater ? later : later.slice(0, 8)).map((d) => html`<${DeadlineItem} key=${d.documentId + d.fieldKey} d=${d} />`)}${later.length > 8 && !allLater ? html`<button class="btn sm ghost" onClick=${() => setAllLater(true)}>Alle ${later.length} zeigen</button>` : null}` : null}
       </section>
     </div>`}
   </div></div>
@@ -1857,7 +1914,7 @@ function Members({ users, reload }) {
   const { S, A } = useApp();
   const [form, setForm] = useState(null);
   const [armed, setArmed] = useState(null);
-  const act = async (fn, ok) => { try { await fn(); A.toast(ok); reload(); } catch (e) { A.toast(errorText(e.message, 'Nicht möglich: ' + e.message)); } };
+  const act = async (fn, ok) => { try { await fn(); A.toast(ok); reload(); } catch (e) { A.toast(errorText(e, 'Nicht möglich: ' + e.message)); } };
   const confirmThen = (key, fn) => { if (armed !== key) { setArmed(key); return; } setArmed(null); fn(); };
   const invite = (e) => { e.preventDefault(); act(() => api('/admin/users', { method: 'POST', body: { email: form.email.trim(), name: form.name.trim(), role: form.role } }), `Einladung an ${form.email.trim()} gesendet.`).then(() => setForm(null)); };
   return html`<${Fragment}>
@@ -1902,7 +1959,7 @@ function ApiAccess() {
     try {
       const r = await api('/access-tokens', { method: 'POST', body: { name: form.name.trim(), scope: form.scope, ...(form.days ? { expiresInDays: Number(form.days) } : {}) } });
       setCreated(r); setForm(null); load();
-    } catch (err) { A.toast(errorText(err.message, 'Nicht angelegt: ' + err.message)); }
+    } catch (err) { A.toast(errorText(err, 'Nicht angelegt: ' + err.message)); }
   }
   async function revoke(tk) {
     if (armed !== tk.id) { setArmed(tk.id); return; }
@@ -1936,14 +1993,20 @@ function ApiAccess() {
   </${Fragment}>`;
 }
 
+/* Addresses of the previous app that people may have bookmarked. */
+const SETTINGS_ALIAS = { 'document-analysis': 'analysis', extraction: 'analysis', security: 'account', profile: 'account', 'access-tokens': 'api' };
+function NotFound({ crumbs = [{ t: 'Nicht gefunden' }], title = 'Diese Seite gibt es nicht', text = 'Die Adresse ist falsch geschrieben oder die Seite wurde verschoben.', back = 'overview', backLabel = 'Zur Übersicht' }) {
+  return html`<${Fragment}><${Topbar} crumbs=${crumbs} /><div class="content"><div class="empty" role="alert"><div class="ico"><${Icon} n="map-pin-off" s=${22} /></div><h3>${title}</h3><p>${text}</p><a class="btn primary" href=${BASE + back}>${backLabel}</a></div></div></${Fragment}>`;
+}
 function Settings({ sub, area = 'settings' }) {
   const { S, A } = useApp();
   const [cfg, setCfg] = useState(null);
   const [hw, setHw] = useState(null);
   const [admin, setAdmin] = useState(null);
-  const [exts, setExts] = useState([]);
+  const [loadedExts, setExts] = useState(null);
+  const exts = loadedExts ?? [];
   const loadAdmin = () => api('/admin/access').then((a) => (a.isAdministrator ? api('/admin/users').then((u) => setAdmin(u.users)) : setAdmin(false))).catch(() => setAdmin(false));
-  useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); loadWebExtension().then((m) => setExts(m?.settingsSections ?? [])); }, []);
+  useEffect(() => { api('/settings').then(setCfg).catch(() => setCfg({})); api('/settings/hardware').then(setHw).catch(() => {}); loadAdmin(); loadWebExtension().then((m) => setExts(m?.settingsSections ?? [])).catch(() => setExts([])); }, []);
   const save = async (patch) => { const prev = cfg; setCfg({ ...cfg, ...patch }); try { setCfg(await Api.patchSettings(patch)); A.toast('Gespeichert.'); } catch (e) { setCfg(prev); A.toast('Nicht gespeichert: ' + e.message); } };
   const SETTINGS_CATS = [['general', 'Allgemein', 'sliders-horizontal'], ['analysis', 'Dokumentanalyse', 'scan-text'], ['account', 'Konto und Sicherheit', 'user'], ['api', 'API und KI-Assistenten', 'plug-zap'], ...exts.filter((x) => x.scope !== 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])];
   const ADMIN_CATS = admin ? [['admin', 'Benutzer der Instanz', 'users'], ['marketplace-review', 'Marktplatz-Einreichungen', 'store'], ['audit', 'Protokoll', 'scroll-text'], ...exts.filter((x) => x.scope === 'admin').map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle'])] : [];
@@ -1951,13 +2014,16 @@ function Settings({ sub, area = 'settings' }) {
   const CATS = area === 'admin' ? ADMIN_CATS : SETTINGS_CATS;
   // Old links such as /settings/waitlist lead to the administration area.
   useEffect(() => { if (area === 'settings' && sub && ADMIN_CATS.some((c) => seg(c[0]) === sub || (sub === 'admin' && c[0] === 'admin'))) nav('admin/' + (sub === 'admin' ? 'users' : sub), { replace: true }); }, [area, sub, ADMIN_CATS.length]);
-  const cat = (CATS.find((c) => seg(c[0]) === sub) || CATS[0] || ['general'])[0];
+  const known = CATS.find((c) => seg(c[0]) === sub);
+  const alias = area === 'settings' ? SETTINGS_ALIAS[sub] : null;
+  useEffect(() => { if (alias) nav('settings/' + alias, { replace: true }); }, [alias]);
+  const cat = (known || CATS[0] || ['general'])[0];
   const setCat = (k) => nav(area + '/' + seg(k));
   const Row = ({ n, d, scope, children }) => html`<div class="srow"><div><div class="n">${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}>${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span></div><div class="d">${d}</div></div><div>${children}</div></div>`;
   const body = !cfg ? html`<p class="muted">Wird geladen …</p>` : {
     general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
       <${Row} n="Thema" d="Hell oder dunkel." scope="me"><div class="seg">${[['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => html`<button key=${k} class=${S.theme === k ? 'on' : ''} onClick=${() => { A.setTheme(k); save({ themePreference: k }); }}>${l}</button>`)}</div></${Row}>`,
-    analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle landen in „Prüfen“ statt direkt in den Daten." scope="ws"><${Toggle} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
+    analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle landen im Eingang statt direkt in den Daten." scope="ws"><${Toggle} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
       <${Row} n="Hardware" d="Docuvate rechnet lokal; eine GPU ist nicht nötig." scope="ws"><span class="num">${hw ? (hw.gpuAvailable ? 'GPU verfügbar' : 'CPU') : '—'}</span></${Row}>`,
     account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
       <${AccountSecurity} />`,
@@ -1968,6 +2034,9 @@ function Settings({ sub, area = 'settings' }) {
   }[cat] ?? (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat) ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />` : null);
   const areaTitle = area === 'admin' ? 'Administration' : 'Einstellungen';
   if (area === 'admin' && !admin) return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }]} /><div class="content"><div class="pad"><p class="muted">${admin === null ? 'Wird geladen …' : 'Nur für die Administration dieses Servers.'}</p></div></div></${Fragment}>`;
+  // Sections of extensions and of the administration are known only once both have loaded.
+  if (sub && !known) return loadedExts === null || admin === null || alias ? html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }]} /><div class="content"><div class="pad"><p class="muted">Wird geladen …</p></div></div></${Fragment}>`
+    : html`<${NotFound} crumbs=${[{ t: areaTitle, href: BASE + area }, { t: 'Nicht gefunden' }]} back=${area} backLabel=${'Zu: ' + areaTitle} />`;
   const title = (CATS.find((c) => c[0] === cat) || CATS[0])[1];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
     <nav aria-label=${areaTitle}>${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>
@@ -2134,7 +2203,15 @@ function App({ session, workspace, onSignedOut }) {
   useEffect(() => { if (window.innerWidth < 820) setCollapsed(true); }, []);
   useEffect(() => { if (window.innerWidth < 820) setCollapsed(true); }, [route.join('/')]);
   const open = useMemo(() => openItems(docs), [docs]);
-  const reviewQueue = useMemo(() => { const q = []; for (const d of docs) for (const fl of d.fields) if (!d.dupOf && (fl.st === 'missing' || (fl.st === 'extracted' && fl.conf < 0.85))) q.push({ id: d.id + ':' + fl.key, docId: d.id, key: fl.key }); return q; }, []);
+  const queueRef = useRef([]);
+  // Decided values stay in the list (ticked off); new documents and deleted ones are followed.
+  const reviewQueue = useMemo(() => {
+    const has = (it) => docs.find((d) => d.id === it.docId)?.fields.some((x) => x.key === it.key);
+    const q = queueRef.current.filter(has);
+    for (const d of docs) for (const fl of d.fields) if (!d.dupOf && ((fl.st === 'missing' && !fl.notPresent) || (fl.st === 'extracted' && fl.conf < 0.85)) && !q.some((x) => x.docId === d.id && x.key === fl.key)) q.push({ id: d.id + ':' + fl.key, docId: d.id, key: fl.key });
+    queueRef.current = q;
+    return q;
+  }, [docs]);
   const jobs = useMemo(() => docs.filter((d) => ['uploaded', 'queued', 'processing', 'failed'].includes(d.state)).slice(0, 8).map((d) => ({ id: d.id, title: d.state === 'failed' ? `${d.title}: Analyse fehlgeschlagen` : `${d.title} wird analysiert`, when: d.state === 'failed' ? (d.note || '') : 'läuft', state: d.state === 'failed' ? 'failed' : undefined })), [docs]);
   const showToast = (text, undo, ms) => { setToast({ text, undo, ms, id: uid() }); };
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.ms ?? 4500); return () => clearTimeout(t); }, [toast]);
@@ -2317,7 +2394,9 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'connectors') screen = html`<${Connectors} />`;
   else if (r0 === 'settings') screen = html`<${Settings} sub=${r1} />`;
   else if (r0 === 'admin') screen = html`<${Settings} sub=${r1} area="admin" />`;
-  else screen = html`<${Overview} />`;
+  else if (r0 === 'overview') screen = html`<${Overview} />`;
+  else if (r0 === 'doc') screen = html`<${NotFound} crumbs=${[{ t: 'Dokumente', href: BASE + 'documents' }, { t: 'Nicht gefunden' }]} title="Dokument nicht gefunden" text="Es wurde gelöscht oder gehört zu einem anderen Arbeitsbereich." back="documents" backLabel="Zu den Dokumenten" />`;
+  else screen = html`<${NotFound} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}</main></div>
     ${palette && html`<${Palette} />`}${importOpen && html`<${ImportDrawer} />`}
     ${toast && html`<div class="toast" role="status"><span>${toast.text}</span>${toast.undo ? html`<button class="btn sm" onClick=${() => { toast.undo(); setToast(null); }}>Rückgängig</button>` : null}<button class="icon-btn" aria-label="Schließen" onClick=${() => setToast(null)}><${Icon} n="x" s=${14} /></button></div>`}

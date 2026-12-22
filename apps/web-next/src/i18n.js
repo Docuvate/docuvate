@@ -4,12 +4,24 @@
 import de from './i18n/de.json';
 
 export function t(key, vars = {}) {
-  const value = String(key ?? '').split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), de);
+  const value = String(key ?? '')
+    .split('.')
+    .reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), de);
   if (typeof value !== 'string') return null;
   return value.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? ''));
 }
 
-/** Error text for an API error key, or the fallback. */
-export function errorText(key, fallback) {
-  return t(key) ?? fallback;
+/** Error text for an API error (or its key), or the fallback. */
+export function errorText(error, fallback) {
+  return t(error?.key ?? error?.message ?? error) ?? fallback;
+}
+
+/** Why the analysis of a document failed. The API stores a code, a key or "code: detail". */
+export function failureText(reason) {
+  if (!reason) return undefined;
+  const code = String(reason).split(':')[0].trim().split('.').at(-1);
+  return (
+    t('documents.extractionFailureCode.' + code) ??
+    'Die Texterkennung ist fehlgeschlagen. Bitte erneut starten.'
+  );
 }

@@ -5,10 +5,12 @@ import {
   type DeadlineListDto,
   isAmountFieldRole,
   isDateFieldRole,
+  type UnreadableDeadlineDto,
 } from '@docuvate/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { ValidationError } from '../../../shared/domain/errors.js';
+import { parseDateValue } from '../../search/domain/normalize-field-value.js';
 import { activeDefinition } from '../domain/extraction-schema.js';
 import { PgDeadlineRepository } from '../infrastructure/pg-deadline.repository.js';
 import { PgExtractionSchemaRepository } from '../infrastructure/pg-extraction-schema.repository.js';
@@ -63,6 +65,7 @@ export class DeadlinesService {
   async list(tenantId: string, from: string, to: string): Promise<DeadlineListDto> {
     assertDateRange(from, to);
     const items: DeadlineDto[] = [];
+    const unreadable: UnreadableDeadlineDto[] = [];
     for (const schema of await this.schemas.list(tenantId)) {
       const definition = activeDefinition(schema);
       if (!definition) continue;
@@ -80,6 +83,20 @@ export class DeadlinesService {
       for (const row of dates) {
         const field = dateFields.find((f) => f.key === row.fieldKey);
         if (!field || !isDateFieldRole(field.role)) continue;
+        // Values saved before the field had a type carry no date column: read them here.
+        const date = row.date ?? parseDateValue(row.text);
+        if (!date) {
+          unreadable.push({
+            documentId: row.documentId,
+            documentTitle: row.title,
+            fieldKey: field.key,
+            fieldLabel: field.label,
+            role: field.role,
+            text: row.text.trim().slice(0, 200),
+          });
+          continue;
+        }
+        if (date < from || date > to) continue;
         // The first amount field (in schema order) that has a number for this document.
         const amountField = amountFields.find((f) =>
           amounts.some(
@@ -97,7 +114,7 @@ export class DeadlinesService {
           fieldKey: field.key,
           fieldLabel: field.label,
           role: field.role,
-          date: row.date,
+          date,
           confirmed: row.confirmed,
           confidence: row.confidence,
           amount:
@@ -115,6 +132,6 @@ export class DeadlinesService {
     items.sort(
       (a, b) => a.date.localeCompare(b.date) || a.documentTitle.localeCompare(b.documentTitle)
     );
-    return { from, to, items: items.slice(0, MAX_ITEMS) };
+    return { from, to, items: items.slice(0, MAX_ITEMS), unreadable };
   }
 }

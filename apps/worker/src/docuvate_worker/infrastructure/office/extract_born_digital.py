@@ -27,6 +27,7 @@ from docuvate_worker.infrastructure.office.mimes import (
     LEGACY_OFFICE_MIMES,
     normalize_mime,
 )
+from docuvate_worker.infrastructure.office.text_pages import decode_text, text_line_blocks
 from docuvate_worker.infrastructure.office.types import OfficeExtractResult
 
 if TYPE_CHECKING:
@@ -277,8 +278,7 @@ def _extract_csv(content: bytes) -> OfficeExtractResult:
 
 
 def _extract_plain(content: bytes, *, source: str) -> OfficeExtractResult:
-    text = content.decode("utf-8", errors="replace")
-    return _result_from_text(text, source=source)
+    return _result_from_text(decode_text(content), source=source)
 
 
 class _HtmlTextParser(HTMLParser):
@@ -412,7 +412,10 @@ def extract_office_born_digital(content: bytes, mime_type: str) -> OfficeExtract
         if base == "text/csv":
             return _extract_csv(content)
         if base == "text/plain":
-            return _extract_plain(content, source="plain")
+            text = decode_text(content)
+            return OfficeExtractResult(
+                text=text.strip(), blocks=text_line_blocks(text), source="plain"
+            )
         if base == "text/markdown":
             return _extract_plain(content, source="markdown")
         if base == "text/html":

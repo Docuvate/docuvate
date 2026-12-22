@@ -1,15 +1,32 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Loads the signed-in user's workspace from the API and maps it to the shapes the screens use. */
+import { failureText } from '../i18n.js';
 import { api } from './client.js';
 
 const FIELD_TYPE = { text: 'text', date: 'date', number: 'decimal', currency: 'currency' };
-const API_FIELD_TYPE = { text: 'text', date: 'date', decimal: 'number', integer: 'number', currency: 'currency' };
+const API_FIELD_TYPE = {
+  text: 'text',
+  date: 'date',
+  decimal: 'number',
+  integer: 'number',
+  currency: 'currency',
+};
 
 /** Editor schema → API draft. */
 export function toDraft(s) {
   return {
-    fields: s.fields.map((f) => ({ key: f.key, label: f.name, fieldType: API_FIELD_TYPE[f.type] ?? 'text', required: !!f.required, description: f.desc ?? '', positiveExamples: f.pos ?? [], negativeExamples: f.neg ?? [], showInFilter: !!f.showInFilter, role: f.role || null })),
+    fields: s.fields.map((f) => ({
+      key: f.key,
+      label: f.name,
+      fieldType: API_FIELD_TYPE[f.type] ?? 'text',
+      required: !!f.required,
+      description: f.desc ?? '',
+      positiveExamples: f.pos ?? [],
+      negativeExamples: f.neg ?? [],
+      showInFilter: !!f.showInFilter,
+      role: f.role || null,
+    })),
     labelIds: s.assign.labelIds,
   };
 }
@@ -124,6 +141,8 @@ function mapFields(detail, schema) {
       label: sf.name,
       value,
       raw: text,
+      // Confirmed as empty: the document really does not contain this value.
+      notPresent: text == null && !!hit?.userConfirmed,
       conf: text == null ? 0 : (hit.confidence ?? 0.5),
       st: text == null ? 'missing' : hit.userConfirmed ? 'confirmed' : 'extracted',
       cur: sf.type === 'currency' ? (currencyOf(text) ?? undefined) : undefined,
@@ -133,7 +152,12 @@ function mapFields(detail, schema) {
   return out;
 }
 
-const STATUS = { uploaded: 'uploaded', queued: 'queued', extracting: 'processing', failed: 'failed' };
+const STATUS = {
+  uploaded: 'uploaded',
+  queued: 'queued',
+  extracting: 'processing',
+  failed: 'failed',
+};
 
 function mapDocument(dto, detail, schemas) {
   const schema = schemaForDoc(dto, schemas);
@@ -142,8 +166,9 @@ function mapDocument(dto, detail, schemas) {
   let state = STATUS[dto.status];
   if (!state) {
     const open =
-      fields.some((f) => f.st === 'missing' || (f.st === 'extracted' && f.conf < 0.85)) ||
-      (dto.tagSuggestions?.length ?? 0) > 0;
+      fields.some(
+        (f) => (f.st === 'missing' && !f.notPresent) || (f.st === 'extracted' && f.conf < 0.85)
+      ) || (dto.tagSuggestions?.length ?? 0) > 0;
     state = open ? 'review' : 'ready';
   }
   const total = fields.find((f) => f.key === 'total_amount' || f.key === 'invoice_amount');
@@ -156,12 +181,15 @@ function mapDocument(dto, detail, schemas) {
     schema: schema?.id ?? null,
     labels,
     state,
-    note: dto.extractionFailureReason ?? undefined,
+    note: failureText(dto.extractionFailureReason),
     date: (dto.documentDate ?? dto.createdAt ?? '').slice(0, 10),
     pages: detail?.extraction?.layoutIrPages?.length ?? null,
     size: formatBytes(dto.fileSizeBytes),
     from: vendor?.raw ?? dto.ownerLine ?? '—',
-    total: total && typeof total.value === 'number' ? { v: total.value, cur: total.cur ?? 'EUR' } : undefined,
+    total:
+      total && typeof total.value === 'number'
+        ? { v: total.value, cur: total.cur ?? 'EUR' }
+        : undefined,
     fields,
     mime: dto.mimeType,
     api: detail ?? dto,
@@ -170,7 +198,8 @@ function mapDocument(dto, detail, schemas) {
 
 async function inBatches(items, size, fn) {
   const out = [];
-  for (let i = 0; i < items.length; i += size) out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
+  for (let i = 0; i < items.length; i += size)
+    out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
   return out;
 }
 
@@ -183,9 +212,17 @@ function mapFolders(items) {
   }
   const node = (f) => {
     const kids = byParent.get(f.id) ?? [];
-    return { id: f.id, name: f.name, icon: 'folder', ...(kids.length ? { children: kids.map(node) } : {}) };
+    return {
+      id: f.id,
+      name: f.name,
+      icon: 'folder',
+      ...(kids.length ? { children: kids.map(node) } : {}),
+    };
   };
-  return [{ id: 'all', name: 'Alle Dokumente', icon: 'files' }, ...(byParent.get(null) ?? []).map(node)];
+  return [
+    { id: 'all', name: 'Alle Dokumente', icon: 'files' },
+    ...(byParent.get(null) ?? []).map(node),
+  ];
 }
 
 /** The oldest member of a duplicate set is the original; the others point at it. */

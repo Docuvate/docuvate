@@ -11,7 +11,9 @@ interface DatedValueRow {
   documentId: string;
   title: string;
   fieldKey: string;
-  date: string;
+  /** Null when the stored value has no date column yet; `text` then decides. */
+  date: string | null;
+  text: string;
   confirmed: boolean;
   confidence: number | null;
 }
@@ -48,18 +50,19 @@ export class PgDeadlineRepository {
         document_id: string;
         title: string;
         field_key: string;
-        value_date: string;
+        value_date: string | null;
+        value_text: string;
         confirmed: boolean | null;
         confidence: number | null;
       }>(
         `SELECT v.document_id, COALESCE(NULLIF(btrim(d.title), ''), d.filename) AS title,
                 v.field_storage_key AS field_key, to_char(v.value_date, 'YYYY-MM-DD') AS value_date,
-                v.user_confirmed AS confirmed, v.confidence
+                v.value_text, v.user_confirmed AS confirmed, v.confidence
            FROM document_field_values v
            JOIN documents d ON d.id = v.document_id
           WHERE d.user_id = $1
             AND v.field_storage_key = ANY($2::text[])
-            AND v.value_date BETWEEN $3::date AND $4::date
+            AND (v.value_date IS NULL OR v.value_date BETWEEN $3::date AND $4::date)
             AND btrim(COALESCE(v.value_text, '')) <> ''
             AND (cardinality($5::text[]) = 0
                  OR EXISTS (SELECT 1 FROM document_tags dt
@@ -84,6 +87,7 @@ export class PgDeadlineRepository {
           title: r.title,
           fieldKey,
           date: r.value_date,
+          text: r.value_text,
           confirmed: r.confirmed === true,
           confidence: r.confidence,
         });

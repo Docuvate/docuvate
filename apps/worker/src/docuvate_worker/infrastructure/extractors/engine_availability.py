@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import importlib.util
 import logging
+import platform
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -28,8 +30,20 @@ def _module_installed(name: str) -> bool:
         return False
 
 
+def _cpu_supports_paddle(cpuinfo: Path = Path("/proc/cpuinfo")) -> bool:
+    """PaddlePaddle x86 wheels use AVX2; without it the process dies with SIGILL."""
+    if platform.machine().lower() not in ("x86_64", "amd64"):
+        return True
+    try:
+        text = cpuinfo.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return True
+    flags = next((line for line in text.splitlines() if line.startswith("flags")), None)
+    return flags is None or "avx2" in flags.split()
+
+
 def _probe_paddle() -> bool:
-    return _module_installed("cv2") and _module_installed("paddleocr")
+    return _cpu_supports_paddle() and _module_installed("cv2") and _module_installed("paddleocr")
 
 
 def _probe_tesseract() -> bool:

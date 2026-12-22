@@ -229,9 +229,6 @@ export class ApplyFieldCorrectionUseCase {
 
     let afterRegion: DocumentRegionRecord | null = null;
     if (body.op !== 'remove' && (geometryChanged || !existing)) {
-      if (!snapshot) {
-        throw new ValidationError('documents.layoutIrMissing');
-      }
       afterRegion = await this.regions.insertRegion({
         id: randomUUID(),
         documentId,
@@ -242,7 +239,9 @@ export class ApplyFieldCorrectionUseCase {
         y0: resolved.rect.y0,
         x1: resolved.rect.x1,
         y1: resolved.rect.y1,
-        irSha256: snapshot.irSha256,
+        // Without a layout (recognition failed or still running) the region keeps its drawn place
+        // and is bound to words once a layout arrives.
+        irSha256: snapshot?.irSha256 ?? '',
         blockIndexes: uniqueBlockIndexes(resolved.tokens),
         boundText: joinedTokenText(resolved.tokens),
         fieldKey,

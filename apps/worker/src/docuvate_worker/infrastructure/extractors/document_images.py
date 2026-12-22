@@ -54,7 +54,7 @@ def _normalize_box(
 
 def _thumbnail_from_bytes(raw: bytes) -> bytes | None:
     try:
-        with open_image_bounded(raw, _THUMBNAIL_DECODE_MAX_PIXELS) as img:
+        with open_image_bounded(raw, _THUMBNAIL_DECODE_MAX_PIXELS, upright=False) as img:
             rgb = img.convert("RGB")
             rgb.thumbnail(_THUMBNAIL_MAX, Image.Resampling.LANCZOS)
             out = io.BytesIO()

@@ -7,7 +7,7 @@ FastAPI service for document extraction and **CPU/ARM embedding** (no GPU requir
 1. **Born-digital PDFs** — `pdfplumber` reads the text layer and word boxes (no OCR). Most e-invoices skip OCR entirely.
 2. **Office / text formats** — `python-docx`, `openpyxl`, `python-pptx`, `odfpy`, plus CSV/RTF/HTML/Markdown/EML/MSG parsers (no OCR). Older `.doc`/`.xls`/`.ppt` binaries use LibreOffice headless → PDF text layer. Spreadsheets emit layout IR tables.
 3. **PDF preview** — LibreOffice `--headless --convert-to pdf` for non-PDF uploads (stored separately; original retained).
-4. **Scans / image-only PDFs** — **PaddleOCR** PP-OCRv4 mobile with `PADDLE_OCR_LANG=german` (Paddle maps `german`/`de` to the **latin** multilingual model — tuned for DE Belege, still reads English on receipts).
+4. **Scans, photos and image-only PDFs**: **RapidOCR** (PP-OCRv4 detection, PP-OCRv5 Latin recognition) on ONNX Runtime. It runs on every x86-64 and arm64 CPU. `DOCUVATE_OCR_BACKEND=paddle` switches to PaddleOCR, which needs a CPU with **AVX2**: on a virtual machine that hides it, the process dies with `SIGILL`. The EXIF orientation of photos is applied before recognition.
 5. **Tesseract** — optional last resort only: `EXTRACTOR_ENGINE=tesseract` and `uv pip install -e ".[tesseract]"` plus system `tesseract-ocr` (not in default Docker image).
 
 **Why not Docling by default?** Docling pulls PyTorch and large layout models (~GB+), which bloats the Mac/CPU compose image. Docling remains a documented follow-up (`docs/ai-models.md`).
@@ -22,11 +22,12 @@ The default Docker image **pre-downloads** Paddle det/rec weights at build time 
 
 **Image size (office ingest delta):** adding `libreoffice-{writer,calc,impress}-nogui` and Python office libraries increases the CPU image by roughly **280–320 MB** compressed versus the pre-office baseline (measure locally with `docker image ls` before/after).
 
-| Env                    | Default    | Description                                                                   |
-| ---------------------- | ---------- | ----------------------------------------------------------------------------- |
-| `EXTRACTOR_ENGINE`     | `pipeline` | `pipeline` (native PDF + Paddle), `paddle`, `docling` (extra), or `tesseract` |
-| `PDF_NATIVE_MIN_CHARS` | `80`       | Min extracted chars to treat PDF as born-digital                              |
-| `PADDLE_OCR_LANG`      | `german`   | PaddleOCR lang (`german`, `de`, or `latin`; default Belege-first)             |
+| Env                    | Default    | Description                                                                 |
+| ---------------------- | ---------- | --------------------------------------------------------------------------- |
+| `EXTRACTOR_ENGINE`     | `pipeline` | `pipeline` (native PDF + OCR) , `paddle`, `docling` (extra), or `tesseract` |
+| `PDF_NATIVE_MIN_CHARS` | `80`       | Min extracted chars to treat PDF as born-digital                            |
+| `DOCUVATE_OCR_BACKEND` | `rapidocr` | OCR inside `pipeline`: `rapidocr` or `paddle` (needs AVX2)                  |
+| `PADDLE_OCR_LANG`      | `german`   | PaddleOCR lang (`german`, `de`, or `latin`; default Belege-first)           |
 
 ## Embeddings
 

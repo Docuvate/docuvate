@@ -59,7 +59,10 @@ STAGE_ID = "ocr"
 
 
 def _ocr_backend() -> str:
-    return os.environ.get("DOCUVATE_OCR_BACKEND", "paddle").strip().lower()
+    """ONNX OCR by default: it runs on every x86-64 CPU. PaddlePaddle needs AVX2 and
+    kills the process (SIGILL) on virtual machines that do not expose it.
+    """
+    return os.environ.get("DOCUVATE_OCR_BACKEND", "rapidocr").strip().lower()
 
 
 def _ocr_pdf(content: bytes) -> tuple[str, list[ExtractionBlock], tuple[int, ...]]:

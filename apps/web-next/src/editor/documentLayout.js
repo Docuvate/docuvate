@@ -7,6 +7,7 @@ import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 import { api } from '../api/client.js';
+import { decodeText, paginateText, renderTextPage } from './textPages.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -176,6 +177,11 @@ export function buildObjects(ir, doc) {
   return objs;
 }
 
+const TEXT_MIMES = new Set(['text/plain', 'text/markdown', 'text/csv']);
+
+/** The file type has no page view (yet); the original can still be downloaded. */
+export class NoPreviewError extends Error {}
+
 /** Page images (data URLs) and aspect ratios of a document's original. */
 export async function loadPages(doc) {
   if (doc.mime?.startsWith('image/')) {
@@ -189,7 +195,21 @@ export async function loadPages(doc) {
     });
     return { count: 1, page: async () => ({ src: url, ratio }) };
   }
-  const path = doc.api?.previewAvailable ? 'preview' : 'content';
+  const hasPreview = !!doc.api?.previewAvailable;
+  if (!hasPreview && TEXT_MIMES.has(doc.mime)) {
+    const res = await api(`/documents/${doc.id}/content`, { raw: true });
+    const pages = paginateText(decodeText(new Uint8Array(await res.arrayBuffer())));
+    const cache = new Map();
+    return {
+      count: pages.length,
+      async page(n) {
+        if (!cache.has(n)) cache.set(n, renderTextPage(pages[n - 1] ?? [], RENDER_WIDTH_PX));
+        return cache.get(n);
+      },
+    };
+  }
+  if (!hasPreview && doc.mime !== 'application/pdf') throw new NoPreviewError();
+  const path = hasPreview ? 'preview' : 'content';
   const res = await api(`/documents/${doc.id}/${path}`, { raw: true });
   const pdf = await pdfjs.getDocument({
     data: new Uint8Array(await res.arrayBuffer()),

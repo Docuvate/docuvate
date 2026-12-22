@@ -9,8 +9,11 @@ import logging
 
 from docuvate_worker.domain.models import ExtractionResult
 from docuvate_worker.infrastructure.extractors.heuristic_fields import heuristic_field_suggestions
-from docuvate_worker.infrastructure.extractors.paddle_engine import ocr_image_bytes, ocr_pdf_bytes
 from docuvate_worker.infrastructure.extractors.pdf_native import try_extract_pdf_native
+from docuvate_worker.infrastructure.extractors.rapidocr_engine import (
+    ocr_image_bytes,
+    ocr_pdf_bytes,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +30,7 @@ def extract_baseline_pipeline(content: bytes, mime_type: str) -> ExtractionResul
                 field_suggestions=heuristic_field_suggestions(text),
                 blocks=blocks or None,
             )
-        logger.info("PDF has little/no text layer — falling back to PaddleOCR.")
+        logger.info("PDF has little/no text layer — falling back to OCR.")
         text, blocks, _turns = ocr_pdf_bytes(content)
     elif mime_type.startswith("image/"):
         text, blocks, _turns = ocr_image_bytes(content)

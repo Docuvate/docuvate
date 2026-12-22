@@ -1,10 +1,26 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { t } from '../i18n.js';
+
 /* Same-origin Docuvate API (nginx proxies /api to the API). The session is the Better Auth cookie. */
 
+const STATUS_TEXT = {
+  403: 'Dafür fehlt Ihnen die Berechtigung.',
+  404: 'Der Eintrag wurde nicht gefunden.',
+  409: 'Der Eintrag wurde inzwischen geändert. Bitte neu laden.',
+  413: 'Die Datei ist zu groß.',
+  429: 'Zu viele Anfragen. Bitte kurz warten.',
+};
+const isKey = (text) => /^[a-z]\w*(\.\w+)+$/i.test(text);
+
+/** `message` is always readable German text; `key` is the error key of the API, if it sent one. */
 class ApiError extends Error {
   constructor(status, body) {
-    super((body && (body.detail || body.title || body.message)) || `HTTP ${status}`);
+    const raw = String((body && (body.detail || body.title || body.message)) || '');
+    const key = isKey(raw) ? raw : undefined;
+    const generic = STATUS_TEXT[status] ?? `Der Server meldet einen Fehler (${status}).`;
+    super(key ? (t(key) ?? generic) : raw || generic);
+    this.key = key;
     this.status = status;
     this.body = body;
   }
@@ -19,7 +35,11 @@ export function onUnauthorized(listener) {
 }
 
 export async function api(path, { method = 'GET', body, headers, raw } = {}) {
-  const init = { method, credentials: 'include', headers: { accept: 'application/json', ...headers } };
+  const init = {
+    method,
+    credentials: 'include',
+    headers: { accept: 'application/json', ...headers },
+  };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {
     init.body = JSON.stringify(body);

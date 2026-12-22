@@ -6,11 +6,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { INSTALLATION_TENANT_ID } from '../../src/modules/auth/domain/installation.constants.js';
 import { ApplyBlockCorrectionUseCase } from '../../src/modules/document-regions/application/apply-block-correction.use-case.js';
+import { ApplyFieldCorrectionUseCase } from '../../src/modules/document-regions/application/apply-field-correction.use-case.js';
 import { ApplyTableCorrectionUseCase } from '../../src/modules/document-regions/application/apply-table-correction.use-case.js';
 import { hashLayoutIrHex } from '../../src/modules/document-regions/domain/ir-hash.js';
 import { layoutTokensFromIr } from '../../src/modules/document-regions/domain/layout-tokens.js';
 import { PgDocumentRegionRepository } from '../../src/modules/document-regions/infrastructure/pg-document-region.repository.js';
 import { PgDocumentRepository } from '../../src/modules/documents/infrastructure/pg-document.repository.js';
+import { PgExtractionFieldFeedbackRepository } from '../../src/modules/extraction-feedback/infrastructure/pg-extraction-field-feedback.repository.js';
 import { DocumentAuthorizationService } from '../../src/shared/application/document-authorization.service.js';
 import type {
   AuthorizationPort,
@@ -333,6 +335,64 @@ describe('document regions (Testcontainers Postgres)', () => {
         op: 'remove',
         beforeRegionId: moved.region?.id ?? null,
       });
+    });
+
+    it('saves manual fields and tables of a document without a recognized layout', async () => {
+      const bareId = randomUUID();
+      await pool.query(
+        `INSERT INTO documents (id, user_id, filename, mime_type, storage_key, status)
+         VALUES ($1, $2, 'todos.txt', 'text/plain', 'k2', 'failed')`,
+        [bareId, userId]
+      );
+      const fields = new ApplyFieldCorrectionUseCase(
+        documents,
+        regions,
+        new PgExtractionFieldFeedbackRepository(pool),
+        authorization
+      );
+      const drawn = { page: 1, x0: 0.1, y0: 0.2, x1: 0.4, y1: 0.24 };
+      const field = await fields.execute(bareId, userId, subject(), {
+        id: randomUUID(),
+        op: 'create',
+        fieldKey: 'global:nachzahlung',
+        valueOverride: '99,00 €',
+        ...drawn,
+      });
+      expect(field.region).toMatchObject({ ...drawn, irSha256: '' });
+      await fields.execute(bareId, userId, subject(), {
+        id: randomUUID(),
+        op: 'create',
+        fieldKey: 'global:vorauszahlung',
+        valueOverride: '50,00 €',
+        ...drawn,
+        y0: 0.3,
+        y1: 0.34,
+      });
+      const tables = new ApplyTableCorrectionUseCase(documents, regions, authorization);
+      const table = await tables.execute(bareId, userId, subject(), {
+        id: randomUUID(),
+        op: 'create',
+        page: 1,
+        gridLines: [
+          { axis: 'row', pos: 0.5 },
+          { axis: 'row', pos: 0.6 },
+          { axis: 'col', pos: 0.1 },
+          { axis: 'col', pos: 0.9 },
+        ],
+      });
+      expect(table.region?.role).toBe('table');
+
+      // A layout that arrives later binds the region to words but keeps the typed value.
+      const ir = sampleIr('208,82 €');
+      await regions.remapActiveRegions(bareId, layoutTokensFromIr(ir), hashLayoutIrHex(ir));
+      const kept = await regions.findActiveFieldRegion(bareId, 'global:nachzahlung');
+      expect(kept?.field?.valueOverride).toBe('99,00 €');
+      expect(kept?.x0).toBeCloseTo(0.1, 5);
+      const stored = (await documents.findByIdForUser(bareId, userId))?.extraction?.fields ?? [];
+      expect(stored.map((f) => [f.key, f.value, f.userConfirmed]).sort()).toEqual([
+        ['global:nachzahlung', '99,00 €', true],
+        ['global:vorauszahlung', '50,00 €', true],
+      ]);
     });
   });
 });

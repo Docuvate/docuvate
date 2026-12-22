@@ -20,12 +20,12 @@ ENGINE_CATALOG: tuple[EngineMeta, ...] = (
     EngineMeta(
         id="pipeline",
         label_de="Pipeline (Standard)",
-        description_de="Born-digital PDF zuerst, sonst PaddleOCR. Empfohlen für CPU-Compose.",
+        description_de="Born-digital PDF zuerst, sonst OCR. Empfohlen für CPU-Compose.",
     ),
     EngineMeta(
         id="paddle",
         label_de="PaddleOCR",
-        description_de="Immer OCR (Raster). Gut für Scans, langsamer bei langen PDFs.",
+        description_de="Immer OCR (Raster). Braucht eine CPU mit AVX2, langsamer bei langen PDFs.",
     ),
     EngineMeta(
         id="docling",

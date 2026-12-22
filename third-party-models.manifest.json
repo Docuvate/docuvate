@@ -1,31 +1,15 @@
 {
   "version": 1,
   "policy": {
-    "forbidden_training_datasets": [
-      "FUNSD",
-      "XFUND",
-      "DocVQA",
-      "DocILE"
-    ],
-    "forbidden_load_key_substrings": [
-      "funsd",
-      "xfund",
-      "docile",
-      "lilt-roberta",
-      "lilt-gottbert"
-    ],
-    "forbidden_substring_exceptions": [
-      "donut-base-finetuned-docvqa"
-    ]
+    "forbidden_training_datasets": ["FUNSD", "XFUND", "DocVQA", "DocILE"],
+    "forbidden_load_key_substrings": ["funsd", "xfund", "docile", "lilt-roberta", "lilt-gottbert"],
+    "forbidden_substring_exceptions": ["donut-base-finetuned-docvqa"]
   },
   "models": [
     {
       "id": "multilingual-e5-small",
       "display_name": "intfloat/multilingual-e5-small",
-      "load_keys": [
-        "intfloat/multilingual-e5-small",
-        "onnx/model_quantized.onnx"
-      ],
+      "load_keys": ["intfloat/multilingual-e5-small", "onnx/model_quantized.onnx"],
       "source": "https://huggingface.co/intfloat/multilingual-e5-small",
       "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
       "content_sha256": null,
@@ -36,27 +20,35 @@
       "training_data_summary": "Microsoft E5 contrastive pre-training on public web data; not fine-tuned on FUNSD, XFUND, or DocVQA."
     },
     {
+      "id": "latin-pp-ocrv5-mobile-rec",
+      "display_name": "PP-OCRv5 mobile recognition (Latin script)",
+      "load_keys": ["rapidocr:latin-PP-OCRv5-mobile-rec"],
+      "source": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx",
+      "revision": "PP-OCRv5",
+      "content_sha256": "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498",
+      "license_spdx": "Apache-2.0",
+      "size_bytes_approx": 8042023,
+      "purpose": "Default text recognition for scans and photos (ONNX Runtime CPU, no AVX2 needed); text detection uses the PP-OCRv4 model shipped with rapidocr-onnxruntime.",
+      "shipped_in_default_cpu_image": true,
+      "training_data_summary": "PaddleOCR PP-OCRv5 mobile weights for Latin script languages, including German."
+    },
+    {
       "id": "paddle-pp-ocrv4-mobile-latin",
       "display_name": "PaddleOCR PP-OCRv4 mobile (Latin / German)",
-      "load_keys": [
-        "paddleocr:PP-OCRv4-mobile-latin"
-      ],
+      "load_keys": ["paddleocr:PP-OCRv4-mobile-latin"],
       "source": "https://github.com/PaddlePaddle/PaddleOCR",
       "revision": "PP-OCRv4",
       "content_sha256": null,
       "license_spdx": "Apache-2.0",
       "size_bytes_approx": 16777216,
-      "purpose": "OCR detection and recognition for scanned documents when the pipeline engine uses PaddleOCR.",
+      "purpose": "Optional OCR engine (DOCUVATE_OCR_BACKEND=paddle); needs a CPU with AVX2.",
       "shipped_in_default_cpu_image": true,
       "training_data_summary": "PaddleOCR PP-OCRv4 mobile weights; Latin script pack covers German and English receipts."
     },
     {
       "id": "docai-v0.3-cpu-bundle",
       "display_name": "Docuvate DocAI v0.3 CPU bundle",
-      "load_keys": [
-        "rapidocr:docai-v0.3-en-latin-rec",
-        "docai:v0.3"
-      ],
+      "load_keys": ["docai:v0.3"],
       "source": "https://github.com/Docuvate/docuvate",
       "revision": "0.3.0",
       "content_sha256": null,
@@ -69,9 +61,7 @@
     {
       "id": "ner-doc-int8-germeval",
       "display_name": "German layout NER (GermEval 2014 + synthetic)",
-      "load_keys": [
-        "docuvate:ner-doc-int8"
-      ],
+      "load_keys": ["docuvate:ner-doc-int8"],
       "source": "https://github.com/Docuvate/docuvate",
       "revision": "p7-doc-head",
       "content_sha256": "fdfdf2360ea867739c9d61f24b3e85a4639686b46f17870c158085fff83a0810",
@@ -84,9 +74,7 @@
     {
       "id": "donut-docvqa-optional",
       "display_name": "naver-clova-ix/donut-base-finetuned-docvqa",
-      "load_keys": [
-        "naver-clova-ix/donut-base-finetuned-docvqa"
-      ],
+      "load_keys": ["naver-clova-ix/donut-base-finetuned-docvqa"],
       "source": "https://huggingface.co/naver-clova-ix/donut-base-finetuned-docvqa",
       "revision": "default",
       "content_sha256": null,
@@ -100,9 +88,7 @@
     {
       "id": "docling-layout-optional",
       "display_name": "Docling layout pipeline (bundled models)",
-      "load_keys": [
-        "docling:layout-default"
-      ],
+      "load_keys": ["docling:layout-default"],
       "source": "https://github.com/docling-project/docling",
       "revision": "package-default",
       "content_sha256": null,
@@ -115,9 +101,7 @@
     {
       "id": "tesseract-ocr-optional",
       "display_name": "Tesseract OCR (system language packs)",
-      "load_keys": [
-        "tesseract:deu+eng"
-      ],
+      "load_keys": ["tesseract:deu+eng"],
       "source": "https://github.com/tesseract-ocr/tesseract",
       "revision": "system-pack",
       "content_sha256": null,
@@ -153,12 +137,20 @@
       "id": "docai-v0.3-config",
       "path": "apps/worker/models/docai_v0_3/model/config.json",
       "sha256": "70cff5c08c4be8daa8b08524a2dac429929f3c311c831351b40cb03f1604f7da"
+    },
+    {
+      "id": "latin-pp-ocrv5-rec",
+      "path": "apps/worker/models/ocr/latin_PP-OCRv5_mobile_rec.onnx",
+      "sha256": "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498"
+    },
+    {
+      "id": "latin-pp-ocrv5-rec-keys",
+      "path": "apps/worker/models/ocr/latin_PP-OCRv5_mobile_rec.keys.txt",
+      "sha256": "c3ab00106e4a4d151a8575b1129b91901a68a35b79a81fd63faab00418b87d75"
     }
   ],
   "scan": {
-    "python_globs": [
-      "apps/worker/src/docuvate_worker/**/*.py"
-    ],
+    "python_globs": ["apps/worker/src/docuvate_worker/**/*.py"],
     "typescript_paths": [
       "apps/api/src/shared/infrastructure/chat/ollama-chat-request.ts",
       "apps/api/src/shared/infrastructure/chat/document-chat-llm-config.ts",

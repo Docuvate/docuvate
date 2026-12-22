@@ -202,7 +202,8 @@ a {
   padding: 12px 8px 4px;
   white-space: nowrap;
 }
-.nav a {
+.nav a,
+.nav .nav-fold {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -213,7 +214,8 @@ a {
   text-decoration: none;
   white-space: nowrap;
 }
-.nav a:hover {
+.nav a:hover,
+.nav .nav-fold:hover {
   background: var(--raised);
   color: var(--text);
 }
@@ -224,6 +226,24 @@ a {
 }
 .nav a.on svg {
   color: var(--accent);
+}
+.nav .nav-fold {
+  width: 100%;
+  margin-top: 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.nav .nav-fold:disabled {
+  cursor: default;
+}
+.nav .nav-fold > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.nav a.sub {
+  padding-left: 20px;
 }
 .nav .cnt {
   margin-left: auto;
@@ -240,6 +260,10 @@ a {
 .side.collapsed .side-import .lbl {
   display: none;
 }
+.side.collapsed .nav .nav-fold > svg:last-child {
+  display: none;
+}
+.side.collapsed .nav .nav-fold,
 .side.collapsed .nav a {
   justify-content: center;
   padding: 0;
@@ -706,7 +730,7 @@ button.chip:hover {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 1px;
   background: var(--border-soft);
   border: 1px solid var(--border-soft);
@@ -1692,6 +1716,26 @@ details.adv summary {
   justify-self: end;
   max-width: 100%;
 }
+.srow .btn {
+  flex: none;
+}
+/* Invitation and similar forms: the actions take the width they need and never overlap. */
+form.srow {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+form.srow > :last-child {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+form.srow > :last-child select {
+  width: auto;
+  flex: none;
+}
+@media (max-width: 1000px) {
+  form.srow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .st h1 + .muted,
 .st .pad > p.muted:first-of-type {
   max-width: 640px;
@@ -1942,6 +1986,9 @@ details.adv summary {
 .map th {
   white-space: normal;
 }
+.mobile-only {
+  display: none;
+}
 @media (max-width: 1100px) {
   .rv {
     grid-template-columns: 220px minmax(0, 1fr) 320px;
@@ -2020,13 +2067,40 @@ details.adv summary {
     grid-template-columns: 1fr;
   }
   .pane.l,
-  .pane.r,
   .resizer {
     display: none;
   }
+  .edbody {
+    flex-direction: column;
+  }
+  .pane.r {
+    width: auto !important;
+    max-height: 45%;
+    border-left: 0;
+    border-top: 1px solid var(--border-soft);
+  }
+  .edhead {
+    gap: 6px;
+  }
+  .edhead .btn svg,
+  .edhead > .muted,
+  .edhead > .badge,
+  .status .btn,
+  .status .r,
+  .search-trigger span,
+  .search-trigger kbd {
+    display: none;
+  }
+  .rtabs {
+    overflow-x: auto;
+  }
+  .status .num {
+    white-space: nowrap;
+    width: auto !important;
+  }
   .search-trigger {
     width: auto;
-    flex: 1;
+    flex: none;
   }
   .mobile-only {
     display: grid;
@@ -2034,9 +2108,6 @@ details.adv summary {
   .side:not(.collapsed) {
     box-shadow: var(--shadow);
   }
-}
-.mobile-only {
-  display: none;
 }
 
 .boot {
@@ -2513,4 +2584,68 @@ a.btn {
 }
 .dl-dot.r-appointment {
   background: var(--ok);
+}
+
+/* First visit */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.steps li > .num {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-h);
+  font-weight: 650;
+}
+.steps p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+.steps .btn {
+  margin-top: 12px;
+}
+.menu-h {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.libbody.drop {
+  outline: 2px dashed var(--accent);
+  outline-offset: -8px;
+}
+.edhead .btn,
+.pane .btn {
+  flex: none;
+}
+.pane form .input {
+  min-width: 0;
+}
+.dl-item.compact.open .dl-main {
+  color: var(--warn);
+}
+.dl-list .dl-item {
+  flex-wrap: wrap;
+}
+.dl-list .dl-main {
+  flex: 1 1 calc(100% - 24px);
+}
+.dl-list .dl-when {
+  margin-left: 16px;
 }

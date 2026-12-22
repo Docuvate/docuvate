@@ -14,7 +14,7 @@ from __future__ import annotations
 import io
 
 from pdf2image import convert_from_bytes
-from PIL import Image
+from PIL import ExifTags, Image
 from pypdf import PdfReader
 
 from docuvate_worker.infrastructure.extract_memory.pixel_budget import (
@@ -118,10 +118,51 @@ def render_pdf_page_bounded(
     )
 
 
-def open_image_bounded(raw: bytes, max_pixels: int) -> Image.Image:
-    """Decode an image at most ``max_pixels`` large (JPEG decodes directly at reduced scale)."""
+# EXIF orientation tag -> transpose that shows the photo upright.
+_EXIF_TRANSPOSE = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_270,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
+
+
+def exif_transpose_method(image: Image.Image) -> Image.Transpose | None:
+    """Transpose a browser applies when it shows the photo, or None.
+
+    Phones store portrait photos as landscape pixels plus an orientation tag. Without
+    this, recognized boxes would not match the page the user sees.
+    """
+    return _EXIF_TRANSPOSE.get(image.getexif().get(ExifTags.Base.Orientation, 1))
+
+
+def upright_image_size(image: Image.Image) -> tuple[int, int]:
+    """Width and height of the photo as shown, without decoding the pixels."""
+    method = exif_transpose_method(image)
+    swaps = method is not None and method not in (
+        Image.Transpose.FLIP_LEFT_RIGHT,
+        Image.Transpose.FLIP_TOP_BOTTOM,
+        Image.Transpose.ROTATE_180,
+    )
+    return (image.height, image.width) if swaps else (image.width, image.height)
+
+
+def open_image_bounded(raw: bytes, max_pixels: int, *, upright: bool = True) -> Image.Image:
+    """Decode an image at most ``max_pixels`` large (JPEG decodes directly at reduced scale).
+
+    ``upright=False`` keeps the stored pixels: PDF viewers ignore EXIF of embedded images.
+    """
     image = Image.open(io.BytesIO(raw))
+    method = exif_transpose_method(image) if upright else None
     target = cap_pixels_for_page(image.width, image.height, max_pixels)
     if target != image.size:
         image.draft(image.mode, target)
-    return cap_image_pixels(image, max_pixels)
+    capped = cap_image_pixels(image, max_pixels)
+    if method is None:
+        return capped
+    turned = capped.transpose(method)
+    capped.close()
+    return turned

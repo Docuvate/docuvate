@@ -295,7 +295,8 @@
    "sftpGatewayUnavailable": "Der SFTP-Dienst dieses Servers ist gerade nicht erreichbar.",
    "imapAuthFailed": "Benutzername oder Passwort wurde vom Mailserver abgelehnt.",
    "imapFolderMissing": "Der Ordner existiert im Postfach nicht.",
-   "imapUnreachable": "Der Mailserver ist nicht erreichbar. Prüfen Sie Server, Port und Verbindungssicherheit."
+   "imapUnreachable": "Der Mailserver ist nicht erreichbar. Prüfen Sie Server, Port und Verbindungssicherheit.",
+   "sftpPollIntervalInvalid": "Das Abrufintervall ist ungültig."
   },
   "sftpProbeCta": "Verbindung testen",
   "sftpProbePending": "Test läuft…",
@@ -311,6 +312,25 @@
   "mail": {
    "importFailed": "Mindestens ein Anhang konnte nicht übernommen werden.",
    "syncFailed": "Das Postfach konnte nicht abgerufen werden. Bitte Konto erneut verbinden."
+  },
+  "paperless": {
+   "errors": {
+    "invalidCredentials": "Bitte einen API-Token oder Benutzername und Passwort angeben.",
+    "urlHostUnresolved": "Der Server unter dieser Adresse wurde nicht gefunden.",
+    "urlInvalid": "Geben Sie eine gültige Paperless-URL ein, zum Beispiel https://paperless.example.com.",
+    "urlMetadataBlocked": "Diese Adresse ist aus Sicherheitsgründen gesperrt.",
+    "urlPrivateBlocked": "Adressen im internen Netz des Servers sind gesperrt.",
+    "urlQueryFragment": "Bitte die Adresse ohne „?“ und „#“ angeben.",
+    "urlRedirectInvalid": "Der Server leitet auf eine ungültige Adresse weiter.",
+    "urlRedirectLimit": "Der Server leitet zu oft weiter.",
+    "urlScheme": "Die Adresse muss mit https:// oder http:// beginnen.",
+    "urlUserinfo": "Bitte Benutzername und Passwort nicht in die Adresse schreiben.",
+    "unauthorized": "Paperless hat die Anmeldung abgelehnt. Token oder Passwort prüfen.",
+    "notFound": "Die Paperless API wurde unter dieser URL nicht gefunden.",
+    "timeout": "Paperless antwortet nicht rechtzeitig. Bitte später erneut versuchen.",
+    "versionUnsupported": "Diese Paperless-ngx-Version wird nicht unterstützt. Bitte Paperless-ngx 2.x oder 3.x nutzen.",
+    "unreachable": "Paperless ist nicht erreichbar. URL und Netzwerk prüfen."
+   }
   }
  },
  "sftpIngress": {
@@ -392,7 +412,13 @@
    "unsupportedType": "Dateityp nicht erlaubt",
    "processingFailed": "Verarbeitung fehlgeschlagen",
    "authFailed": "Anmeldung fehlgeschlagen",
-   "dailyLimit": "Tageslimit für dieses Scan-Konto erreicht."
+   "dailyLimit": "Tageslimit für dieses Scan-Konto erreicht.",
+   "accountNotFound": "Diesen SFTP-Zugang gibt es nicht mehr.",
+   "authRequired": "Bitte ein Passwort oder einen SSH-Schlüssel angeben.",
+   "displayNameRequired": "Bitte einen Namen angeben.",
+   "passwordTooShort": "Das Passwort ist zu kurz.",
+   "usernameInvalid": "Der Benutzername enthält ungültige Zeichen.",
+   "usernameTaken": "Dieser Benutzername ist schon vergeben."
   }
  },
  "accessTokens": {
@@ -409,12 +435,83 @@
    "noPendingInvitation": "Diese Einladung gibt es nicht mehr.",
    "invitationInvalid": "Die Einladung ist abgelaufen oder wurde schon verwendet.",
    "invitationMailFailed": "Die Einladung konnte nicht gesendet werden, weil der E-Mail-Versand fehlschlägt (SMTP-Anmeldung abgelehnt?). Es wurde nichts angelegt.",
-   "adminRequired": "Dafür sind Administratorrechte auf diesem Server nötig."
+   "adminRequired": "Dafür sind Administratorrechte auf diesem Server nötig.",
+   "cannotBanSelf": "Sie können Ihr eigenes Konto nicht sperren.",
+   "cannotChangeOwnRole": "Sie können Ihre eigene Rolle nicht ändern.",
+   "lastAdministrator": "Mindestens ein Administrator muss bestehen bleiben."
   }
  },
  "errors": {
   "codes": {
    "INTERNAL_ERROR": "Unerwarteter Serverfehler. Bitte erneut versuchen; wenn es bleibt, bitte melden."
+  }
+ },
+ "documents": {
+  "blockRegionRequired": "Zuerst einen Strukturblock wählen.",
+  "correctionIdInvalid": "Diese Korrektur konnte nicht gespeichert werden.",
+  "correctionOpInvalid": "Diese Feldänderung wird nicht unterstützt.",
+  "correctionScopeInvalid": "Dieser Korrektur-Geltungsbereich wird nicht unterstützt.",
+  "correctionTagRequired": "Für diese Korrektur ist ein Label erforderlich.",
+  "errors": {
+   "extractionDeadlineExceeded": "Die Texterkennung hat zu lange gedauert und wurde abgebrochen. Sie können es erneut versuchen; sehr große Dokumente benötigen eventuell ein höheres Zeitlimit auf dem Worker."
+  },
+  "extractionFailedTimeout": "Die Texterkennung hat das Zeitlimit überschritten. Sie können es erneut versuchen oder in den Einstellungen ein anderes Verfahren wählen.",
+  "fieldKeyRequired": "Bitte einen Feldnamen wählen.",
+  "regionSuperseded": "Dieser Bereich wurde inzwischen geändert. Bitte neu laden.",
+  "selectionRequired": "Bitte zuerst Text markieren oder ein Rechteck zeichnen.",
+  "tableMergesInvalid": "Verbundene Zellen passen nicht zur Tabelle (außerhalb oder überlappend).",
+  "tableRegionEmpty": "Kein Text im Bereich - Tabelle braucht mindestens ein Wort.",
+  "tableRegionRequired": "Zuerst eine Tabellenregion wählen.",
+  "tableStructureInvalid": "Kopf, Fuß, Indexspalten oder Zeilenrollen passen nicht zur Tabelle.",
+  "layoutCompareErrors": {
+   "compareFailed": "Der Layout-Vergleich ist fehlgeschlagen. Bitte erneut versuchen.",
+   "compileFailed": "Der Layout-Nachbau konnte nicht erstellt werden. Bitte Extraktion erneut ausführen oder ein anderes Dokument wählen.",
+   "pageOutOfRange": "Diese Seite ist im Dokument nicht verfügbar.",
+   "pdfTooLarge": "Die PDF ist für den Layout-Vergleich zu groß.",
+   "rasterizeFailed": "Die PDF-Seite konnte nicht gerendert werden.",
+   "timeout": "Der Layout-Vergleich hat zu lange gedauert. Bitte erneut versuchen.",
+   "tooManyPages": "Das Dokument hat zu viele Seiten für den Layout-Vergleich.",
+   "workerUnavailable": "Der Layout-Worker ist vorübergehend nicht erreichbar. Bitte später erneut versuchen."
+  },
+  "extractionFailureCode": {
+   "worker_unreachable": "Der Extraktionsdienst war nicht erreichbar. Bitte erneut versuchen.",
+   "worker_unavailable": "Der Extraktionsdienst war vorübergehend nicht verfügbar. Bitte erneut versuchen.",
+   "worker_busy": "Der Extraktionsdienst war auch nach mehreren Versuchen ausgelastet. Bitte später erneut versuchen.",
+   "worker_deadline": "Die Texterkennung hat das Zeitlimit überschritten.",
+   "worker_timeout": "Die Texterkennung hat das Zeitlimit überschritten.",
+   "document_unprocessable": "Dieses Dokument konnte nicht verarbeitet werden.",
+   "document_password_protected": "Diese PDF ist mit einem Passwort geschützt. Bitte ohne Passwortschutz speichern und erneut hochladen.",
+   "resource_exhausted": "Dieses Dokument ist für den verfügbaren Speicher zu groß.",
+   "worker_error": "Die Texterkennung ist an diesem Dokument gescheitert. Bitte erneut starten.",
+   "claim_busy": "Die Extraktion für dieses Dokument lief bereits.",
+   "internal_error": "Die Extraktion ist wegen eines internen Fehlers fehlgeschlagen.",
+   "orphan_requeue_exhausted": "Die Extraktion wurde zu oft neu gestartet, ohne abzuschließen, und wurde beendet.",
+   "attempts_exhausted": "Die Extraktion wurde nach der zulässigen Anzahl von Versuchen beendet."
+  },
+  "correctionValueRequired": "Bitte einen Wert angeben.",
+  "pageTransformInvalid": "Diese Seitendrehung wird nicht unterstützt."
+ },
+ "labels": {
+  "errors": {
+   "alreadyExists": "Dieses Label gibt es schon. Bitte das vorhandene verwenden.",
+   "nearDuplicate": "Zu ähnlich zu einem vorhandenen Label. Bitte umbenennen oder das vorhandene verwenden."
+  }
+ },
+ "upload": {
+  "errorCorruptPdf": "Diese PDF-Datei ist beschädigt oder unvollständig und kann nicht verarbeitet werden. Bitte eine andere Datei wählen oder die PDF erneut exportieren."
+ },
+ "marketplace": {
+  "errors": {
+   "category": "Bitte eine Kategorie wählen.",
+   "nameRequired": "Bitte einen Namen angeben.",
+   "noFields": "Das Schema hat noch keine Felder.",
+   "noLabels": "Bitte mindestens ein Label auswählen.",
+   "notPending": "Dieser Eintrag wurde bereits geprüft.",
+   "notYourEntry": "Dieser Eintrag gehört nicht zu Ihrem Arbeitsbereich.",
+   "schemaNotFound": "Dieses Schema gibt es nicht mehr.",
+   "tooManyLabels": "Zu viele Labels in einem Set.",
+   "tooManyPending": "Es warten schon zu viele Ihrer Einträge auf Prüfung.",
+   "unknownEntry": "Diesen Eintrag gibt es nicht mehr."
   }
  }
 }
