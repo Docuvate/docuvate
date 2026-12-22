@@ -42,7 +42,7 @@ export class FieldModelTrialService implements FieldModelTrialPort {
   ) {}
 
   async models(): Promise<FieldModelCatalogEntry[]> {
-    const legacy: FieldModelCatalogEntry = {
+    const builtIn: FieldModelCatalogEntry = {
       implementationId: LEGACY_SCHEMA_RANKER,
       artifactId: null,
       artifactDigest: null,
@@ -50,7 +50,7 @@ export class FieldModelTrialService implements FieldModelTrialPort {
       releaseBlockers: [],
     };
     const catalog = await this.catalog.fetch();
-    if (!catalog) return [legacy];
+    if (!catalog) return [builtIn];
     const others = catalog.schemaFieldRankers
       .filter((i) => i.implementationId !== LEGACY_SCHEMA_RANKER)
       .flatMap((i) =>
@@ -67,7 +67,7 @@ export class FieldModelTrialService implements FieldModelTrialPort {
           return { ...model, releaseBlockers: this.gate.blockers(bindings, catalog) };
         })
       );
-    return [legacy, ...others];
+    return [builtIn, ...others];
   }
 
   cases(userId: string): Promise<FieldModelCase[]> {

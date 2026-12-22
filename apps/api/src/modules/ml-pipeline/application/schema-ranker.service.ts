@@ -132,7 +132,7 @@ export class SchemaRankerService {
   async rank(request: SchemaRankingRequest, revision?: number): Promise<SchemaRanking> {
     const active = revision ?? (await this.activeRevision());
     const pinned = (await this.pinned(active)) ?? (await this.pinned(0));
-    if (!pinned) throw new Error('the built-in legacy profile is missing');
+    if (!pinned) throw new Error('the built-in profile is missing');
     const started = Date.now();
     if (pinned.binding.implementationId !== LEGACY_SCHEMA_RANKER) {
       try {

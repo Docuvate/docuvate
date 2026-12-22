@@ -26,7 +26,7 @@ interface RecognizedFieldReextractJobData {
   userId: string;
   documentId: string;
   fieldDefinitionIds: string[];
-  /** Absent on jobs enqueued before ML profiles existed: those run Legacy. */
+  /** Absent on jobs enqueued before ML profiles existed: those run revision 0. */
   mlProfileRevision: number;
 }
 

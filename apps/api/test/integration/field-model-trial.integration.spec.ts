@@ -100,13 +100,13 @@ describe('Field model dry run (integration)', () => {
     new PgFieldModelCaseReader(pool),
     PRODUCTION_RELEASE_GATE
   );
-  const legacy = {
+  const builtIn = {
     implementationId: 'legacy.schema-fields',
     artifactId: null,
     artifactDigest: null,
     encoderSpaceId: null,
   };
-  const input = { userId: alice, documentId: first, schemaId, model: legacy, withExamples: true };
+  const input = { userId: alice, documentId: first, schemaId, model: builtIn, withExamples: true };
 
   beforeAll(async () => {
     for (const id of [alice, bob]) {

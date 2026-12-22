@@ -236,8 +236,8 @@ def _post(plan: dict | None) -> Response:
 
 def test_route_legacy_plan_equals_no_plan() -> None:
     without = _post(None).json()
-    legacy = _post({"implementationId": "legacy.schema-fields"}).json()
-    assert without == legacy
+    pinned = _post({"implementationId": "legacy.schema-fields"}).json()
+    assert without == pinned
     assert set(without) == {"modelVersion", "fields"}
     assert "decision" not in without["fields"][0]
 
