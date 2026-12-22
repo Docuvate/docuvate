@@ -82,7 +82,8 @@ export class MlPipelineController {
       session.user.id,
       body.revision ?? null,
       body.mode,
-      body.expectedStateVersion
+      body.expectedStateVersion,
+      body.enableInOwnWorkspace
     );
     return { ok: true };
   }

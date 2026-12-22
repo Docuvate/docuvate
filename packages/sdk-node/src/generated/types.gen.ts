@@ -1031,6 +1031,9 @@ export type MlPipelineStateResponseDto = {
     slots: Array<{
         [key: string]: unknown;
     }>;
+    rankerModels: Array<{
+        [key: string]: unknown;
+    }>;
     brokenArtifacts: Array<{
         [key: string]: unknown;
     }>;
@@ -1242,6 +1245,10 @@ export type SetAdminUserRoleRequestDto = {
 export type SetMlCandidateRequestDto = {
     revision?: number;
     mode: 'off' | 'shadow' | 'review';
+    /**
+     * Turn the research models on for the administrator's own workspace if needed
+     */
+    enableInOwnWorkspace?: boolean;
     expectedStateVersion: number;
 };
 

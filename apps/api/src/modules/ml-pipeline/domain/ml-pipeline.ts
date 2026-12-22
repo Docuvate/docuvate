@@ -6,6 +6,7 @@ import {
   type MlArtifactDto,
   type MlFrameworkPreset,
   type MlImplementationDto,
+  type MlRankerModelDto,
   type MlSlotBindingDto,
   type MlSlotDto,
   type MlSlotId,
@@ -161,6 +162,38 @@ function findArtifact(
     ?.artifacts.find(
       (a) => a.artifactId === binding.artifactId && a.digest === binding.artifactDigest
     );
+}
+
+/** Every installed schema-field model; the built-in one first and always available. */
+export function rankerModels(
+  catalog: MlWorkerCatalog | null,
+  gate: MlReleaseGate
+): (MlRankerModelDto & { encoderSpaceId: string | null })[] {
+  const builtIn = {
+    implementationId: LEGACY_SCHEMA_RANKER,
+    artifactId: null,
+    artifactDigest: null,
+    encoderSpaceId: null,
+    releaseBlockers: [],
+  };
+  if (!catalog) return [builtIn];
+  const others = catalog.schemaFieldRankers
+    .filter((i) => i.implementationId !== LEGACY_SCHEMA_RANKER)
+    .flatMap((i) =>
+      i.artifacts.map((a) => {
+        const model = {
+          implementationId: i.implementationId,
+          artifactId: a.artifactId,
+          artifactDigest: a.digest,
+          encoderSpaceId: catalog.encoderSpaceId,
+        };
+        const bindings = legacyBindings().map((b) =>
+          b.slotId === SCHEMA_RANKER_SLOT ? { ...b, ...model } : b
+        );
+        return { ...model, releaseBlockers: gate.blockers(bindings, catalog) };
+      })
+    );
+  return [builtIn, ...others];
 }
 
 /** Decides whether a binding may produce values in production. */

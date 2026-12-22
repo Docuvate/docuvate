@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PgDocumentRepository } from '../../src/modules/documents/infrastructure/pg-document.repository.js';
 import { PgExtractionFieldFeedbackRepository } from '../../src/modules/extraction-feedback/infrastructure/pg-extraction-field-feedback.repository.js';
 import type { ResolveFeatureFlagsUseCase } from '../../src/modules/feature-flags/application/resolve-feature-flags.use-case.js';
+import type { SetTenantFeatureFlagOverrideUseCase } from '../../src/modules/feature-flags/application/set-tenant-feature-flag-override.use-case.js';
 import { PgJobOutboxRepository } from '../../src/modules/job-outbox/infrastructure/pg-job-outbox.repository.js';
 import { MlPipelineAdminService } from '../../src/modules/ml-pipeline/application/ml-pipeline-admin.service.js';
 import { MlSuggestionsService } from '../../src/modules/ml-pipeline/application/ml-suggestions.service.js';
@@ -84,14 +85,29 @@ describe('ML pipeline profiles (integration)', () => {
       Promise.resolve(fake<FeatureFlagsDto>({ experimentalResearchModels: experimental })),
   });
 
+  const enabledFor: string[] = [];
+  const setFlag = fake<SetTenantFeatureFlagOverrideUseCase>({
+    execute: (input: { tenantId: string }) => {
+      enabledFor.push(input.tenantId);
+      experimental = true;
+      return Promise.resolve();
+    },
+  });
   const testGate: MlReleaseGate = { blockers: () => [] };
   const productionAdmin = new MlPipelineAdminService(
     repository,
     catalogClient,
     flags,
+    setFlag,
     PRODUCTION_RELEASE_GATE
   );
-  const gatedAdmin = new MlPipelineAdminService(repository, catalogClient, flags, testGate);
+  const gatedAdmin = new MlPipelineAdminService(
+    repository,
+    catalogClient,
+    flags,
+    setFlag,
+    testGate
+  );
 
   const calls: (SchemaRankerPlan | null)[] = [];
   let planAvailable = true;
@@ -169,6 +185,10 @@ describe('ML pipeline profiles (integration)', () => {
     const state = await productionAdmin.state(admin);
     expect(state.activeRevision).toBe(0);
     expect(state.profiles.at(-1)?.preset).toBe('legacy');
+    const [builtIn, ...others] = state.rankerModels;
+    expect(builtIn.releaseBlockers).toEqual([]);
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((m) => m.releaseBlockers.length > 0)).toBe(true);
     expect(state.slots.filter((s) => !s.locked).map((s) => s.slotId)).toEqual([
       'schema-field-ranker',
     ]);
@@ -222,7 +242,9 @@ describe('ML pipeline profiles (integration)', () => {
     await expect(
       productionAdmin.setCandidate(admin, prismRevision, 'shadow', await stateVersion())
     ).rejects.toBeInstanceOf(ValidationError);
-    experimental = true;
+    expect(enabledFor).toEqual([]);
+    await productionAdmin.setCandidate(admin, prismRevision, 'review', await stateVersion(), true);
+    expect(enabledFor).toEqual([admin]);
     await productionAdmin.setCandidate(admin, prismRevision, 'shadow', await stateVersion());
     await ranker.runCandidate(request, new Map(), new Set());
     expect(await repository.listPendingSuggestions(alice, documentId)).toEqual([]);

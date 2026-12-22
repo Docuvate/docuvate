@@ -14,6 +14,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -89,6 +90,13 @@ export class SetMlCandidateRequestDto {
   @IsIn(ML_CANDIDATE_MODES)
   mode!: MlCandidateMode;
 
+  @ApiPropertyOptional({
+    description: "Turn the research models on for the administrator's own workspace if needed",
+  })
+  @IsOptional()
+  @IsBoolean()
+  enableInOwnWorkspace?: boolean;
+
   @ApiProperty()
   @IsInt()
   @Min(0)
@@ -103,6 +111,8 @@ export class MlPipelineStateResponseDto implements MlPipelineStateDto {
   @ApiProperty() experimentalEnabled!: boolean;
   @ApiProperty() catalogAvailable!: boolean;
   @ApiProperty({ type: 'array', items: { type: 'object' } }) slots!: MlPipelineStateDto['slots'];
+  @ApiProperty({ type: 'array', items: { type: 'object' } })
+  rankerModels!: MlPipelineStateDto['rankerModels'];
   @ApiProperty({ type: 'array', items: { type: 'object' } })
   brokenArtifacts!: MlPipelineStateDto['brokenArtifacts'];
   @ApiProperty({ type: 'array', items: { type: 'object' } })

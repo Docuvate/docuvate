@@ -46,8 +46,7 @@ export function MlSuggestions({ docId, docState, fieldLabel, toast, onShow, onAc
       (s) =>
         html`<div key=${s.id} style=${{ padding: '6px 12px', display: 'grid', gap: 4 }}>
           <div>
-            <span class="muted">${globalLabels[s.fieldKey] ?? fieldLabel(s.fieldKey)}</span>
-            <b class="num">${s.value}</b>
+            <span class="muted">${globalLabels[s.fieldKey] ?? fieldLabel(s.fieldKey)}</span>${' '}<b class="num">${s.value}</b>
           </div>
           <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             <button class="btn sm ghost" onClick=${() => onShow(s)}>

@@ -25,7 +25,10 @@ how Docuvate behaves by default, with an administrator deciding per instance whi
 - `PRODUCTION_RELEASE_GATE` blocks activation of fixtures, unverified commercial licences,
   unapproved and uncalibrated artifacts. There is no environment switch around it.
 - A candidate revision runs as `shadow` (counts only) or `review` (suggestions with page and box,
-  written only when a person accepts them). Both need the experimental-research-models flag.
+  written only when a person accepts them). Both need the experimental-research-models flag, which
+  is per workspace; "Ausprobieren" turns it on for the administrator's own workspace only.
+- The page lists models with the one action that can succeed: activate if released, else try out.
+  Variants, drafts and revisions are folded away under "Erweitert".
 - Recognition never replaces a confirmed value. This includes a new extraction
   (`saveExtraction`), which before this change deleted confirmed values.
 - `document_ml_runs` holds counts and timings only, no document text.

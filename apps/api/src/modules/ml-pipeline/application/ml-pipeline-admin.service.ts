@@ -10,9 +10,11 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { ConflictError, NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
 import { ResolveFeatureFlagsUseCase } from '../../feature-flags/application/resolve-feature-flags.use-case.js';
+import { SetTenantFeatureFlagOverrideUseCase } from '../../feature-flags/application/set-tenant-feature-flag-override.use-case.js';
 import {
   ML_RELEASE_GATE,
   type MlReleaseGate,
+  rankerModels,
   resolveBindings,
   runtimeErrors,
   slotCatalog,
@@ -31,6 +33,7 @@ export class MlPipelineAdminService {
     private readonly repository: PgMlPipelineRepository,
     private readonly catalog: WorkerMlCatalogClient,
     private readonly featureFlags: ResolveFeatureFlagsUseCase,
+    private readonly setFeatureFlag: SetTenantFeatureFlagOverrideUseCase,
     @Inject(ML_RELEASE_GATE) private readonly releaseGate: MlReleaseGate
   ) {}
 
@@ -50,6 +53,12 @@ export class MlPipelineAdminService {
       experimentalEnabled: flags.experimentalResearchModels,
       catalogAvailable: catalog !== null,
       slots: slotCatalog(catalog),
+      rankerModels: rankerModels(catalog, this.releaseGate).map((m) => ({
+        implementationId: m.implementationId,
+        artifactId: m.artifactId,
+        artifactDigest: m.artifactDigest,
+        releaseBlockers: m.releaseBlockers,
+      })),
       brokenArtifacts: catalog?.brokenArtifacts ?? [],
       profiles,
       runs,
@@ -111,17 +120,26 @@ export class MlPipelineAdminService {
     userId: string,
     revision: number | null,
     mode: MlCandidateMode,
-    expectedVersion: number
+    expectedVersion: number,
+    /** Turns the research models on for the administrator's own workspace, and only there. */
+    enableHere = false
   ): Promise<void> {
     const state = await this.current(expectedVersion);
     if (mode !== 'off') {
       if (revision === null) throw new ValidationError('A candidate revision is required');
-      const flags = await this.featureFlags.execute(userId);
-      if (!flags.experimentalResearchModels) {
-        throw new ValidationError('Shadow and review need the experimental research models flag');
-      }
       const { errors } = await this.validate(revision);
       if (errors.length > 0) throw new ValidationError(errors.join('; '));
+      const flags = await this.featureFlags.execute(userId);
+      if (!flags.experimentalResearchModels) {
+        if (!enableHere) {
+          throw new ValidationError('Shadow and review need the experimental research models flag');
+        }
+        await this.setFeatureFlag.execute({
+          tenantId: userId,
+          flag: 'experimentalResearchModels',
+          enabled: true,
+        });
+      }
     }
     await this.save(
       userId,

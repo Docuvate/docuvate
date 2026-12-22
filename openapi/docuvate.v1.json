@@ -19806,6 +19806,12 @@
               "type": "object"
             }
           },
+          "rankerModels": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
           "brokenArtifacts": {
             "type": "array",
             "items": {
@@ -19833,6 +19839,7 @@
           "experimentalEnabled",
           "catalogAvailable",
           "slots",
+          "rankerModels",
           "brokenArtifacts",
           "profiles",
           "runs"
@@ -20622,6 +20629,10 @@
               "review"
             ],
             "type": "string"
+          },
+          "enableInOwnWorkspace": {
+            "type": "boolean",
+            "description": "Turn the research models on for the administrator's own workspace if needed"
           },
           "expectedStateVersion": {
             "type": "number",

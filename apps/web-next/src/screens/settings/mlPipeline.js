@@ -8,6 +8,9 @@ import { html } from '../../lib/html.js';
 import {
   LEGACY_RANKER,
   presetRanker,
+  blockersOf,
+  modelRequest,
+  modelRows,
   profileRequest,
   RANKER_SLOT,
   reasonText,
@@ -36,11 +39,6 @@ const Reasons = ({ items, tone }) =>
 export function MlPipelineAdmin({ toast }) {
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
-  const [preset, setPreset] = useState('legacy');
-  const [ranker, setRanker] = useState('');
-  const [artifactId, setArtifactId] = useState('');
-  const [note, setNote] = useState('');
-  const [checks, setChecks] = useState({});
   const [busy, setBusy] = useState(false);
 
   const load = () =>
@@ -56,15 +54,6 @@ export function MlPipelineAdmin({ toast }) {
 
   if (error && !state) return html`<p class="muted" role="alert">${error}</p>`;
   if (!state) return html`<p class="muted">Wird geladen …</p>`;
-
-  const slot = state.slots.find((s) => s.slotId === RANKER_SLOT);
-  const wanted = ranker || presetRanker(preset);
-  const impl = slot?.implementations.find((i) => i.implementationId === wanted);
-  const artifacts = impl?.artifacts ?? [];
-  const chosenArtifact = artifacts.some((a) => a.artifactId === artifactId)
-    ? artifactId
-    : (artifacts[0]?.artifactId ?? '');
-  const active = state.profiles.find((p) => p.revision === state.activeRevision);
 
   const run = async (fn, done) => {
     setBusy(true);
@@ -82,6 +71,94 @@ export function MlPipelineAdmin({ toast }) {
       setBusy(false);
     }
   };
+  const put = (path, body) =>
+    api(`${BASE_PATH}/${path}`, {
+      method: 'PUT',
+      body: { ...body, expectedStateVersion: state.stateVersion },
+    });
+  /** Saved revision of exactly this model; created on first use. */
+  const revisionOf = async (row) =>
+    row.revision ??
+    (await api(`${BASE_PATH}/profiles`, { method: 'POST', body: modelRequest(row.model) }))
+      .revision;
+  const activate = (row) =>
+    run(
+      async () => put('active', { revision: await revisionOf(row) }),
+      `${row.name} ist jetzt aktiv. Es gilt für neue Dokumente.`
+    );
+  const tryOut = (row) =>
+    run(
+      async () =>
+        put('candidate', {
+          revision: await revisionOf(row),
+          mode: 'review',
+          enableInOwnWorkspace: true,
+        }),
+      `${row.name} macht jetzt Vorschläge bei neuen Dokumenten.`
+    );
+  const stop = () => run(() => put('candidate', { mode: 'off' }), 'Ausprobieren beendet.');
+
+  return html`<${Fragment}>
+    <p class="muted" style=${{ marginTop: 0 }}>Dieses Modell liest die Werte für die Felder Ihrer Schemas aus neuen Dokumenten. Bestätigte Werte ändert ein Wechsel nie.</p>
+    ${state.catalogAvailable ? null : html`<div class="reason" role="alert"><span>Der Worker ist gerade nicht erreichbar. Weitere Modelle erscheinen, sobald er antwortet.</span></div>`}
+    <section class="panel" aria-label="Modelle">
+      ${modelRows(state).map(
+        (row) =>
+          html`<div
+            key=${row.id}
+            data-model=${row.id}
+            style=${{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: '14px 12px', borderTop: '1px solid var(--border-soft)' }}
+          >
+            <div style=${{ flex: '1 1 260px' }}>
+              <div style=${{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <b>${row.name}</b
+                >${row.active ? html`<span class="badge b-ok">aktiv</span>` : null}${row.trying ? html`<span class="badge b-info">wird ausprobiert</span>` : null}
+              </div>
+              <div class="muted" style=${{ fontSize: 12.5, marginTop: 3 }}>${row.text}</div>
+            </div>
+            ${
+              row.trying
+                ? html`<button class="btn" disabled=${busy} onClick=${stop}>Beenden</button>`
+                : row.can === 'activate'
+                  ? html`<button
+                      class="btn primary"
+                      disabled=${busy}
+                      onClick=${() => activate(row)}
+                    >
+                      Aktivieren
+                    </button>`
+                  : row.can === 'try'
+                    ? html`<button class="btn" disabled=${busy} onClick=${() => tryOut(row)}>
+                        Ausprobieren
+                      </button>`
+                    : null
+            }
+          </div>`
+      )}
+    </section>
+    <details style=${{ marginTop: 16 }}><summary class="muted" style=${{ cursor: 'pointer' }}>Erweitert: Varianten, Revisionen und Messwerte</summary>
+      <${Advanced} state=${state} busy=${busy} run=${run} toast=${toast} />
+    </details>
+  </${Fragment}>`;
+}
+
+/** Everything a developer needs and nobody else: variants, drafts, revisions, shadow runs. */
+function Advanced({ state, busy, run, toast }) {
+  const [preset, setPreset] = useState('prism');
+  const [ranker, setRanker] = useState('');
+  const [artifactId, setArtifactId] = useState('');
+  const [note, setNote] = useState('');
+  const [checks, setChecks] = useState({});
+
+  const slot = state.slots.find((s) => s.slotId === RANKER_SLOT);
+  const wanted = ranker || presetRanker(preset);
+  const impl = slot?.implementations.find((i) => i.implementationId === wanted);
+  const artifacts = impl?.artifacts ?? [];
+  const chosenArtifact = artifacts.some((a) => a.artifactId === artifactId)
+    ? artifactId
+    : (artifacts[0]?.artifactId ?? '');
+  const active = state.profiles.find((p) => p.revision === state.activeRevision);
+
   const save = () =>
     run(async () => {
       const result = await api(`${BASE_PATH}/profiles`, {
@@ -102,7 +179,12 @@ export function MlPipelineAdmin({ toast }) {
       () =>
         api(`${BASE_PATH}/candidate`, {
           method: 'PUT',
-          body: { revision, mode, expectedStateVersion: state.stateVersion },
+          body: {
+            revision,
+            mode,
+            enableInOwnWorkspace: true,
+            expectedStateVersion: state.stateVersion,
+          },
         }),
       mode === 'off' ? 'Probelauf beendet.' : `Revision ${revision}: ${MODE_LABEL[mode]} läuft.`
     );
@@ -119,11 +201,9 @@ export function MlPipelineAdmin({ toast }) {
     );
 
   return html`<${Fragment}>
-    <p class="muted" style=${{ marginTop: 0 }}>Gilt für die ganze Instanz. Nur neu eingereihte Dokumente verwenden eine geänderte Auswahl; bestätigte Werte bleiben erhalten. Die persönliche Wahl der OCR-Engine ist davon unabhängig.</p>
-    ${state.catalogAvailable ? null : html`<div class="reason" role="alert"><span>Der Worker ist nicht erreichbar. Es kann nur auf Legacy zurückgesetzt werden.</span></div>`}
     ${state.brokenArtifacts.map((b) => html`<div key=${b.artifactId} class="reason"><span>Artefakt ${b.artifactId} ist unbrauchbar: ${b.reason}</span></div>`)}
 
-    <section class="panel" aria-label="Produktiv">
+    <section class="panel" aria-label="Produktiv" style=${{ marginTop: 12 }}>
       <div class="panel-h">Produktiv: Revision ${state.activeRevision} (${active?.preset === 'prism' ? 'Prism' : 'Legacy'})
         <span class="r">${state.activeRevision === 0 ? null : html`<button class="btn sm" disabled=${busy} onClick=${() => activate(0)}>Auf Legacy zurücksetzen</button>`}</span></div>
       <table class="gal-fields" style=${{ margin: '4px 12px 8px', width: 'calc(100% - 24px)', tableLayout: 'fixed' }}><thead><tr><th>Komponente</th><th>Implementierung</th></tr></thead><tbody>
@@ -188,7 +268,6 @@ export function MlPipelineAdmin({ toast }) {
 
     <section class="panel" aria-label="Revisionen" style=${{ marginTop: 12 }}>
       <div class="panel-h">Revisionen<span class="r muted">Probelauf: ${state.candidateRevision ? `Revision ${state.candidateRevision} (${MODE_LABEL[state.candidateMode]})` : 'aus'}${state.candidateRevision ? html` <button class="btn sm ghost" disabled=${busy} onClick=${() => candidate(null, 'off')}>Beenden</button>` : null}</span></div>
-      ${state.experimentalEnabled ? null : html`<p class="muted" style=${{ padding: '8px 12px', margin: 0 }}>Schattenlauf und Review brauchen die Funktion „Experimentelle Forschungsmodelle“.</p>`}
       ${state.profiles.map((p) => {
         const check = checks[p.revision];
         const isActive = p.revision === state.activeRevision;
@@ -197,7 +276,7 @@ export function MlPipelineAdmin({ toast }) {
         return html`<div
           key=${p.revision}
           data-revision=${p.revision}
-          style=${{ padding: '10px 12px', borderTop: '1px solid var(--line)', display: 'grid', gap: 6 }}
+          style=${{ padding: '10px 12px', borderTop: '1px solid var(--border-soft)', display: 'grid', gap: 6 }}
         >
           <div style=${{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <b class="num">Revision ${p.revision}</b><span>${profileSummary(p)}</span>
@@ -207,8 +286,8 @@ export function MlPipelineAdmin({ toast }) {
               <button class="btn sm ghost" disabled=${busy} onClick=${() => validate(p.revision)}>
                 Prüfen
               </button>
-              ${prism && !isActive ? html`<button class="btn sm" disabled=${busy || !state.experimentalEnabled} onClick=${() => candidate(p.revision, 'shadow')}>Schattenlauf</button><button class="btn sm" disabled=${busy || !state.experimentalEnabled} onClick=${() => candidate(p.revision, 'review')}>Review</button>` : null}
-              ${isActive ? null : html`<button class="btn sm primary" disabled=${busy} onClick=${() => activate(p.revision)}>Aktivieren</button>`}
+              ${prism && !isActive ? html`<button class="btn sm" disabled=${busy} onClick=${() => candidate(p.revision, 'shadow')}>Schattenlauf</button><button class="btn sm" disabled=${busy} onClick=${() => candidate(p.revision, 'review')}>Review</button>` : null}
+              ${isActive || blockersOf(state, p).length ? null : html`<button class="btn sm" disabled=${busy} onClick=${() => activate(p.revision)}>Aktivieren</button>`}
             </span>
           </div>
           ${

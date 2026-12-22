@@ -15,11 +15,9 @@ import {
 } from '../../../shared/domain/ports.js';
 import { SchemaRankerService } from '../../ml-pipeline/application/schema-ranker.service.js';
 import {
-  LEGACY_SCHEMA_RANKER,
-  legacyBindings,
   ML_RELEASE_GATE,
   type MlReleaseGate,
-  SCHEMA_RANKER_SLOT,
+  rankerModels,
 } from '../../ml-pipeline/domain/ml-pipeline.js';
 import { WorkerMlCatalogClient } from '../../ml-pipeline/infrastructure/worker-ml-catalog.client.js';
 import { parseGlobalFieldStorageKey } from '../domain/recognized-field.entity.js';
@@ -42,32 +40,7 @@ export class FieldModelTrialService implements FieldModelTrialPort {
   ) {}
 
   async models(): Promise<FieldModelCatalogEntry[]> {
-    const builtIn: FieldModelCatalogEntry = {
-      implementationId: LEGACY_SCHEMA_RANKER,
-      artifactId: null,
-      artifactDigest: null,
-      encoderSpaceId: null,
-      releaseBlockers: [],
-    };
-    const catalog = await this.catalog.fetch();
-    if (!catalog) return [builtIn];
-    const others = catalog.schemaFieldRankers
-      .filter((i) => i.implementationId !== LEGACY_SCHEMA_RANKER)
-      .flatMap((i) =>
-        i.artifacts.map((a): FieldModelCatalogEntry => {
-          const model: FieldModel = {
-            implementationId: i.implementationId,
-            artifactId: a.artifactId,
-            artifactDigest: a.digest,
-            encoderSpaceId: catalog.encoderSpaceId,
-          };
-          const bindings = legacyBindings().map((b) =>
-            b.slotId === SCHEMA_RANKER_SLOT ? { ...b, ...model } : b
-          );
-          return { ...model, releaseBlockers: this.gate.blockers(bindings, catalog) };
-        })
-      );
-    return [builtIn, ...others];
+    return rankerModels(await this.catalog.fetch(), this.gate);
   }
 
   cases(userId: string): Promise<FieldModelCase[]> {

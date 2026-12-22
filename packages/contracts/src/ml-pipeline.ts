@@ -69,6 +69,15 @@ export interface MlShadowStatsDto {
   avgDurationMs: number;
 }
 
+/** One schema-field model an administrator can choose: an implementation with its artifact. */
+export interface MlRankerModelDto {
+  implementationId: string;
+  artifactId: string | null;
+  artifactDigest: string | null;
+  /** Why it may not be activated. Empty: it may. */
+  releaseBlockers: string[];
+}
+
 export interface MlPipelineStateDto {
   stateVersion: number;
   activeRevision: number;
@@ -78,6 +87,7 @@ export interface MlPipelineStateDto {
   /** Null when the worker cannot be reached; only Legacy can be activated then. */
   catalogAvailable: boolean;
   slots: MlSlotDto[];
+  rankerModels: MlRankerModelDto[];
   brokenArtifacts: Array<{ artifactId: string; reason: string }>;
   profiles: MlProfileDto[];
   runs: MlShadowStatsDto[];
