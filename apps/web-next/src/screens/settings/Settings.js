@@ -8,6 +8,7 @@ import { Topbar } from '../../components/shell.js';
 import { NotFound, Toggle } from '../../components/ui.js';
 import { loadWebExtension } from '../../extensions.js';
 import { errorText } from '../../i18n.js';
+import { utcOffset } from '../../lib/format.js';
 import { BASE, Icon, html } from '../../lib/html.js';
 import { nav } from '../../lib/router.js';
 import { useApp } from '../../state/context.js';
@@ -58,7 +59,7 @@ function TimeZoneRow({ Row }) {
     }
   };
   const zones = [...new Set([device, zone, ...Intl.supportedValuesOf('timeZone')])];
-  return html`<${Row} n="Zeitzone" d="Erinnerungen kommen morgens nach dieser Uhr." scope="me"><select class="input" aria-label="Zeitzone" value=${zone} onChange=${(e) => save(e.target.value)}>${zones.map((z) => html`<option key=${z} value=${z}>${z.replace(/_/g, ' ')}${z === device ? ' (dieses Gerät)' : ''}</option>`)}</select></${Row}>`;
+  return html`<${Row} n="Zeitzone" d="Erinnerungen kommen morgens nach dieser Uhr." scope="me"><select class="input" aria-label="Zeitzone" value=${zone} onChange=${(e) => save(e.target.value)}>${zones.map((z) => html`<option key=${z} value=${z}>${z.replace(/_/g, ' ')} (${utcOffset(z)}${z === device ? ', dieses Gerät' : ''})</option>`)}</select></${Row}>`;
 }
 
 /* Addresses of the previous app that people may have bookmarked. */
