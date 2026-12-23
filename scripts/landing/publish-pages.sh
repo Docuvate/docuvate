@@ -60,6 +60,9 @@ else
   exit 1
 fi
 
+# Same hash as a CI dry run: exactly this tree passed the checks above.
+TREE_SHA="$(cd "$STAGING" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+echo "Tree hash: $TREE_SHA"
 echo "== Staging ready: $STAGING =="
 find "$STAGING" -maxdepth 2 -type f | head -30
 

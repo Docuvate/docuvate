@@ -103,6 +103,8 @@ test.describe('schema gallery showcase', () => {
       await expect(page.locator('h1')).toHaveText('Hundesteuer');
       await expect(page.locator('.schemas-fields')).toContainText('Steuer im Jahr');
       await page.goto('/marktplatz/automationen');
+      // the shipped entries stay visible until the answer is there
+      await expect(page.locator('.schemas-card')).toHaveCount(1);
       await page.locator('.schemas-card').click();
       await expect(page.locator('.schemas-lead')).toHaveText('Kennt diese Website noch nicht.');
     });

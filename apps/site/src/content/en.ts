@@ -18,6 +18,7 @@ export const enContent: SiteContent = {
     tagline: 'Contracts, invoices and deadlines in view.',
     product: 'Product',
     developers: 'Developers',
+    assistants: 'For AI',
     privacy: 'Privacy',
     imprint: 'Imprint',
     license: 'License',

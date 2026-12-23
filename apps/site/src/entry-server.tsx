@@ -3,11 +3,12 @@
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom/server';
 import { App } from './App';
+import { DOCS_GUIDES } from './lib/docsGuides';
 import { pageMetaForPath } from './lib/pageMeta';
 import { prerenderRoutes } from './lib/routes';
 import { applyTheme } from './lib/theme';
 
-export { prerenderRoutes };
+export { prerenderRoutes, DOCS_GUIDES as docsGuides };
 
 export function render(url: string): { html: string; helmet: ReturnType<typeof pageMetaForPath> } {
   applyTheme('light');

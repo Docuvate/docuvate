@@ -144,6 +144,20 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 {content.footer.github}
               </a>
             </nav>
+            <nav aria-labelledby="footer-assistants">
+              <strong id="footer-assistants">{content.footer.assistants}</strong>
+              <Link
+                to={localizePath(
+                  locale === 'de' ? '/docs/service-schluessel#mcp' : '/docs/service-api-keys#mcp'
+                )}
+              >
+                MCP
+              </Link>
+              <a href="/llms.txt">llms.txt</a>
+              <a href="/llms-full.txt">llms-full.txt</a>
+              <a href={locale === 'de' ? '/openapi.json' : '/openapi.en.json'}>OpenAPI</a>
+              <a href="/sitemap.xml">Sitemap</a>
+            </nav>
           </div>
         </div>
         <div className="site-container site-footer-bottom footer-locale-links">

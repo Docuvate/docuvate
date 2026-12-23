@@ -18,6 +18,7 @@ export const deContent: SiteContent = {
     tagline: 'Verträge, Rechnungen und Fristen im Blick.',
     product: 'Produkt',
     developers: 'Entwickler',
+    assistants: 'Für KI',
     privacy: 'Datenschutz',
     imprint: 'Impressum',
     license: 'Lizenz',

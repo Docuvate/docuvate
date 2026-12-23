@@ -179,6 +179,7 @@ export type SiteContent = {
     tagline: string;
     product: string;
     developers: string;
+    assistants: string;
     privacy: string;
     imprint: string;
     license: string;
