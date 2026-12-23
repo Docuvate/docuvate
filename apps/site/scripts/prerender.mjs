@@ -34,6 +34,31 @@ function escapeAttr(value) {
     .replace(/</g, '&lt;');
 }
 
+/** Structured data for search engines, on the two home pages only. */
+function structuredData(helmet, url) {
+  const organization = {
+    '@type': 'Organization',
+    '@id': `${SITE_URL}/#organization`,
+    name: 'Docuvate',
+    url: `${SITE_URL}/`,
+    logo: `${SITE_URL}/apple-touch-icon.png`,
+    sameAs: ['https://github.com/Docuvate'],
+  };
+  const app = {
+    '@type': 'SoftwareApplication',
+    name: 'Docuvate',
+    url,
+    description: helmet.description,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web, Linux (Docker)',
+    inLanguage: ['de', 'en'],
+    license: `${SITE_URL}/en/license`,
+    publisher: { '@id': organization['@id'] },
+  };
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, app] });
+  return `<script type="application/ld+json">${json.replace(/</g, '\\u003c')}</script>\n`;
+}
+
 for (const route of prerenderRoutes) {
   const { html, helmet } = render(route);
   let doc = template.replace('<div id="root"></div>', `<div id="root">${html}</div>`);
@@ -69,7 +94,11 @@ for (const route of prerenderRoutes) {
   <link rel="alternate" hreflang="en" href="${escapeAttr(enAlt)}" />
   <link rel="alternate" hreflang="x-default" href="${escapeAttr(deAlt)}" />
 `;
-  doc = doc.replace('</head>', `${headExtras}</head>`);
+  const extras =
+    route === '/' || route === '/en'
+      ? `${headExtras}  ${structuredData(helmet, canonicalUrl)}`
+      : headExtras;
+  doc = doc.replace('</head>', () => `${extras}</head>`);
 
   const filePath =
     route === '/'
@@ -78,6 +107,13 @@ for (const route of prerenderRoutes) {
   mkdirSync(dirname(filePath), { recursive: true });
   writeFileSync(filePath, doc);
 }
+
+// GitHub Pages serves this for unknown addresses. The app starts empty and looks at the address, so
+// links to marketplace entries published after this build work too.
+writeFileSync(
+  join(outDir, '404.html'),
+  template.replace('</head>', '  <meta name="robots" content="noindex" />\n</head>')
+);
 
 for (const entry of readdirSync(clientDir)) {
   if (entry === 'index.html') continue;

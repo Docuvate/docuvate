@@ -7,8 +7,6 @@ export type LandingIcon =
 
 export type LandingCard = { icon: LandingIcon; title: string; body: string };
 
-export type LandingField = { label: string; value: string; state: 'confirmed' | 'review' };
-
 export type IntegrationItem = { id: string; name: string; description: string };
 
 export type LandingContent = {
@@ -23,20 +21,51 @@ export type LandingContent = {
     signIn: string;
     facts: string[];
   };
+  /** One question from the app, to try in the hero. */
   demo: {
-    caption: string;
-    docTitle: string;
-    docLines: string[];
-    panelTitle: string;
-    schema: string;
-    fields: LandingField[];
-    evidence: string;
-    confirmed: string;
-    review: string;
+    label: string;
+    field: string;
+    question: string;
+    reason: string;
+    yes: string;
+    change: string;
+    save: string;
+    doneTitle: string;
+    /** `{date}` is replaced by the day of the reminder. */
+    remind: string;
+    corrected: string;
+    cta: string;
+    again: string;
+    paper: {
+      from: string;
+      address: string;
+      title: string;
+      rows: [string, string][];
+      clauseTitle: string;
+      before: string;
+      clause: string;
+      after: string;
+    };
   };
+  /** Real app pictures with sample documents, see public/app. */
+  timeline: { heading: string; lead: string; caption: string; alt: string };
   flow: { kicker: string; heading: string; lead: string; steps: LandingCard[] };
-  principles: { kicker: string; heading: string; lead: string; cards: LandingCard[] };
+  principles: {
+    kicker: string;
+    heading: string;
+    lead: string;
+    caption: string;
+    alt: string;
+    cards: LandingCard[];
+  };
   integrations: { kicker: string; heading: string; lead: string; items: IntegrationItem[] };
+  vision: {
+    kicker: string;
+    heading: string;
+    lead: string;
+    cards: (LandingCard & { tag: string })[];
+    cta: string;
+  };
   editions: {
     kicker: string;
     heading: string;
@@ -76,28 +105,16 @@ export type LandingContent = {
   };
 };
 
-export type DocsConceptIcon = 'file' | 'schema' | 'review' | 'tag' | 'folder' | 'plug';
-
 export type DocsContent = {
   meta: { title: string; description: string };
   intro: { heading: string; lead: string };
-  paths: { title: string; body: string; cta: string; href: string; kind: 'cloud' | 'self' }[];
-  quickstart: {
-    heading: string;
-    lead: string;
-    steps: { title: string; body: string; code?: string }[];
-  };
-  concepts: {
-    heading: string;
-    lead: string;
-    items: { title: string; body: string; icon: DocsConceptIcon }[];
-  };
+  paths: { title: string; body: string; cta: string; href: string; kind: 'start' | 'waitlist' }[];
+  flow: { heading: string; steps: { title: string; body: string }[] };
   topicsHeading: string;
-  selfHosting: {
-    heading: string;
-    intro: string;
-    envGroups: { title: string; vars: { name: string; description: string }[] }[];
-  };
+  /** Points readers who host or integrate Docuvate to the technical area. */
+  technicalNote: string;
+  /** Label of the page list on small screens, where the sidebar is hidden. */
+  pagesLabel: string;
 };
 
 export type SdkExample = {
@@ -152,6 +169,7 @@ export type SiteContent = {
     docs: string;
     api: string;
     sdks: string;
+    technical: string;
     github: string;
     comparisons: string;
     marketplace: string;
@@ -161,16 +179,13 @@ export type SiteContent = {
     tagline: string;
     product: string;
     developers: string;
-    comparisons: string;
-    project: string;
-    legal: string;
+    assistants: string;
     privacy: string;
     imprint: string;
     license: string;
     github: string;
     contactEmail: string;
     copyrightLine: string;
-    openApiJson: string;
   };
   legal: {
     emptyValue: string;

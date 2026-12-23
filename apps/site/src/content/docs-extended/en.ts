@@ -1,91 +1,286 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { cloudGuidesEn } from './cloud.en';
 import type { DocsExtendedContent } from './types';
 
 export const docsExtendedEn: DocsExtendedContent = {
-  nav: [
-    {
-      title: 'Getting started',
-      items: [
-        { path: '/docs', label: 'Overview' },
-        { path: '/docs/motivation', label: 'Motivation' },
-        { path: '/docs/architecture', label: 'Architecture' },
+  ...cloudGuidesEn,
+  areas: {
+    cloud: {
+      label: 'Using Docuvate',
+      home: '/docs',
+      groups: [
+        {
+          title: 'Getting started',
+          items: [
+            { path: '/docs', label: 'Overview' },
+            { path: '/docs/getting-started', label: 'First steps' },
+            { path: '/docs/concepts', label: 'Basic terms' },
+            { path: '/docs/motivation', label: 'Why Docuvate' },
+          ],
+        },
+        {
+          title: 'Using Docuvate',
+          items: [
+            { path: '/docs/importing', label: 'Import documents' },
+            { path: '/docs/organizing', label: 'Organize and find' },
+            { path: '/docs/tasks', label: 'Work through tasks' },
+            { path: '/docs/deadlines', label: 'Deadlines and reminders' },
+            { path: '/docs/data', label: 'Use your data' },
+            { path: '/docs/automations', label: 'Automations and agents' },
+          ],
+        },
+        {
+          title: 'Docuvate Cloud',
+          items: [
+            { path: '/docs/account', label: 'Account and privacy' },
+            { path: '/docs/outlook', label: 'Status and outlook' },
+          ],
+        },
       ],
     },
-    {
-      title: 'Operations',
-      items: [
-        { path: '/docs#self-hosting', label: 'Self-hosting configuration' },
-        { path: '/docs/backup-and-upgrade', label: 'Backup and upgrade' },
-        { path: '/docs/models', label: 'Models (AI)' },
-        { path: '/docs/kubernetes', label: 'Kubernetes' },
+    technical: {
+      label: 'Self-hosting & developers',
+      home: '/docs/self-hosting',
+      groups: [
+        {
+          title: 'Self-hosting',
+          items: [
+            { path: '/docs/self-hosting', label: 'Overview and quickstart' },
+            { path: '/docs/configuration', label: 'Configuration' },
+            { path: '/docs/moving-from-paperless', label: 'Moving from Paperless-ngx' },
+            { path: '/docs/backup-and-upgrade', label: 'Backup and upgrade' },
+            { path: '/docs/models', label: 'Models and hardware' },
+            { path: '/docs/kubernetes', label: 'Kubernetes' },
+          ],
+        },
+        {
+          title: 'Developers',
+          items: [
+            { path: '/docs/architecture', label: 'Architecture' },
+            { path: '/docs/api', label: 'API reference' },
+            { path: '/docs/sdks', label: 'SDKs' },
+            { path: '/docs/service-api-keys', label: 'Access tokens and MCP' },
+          ],
+        },
       ],
     },
-    {
-      title: 'Developers',
-      items: [
-        { path: '/docs/api', label: 'API reference' },
-        { path: '/docs/sdks', label: 'SDKs' },
-        { path: '/docs/service-api-keys', label: 'Access tokens and MCP' },
-      ],
-    },
-    {
-      title: 'Comparisons',
-      items: [
-        { path: '/docs/comparisons/methodology', label: 'Methodology' },
-        { path: '/docs/comparisons/paperless-ngx', label: 'vs Paperless-ngx' },
-        { path: '/docs/comparisons/papra', label: 'vs Papra' },
-        { path: '/docs/comparisons/docspell', label: 'vs Docspell' },
-        { path: '/docs/comparisons/mayan-edms', label: 'vs Mayan EDMS' },
-        { path: '/docs/comparisons/docuware', label: 'vs DocuWare' },
-      ],
-    },
-  ],
-  motivation: {
+  },
+  selfHosting: {
     meta: {
-      title: 'Motivation | Docuvate documentation',
-      description:
-        'Why Docuvate exists: documents should yield reliable data, on your own hardware and under human control.',
+      title: 'Self-hosting & developers | Docuvate documentation',
+      description: 'Run the Docuvate Community Edition yourself, connect it and build on it.',
     },
-    title: 'Motivation',
-    lead: 'Almost every decision in a small business or household depends on documents. Docuvate turns them into data you can trust, without handing them to outside AI services.',
+    title: 'Self-hosting & developers',
+    lead: 'Run the Community Edition on your own server, connect it over API and MCP or work on the code. These pages assume technical knowledge.',
     sections: [
       {
-        id: 'problem',
-        heading: 'The problem',
-        paragraphs: [
-          'Invoices, contracts, statements and notices arrive as PDFs, scans or mail attachments. The information is there but not usable: anyone who wants to know which contracts renew next month or what goes out this quarter types it up or searches.',
-          'Archive systems solve finding, not understanding. Full-text search finds a document but does not tell you which amount is due when.',
+        id: 'quickstart',
+        heading: 'Quickstart with Docker Compose',
+        paragraphs: ['You need Docker with Compose and a machine with at least 6 GB of memory.'],
+        steps: [
+          {
+            title: 'Get the repository',
+            body: 'Clone the repository.',
+            code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate',
+          },
+          {
+            title: 'Start',
+            body: 'The script checks Docker and memory, creates `.env` with random secrets, pulls the images and waits until everything runs. The first time takes a few minutes.',
+            code: 'bash scripts/quickstart.sh',
+          },
+          {
+            title: 'Sign in',
+            body: 'Open `http://localhost:5173` and register. You can create the first account yourself, all others need an invitation. If something is stuck, run the diagnosis:',
+            code: 'bash scripts/doctor.sh',
+          },
+          {
+            title: 'First document',
+            body: 'Adopt a schema from the marketplace and upload a document. [First steps](/docs/getting-started#start) shows what comes next.',
+          },
         ],
       },
       {
-        id: 'gap',
-        heading: 'Why existing tools fall short',
-        bullets: [
-          '**Archives without structure:** self-hosted archives such as Paperless-ngx are strong at filing and tagging, but do not deliver reviewed fields according to your own schema.',
-          '**Extraction in the cloud:** specialized services charge per page, send documents to outside servers and price for large finance departments.',
-          '**Language models without evidence:** general AI assistants answer fluently but not verifiably. For amounts and deadlines, "sounds plausible" is not enough.',
-        ],
+        id: 'topics',
+        heading: 'Topics',
         paragraphs: [],
+        cards: true,
       },
       {
-        id: 'principles',
-        heading: 'Our principles',
-        bullets: [
-          '**Evidence, not claims:** every value points to its place in the original.',
-          '**People have the last word:** corrections take precedence and survive every re-recognition. Uncertain values go to review instead of into the data.',
-          '**Honest uncertainty:** recognition is calibrated. Better to report a gap than to guess wrong.',
-          '**CPU, not a data center:** Docuvate runs on an ordinary server with 2 to 4 cores, without a GPU and without outside AI services.',
-          '**Data stays with its owner:** self-hostable, with an open API and full export.',
-        ],
+        id: 'ce',
+        heading: 'What applies to the Community Edition',
         paragraphs: [],
+        bullets: [
+          'It runs without a GPU and without an external AI service.',
+          'You are responsible for operations, updates and backups.',
+          'How to use the app is described under [Using Docuvate](/docs). What it says about hosting and backups only applies to Docuvate Cloud.',
+        ],
+      },
+    ],
+  },
+  configuration: {
+    meta: {
+      title: 'Self-hosting configuration | Docuvate documentation',
+      description: 'The most important environment variables for running Docuvate yourself.',
+    },
+    title: 'Self-hosting configuration',
+    lead: 'Docuvate is configured with environment variables in the .env file.',
+    sections: [
+      {
+        id: 'secrets',
+        heading: 'Secrets',
+        paragraphs: [
+          'The most important variables from `.env.example`. `scripts/quickstart.sh` creates the three secrets `BETTER_AUTH_SECRET`, `DOCUVATE_CONNECTOR_SECRETS_KEY` and `WORKER_SECRET`. If you set them by hand, use at least 32 random characters each; the API does not start with the example values.',
+        ],
+      },
+
+      {
+        id: 'env-1',
+        paragraphs: [],
+        heading: 'Database and cache',
+        vars: [
+          { name: 'DATABASE_URL', description: 'PostgreSQL connection for API and migrations.' },
+          { name: 'VALKEY_URL', description: 'Valkey (Redis-compatible) for queues and cache.' },
+        ],
       },
       {
-        id: 'direction',
-        heading: 'Where it is going',
-        paragraphs: [
-          'The measure is not recognition accuracy alone, but how many documents per minute of human work become reliable data. Applications grow on top of these reviewed data: a cash-flow forecast from invoices and contracts, a deadline calendar, a utility-cost check.',
-          'More on the structure is in the [architecture](/docs/architecture), and how Docuvate differs from other tools is in the [comparisons](/docs/comparisons/methodology).',
+        id: 'env-2',
+        paragraphs: [],
+        heading: 'Object storage',
+        vars: [
+          { name: 'MINIO_ENDPOINT', description: 'Hostname of the S3-compatible endpoint.' },
+          { name: 'MINIO_PORT', description: 'Port of the storage service.' },
+          { name: 'MINIO_ACCESS_KEY', description: 'Access key for buckets.' },
+          { name: 'MINIO_SECRET_KEY', description: 'Secret key for buckets.' },
+          {
+            name: 'MINIO_BUCKET',
+            description: 'Bucket name for document files (for example documents).',
+          },
+        ],
+      },
+      {
+        id: 'env-3',
+        paragraphs: [],
+        heading: 'Auth and web',
+        vars: [
+          {
+            name: 'BETTER_AUTH_SECRET',
+            description: 'Secret for sign-in sessions (required).',
+          },
+          { name: 'BETTER_AUTH_URL', description: 'Public API URL for auth callbacks.' },
+          { name: 'WEB_ORIGIN', description: 'Allowed browser origin for CORS and cookies.' },
+          { name: 'VITE_API_URL', description: 'API base for the web app dev build.' },
+        ],
+      },
+      {
+        id: 'env-4',
+        paragraphs: [],
+        heading: 'Extraction',
+        vars: [
+          { name: 'WORKER_URL', description: 'Internal URL of the extraction service.' },
+          {
+            name: 'WORKER_SECRET',
+            description: 'Shared secret between the API and recognition (required).',
+          },
+        ],
+      },
+      {
+        id: 'env-5',
+        paragraphs: [],
+        heading: 'Service API and connections',
+        vars: [
+          {
+            name: 'DOCUVATE_SERVICE_API_KEYS',
+            description: 'JSON array with keyId, secret, tenantUserId, claims.',
+          },
+          {
+            name: 'DOCUVATE_CONNECTOR_SECRETS_KEY',
+            description: 'Key for stored credentials (required). Keep it safe.',
+          },
+          {
+            name: 'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',
+            description: 'Optional for Gmail connection.',
+          },
+          {
+            name: 'DOCUVATE_OUTLOOK_OAUTH_CLIENT_ID',
+            description: 'Optional for Outlook connection.',
+          },
+        ],
+      },
+    ],
+  },
+  paperlessSwitch: {
+    meta: {
+      title: 'Moving from Paperless-ngx | Docuvate documentation',
+      description:
+        'Connect Paperless-ngx to Docuvate: what is brought over, what is missing and what a repeated sync does.',
+    },
+    title: 'Moving from Paperless-ngx',
+    lead: 'Docuvate brings over your archive from Paperless-ngx (2.x and 3.x) and changes nothing there. You can try both systems side by side.',
+    sections: [
+      {
+        id: 'steps',
+        heading: 'How to go about it',
+        paragraphs: [],
+        steps: [
+          {
+            title: 'Connect',
+            body: 'Under **Struktur → Konnektoren**, choose Paperless-ngx and enter the address and an API token. A user name and password work too.',
+          },
+          {
+            title: 'Look at the preview',
+            body: '**Import-Vorschau** counts what would be brought over and saves nothing yet.',
+          },
+          {
+            title: 'Choose the text recognition',
+            body: 'By default the text from Paperless-ngx is kept. That is faster but has no positions on the page. If you want to read fields with a schema, choose to run recognition again in Docuvate.',
+          },
+          {
+            title: 'Start the import',
+            body: 'Documents that failed are listed afterwards and can be imported again.',
+          },
+        ],
+      },
+      {
+        id: 'mapping',
+        heading: 'What is brought over',
+        paragraphs: [],
+        bullets: [
+          '**The original file**, and the archived PDF if you want it.',
+          '**Tags and document types** become labels. Tag colors are kept.',
+          '**Correspondents** become senders.',
+          '**Storage paths** become folders.',
+          '**Custom fields, archive number (ASN), notes and date** are kept.',
+        ],
+      },
+      {
+        id: 'gaps',
+        heading: 'What is still missing',
+        paragraphs: [],
+        bullets: [
+          'Nested tags arrive without their hierarchy.',
+          'Custom fields of type “long text” are left out without a message.',
+          'Links between documents are kept as text only.',
+          'Users, permissions and workflows are not brought over.',
+        ],
+      },
+      {
+        id: 'sync',
+        heading: 'Syncing again',
+        paragraphs: ['Later runs only fetch what has changed in Paperless-ngx.'],
+        callout: {
+          variant: 'warning',
+          text: 'If a document changes in Paperless-ngx, the next run overwrites its title, labels, folder, notes and field values in Docuvate, **including confirmed ones**. Once you have moved and work in Docuvate, do not import again.',
+        },
+      },
+      {
+        id: 'before',
+        heading: 'Before you switch off Paperless-ngx',
+        paragraphs: [],
+        bullets: [
+          'Compare the number of documents in both systems and open a few samples.',
+          'Set up a [backup](/docs/backup-and-upgrade) for Docuvate.',
+          'Keep Paperless-ngx and its backup until you are sure.',
         ],
       },
     ],
@@ -135,14 +330,14 @@ export const docsExtendedEn: DocsExtendedContent = {
           '**Sections and tables:** LUNA structures the text, TACO detects tables with rows and cells, borderless ones too.',
           '**Embedding:** multilingual-e5-small as an int8 model in ONNX Runtime, about 118 MB, no GPU.',
           '**Labels:** a few examples are enough; probabilities are calibrated so that "certain" means certain.',
-          '**Fields:** suggestions according to the document schema, each with its region in the original as evidence.',
+          '**Fields:** suggestions according to the document schema. The app marks the place in the original, [with some limits](/docs/outlook#limits).',
         ],
       },
       {
         id: 'layers',
         heading: 'Data in layers',
         paragraphs: [
-          'Docuvate separates what was recognized from what a person decided. That is why recognition can run again at any time without losing corrections.',
+          'Docuvate separates what was recognized from what a person decided. That is why recognition can run again at any time without losing corrections. The sync with [Paperless-ngx](/docs/moving-from-paperless#sync) is the exception.',
         ],
         figure: {
           kind: 'layers',
@@ -151,16 +346,16 @@ export const docsExtendedEn: DocsExtendedContent = {
         },
         bullets: [
           '**Original:** the file as it arrived.',
-          '**Observations:** automatic suggestions with confidence and evidence.',
+          '**Observations:** automatic suggestions with confidence.',
           '**Corrections:** changes made by people. Intentionally empty values are kept too.',
-          '**Confirmed values and revisions:** published revisions are immutable and versioned. Exports, the API and future applications read only these.',
+          '**Confirmed values and revisions:** published revisions are immutable and versioned. Data views, the API and MCP return either the current or the published state. For reports and integrations we recommend the published one.',
         ],
       },
       {
         id: 'operations',
         heading: 'Operations',
         paragraphs: [
-          'To get started, Docker Compose on a server with 2 to 4 cores and 4 to 8 GB of memory is enough; Kubernetes has its own guide. OpenTelemetry is prepared and off by default.',
+          'To get started, Docker Compose on a server with 2 to 4 cores and at least 6 GB of memory is enough; Kubernetes has its own guide. OpenTelemetry is prepared and off by default.',
         ],
       },
     ],
@@ -194,8 +389,21 @@ export const docsExtendedEn: DocsExtendedContent = {
         ],
         bullets: [
           'Read: `search_documents`, `list_documents`, `get_document`, `list_labels`, `list_schemas`, `get_schema_data`.',
-          'Write (only with write access): `add_label`, `remove_label`, `confirm_field`, `upload_document`.',
-          'Confirmations over MCP count like corrections in the app and are not overwritten by re-recognition.',
+          'Write (only with write access): `add_label`, `remove_label`, `confirm_field`, `upload_document`, `move_document`.',
+          '`get_schema_data` with `published` returns the published state. `current` also contains unconfirmed values.',
+          'The API and MCP do not return the place of a value (page and position) yet.',
+        ],
+        callout: {
+          variant: 'warning',
+          text: '`confirm_field` currently stores a value as if a person had confirmed it. Give assistants read access only. In future, tokens will only be able to suggest values; scripts that use `confirm_field` will then need to change.',
+        },
+      },
+      {
+        id: 'agents',
+        heading: 'Agents',
+        paragraphs: [
+          'Under **Agenten → Agent verbinden**, an agent gets its own key, which only works for MCP. It asks for orders with `list_orders` and delivers with `submit_result`. Docuvate never calls the agent itself.',
+          'You set rights and access per agent, see [automations and agents](/docs/automations#agents). It cannot confirm values, publish or delete.',
         ],
       },
       {
@@ -224,17 +432,28 @@ export const docsExtendedEn: DocsExtendedContent = {
       description: 'Backups, migrations, and controlled upgrades when self-hosting.',
     },
     title: 'Backup and upgrade',
-    lead: 'Docuvate stores metadata in PostgreSQL and files in MinIO. Back up both layers and apply schema changes through TypeORM migrations.',
+    lead: 'Docuvate stores data in PostgreSQL and files in MinIO. Always back up both together, before every upgrade and on a schedule.',
     sections: [
       {
         id: 'volumes',
         heading: 'What to back up',
         bullets: [
-          'PostgreSQL volume (`pgdata`): users, labels, document metadata, embeddings.',
-          'MinIO volume (`miniodata`): document blobs.',
-          'Optional worker ML cache (`workermlcache`): speeds rebuilds, not required for data recovery.',
+          'PostgreSQL volume (`pgdata`): users, labels, fields, corrections and revisions.',
+          'MinIO volume (`miniodata`): the original files.',
+          'The `.env` file: without `DOCUVATE_CONNECTOR_SECRETS_KEY`, stored credentials can no longer be decrypted. Keep it separate and protected.',
+          'Optional worker ML cache (`workermlcache`): only holds downloaded models and needs no backup.',
         ],
         paragraphs: [],
+      },
+      {
+        id: 'backup',
+        heading: 'Backup with Docker Compose',
+        paragraphs: ['Run the commands in the Docuvate folder. The app is unavailable meanwhile.'],
+        code: 'docker compose stop api worker web sftp-ingest\ndocker compose exec -T postgres pg_dump -Fc -U docuvate docuvate > docuvate.dump\ndocker compose stop minio\ndocker run --rm -v docuvate_miniodata:/data:ro -v "$PWD":/backup alpine tar czf /backup/documents.tgz -C /data .\ndocker compose up -d',
+        callout: {
+          variant: 'warning',
+          text: 'Never run `docker compose down -v`: it deletes all documents and the database. Test a restore before you rely on a backup.',
+        },
       },
       {
         id: 'migrations',
@@ -247,12 +466,9 @@ export const docsExtendedEn: DocsExtendedContent = {
       {
         id: 'upgrade',
         heading: 'Upgrade flow',
-        bullets: [
-          'Back up Postgres and MinIO.',
-          'Build or pull new images; run `docker compose up --build` (migrate job must succeed).',
-          'Read release notes and OpenAPI for breaking changes; regenerate SDKs if needed.',
-        ],
+        code: 'docker compose pull api web worker migrate\ndocker compose up -d\nbash scripts/doctor.sh',
         paragraphs: [
+          'Read the release notes and make a backup first. Then pull the new images and restart. `doctor.sh` checks that everything is running.',
           '`db-storage-guard` stops startup when Postgres is empty but the MinIO bucket still has files. Override only with `DOCUVATE_FRESH_STACK=1` when intentional.',
         ],
       },
@@ -260,28 +476,60 @@ export const docsExtendedEn: DocsExtendedContent = {
   },
   models: {
     meta: {
-      title: 'Models (AI) | Docuvate documentation',
-      description: 'OCR and embeddings: CPU-first, GPU optional.',
+      title: 'Models and hardware | Docuvate documentation',
+      description:
+        'Which models Docuvate uses, what they need on a CPU and how far the new field model Prism is.',
     },
     title: 'Models and hardware',
-    lead: 'Docuvate is CPU-first: OCR and embeddings run without a GPU. Heavier models are optional and documented in settings.',
+    lead: 'Docuvate uses several small models, each for one task. All of them run on the CPU, and none is a large language model.',
     sections: [
       {
-        id: 'ocr',
-        heading: 'OCR and extraction',
-        bullets: [
-          'Default: PaddleOCR PP-OCRv4 (Latin script, including German) in the worker.',
-          'Text-layer PDFs skip OCR; Tesseract or Docling are optional.',
-          'Heuristic fields (amount, date, sender) from extracted text.',
-        ],
+        id: 'overview',
+        heading: 'Which models run',
         paragraphs: [],
+        bullets: [
+          '**Text in PDFs:** read directly, without a model.',
+          '**Scans and photos:** PP-OCRv5 mobile for Latin script, about 8 MB, Apache-2.0.',
+          '**Search, labels and duplicates:** `multilingual-e5-small` as an int8 model in ONNX Runtime, about 118 MB, MIT.',
+          '**Fields from your schema:** a small model of our own that compares possible values in the document and picks the matching one.',
+        ],
       },
       {
-        id: 'embeddings',
-        heading: 'Embeddings and search',
+        id: 'fields',
+        heading: 'How fields are read',
         paragraphs: [
-          'Document embeddings via the worker (`paraphrase-multilingual-MiniLM-L12-v2`). Label suggestions use cosine similarity, not an LLM.',
-          'Full-text search with optional typo tolerance (`pg_trgm`) and field filters; semantic components per repository configuration.',
+          'Docuvate first finds every place with the right form, such as every date. The model compares them with the name, meaning and examples of your field and with values you have already confirmed. If no place is certain enough, it takes no value. What remains is a simple search for the field name, and you review what it finds.',
+          'Confirmed examples help a lot: in an internal test with 120 generated invoices and 7 fields, 44% of values were right without examples and 90% with three confirmed documents per layout. Results on real documents may differ.',
+        ],
+      },
+      {
+        id: 'prism',
+        heading: 'Prism (experiment)',
+        paragraphs: [
+          'Prism is a possible successor for reading fields. Prism does not invent text either: it only picks places that exist in the document, each with page and position, and it can leave a field open.',
+        ],
+        bullets: [
+          '**Not released yet:** the bundled model `prism-synthetic-1` was trained on generated pages only. We do not know yet whether it is better on real documents.',
+          '**No silent change:** Docuvate cannot be switched to a model that has not been released.',
+          '**Trying it out:** administrators find Prism under **Administration → ML-Pipeline**. The current model keeps working, and Prism adds suggestions to new documents. Only what a person accepts is saved.',
+        ],
+      },
+      {
+        id: 'hardware',
+        heading: 'Which hardware is enough',
+        paragraphs: [
+          'For the Community Edition with Docker Compose we recommend 2 to 4 cores and at least 6 GB of memory. A GPU is not needed.',
+        ],
+        bullets: [
+          'Recognition uses about 0.9 to 1.2 GB while running, the other services 1.5 to 2.5 GB.',
+          'After a change of the search model, existing documents are processed again in the background. With large archives this can take hours.',
+        ],
+      },
+      {
+        id: 'optional',
+        heading: 'Other text recognition',
+        paragraphs: [
+          'Self-hosters can use PaddleOCR (PP-OCRv4), Tesseract or Docling instead of the default. Tesseract and Docling have to be installed separately. All models with version and license are in [THIRD_PARTY_MODELS.md](https://github.com/Docuvate/docuvate/blob/main/THIRD_PARTY_MODELS.md).',
         ],
       },
     ],

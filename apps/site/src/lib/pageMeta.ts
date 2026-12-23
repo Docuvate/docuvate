@@ -1,11 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { BUILTIN_LABEL_SETS, BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
+import { DOCS_GUIDES } from './docsGuides';
+import {
+  AUTOMATION_TEMPLATES,
+  BUILTIN_LABEL_SETS,
+  BUILTIN_SCHEMA_CATALOG,
+} from '@docuvate/contracts';
 
 import { getContent } from '../content';
 import { getDocsExtended } from '../content/docsExtended';
 import { comparePageBySlug } from './compareData';
-import { localeFromPathname, stripLocalePrefix } from './routes';
+import { localeFromPathname, stripLocalePrefix, switchLocalePath } from './routes';
 import { PUBLIC_SITE_URL } from './siteUrl';
 
 export type PageHelmet = {
@@ -24,10 +29,7 @@ function withTrailingSlashPath(path: string): string {
 }
 
 function alternatePaths(path: string): { de: string; en: string } {
-  const stripped = stripLocalePrefix(path);
-  const dePath = stripped === '/' ? '/' : stripped;
-  const enPath = stripped === '/' ? '/en' : `/en${stripped}`;
-  return { de: dePath, en: enPath };
+  return { de: switchLocalePath('de', path), en: switchLocalePath('en', path) };
 }
 
 export function pageMetaForPath(pathname: string): PageHelmet {
@@ -99,6 +101,30 @@ export function pageMetaForPath(pathname: string): PageHelmet {
           : `${BUILTIN_SCHEMA_CATALOG.length} ready-made schemas and ${BUILTIN_LABEL_SETS.length} label sets for invoices, contracts, tax, rentals and more. Adopt them in Docuvate and adapt them.`,
     };
   }
+  const automationMatch = /^\/automationen\/([^/]+)$/.exec(path);
+  const automation = automationMatch
+    ? AUTOMATION_TEMPLATES.find((e) => e.id === automationMatch[1])
+    : undefined;
+  if (path === '/marktplatz/automationen') {
+    return {
+      ...base,
+      title:
+        locale === 'de'
+          ? 'Automationen im Marktplatz | Docuvate'
+          : 'Automations in the marketplace | Docuvate',
+      description:
+        locale === 'de'
+          ? 'Fertige Automationen für Kündigungsfristen, Rechnungen und Ablage. In Docuvate übernehmen und anpassen.'
+          : 'Ready-made automations for notice periods, invoices and filing. Adopt them in Docuvate and adapt them.',
+    };
+  }
+  if (automation) {
+    return {
+      ...base,
+      title: `${automation.name}: Automation | Docuvate`,
+      description: automation.desc,
+    };
+  }
   const labelMatch = /^\/labels\/([^/]+)$/.exec(path);
   const labelSet = labelMatch ? BUILTIN_LABEL_SETS.find((e) => e.id === labelMatch[1]) : undefined;
   if (labelSet) {
@@ -120,19 +146,8 @@ export function pageMetaForPath(pathname: string): PageHelmet {
     };
   }
 
-  const guidePages: Record<string, { title: string; description: string } | undefined> = {
-    '/docs/motivation': docsExt.motivation.meta,
-    '/docs/architektur': docsExt.architecture.meta,
-    '/docs/architecture': docsExt.architecture.meta,
-    '/docs/service-schluessel': docsExt.serviceApiKeys.meta,
-    '/docs/service-api-keys': docsExt.serviceApiKeys.meta,
-    '/docs/backup-und-upgrade': docsExt.backupUpgrade.meta,
-    '/docs/backup-and-upgrade': docsExt.backupUpgrade.meta,
-    '/docs/modelle': docsExt.models.meta,
-    '/docs/models': docsExt.models.meta,
-    '/docs/kubernetes': docsExt.kubernetes.meta,
-  };
-  const guide = guidePages[path];
+  const guideKey = DOCS_GUIDES.find((g) => g[locale] === path)?.key;
+  const guide = guideKey ? docsExt[guideKey].meta : undefined;
   if (guide) {
     return { ...base, title: guide.title, description: guide.description };
   }

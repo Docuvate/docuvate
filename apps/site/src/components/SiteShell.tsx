@@ -5,24 +5,18 @@ import { Moon, Sun } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { observeSiteHeaderHeight } from '../lib/siteHeaderHeight';
 import { useLocale } from '../context/LocaleContext';
-import { withLocale, type SiteLocale } from '../lib/routes';
-import { comparisonsDetailPath, comparisonsHubPath } from '../lib/compareData';
+import { switchLocalePath, type SiteLocale } from '../lib/routes';
 import { resolvePrimaryNavKey, type PrimaryNavKey } from '../lib/sitePrimaryNav';
 import { useDocuvateTheme } from '../lib/useDocuvateTheme';
 import { MobileNav } from './MobileNav';
 import { SiteLogo } from './SiteLogo';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
-const GITHUB_LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
-const SECURITY_URL = `${GITHUB_URL}/blob/main/SECURITY.md`;
-const RELEASES_URL = `${GITHUB_URL}/releases`;
 
 function LocaleSwitcher({ locale, onDarkHero }: { locale: SiteLocale; onDarkHero: boolean }) {
   const location = useLocation();
-  const pathWithoutLocale =
-    locale === 'en' ? location.pathname.replace(/^\/en/, '') || '/' : location.pathname;
   const targetLocale: SiteLocale = locale === 'de' ? 'en' : 'de';
-  const href = withLocale(targetLocale, pathWithoutLocale);
+  const href = switchLocalePath(targetLocale, location.pathname);
   return (
     <Link
       className={`btn btn-ghost locale-switch${onDarkHero ? ' locale-switch-on-hero' : ''}`}
@@ -65,13 +59,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const onLegal =
     path === '/impressum' || path === '/datenschutz' || path === '/lizenz' || path === '/license';
   const licensePath = locale === 'de' ? '/lizenz' : '/license';
-  const compareHub = comparisonsHubPath(locale);
   const activeNavKey = resolvePrimaryNavKey(path);
 
   const navLink = (key: PrimaryNavKey, to: string, label: string) => {
     const localized = localizePath(to);
-    // SDKs live under the API entry in the compact desktop header.
-    const active = activeNavKey === key || (key === 'api' && activeNavKey === 'sdks');
+    const active = activeNavKey === key;
     return (
       <Link to={localized} aria-current={active ? 'page' : undefined}>
         {label}
@@ -100,9 +92,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <nav className="site-nav" aria-label="Primary">
             {navLink('docs', '/docs', content.nav.docs)}
             {navLink('marketplace', '/marktplatz', content.nav.marketplace)}
-            {navLink('comparisons', compareHub, content.nav.comparisons)}
             <Link to={localizePath('/#editions-heading')}>{content.nav.editions}</Link>
-            {navLink('api', '/docs/api', content.nav.api)}
+            {navLink('technical', '/docs/self-hosting', content.nav.technical)}
             <a href={GITHUB_URL} target="_blank" rel="noreferrer">
               {content.nav.github}
             </a>
@@ -128,101 +119,61 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <footer
         className={`site-footer${onLanding ? ' site-footer-landing' : ''}${onLegal ? ' site-footer-legal' : ''}`}
       >
-        <div className="site-container site-footer-grid site-footer-grid-rich">
+        <div className="site-container site-footer-top">
           <div className="site-footer-brand">
             <Link className="site-brand site-footer-logo" to={localizePath('/')}>
               <SiteLogo />
             </Link>
             <p>{content.footer.tagline}</p>
           </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.product}</strong>
-            <div className="site-footer-links site-footer-links-col">
-              <Link to={localizePath('/')}>{locale === 'de' ? 'Startseite' : 'Home'}</Link>
+          <div className="site-footer-groups">
+            <nav aria-labelledby="footer-product">
+              <strong id="footer-product">{content.footer.product}</strong>
               <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
               <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>
-              <Link to={localizePath('/#features-heading')}>
-                {locale === 'de' ? 'Funktionen' : 'Features'}
-              </Link>
-              <Link to={localizePath('/#integrations-heading')}>
-                {locale === 'de' ? 'Integrationen' : 'Integrations'}
-              </Link>
-              <Link to={betaPath}>{content.landing.hero.primaryCta}</Link>
-              <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
               <Link to={localizePath('/vertrauen')}>{locale === 'de' ? 'Vertrauen' : 'Trust'}</Link>
               <a href="/status/">Status</a>
-            </div>
-          </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.developers}</strong>
-            <div className="site-footer-links site-footer-links-col">
+              <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
+            </nav>
+            <nav aria-labelledby="footer-developers">
+              <strong id="footer-developers">{content.footer.developers}</strong>
+              <Link to={localizePath('/docs/self-hosting')}>Self-Hosting</Link>
               <Link to={localizePath('/docs/api')}>{content.nav.api}</Link>
               <Link to={localizePath('/docs/sdks')}>{content.nav.sdks}</Link>
-              <a href="/openapi.json" download>
-                {content.footer.openApiJson}
-              </a>
-              <Link to={localizePath(locale === 'de' ? '/docs/architektur' : '/docs/architecture')}>
-                {locale === 'de' ? 'Architektur' : 'Architecture'}
-              </Link>
-            </div>
-          </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.comparisons}</strong>
-            <div className="site-footer-links site-footer-links-col">
-              <Link to={localizePath(compareHub)}>
-                {locale === 'de' ? 'Rubrik und Methodik' : 'Rubric and methodology'}
-              </Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'paperless-ngx'))}>
-                vs Paperless-ngx
-              </Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'papra'))}>vs Papra</Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'docspell'))}>vs Docspell</Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'mayan-edms'))}>
-                vs Mayan EDMS
-              </Link>
-              <Link to={localizePath(comparisonsDetailPath(locale, 'docuware'))}>vs DocuWare</Link>
-            </div>
-          </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.project}</strong>
-            <div className="site-footer-links site-footer-links-col">
               <a href={GITHUB_URL} target="_blank" rel="noreferrer">
                 {content.footer.github}
               </a>
-              <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
-              <a href={GITHUB_LICENSE_URL} target="_blank" rel="noreferrer">
-                {locale === 'de' ? 'LICENSE (GitHub)' : 'LICENSE (GitHub)'}
-              </a>
-              <a href={RELEASES_URL} target="_blank" rel="noreferrer">
-                {locale === 'de' ? 'Releases' : 'Releases'}
-              </a>
-              <a href={SECURITY_URL} target="_blank" rel="noreferrer">
-                {locale === 'de' ? 'Sicherheit' : 'Security'}
-              </a>
-              <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a>
-            </div>
-          </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.legal}</strong>
-            <div className="site-footer-links site-footer-links-col">
-              <Link to={localizePath('/impressum')}>{content.footer.imprint}</Link>
-              <Link to={localizePath('/datenschutz')}>{content.footer.privacy}</Link>
-              <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
-            </div>
+            </nav>
+            <nav aria-labelledby="footer-assistants">
+              <strong id="footer-assistants">{content.footer.assistants}</strong>
+              <Link
+                to={localizePath(
+                  locale === 'de' ? '/docs/service-schluessel#mcp' : '/docs/service-api-keys#mcp'
+                )}
+              >
+                MCP
+              </Link>
+              <a href="/llms.txt">llms.txt</a>
+              <a href="/llms-full.txt">llms-full.txt</a>
+              <a href={locale === 'de' ? '/openapi.json' : '/openapi.en.json'}>OpenAPI</a>
+              <a href="/sitemap.xml">Sitemap</a>
+            </nav>
           </div>
         </div>
         <div className="site-container site-footer-bottom footer-locale-links">
-          <p>
-            {content.footer.copyrightLine} ·{' '}
-            <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a> ·{' '}
-            <Link to={withLocale('de', path)} hrefLang="de">
-              Deutsch
-            </Link>
-            {' / '}
-            <Link to={withLocale('en', path)} hrefLang="en">
-              English
-            </Link>
-          </p>
+          <span>{content.footer.copyrightLine}</span>
+          <Link to={localizePath('/impressum')}>{content.footer.imprint}</Link>
+          <Link to={localizePath('/datenschutz')}>{content.footer.privacy}</Link>
+          <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
+          <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a>
+          <Link
+            className="site-footer-locale"
+            to={switchLocalePath(locale === 'de' ? 'en' : 'de', location.pathname)}
+            hrefLang={locale === 'de' ? 'en' : 'de'}
+            lang={locale === 'de' ? 'en' : 'de'}
+          >
+            {locale === 'de' ? 'English' : 'Deutsch'}
+          </Link>
         </div>
       </footer>
     </div>

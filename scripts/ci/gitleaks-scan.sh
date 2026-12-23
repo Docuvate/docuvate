@@ -4,6 +4,7 @@
 #
 # Secret scanning with a pinned, checksum-verified gitleaks binary.
 #   gitleaks-scan.sh diff <base-ref>  -> scans commits <base-ref>..HEAD, fails on findings
+#   gitleaks-scan.sh path              -> prints the folder of the verified binary
 #   gitleaks-scan.sh history          -> scans the whole git history, reports only (never fails)
 set -euo pipefail
 
@@ -18,7 +19,7 @@ if [ ! -x "$BIN" ]; then
   tarball="$BIN_DIR/gitleaks.tar.gz"
   curl -fsSL -o "$tarball" \
     "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
-  echo "${SHA256}  ${tarball}" | sha256sum -c -
+  echo "${SHA256}  ${tarball}" | sha256sum -c - >&2
   tar -xzf "$tarball" -C "$BIN_DIR" gitleaks
   rm -f "$tarball"
 fi
@@ -30,11 +31,14 @@ case "$mode" in
     base="${2:?usage: gitleaks-scan.sh diff <base-ref>}"
     "$BIN" git --config .gitleaks.toml --redact --no-banner --log-opts="${base}..HEAD" .
     ;;
+  path)
+    echo "$BIN_DIR"
+    ;;
   history)
     "$BIN" git --config .gitleaks.toml --redact --no-banner --exit-code 0 .
     ;;
   *)
-    echo "usage: gitleaks-scan.sh diff <base-ref> | history" >&2
+    echo "usage: gitleaks-scan.sh diff <base-ref> | history | path" >&2
     exit 2
     ;;
 esac

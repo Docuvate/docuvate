@@ -1,91 +1,288 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { cloudGuidesDe } from './cloud.de';
 import type { DocsExtendedContent } from './types';
 
 export const docsExtendedDe: DocsExtendedContent = {
-  nav: [
-    {
-      title: 'Einstieg',
-      items: [
-        { path: '/docs', label: 'Übersicht' },
-        { path: '/docs/motivation', label: 'Motivation' },
-        { path: '/docs/architektur', label: 'Architektur' },
+  ...cloudGuidesDe,
+  areas: {
+    cloud: {
+      label: 'Docuvate nutzen',
+      home: '/docs',
+      groups: [
+        {
+          title: 'Einstieg',
+          items: [
+            { path: '/docs', label: 'Übersicht' },
+            { path: '/docs/erste-schritte', label: 'Erste Schritte' },
+            { path: '/docs/konzepte', label: 'Grundbegriffe' },
+            { path: '/docs/motivation', label: 'Warum Docuvate' },
+          ],
+        },
+        {
+          title: 'Docuvate nutzen',
+          items: [
+            { path: '/docs/importieren', label: 'Dokumente importieren' },
+            { path: '/docs/ordnen', label: 'Ordnen und finden' },
+            { path: '/docs/aufgaben', label: 'Aufgaben erledigen' },
+            { path: '/docs/fristen', label: 'Fristen und Erinnerungen' },
+            { path: '/docs/daten', label: 'Daten nutzen' },
+            { path: '/docs/automationen', label: 'Automationen und Agenten' },
+          ],
+        },
+        {
+          title: 'Docuvate Cloud',
+          items: [
+            { path: '/docs/konto', label: 'Konto und Datenschutz' },
+            { path: '/docs/ausblick', label: 'Stand und Ausblick' },
+          ],
+        },
       ],
     },
-    {
-      title: 'Betrieb',
-      items: [
-        { path: '/docs#self-hosting', label: 'Self-Hosting-Konfiguration' },
-        { path: '/docs/backup-und-upgrade', label: 'Backup und Upgrade' },
-        { path: '/docs/modelle', label: 'Modelle (KI)' },
-        { path: '/docs/kubernetes', label: 'Kubernetes' },
+    technical: {
+      label: 'Self-Hosting & Entwickler',
+      home: '/docs/self-hosting',
+      groups: [
+        {
+          title: 'Self-Hosting',
+          items: [
+            { path: '/docs/self-hosting', label: 'Übersicht und Schnellstart' },
+            { path: '/docs/konfiguration', label: 'Konfiguration' },
+            { path: '/docs/umstieg-von-paperless', label: 'Umstieg von Paperless-ngx' },
+            { path: '/docs/backup-und-upgrade', label: 'Backup und Upgrade' },
+            { path: '/docs/modelle', label: 'Modelle und Hardware' },
+            { path: '/docs/kubernetes', label: 'Kubernetes' },
+          ],
+        },
+        {
+          title: 'Entwickler',
+          items: [
+            { path: '/docs/architektur', label: 'Architektur' },
+            { path: '/docs/api', label: 'API-Referenz' },
+            { path: '/docs/sdks', label: 'SDKs' },
+            { path: '/docs/service-schluessel', label: 'Zugriffsschlüssel und MCP' },
+          ],
+        },
       ],
     },
-    {
-      title: 'Entwickler',
-      items: [
-        { path: '/docs/api', label: 'API-Referenz' },
-        { path: '/docs/sdks', label: 'SDKs' },
-        { path: '/docs/service-schluessel', label: 'Zugriffsschlüssel und MCP' },
-      ],
-    },
-    {
-      title: 'Vergleiche',
-      items: [
-        { path: '/docs/vergleiche/methodik', label: 'Methodik' },
-        { path: '/docs/vergleiche/paperless-ngx', label: 'vs Paperless-ngx' },
-        { path: '/docs/vergleiche/papra', label: 'vs Papra' },
-        { path: '/docs/vergleiche/docspell', label: 'vs Docspell' },
-        { path: '/docs/vergleiche/mayan-edms', label: 'vs Mayan EDMS' },
-        { path: '/docs/vergleiche/docuware', label: 'vs DocuWare' },
-      ],
-    },
-  ],
-  motivation: {
+  },
+  selfHosting: {
     meta: {
-      title: 'Motivation | Docuvate Dokumentation',
-      description:
-        'Warum es Docuvate gibt: Dokumente sollen verlässliche Daten liefern, auf eigener Hardware und unter menschlicher Kontrolle.',
+      title: 'Self-Hosting & Entwickler | Docuvate Dokumentation',
+      description: 'Docuvate Community Edition selbst betreiben, anbinden und weiterentwickeln.',
     },
-    title: 'Motivation',
-    lead: 'Fast jede Entscheidung in einem kleinen Unternehmen oder Haushalt hängt an Dokumenten. Docuvate soll aus ihnen Daten machen, denen man trauen kann, ohne sie an fremde KI-Dienste zu geben.',
+    title: 'Self-Hosting & Entwickler',
+    lead: 'Die Community Edition auf dem eigenen Server betreiben, über API und MCP anbinden oder am Code mitarbeiten. Diese Seiten setzen technisches Wissen voraus.',
     sections: [
       {
-        id: 'problem',
-        heading: 'Das Problem',
+        id: 'quickstart',
+        heading: 'Schnellstart mit Docker Compose',
         paragraphs: [
-          'Rechnungen, Verträge, Abrechnungen und Bescheide kommen als PDF, Scan oder Mailanhang. Die Information darin ist da, aber nicht nutzbar: Wer wissen will, welche Verträge sich nächsten Monat verlängern oder was im Quartal abfließt, tippt ab oder sucht.',
-          'Ablagesysteme lösen das Wiederfinden, nicht das Verstehen. Volltextsuche findet ein Dokument, beantwortet aber nicht, welcher Betrag wann fällig ist.',
+          'Sie brauchen Docker mit Compose und einen Rechner mit mindestens 6 GB Arbeitsspeicher.',
+        ],
+        steps: [
+          {
+            title: 'Repository holen',
+            body: 'Klonen Sie das Repository.',
+            code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate',
+          },
+          {
+            title: 'Starten',
+            body: 'Das Skript prüft Docker und Arbeitsspeicher, legt `.env` mit zufälligen Geheimnissen an, lädt die Images und wartet, bis alles läuft. Das dauert beim ersten Mal einige Minuten.',
+            code: 'bash scripts/quickstart.sh',
+          },
+          {
+            title: 'Anmelden',
+            body: 'Öffnen Sie `http://localhost:5173` und registrieren Sie sich. Das erste Konto können Sie selbst anlegen, alle weiteren nur per Einladung. Klemmt etwas, hilft die Diagnose:',
+            code: 'bash scripts/doctor.sh',
+          },
+          {
+            title: 'Erstes Dokument',
+            body: 'Übernehmen Sie ein Schema aus dem Marktplatz und laden Sie ein Dokument hoch. Wie es weitergeht, steht unter [Erste Schritte](/docs/erste-schritte#loslegen).',
+          },
         ],
       },
       {
-        id: 'luecke',
-        heading: 'Warum bestehende Lösungen nicht reichen',
-        bullets: [
-          '**Ablage ohne Struktur:** Selbst gehostete Archive wie Paperless-ngx sind stark beim Ablegen und Taggen, liefern aber keine geprüften Felder nach eigenem Schema.',
-          '**Extraktion in der Cloud:** Spezialisierte Dienste rechnen pro Seite ab, schicken Dokumente an externe Server und richten sich mit ihren Preisen an große Finanzabteilungen.',
-          '**Sprachmodelle ohne Beleg:** Allgemeine KI-Assistenten antworten flüssig, aber nicht nachprüfbar. Für Beträge und Fristen ist „klingt plausibel“ zu wenig.',
-        ],
+        id: 'topics',
+        heading: 'Themen',
         paragraphs: [],
+        cards: true,
       },
       {
-        id: 'prinzipien',
-        heading: 'Unsere Prinzipien',
-        bullets: [
-          '**Belege statt Behauptungen:** Jeder Wert zeigt auf seine Stelle im Original.',
-          '**Der Mensch hat das letzte Wort:** Korrekturen gehen vor und überleben jede erneute Erkennung. Unsichere Werte gehen in die Prüfung statt in die Daten.',
-          '**Ehrliche Unsicherheit:** Die Erkennung ist kalibriert. Lieber eine Lücke melden als falsch raten.',
-          '**CPU statt Rechenzentrum:** Docuvate läuft auf einem normalen Server mit 2 bis 4 Kernen, ohne GPU und ohne externe KI-Dienste.',
-          '**Daten bleiben beim Eigentümer:** selbst hostbar, mit offener API und vollständigem Export.',
-        ],
+        id: 'ce',
+        heading: 'Was für die Community Edition gilt',
         paragraphs: [],
+        bullets: [
+          'Sie läuft ohne GPU und ohne externen KI-Dienst.',
+          'Für Betrieb, Updates und Sicherungen sind Sie selbst verantwortlich.',
+          'Die Bedienung der App ist unter [Docuvate nutzen](/docs) beschrieben. Angaben zu Hosting und Sicherung gelten dort nur für Docuvate Cloud.',
+        ],
       },
+    ],
+  },
+  configuration: {
+    meta: {
+      title: 'Self-Hosting-Konfiguration | Docuvate Dokumentation',
+      description: 'Die wichtigsten Umgebungsvariablen für den eigenen Betrieb von Docuvate.',
+    },
+    title: 'Self-Hosting-Konfiguration',
+    lead: 'Docuvate wird über Umgebungsvariablen in der Datei .env eingestellt.',
+    sections: [
       {
-        id: 'ziel',
-        heading: 'Wohin es geht',
+        id: 'secrets',
+        heading: 'Geheimnisse',
         paragraphs: [
-          'Der Maßstab ist nicht die Erkennungsrate allein, sondern wie viele Dokumente pro Minute menschlicher Arbeit zu verlässlichen Daten werden. Auf diesen geprüften Daten entstehen Anwendungen: eine Liquiditätsvorschau aus Rechnungen und Verträgen, ein Fristenkalender, eine Nebenkostenprüfung.',
-          'Mehr zum Aufbau steht in der [Architektur](/docs/architektur), die Abgrenzung zu anderen Werkzeugen in den [Vergleichen](/docs/vergleiche/methodik).',
+          'Die wichtigsten Variablen aus `.env.example`. `scripts/quickstart.sh` erzeugt die drei Geheimnisse `BETTER_AUTH_SECRET`, `DOCUVATE_CONNECTOR_SECRETS_KEY` und `WORKER_SECRET`. Setzen Sie sie von Hand, brauchen sie mindestens 32 zufällige Zeichen; mit den Beispielwerten startet die API nicht.',
+        ],
+      },
+
+      {
+        id: 'env-1',
+        paragraphs: [],
+        heading: 'Datenbank und Cache',
+        vars: [
+          { name: 'DATABASE_URL', description: 'PostgreSQL-Verbindung für API und Migrationen.' },
+          { name: 'VALKEY_URL', description: 'Valkey (Redis-kompatibel) für Queues und Cache.' },
+        ],
+      },
+      {
+        id: 'env-2',
+        paragraphs: [],
+        heading: 'Objektspeicher (S3)',
+        vars: [
+          { name: 'MINIO_ENDPOINT', description: 'Hostname des S3-kompatiblen Endpunkts.' },
+          { name: 'MINIO_PORT', description: 'Port des Storage-Dienstes.' },
+          { name: 'MINIO_ACCESS_KEY', description: 'Zugangsschlüssel für Buckets.' },
+          { name: 'MINIO_SECRET_KEY', description: 'Geheimer Schlüssel für Buckets.' },
+          {
+            name: 'MINIO_BUCKET',
+            description: 'Bucket-Name für Dokumentdateien (z. B. documents).',
+          },
+        ],
+      },
+      {
+        id: 'env-3',
+        paragraphs: [],
+        heading: 'Auth und Web',
+        vars: [
+          {
+            name: 'BETTER_AUTH_SECRET',
+            description: 'Geheimnis für Anmeldesitzungen (Pflicht).',
+          },
+          { name: 'BETTER_AUTH_URL', description: 'Öffentliche API-URL für Auth-Callbacks.' },
+          { name: 'WEB_ORIGIN', description: 'Erlaubter Browser-Origin für CORS und Cookies.' },
+          { name: 'VITE_API_URL', description: 'API-Basis für die Web-App im Dev-Build.' },
+        ],
+      },
+      {
+        id: 'env-4',
+        paragraphs: [],
+        heading: 'Erkennung',
+        vars: [
+          { name: 'WORKER_URL', description: 'Interne URL des Erkennungsdienstes.' },
+          {
+            name: 'WORKER_SECRET',
+            description: 'Gemeinsames Geheimnis zwischen API und Erkennung (Pflicht).',
+          },
+        ],
+      },
+      {
+        id: 'env-5',
+        paragraphs: [],
+        heading: 'Service-API und Verbindungen',
+        vars: [
+          {
+            name: 'DOCUVATE_SERVICE_API_KEYS',
+            description: 'JSON-Array mit keyId, secret, tenantUserId, claims.',
+          },
+          {
+            name: 'DOCUVATE_CONNECTOR_SECRETS_KEY',
+            description: 'Schlüssel für gespeicherte Zugangsdaten (Pflicht). Gut aufbewahren.',
+          },
+          {
+            name: 'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',
+            description: 'Optional für die Gmail-Verbindung.',
+          },
+          {
+            name: 'DOCUVATE_OUTLOOK_OAUTH_CLIENT_ID',
+            description: 'Optional für die Outlook-Verbindung.',
+          },
+        ],
+      },
+    ],
+  },
+  paperlessSwitch: {
+    meta: {
+      title: 'Umstieg von Paperless-ngx | Docuvate Dokumentation',
+      description:
+        'Paperless-ngx mit Docuvate verbinden: was übernommen wird, was fehlt und was beim erneuten Abgleich passiert.',
+    },
+    title: 'Umstieg von Paperless-ngx',
+    lead: 'Docuvate übernimmt Ihr Archiv aus Paperless-ngx (2.x und 3.x) und ändert dort nichts. Sie können beide Systeme nebeneinander testen.',
+    sections: [
+      {
+        id: 'ablauf',
+        heading: 'So gehen Sie vor',
+        paragraphs: [],
+        steps: [
+          {
+            title: 'Verbinden',
+            body: 'Unter **Struktur → Konnektoren** Paperless-ngx wählen, Adresse und API-Token eintragen. Benutzername und Passwort gehen auch.',
+          },
+          {
+            title: 'Vorschau ansehen',
+            body: '**Import-Vorschau** zählt, was übernommen würde, und speichert noch nichts.',
+          },
+          {
+            title: 'Texterkennung wählen',
+            body: 'Standard ist der Text aus Paperless-ngx. Das ist schneller, liefert aber keine Positionen auf der Seite. Wenn Sie Felder nach Schema lesen wollen, wählen Sie die erneute Erkennung durch Docuvate.',
+          },
+          {
+            title: 'Import starten',
+            body: 'Fehlgeschlagene Dokumente stehen danach in einer Liste und lassen sich erneut importieren.',
+          },
+        ],
+      },
+      {
+        id: 'zuordnung',
+        heading: 'Was übernommen wird',
+        paragraphs: [],
+        bullets: [
+          '**Originaldatei**, auf Wunsch auch die archivierte PDF.',
+          '**Tags und Dokumenttypen** werden Labels. Farben von Tags bleiben erhalten.',
+          '**Korrespondenten** werden Absender.',
+          '**Speicherpfade** werden Ordner.',
+          '**Benutzerdefinierte Felder, Archivnummer (ASN), Notizen und Datum** bleiben erhalten.',
+        ],
+      },
+      {
+        id: 'grenzen',
+        heading: 'Was noch fehlt',
+        paragraphs: [],
+        bullets: [
+          'Verschachtelte Tags kommen ohne ihre Hierarchie an.',
+          'Benutzerdefinierte Felder vom Typ „Langtext“ werden ohne Meldung ausgelassen.',
+          'Verknüpfungen zwischen Dokumenten bleiben nur als Text erhalten.',
+          'Benutzer, Rechte und Workflows werden nicht übernommen.',
+        ],
+      },
+      {
+        id: 'abgleich',
+        heading: 'Erneuter Abgleich',
+        paragraphs: ['Spätere Läufe holen nur, was sich in Paperless-ngx geändert hat.'],
+        callout: {
+          variant: 'warning',
+          text: 'Ändert sich ein Dokument in Paperless-ngx, überschreibt der nächste Lauf Titel, Labels, Ordner, Notizen und Feldwerte in Docuvate, **auch bestätigte**. Importieren Sie nach dem Umstieg nicht erneut, wenn Sie in Docuvate weiterarbeiten.',
+        },
+      },
+      {
+        id: 'pruefen',
+        heading: 'Vor dem Abschalten',
+        paragraphs: [],
+        bullets: [
+          'Vergleichen Sie die Zahl der Dokumente in beiden Systemen und öffnen Sie Stichproben.',
+          'Richten Sie ein [Backup](/docs/backup-und-upgrade) für Docuvate ein.',
+          'Behalten Sie Paperless-ngx und seine Sicherung, bis Sie sicher sind.',
         ],
       },
     ],
@@ -103,17 +300,17 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'dienste',
         heading: 'Dienste im Überblick',
         paragraphs: [
-          'Alle Wege in das System führen über die API. Sie prüft Anmeldung und Berechtigungen, trennt Mandanten und plant die Analyse. Die Erkennung selbst übernimmt der Worker; die API ruft ihn über HTTP auf.',
+          'Alle Wege in das System führen über die API. Sie prüft Anmeldung und Berechtigungen, trennt Mandanten und plant die Analyse. Die Erkennung selbst übernimmt der Worker, den die API über HTTP aufruft.',
         ],
         figure: {
           kind: 'system',
           caption:
-            'Eingänge oben, API in der Mitte, Speicher und Worker unten. Konnektoren ruft die API selbst ab; Scanner liefern über das SFTP-Gateway.',
+            'Eingänge oben, API in der Mitte, Speicher und Worker unten. Konnektoren ruft die API selbst ab, Scanner liefern über das SFTP-Gateway.',
         },
         bullets: [
-          '**API (NestJS):** REST-Schnittstelle, MCP-Server für KI-Assistenten, Anmeldung über Better Auth, Konnektoren und Zeitpläne.',
-          '**Worker (Python, FastAPI):** OCR, Layout, Tabellen, Einbettungen und Feldvorschläge, nur auf der CPU.',
-          '**PostgreSQL:** Dokumente, Felder, Revisionen und Vektoren. Row Level Security trennt die Arbeitsbereiche auch in der Datenbank.',
+          '**API (NestJS):** REST-Schnittstelle, MCP-Server für KI-Assistenten und Anmeldung über Better Auth. Sie startet auch Konnektoren nach Zeitplan.',
+          '**Worker (Python, FastAPI):** die gesamte Erkennung von der OCR bis zu den Feldvorschlägen, nur auf der CPU.',
+          '**PostgreSQL:** alle Daten außer den Originaldateien, auch die Vektoren für die Suche. Row Level Security trennt die Arbeitsbereiche auch in der Datenbank.',
           '**S3-kompatibler Speicher:** die Originaldateien, unverändert.',
           '**Valkey:** Warteschlange für Analyseaufträge. Aufträge stehen zuerst in einer Outbox-Tabelle in PostgreSQL, damit keiner verloren geht, wenn Valkey oder der Worker neu starten.',
           '**SFTP-Gateway (Go):** nimmt Dateien von Netzwerkscannern an und holt Dateien von externen SFTP-Servern ab.',
@@ -123,7 +320,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'pipeline',
         heading: 'Vom Dokument zu Feldern',
         paragraphs: [
-          'Jedes Dokument läuft einmal durch eine feste Kette. Der Text wird nur einmal eingebettet; Labels, Duplikate und Suche lesen danach die gespeicherten Vektoren.',
+          'Jedes Dokument läuft einmal durch eine feste Kette. Der Text wird nur einmal eingebettet. Alle weiteren Schritte lesen danach die gespeicherten Vektoren.',
         ],
         figure: {
           kind: 'pipeline',
@@ -134,15 +331,15 @@ export const docsExtendedDe: DocsExtendedContent = {
           '**OCR und Drehung:** Wörter mit Position, gedrehte Seiten werden erkannt. Bei PDFs mit Text wird der eingebettete Text genutzt.',
           '**Abschnitte und Tabellen:** LUNA gliedert den Text, TACO erkennt Tabellen mit Zeilen und Zellen, auch ohne Linien.',
           '**Einbettung:** multilingual-e5-small als int8-Modell in ONNX Runtime, etwa 118 MB, ohne GPU.',
-          '**Labels:** wenige Beispiele genügen; die Wahrscheinlichkeiten sind kalibriert, damit „sicher“ auch sicher bedeutet.',
-          '**Felder:** Vorschläge nach dem Schema des Dokuments, jeweils mit Region im Original als Beleg.',
+          '**Labels:** wenige Beispiele genügen. Die Wahrscheinlichkeiten sind kalibriert, damit „sicher“ auch sicher bedeutet.',
+          '**Felder:** Vorschläge nach dem Schema des Dokuments. Die App markiert die Fundstelle im Original, [mit Einschränkungen](/docs/ausblick#grenzen).',
         ],
       },
       {
         id: 'schichten',
         heading: 'Daten in Schichten',
         paragraphs: [
-          'Docuvate trennt, was erkannt wurde, von dem, was ein Mensch festgelegt hat. Darum kann die Erkennung jederzeit neu laufen, ohne Korrekturen zu verlieren.',
+          'Docuvate trennt, was erkannt wurde, von dem, was ein Mensch festgelegt hat. Darum kann die Erkennung jederzeit neu laufen, ohne Korrekturen zu verlieren. Der Abgleich mit [Paperless-ngx](/docs/umstieg-von-paperless#abgleich) ist davon ausgenommen.',
         ],
         figure: {
           kind: 'layers',
@@ -151,16 +348,16 @@ export const docsExtendedDe: DocsExtendedContent = {
         },
         bullets: [
           '**Original:** die Datei, wie sie ankam.',
-          '**Beobachtungen:** automatische Vorschläge mit Sicherheit und Beleg.',
+          '**Beobachtungen:** automatische Vorschläge mit Sicherheit.',
           '**Korrekturen:** Änderungen von Menschen. Auch absichtlich leere Werte bleiben erhalten.',
-          '**Bestätigte Werte und Revisionen:** veröffentlichte Revisionen sind unveränderlich und versioniert. Exporte, API und künftige Anwendungen lesen nur diese.',
+          '**Bestätigte Werte und Revisionen:** veröffentlichte Revisionen sind unveränderlich und versioniert. Datentabelle, API und MCP liefern wahlweise den aktuellen oder den veröffentlichten Stand. Für Auswertungen und Schnittstellen empfehlen wir den veröffentlichten.',
         ],
       },
       {
         id: 'betrieb',
         heading: 'Betrieb',
         paragraphs: [
-          'Für den Start reicht Docker Compose auf einem Server mit 2 bis 4 Kernen und 4 bis 8 GB Arbeitsspeicher; für Kubernetes gibt es eine eigene Anleitung. OpenTelemetry ist vorbereitet und standardmäßig aus.',
+          'Für den Start reicht Docker Compose auf einem Server mit 2 bis 4 Kernen und mindestens 6 GB Arbeitsspeicher. Für Kubernetes gibt es eine eigene Anleitung. OpenTelemetry ist vorbereitet und standardmäßig aus.',
         ],
       },
     ],
@@ -194,15 +391,28 @@ export const docsExtendedDe: DocsExtendedContent = {
         ],
         bullets: [
           'Lesen: `search_documents`, `list_documents`, `get_document`, `list_labels`, `list_schemas`, `get_schema_data`.',
-          'Ändern (nur mit Schreibrecht): `add_label`, `remove_label`, `confirm_field`, `upload_document`.',
-          'Bestätigungen über MCP zählen wie Korrekturen in der App und werden bei erneuter Erkennung nicht überschrieben.',
+          'Ändern (nur mit Schreibrecht): `add_label`, `remove_label`, `confirm_field`, `upload_document`, `move_document`.',
+          'Der veröffentlichte Stand kommt aus `get_schema_data` mit `published`. `current` enthält auch unbestätigte Werte.',
+          'Die Fundstelle eines Werts (Seite und Position) geben API und MCP noch nicht aus.',
+        ],
+        callout: {
+          variant: 'warning',
+          text: '`confirm_field` speichert einen Wert derzeit so, als hätte ihn ein Mensch bestätigt. Geben Sie Assistenten deshalb nur Leserechte. Künftig können Schlüssel Werte nur noch vorschlagen. Skripte mit `confirm_field` müssen dann angepasst werden.',
+        },
+      },
+      {
+        id: 'agenten',
+        heading: 'Agenten',
+        paragraphs: [
+          'Ein Agent bekommt unter **Agenten → Agent verbinden** einen eigenen Schlüssel, der nur für MCP gilt. Er fragt mit `list_orders` nach Aufträgen und liefert mit `submit_result`. Docuvate ruft den Agenten nie selbst auf.',
+          'Rechte und Zugriff legen Sie je Agent fest, siehe [Automationen und Agenten](/docs/automationen#agenten). Werte bestätigen, veröffentlichen und löschen kann er nicht.',
         ],
       },
       {
         id: 'rest',
         heading: 'REST-API und SDKs',
         paragraphs: [
-          'Derselbe Schlüssel funktioniert für die REST-API unter `/api/v1`. Alle Endpunkte stehen in der [API-Referenz](/docs/api); für TypeScript und Dart gibt es [SDKs](/docs/sdks).',
+          'Derselbe Schlüssel funktioniert für die REST-API unter `/api/v1`. Alle Endpunkte stehen in der [API-Referenz](/docs/api). Für TypeScript und Dart gibt es [SDKs](/docs/sdks).',
           'Für Dienste ohne Benutzerkonto, etwa einen eigenen Import-Server, kann der Betreiber zusätzlich Service-Schlüssel über `DOCUVATE_SERVICE_API_KEYS` hinterlegen. Für alles andere sind persönliche Schlüssel der einfachere Weg.',
         ],
       },
@@ -224,17 +434,30 @@ export const docsExtendedDe: DocsExtendedContent = {
       description: 'Daten sichern, Migrationen und kontrollierte Upgrades bei Self-Hosting.',
     },
     title: 'Backup und Upgrade',
-    lead: 'Docuvate speichert Metadaten in PostgreSQL und Dateien in MinIO. Planen Sie Backups beider Ebenen und führen Sie Schema-Änderungen über TypeORM-Migrationen aus.',
+    lead: 'Docuvate speichert Daten in PostgreSQL und Dateien in MinIO. Sichern Sie immer beides zusammen, vor jedem Upgrade und regelmäßig.',
     sections: [
       {
         id: 'volumes',
         heading: 'Was sichern?',
         bullets: [
-          'PostgreSQL-Volume (`pgdata`): Benutzer, Labels, Dokumentmetadaten, Embeddings.',
-          'MinIO-Volume (`miniodata`): Dokument-Blobs.',
-          'Optional Worker-ML-Cache (`workermlcache`): beschleunigt Rebuilds, nicht zwingend für Datenwiederherstellung.',
+          'PostgreSQL-Volume (`pgdata`): Benutzer, Labels, Felder, Korrekturen und Revisionen.',
+          'MinIO-Volume (`miniodata`): die Originaldateien.',
+          'Die Datei `.env`: Ohne `DOCUVATE_CONNECTOR_SECRETS_KEY` lassen sich gespeicherte Zugangsdaten nicht mehr entschlüsseln. Bewahren Sie sie getrennt und geschützt auf.',
+          'Optional Worker-ML-Cache (`workermlcache`): enthält nur geladene Modelle und muss nicht gesichert werden.',
         ],
         paragraphs: [],
+      },
+      {
+        id: 'sichern',
+        heading: 'Sicherung mit Docker Compose',
+        paragraphs: [
+          'Führen Sie die Befehle im Ordner von Docuvate aus. Die App ist währenddessen nicht erreichbar.',
+        ],
+        code: 'docker compose stop api worker web sftp-ingest\ndocker compose exec -T postgres pg_dump -Fc -U docuvate docuvate > docuvate.dump\ndocker compose stop minio\ndocker run --rm -v docuvate_miniodata:/data:ro -v "$PWD":/backup alpine tar czf /backup/documents.tgz -C /data .\ndocker compose up -d',
+        callout: {
+          variant: 'warning',
+          text: 'Führen Sie nie `docker compose down -v` aus: Das löscht alle Dokumente und die Datenbank. Testen Sie die Wiederherstellung, bevor Sie sich auf eine Sicherung verlassen.',
+        },
       },
       {
         id: 'migrationen',
@@ -247,12 +470,9 @@ export const docsExtendedDe: DocsExtendedContent = {
       {
         id: 'upgrade',
         heading: 'Upgrade-Ablauf',
-        bullets: [
-          'Backup von Postgres und MinIO erstellen.',
-          'Neues Image bauen oder pullen, `docker compose up --build` (Migrate-Job muss erfolgreich sein).',
-          'Release Notes und OpenAPI auf Breaking Changes prüfen; SDK bei Bedarf neu generieren.',
-        ],
+        code: 'docker compose pull api web worker migrate\ndocker compose up -d\nbash scripts/doctor.sh',
         paragraphs: [
+          'Lesen Sie zuerst die Versionshinweise und erstellen Sie eine Sicherung. Danach laden Sie die neuen Images und starten neu. `doctor.sh` prüft anschließend, ob alles läuft.',
           'Der `db-storage-guard` stoppt den Start, wenn Postgres leer ist, aber der MinIO-Bucket noch Dateien enthält (häufig nach Projekt-Umbenennung). Nur mit `DOCUVATE_FRESH_STACK=1` bewusst überschreiben.',
         ],
       },
@@ -260,28 +480,60 @@ export const docsExtendedDe: DocsExtendedContent = {
   },
   models: {
     meta: {
-      title: 'Modelle (KI) | Docuvate Dokumentation',
-      description: 'OCR und Embeddings: CPU-first, optional GPU.',
+      title: 'Modelle und Hardware | Docuvate Dokumentation',
+      description:
+        'Welche Modelle Docuvate nutzt, was sie auf der CPU brauchen und wie weit das neue Feldmodell Prism ist.',
     },
     title: 'Modelle und Hardware',
-    lead: 'Docuvate ist CPU-first: OCR und Embeddings laufen ohne GPU. Schwere Modelle sind optional und in den Einstellungen dokumentiert.',
+    lead: 'Docuvate setzt mehrere kleine Modelle ein, jedes für eine Aufgabe. Alle laufen auf der CPU, keines davon ist ein großes Sprachmodell.',
     sections: [
       {
-        id: 'ocr',
-        heading: 'OCR und Extraktion',
-        bullets: [
-          'Standard: PaddleOCR PP-OCRv4 (lateinische Schrift, Deutsch inklusive) im Worker.',
-          'PDFs mit Textlayer werden ohne OCR gelesen; optional Tesseract oder Docling.',
-          'Heuristische Felder (Betrag, Datum, Absender) aus dem erkannten Text.',
-        ],
+        id: 'ueberblick',
+        heading: 'Welche Modelle laufen',
         paragraphs: [],
+        bullets: [
+          '**Text aus PDFs:** wird direkt gelesen, ohne Modell.',
+          '**Scans und Fotos:** PP-OCRv5 mobile für lateinische Schrift, etwa 8 MB, Apache-2.0.',
+          '**Suche, Labels und Duplikate:** `multilingual-e5-small` als int8-Modell in ONNX Runtime, etwa 118 MB, MIT.',
+          '**Felder nach Schema:** ein eigenes kleines Modell, das mögliche Werte im Dokument vergleicht und den passenden auswählt.',
+        ],
       },
       {
-        id: 'embeddings',
-        heading: 'Embeddings und Suche',
+        id: 'felder',
+        heading: 'Wie Felder gelesen werden',
         paragraphs: [
-          'Dokument-Embeddings über den Worker (`paraphrase-multilingual-MiniLM-L12-v2`). Label-Vorschläge nutzen Cosinus-Ähnlichkeit, kein LLM.',
-          'Volltextsuche mit optionaler Tippfehler-Toleranz (`pg_trgm`) und Feldfiltern; semantische Komponenten laut Repository-Konfiguration.',
+          'Docuvate sucht zuerst alle Stellen, die der Form nach passen, etwa jedes Datum. Das Modell vergleicht sie mit Name, Bedeutung und Beispielen Ihres Feldes und mit Werten, die Sie schon bestätigt haben. Ist keine Stelle sicher genug, übernimmt es keinen Wert. Dann bleibt nur eine einfache Suche nach der Feldbezeichnung, deren Treffer Sie prüfen.',
+          'Bestätigte Beispiele helfen deutlich: Im internen Test mit 120 künstlich erzeugten Rechnungen und 7 Feldern waren ohne Beispiele 44 % der Werte richtig, mit drei bestätigten Dokumenten je Layout 90 %. Mit echten Dokumenten kann das Ergebnis abweichen.',
+        ],
+      },
+      {
+        id: 'prism',
+        heading: 'Prism (Versuch)',
+        paragraphs: [
+          'Prism ist ein möglicher Nachfolger für das Lesen von Feldern. Auch Prism erfindet keinen Text: Es wählt nur Stellen aus, die im Dokument stehen, jeweils mit Seite und Position, und kann ein Feld offen lassen.',
+        ],
+        bullets: [
+          '**Noch nicht freigegeben:** Das mitgelieferte Modell `prism-synthetic-1` wurde nur mit künstlich erzeugten Seiten trainiert. Ob es bei echten Dokumenten besser ist, wissen wir noch nicht.',
+          '**Kein stiller Wechsel:** Docuvate lässt sich nicht auf ein Modell ohne Freigabe umstellen.',
+          '**Ausprobieren:** Administratoren finden Prism unter **Administration → ML-Pipeline**. Das bisherige Modell arbeitet weiter, Prism ergänzt bei neuen Dokumenten Vorschläge. Gespeichert wird nur, was ein Mensch annimmt.',
+        ],
+      },
+      {
+        id: 'hardware',
+        heading: 'Welche Hardware reicht',
+        paragraphs: [
+          'Für die Community Edition mit Docker Compose empfehlen wir 2 bis 4 Kerne und mindestens 6 GB Arbeitsspeicher. Eine GPU ist nicht nötig.',
+        ],
+        bullets: [
+          'Die Erkennung braucht im Betrieb etwa 0,9 bis 1,2 GB, der Rest der Dienste 1,5 bis 2,5 GB.',
+          'Nach einem Wechsel des Suchmodells werden vorhandene Dokumente im Hintergrund neu eingelesen. Bei großen Archiven kann das Stunden dauern.',
+        ],
+      },
+      {
+        id: 'optional',
+        heading: 'Andere Texterkennung',
+        paragraphs: [
+          'Selbst-Hoster können statt des Standards PaddleOCR (PP-OCRv4), Tesseract oder Docling einsetzen. Tesseract und Docling müssen eigens installiert werden. Alle Modelle mit Version und Lizenz stehen in [THIRD_PARTY_MODELS.md](https://github.com/Docuvate/docuvate/blob/main/THIRD_PARTY_MODELS.md).',
         ],
       },
     ],

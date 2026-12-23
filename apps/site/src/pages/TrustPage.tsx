@@ -87,7 +87,7 @@ const COPY = {
         icon: Undo2,
         title: 'Ihre Daten bleiben Ihre',
         points: [
-          'Dokumente und strukturierte Daten können Sie jederzeit exportieren.',
+          'Ihre Werte laden Sie jederzeit als Tabelle (CSV) herunter. Die Originaldateien bekommen Sie über die API oder auf Anfrage.',
           'Docuvate gibt es auch zum Selbstbetrieb. Sie können also jederzeit auf eigene Server wechseln.',
           'Einen Vertrag zur Auftragsverarbeitung (AVV) erhalten Sie auf Anfrage.',
         ],
@@ -166,7 +166,7 @@ const COPY = {
         icon: Undo2,
         title: 'Your data stays yours',
         points: [
-          'You can export documents and structured data at any time.',
+          'You can download your values as a table (CSV) at any time. You get the original files through the API or on request.',
           'Docuvate can also be self-hosted, so you can move to your own servers whenever you like.',
           'A data processing agreement (DPA) is available on request.',
         ],

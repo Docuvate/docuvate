@@ -8,25 +8,23 @@ export const enContent: SiteContent = {
     docs: 'Documentation',
     api: 'API',
     sdks: 'SDKs',
+    technical: 'Developers',
     github: 'GitHub',
     comparisons: 'Comparisons',
     marketplace: 'Marketplace',
     editions: 'Editions',
   },
   footer: {
-    tagline: 'Turn documents into data you can trust. CPU-native and self-hostable.',
+    tagline: 'Contracts, invoices and deadlines in view.',
     product: 'Product',
     developers: 'Developers',
-    comparisons: 'Comparisons',
-    project: 'Project',
-    legal: 'Legal',
+    assistants: 'For AI',
     privacy: 'Privacy',
     imprint: 'Imprint',
     license: 'License',
     github: 'GitHub',
     contactEmail: 'hello@docuvate.de',
     copyrightLine: '© 2026 Docuvate',
-    openApiJson: 'OpenAPI (JSON)',
   },
   legal: {
     emptyValue: 'Not provided yet',
@@ -50,6 +48,7 @@ export const enContent: SiteContent = {
         'Connected services: if you connect a mailbox (Gmail, Microsoft Outlook, IMAP) or a storage service, Docuvate only fetches attachments and files on your behalf and changes nothing there. Signing in with Google or Microsoft is additionally subject to their privacy policies. You can disconnect at any time.',
         'Cookies in the app: app.docuvate.de only sets a strictly necessary session cookie for sign-in (Section 25(2) TDDDG); there is no tracking.',
         'You have rights under Art. 15 to 21 GDPR (access, rectification, erasure, restriction, objection, data portability) and may lodge a complaint with a supervisory authority.',
+        'Marketplace: the marketplace pages load the current entries from app.docuvate.de, our server in Germany. For technical reasons this transmits your IP address; no cookies are set.',
         'Local storage: we only store your language (`docuvate-site-locale`) and theme (`docuvate-site-theme`) choices in localStorage so settings persist on your next visit.',
         'We do not set our own cookies and do not use Docuvate-operated tracking or analytics.',
       ],
@@ -91,105 +90,110 @@ export const enContent: SiteContent = {
   },
   landing: {
     meta: {
-      title: 'Docuvate: Turn documents into data you can trust',
+      title: 'Docuvate: contracts, invoices and deadlines in view',
       description:
-        'Docuvate reads invoices, contracts and receipts, proposes structured fields with evidence in the original, and lets you confirm them in one click. CPU-native, self-hostable, now in closed beta.',
+        'Docuvate reads your contracts and invoices, asks when it is unsure and shows what is due when. Servers in Germany, free during the closed beta.',
     },
     hero: {
-      badge: 'Closed beta · limited seats',
-      titleLine1: 'Turn paper into',
-      titleAccent: 'data you can trust.',
-      lead: 'Docuvate reads invoices, contracts and receipts, proposes amounts, dates, senders and tables, and points to where each value sits in the original. You confirm, Docuvate remembers.',
+      badge: 'Closed beta · free',
+      titleLine1: 'Notice period?',
+      titleAccent: 'Already found.',
+      lead: 'Give Docuvate your contracts and invoices. It picks out what matters, asks when in doubt and shows you what is coming up and when.',
       primaryCta: 'Join the waitlist',
       secondaryCta: 'How it works',
       signIn: 'Already invited? Sign in',
-      facts: ['Runs on CPU, no GPU', 'No cloud AI required', 'Self-hostable'],
+      facts: ['Servers in Germany', 'No outside AI services', 'You have the last word'],
     },
     demo: {
-      caption: 'Illustration of field review in the Docuvate editor',
-      docTitle: 'Invoice 2026-0412',
-      docLines: [
-        'City Utilities Ltd.',
-        'Invoice date 2026-12-03',
-        'Electricity instalment December',
-        'Total 84.20 EUR',
-      ],
-      panelTitle: 'Fields',
-      schema: 'Schema: Invoice',
-      fields: [
-        { label: 'Sender', value: 'City Utilities', state: 'confirmed' },
-        { label: 'Date', value: '2026-12-03', state: 'confirmed' },
-        { label: 'Amount', value: '84.20 EUR', state: 'review' },
-      ],
-      evidence: 'Page 1',
-      confirmed: 'Confirmed',
-      review: 'Review',
+      label: 'Try it yourself',
+      field: 'Cancel by',
+      question: 'Is “Cancel by” correct?',
+      reason: 'Docuvate found the date in the contract but would like to be sure.',
+      yes: 'Yes, correct',
+      change: 'Change',
+      save: 'Save',
+      doneTitle: 'It is in the calendar',
+      remind: 'If you like, Docuvate reminds you by email on {date}.',
+      corrected: 'Your date counts. Docuvate will not change it again.',
+      cta: 'Try it with your contracts',
+      again: 'Start over',
+      paper: {
+        from: 'Stadtwerke Musterstadt GmbH',
+        address: 'Am Wasserturm 4, 12345 Musterstadt',
+        title: 'Electricity contract',
+        rows: [
+          ['Contract number', 'SV-20418'],
+          ['End of contract', '30 June 2027'],
+          ['Monthly price', 'EUR 58.40'],
+        ],
+        clauseTitle: 'Term and cancellation',
+        before: 'The contract renews unless it is cancelled in time.',
+        clause: 'Cancellation possible until 31 March 2027.',
+        after: 'A short written message is enough to cancel.',
+      },
+    },
+    timeline: {
+      heading: 'What is coming your way?',
+      lead: 'Which contract is still running? Which invoice is due in January? When is the last day to cancel? One look is enough.',
+      caption: 'The overview in Docuvate, with sample data. The app is in German for now.',
+      alt: 'Overview in Docuvate: a timeline with invoices, two contracts and the last day to cancel, with upcoming dates below.',
     },
     flow: {
       kicker: 'How it works',
-      heading: 'From inbox to a reviewed table',
-      lead: 'Three steps, and you stay in control at every one of them.',
+      heading: 'Upload, confirm, stay in the know',
+      lead: 'All you need is a browser. There is nothing to install.',
       steps: [
         {
           icon: 'inbox',
-          title: 'Collect',
-          body: 'Upload, connect mailboxes, let scanners drop files over SFTP, or import from S3 and Paperless-ngx. Several mailboxes per workspace.',
+          title: 'Upload',
+          body: 'Drop your files into the window or connect your mailbox. New invoices then arrive in Docuvate on their own.',
         },
         {
           icon: 'scan',
-          title: 'Recognize',
-          body: 'Text, layout, tables and fields are recognized on CPU. Confidence is shown honestly; uncertain values go to review instead of into your data.',
+          title: 'Confirm',
+          body: 'Docuvate picks out amounts, dates and deadlines. If something is unclear, it asks you, and it learns from your answers.',
         },
         {
           icon: 'check',
-          title: 'Confirm and use',
-          body: 'One click confirms, a correction overrides. Reviewed values are ready as a table, an export and through the API.',
+          title: 'Stay in the know',
+          body: 'Due dates and last days to cancel are in the calendar. If you like, you get an email beforehand.',
         },
       ],
     },
     principles: {
       kicker: 'Why Docuvate',
-      heading: 'Built for data you can rely on',
-      lead: 'Recognition is never perfect. Docuvate is designed so that a mistake never goes unnoticed.',
+      heading: 'Better to ask once than to guess wrong',
+      lead: 'All recognition misreads sometimes. Docuvate tells you when it is unsure and leaves the decision to you.',
+      caption: 'A sample contract in the app. A similar contract had been confirmed before.',
+      alt: 'Docuvate shows an electricity contract. Provider, number, end of term, last day to cancel and price are outlined in the original and listed as values on the right.',
       cards: [
         {
-          icon: 'evidence',
-          title: 'Evidence for every value',
-          body: 'Every field links to its region in the original. Traceable, not guessed.',
+          icon: 'shield',
+          title: 'What you confirm stays',
+          body: 'Checked values are settled, even if Docuvate reads the document again later.',
         },
         {
-          icon: 'shield',
-          title: 'Your correction wins',
-          body: 'Manual edits survive re-recognition and are never silently overwritten.',
+          icon: 'evidence',
+          title: 'The original is right there',
+          body: 'Values are outlined in the document, so you can check them quickly without leafing through pages.',
         },
         {
           icon: 'schema',
-          title: 'Your own schemas',
-          body: 'Decide which fields a document type has: invoice, contract, meter reading or your own.',
-        },
-        {
-          icon: 'table',
-          title: 'Tables and line items',
-          body: 'Borderless tables are recognized too and can be adjusted directly in the editor.',
-        },
-        {
-          icon: 'cpu',
-          title: 'CPU-native',
-          body: 'Compact models instead of large language models. Runs on 2 to 4 cores, without a GPU or external AI services.',
-        },
-        {
-          icon: 'api',
-          title: 'API and MCP',
-          body: 'An OpenAPI contract, service keys and an MCP server, so your tools and assistants work with the same data.',
+          title: 'Fits your paperwork',
+          body: 'Templates for invoices and contracts are ready. Add whatever else you need.',
         },
       ],
     },
     integrations: {
-      kicker: 'Inputs and outputs',
-      heading: 'Documents come from where they already are',
-      lead: 'Connections are set up in the app, no configuration files.',
+      kicker: 'Connections',
+      heading: 'New invoices arrive on their own',
+      lead: 'Connect your mailbox or scanner once. After that, Docuvate collects new documents itself.',
       items: [
-        { id: 'gmail', name: 'Gmail', description: 'Attachments from one or more accounts' },
+        {
+          id: 'gmail',
+          name: 'Gmail',
+          description: 'Attachments from one or more accounts',
+        },
         {
           id: 'outlook',
           name: 'Microsoft Outlook',
@@ -197,19 +201,23 @@ export const enContent: SiteContent = {
         },
         {
           id: 'imap',
-          name: 'Email (IMAP)',
-          description: 'Any mailbox, from your provider to your own server',
+          name: 'Other mailboxes',
+          description: 'For example GMX or iCloud, over IMAP',
         },
-        { id: 'sftp', name: 'Scanner (SFTP)', description: 'Network scanners drop files directly' },
+        {
+          id: 'sftp',
+          name: 'Scanners',
+          description: 'Network scanners with SFTP',
+        },
         {
           id: 'amazon_s3',
           name: 'Amazon S3',
-          description: 'Import from buckets, S3-compatible too',
+          description: 'Other S3-compatible storage too',
         },
         {
           id: 'paperless',
           name: 'Paperless-ngx',
-          description: 'Bring your existing archive and metadata',
+          description: 'Bring your existing archive',
         },
         {
           id: 'home_assistant',
@@ -218,67 +226,94 @@ export const enContent: SiteContent = {
         },
       ],
     },
+    vision: {
+      kicker: 'Automations and assistants',
+      heading: 'Docuvate takes care of what keeps coming back',
+      lead: 'You decide once what should happen. When there is something to decide, Docuvate asks you.',
+      cards: [
+        {
+          icon: 'schema',
+          tag: 'New',
+          title: 'Rules that keep watch for you',
+          body: 'Docuvate can ask you, for example, when an invoice is over 500 euros. Use ready-made rules or build your own.',
+        },
+        {
+          icon: 'users',
+          tag: 'New',
+          title: 'Your AI assistant lends a hand',
+          body: 'You decide which folder it may see. What it suggests only counts once you agree.',
+        },
+        {
+          icon: 'check',
+          tag: 'Planned',
+          title: 'The cancellation letter is ready',
+          body: 'Docuvate writes the draft, you read it. Only what you approve is sent.',
+        },
+      ],
+      cta: 'What works today and what does not yet',
+    },
     editions: {
-      kicker: 'Two ways',
-      heading: 'Try it hosted or run it yourself',
-      lead: 'The same software. You decide where it runs.',
+      kicker: 'Cloud or your own server',
+      heading: 'We take care of it. Or you run it yourself.',
+      lead: 'In the cloud all you need is a browser. If you prefer to run everything yourself, take the Community Edition.',
       beta: {
         title: 'Docuvate Cloud',
         tag: 'Closed beta',
         points: [
-          'We run it, update it and back it up',
-          'Workspaces with team members and roles',
-          'Free during the beta, invitation via the waitlist',
+          'Nothing to install, nothing to maintain',
+          'Updates and daily backups included',
+          'Your documents are separate from everyone else’s',
+          'Free during the beta',
         ],
         cta: 'Join the waitlist',
       },
       community: {
         title: 'Community Edition',
-        tag: 'Self-host',
+        tag: 'For tech enthusiasts',
         points: [
-          'The full core on your own hardware',
-          'Docker Compose or Kubernetes',
-          'Sustainable Use License 1.0, free for personal and internal use',
+          'Runs on your own server, no graphics card needed',
+          'With Docker Compose or Kubernetes',
+          'Free for personal and internal use (Sustainable Use License)',
         ],
         cta: 'Installation guide',
         secondary: 'Source on GitHub',
       },
     },
     faq: {
-      heading: 'Frequently asked questions',
+      heading: 'Good to know',
       items: [
         {
           question: 'What does closed beta mean?',
           answer:
-            'We invite people step by step so we can follow up on every piece of feedback. Join the waitlist; as soon as a seat is free, you will receive an invitation by email.',
+            'Docuvate is not open to everyone yet. We invite people gradually so that we can take every piece of feedback seriously. As soon as there is a place for you, you get an email.',
         },
         {
-          question: 'Do I need a GPU or an AI subscription?',
+          question: 'Where are my documents kept?',
           answer:
-            'No. Recognition runs on ordinary CPU servers with compact models. No documents are sent to external AI services.',
+            'On a server in Germany. Docuvate also reads them there. It sends nothing to outside AI services.',
         },
         {
-          question: 'What happens when recognition is wrong?',
+          question: 'What if Docuvate gets it wrong?',
           answer:
-            'Docuvate flags uncertain values for review. You correct them right in the document, and your correction survives re-recognition.',
+            'When Docuvate is unsure, it asks. A value can still be wrong. You change a wrong value directly, and your correction stays. So always check important deadlines in the original.',
         },
         {
-          question: 'Can I take my data with me?',
+          question: 'Which documents can I upload?',
           answer:
-            'Yes. Originals, fields and tables can be exported and fetched through the API. With the Community Edition you can move to your own hardware at any time.',
+            'Anything with text, from contracts to bank statements. PDFs and photos work just as well as Office files.',
         },
         {
-          question: 'Which documents work?',
+          question: 'Can I get my data back?',
           answer:
-            'Text PDFs and scans, for example invoices, contracts, bank statements and utility bills. You define the fields yourself with schemas.',
+            'Yes. You download your values as a table (CSV). The originals are available through our API, or write to us and we will help.',
         },
       ],
     },
     beta: {
-      heading: 'Join the waitlist',
-      body: 'We invite people step by step. Tell us briefly which documents you want to structure; when a seat is free, you get an invitation to app.docuvate.de.',
+      heading: 'What is in your folder?',
+      body: 'Sign up and tell us briefly which documents you want to get under control. As soon as a place is free, your invitation arrives by email.',
       signInPrompt: 'Already invited?',
-      signIn: 'Sign in at app.docuvate.de',
+      signIn: 'Sign in to Docuvate',
       form: {
         email: 'Email',
         name: 'Name (optional)',
@@ -314,159 +349,50 @@ export const enContent: SiteContent = {
   docs: {
     meta: {
       title: 'Docuvate documentation',
-      description: 'Quickstart, concepts, and self-hosting configuration.',
+      description:
+        'Understand and use Docuvate Cloud: import, review, see deadlines, use your data.',
     },
     intro: {
       heading: 'Documentation',
-      lead: 'Everything to use Docuvate, run it yourself and connect it. Start in the cloud or on your own server.',
+      lead: 'Learn how to turn documents into reviewed data with Docuvate Cloud. No prior knowledge, nothing to install.',
     },
     paths: [
       {
-        kind: 'cloud',
-        title: 'Docuvate Cloud',
-        body: 'Hosted in Germany, nothing to install. By invitation during the closed beta.',
+        kind: 'start',
+        title: 'Already invited?',
+        body: 'Set up your account, adopt a schema and review your first documents.',
+        cta: 'First steps',
+        href: '/docs/getting-started',
+      },
+      {
+        kind: 'waitlist',
+        title: 'No access yet?',
+        body: 'Docuvate Cloud is in closed beta. We hand out new places through the waitlist.',
         cta: 'Join the waitlist',
         href: '/#beta',
       },
-      {
-        kind: 'self',
-        title: 'Self-host',
-        body: 'Community Edition with Docker Compose on a server with 2 to 4 cores.',
-        cta: 'Go to quickstart',
-        href: '/docs#quickstart',
-      },
     ],
-    quickstart: {
-      heading: 'Quickstart with Docker Compose',
-      lead: 'You need Docker with Compose and about 4 GB of free memory.',
+    flow: {
+      heading: 'How Docuvate works',
       steps: [
         {
-          title: 'Get the repository',
-          body: 'Clone the repository and create the configuration.',
-          code: 'git clone https://github.com/Docuvate/docuvate.git\ncd docuvate && cp .env.example .env',
+          title: 'Put documents in',
+          body: 'Upload them or connect your mailbox. Docuvate reads the text. [Import](/docs/importing)',
         },
         {
-          title: 'Set secrets',
-          body: 'Put random values for `BETTER_AUTH_SECRET` (at least 32 characters) and `DOCUVATE_CONNECTOR_SECRETS_KEY` into `.env`.',
-          code: 'openssl rand -base64 48',
+          title: 'Answer questions',
+          body: 'Docuvate looks for the details you need and asks when it is not sure. [Tasks](/docs/tasks)',
         },
         {
-          title: 'Start',
-          body: 'The first start downloads the models and takes a few minutes. Then the web app runs on port 5173, the API on 3001.',
-          code: 'docker compose up --build',
-        },
-        {
-          title: 'First document',
-          body: 'Register the first user, adopt a schema from the gallery and upload a document.',
-        },
-      ],
-    },
-    concepts: {
-      heading: 'Concepts',
-      lead: 'Six terms to understand Docuvate.',
-      items: [
-        {
-          icon: 'file',
-          title: 'Documents',
-          body: 'Original, preview, recognized text and structure. The original stays unchanged in S3-compatible storage.',
-        },
-        {
-          icon: 'schema',
-          title: 'Schemas and fields',
-          body: 'A schema defines which values are read from a kind of document. Ready-made schemas are in the gallery.',
-        },
-        {
-          icon: 'review',
-          title: 'Review',
-          body: 'Uncertain values go to review. You confirm and correct right in the document; corrections take precedence.',
-        },
-        {
-          icon: 'tag',
-          title: 'Labels',
-          body: 'Tags with colors. Docuvate suggests labels once it knows a few examples.',
-        },
-        {
-          icon: 'folder',
-          title: 'Folders',
-          body: 'Filing like a file system. A document can sit in several folders.',
-        },
-        {
-          icon: 'plug',
-          title: 'Connectors',
-          body: 'Mailboxes, scanners, S3 and Paperless-ngx deliver documents automatically. Credentials are stored encrypted.',
+          title: 'Use the data',
+          body: 'Deadlines are in the calendar, all values in a table. [Deadlines](/docs/deadlines) and [data](/docs/data)',
         },
       ],
     },
     topicsHeading: 'Topics',
-    selfHosting: {
-      heading: 'Self-hosting configuration',
-      intro: 'Variables from `.env.example`. Values shown are local development defaults.',
-      envGroups: [
-        {
-          title: 'Database and cache',
-          vars: [
-            { name: 'DATABASE_URL', description: 'PostgreSQL connection for API and migrations.' },
-            { name: 'VALKEY_URL', description: 'Valkey (Redis-compatible) for queues and cache.' },
-          ],
-        },
-        {
-          title: 'Object storage',
-          vars: [
-            { name: 'MINIO_ENDPOINT', description: 'Hostname of the S3-compatible endpoint.' },
-            { name: 'MINIO_PORT', description: 'Port of the storage service.' },
-            { name: 'MINIO_ACCESS_KEY', description: 'Access key for buckets.' },
-            { name: 'MINIO_SECRET_KEY', description: 'Secret key for buckets.' },
-            {
-              name: 'MINIO_BUCKET',
-              description: 'Bucket name for document files (for example documents).',
-            },
-          ],
-        },
-        {
-          title: 'Auth and web',
-          vars: [
-            {
-              name: 'BETTER_AUTH_SECRET',
-              description: 'Signing secret for sessions (long, random).',
-            },
-            { name: 'BETTER_AUTH_URL', description: 'Public API URL for auth callbacks.' },
-            { name: 'WEB_ORIGIN', description: 'Allowed browser origin for CORS and cookies.' },
-            { name: 'VITE_API_URL', description: 'API base for the web app dev build.' },
-          ],
-        },
-        {
-          title: 'Extraction',
-          vars: [
-            { name: 'WORKER_URL', description: 'Internal URL of the extraction service.' },
-            {
-              name: 'WORKER_SECRET',
-              description: 'Shared secret between API and extraction service.',
-            },
-          ],
-        },
-        {
-          title: 'Service API and connections',
-          vars: [
-            {
-              name: 'DOCUVATE_SERVICE_API_KEYS',
-              description: 'JSON array with keyId, secret, tenantUserId, claims.',
-            },
-            {
-              name: 'DOCUVATE_CONNECTOR_SECRETS_KEY',
-              description: 'AES key for connection secrets.',
-            },
-            {
-              name: 'DOCUVATE_GMAIL_OAUTH_CLIENT_ID',
-              description: 'Optional for Gmail connection.',
-            },
-            {
-              name: 'DOCUVATE_OUTLOOK_OAUTH_CLIENT_ID',
-              description: 'Optional for Outlook connection.',
-            },
-          ],
-        },
-      ],
-    },
+    technicalNote:
+      'Want to run Docuvate yourself or connect it? Everything technical is kept separately under [Self-hosting & developers](/docs/self-hosting).',
+    pagesLabel: 'Pages in this section',
   },
   apiPage: {
     lead: 'HTTP interface for documents, labels, and folders. Contract: `GET /v1/openapi.json` on your instance, the same description as the [interactive API reference](/docs/api).',

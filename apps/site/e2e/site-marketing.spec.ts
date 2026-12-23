@@ -32,7 +32,10 @@ test.describe('site marketing anchors', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
-    await expect(page.locator('.lp-hero .landing-btn-primary')).toHaveAttribute('href', '/#beta');
+    await expect(page.locator('.lp-hero-copy .landing-btn-primary')).toHaveAttribute(
+      'href',
+      '/#beta'
+    );
     await expect(page.locator('.header-cta')).toHaveAttribute('href', '/#beta');
     await expect(page.locator('#beta form input[type="email"]')).toBeVisible();
     await expect(page.locator('#beta form input[name="consent"]')).toHaveAttribute('required', '');
@@ -62,12 +65,12 @@ test.describe('site marketing anchors', () => {
 
   test('docs hash URLs and TOC navigation', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    for (const hash of ['#quickstart', '#concepts', '#self-hosting']) {
-      await page.goto(`/docs${hash}`);
+    for (const hash of ['#quickstart', '#topics']) {
+      await page.goto(`/docs/self-hosting${hash}`);
       await expectTargetBelowStickyHeader(page, hash);
     }
 
-    await page.goto('/docs');
+    await page.goto('/docs/konzepte');
     const toc = page.locator('.docs-toc-desktop .docs-toc-link');
     await expect(toc.first()).toBeVisible();
     const count = await toc.count();

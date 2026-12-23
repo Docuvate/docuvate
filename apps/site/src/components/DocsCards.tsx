@@ -2,47 +2,62 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
   ArrowRight,
+  ArrowRightLeft,
   BookOpen,
   Boxes,
   Braces,
+  CalendarClock,
   Cpu,
   DatabaseBackup,
+  FolderTree,
   KeyRound,
   Lightbulb,
-  Scale,
+  ListChecks,
+  Milestone,
+  Package,
+  Rocket,
   Ship,
+  ShieldCheck,
+  SlidersHorizontal,
+  Table2,
+  Upload,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getDocsExtended } from '../content/docsExtended';
 import { useLocale } from '../context/LocaleContext';
+import { useDocsArea } from '../hooks/useDocsArea';
 
 const ICON_BY_SLUG: [RegExp, LucideIcon][] = [
+  [/erste-schritte|getting-started/, Rocket],
+  [/konzepte|concepts/, BookOpen],
   [/motivation/, Lightbulb],
+  [/import/, Upload],
+  [/ordnen|organizing/, FolderTree],
+  [/aufgaben|tasks/, ListChecks],
+  [/automation/, Workflow],
+  [/fristen|deadlines/, CalendarClock],
+  [/daten|\/data/, Table2],
+  [/konto|account/, ShieldCheck],
+  [/ausblick|outlook/, Milestone],
+  [/config|konfig/, SlidersHorizontal],
+  [/paperless/, ArrowRightLeft],
   [/archite/, Boxes],
   [/backup/, DatabaseBackup],
   [/model/, Cpu],
   [/kubernetes/, Ship],
   [/\/api$/, Braces],
-  [/sdks/, BookOpen],
+  [/sdks/, Package],
   [/service/, KeyRound],
-  [/vergleiche|comparisons/, Scale],
 ];
 
-/** Entry points into the docs, one card per page in the sidebar (except the overview itself). */
+/** One card for every page of the current docs area, except its start page. */
 export function DocsCards() {
-  const { locale, localizePath } = useLocale();
-  const groups = getDocsExtended(locale).nav;
-  const seen = new Set<string>();
-  const items = groups
-    .flatMap((g) => g.items.map((i) => ({ ...i, group: g.title })))
-    .filter((i) => {
-      const base = i.path.split('#')[0] ?? '';
-      if (base === '/docs' || seen.has(base)) return false;
-      seen.add(base);
-      return true;
-    })
-    .slice(0, 9);
+  const { localizePath } = useLocale();
+  const { nav } = useDocsArea();
+  const items = nav.groups.flatMap((g) =>
+    g.items.filter((i) => i.path !== nav.home).map((i) => ({ ...i, group: g.title }))
+  );
   return (
     <ul className="docs-cards">
       {items.map((i) => {

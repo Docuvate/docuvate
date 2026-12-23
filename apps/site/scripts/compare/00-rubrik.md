@@ -1,6 +1,6 @@
 # Vergleichs-Rubrik (verbindlich für alle Vergleiche)
 
-Stand der Recherche: 09.10.2026. Diese Datei ist die einzige Quelle für die Kriterien. Jede Vergleichsseite und die Übersichtsmatrix verwenden **genau diese Kriterien in genau dieser Reihenfolge**. Unbekanntes wird als **nicht verifiziert** eingetragen, nie weggelassen.
+Stand der Recherche: 09.10.2026 (Docuvate-Spalte: 22.12.2026). Diese Datei ist die einzige Quelle für die Kriterien. Jede Vergleichsseite und die Übersichtsmatrix verwenden **genau diese Kriterien in genau dieser Reihenfolge**. Unbekanntes wird als **nicht verifiziert** eingetragen, nie weggelassen.
 
 ## Kriterien
 

@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { DocsSidebar } from './DocsSidebar';
+import { DocsAreaSwitch } from './DocsAreaSwitch';
+import { DocsMobileNav, DocsSidebar } from './DocsSidebar';
 import { DocsTocDesktop, DocsTocMobile } from './DocsToc';
 import { useDocsTocItems } from '../hooks/useDocsTocItems';
 
@@ -13,8 +14,10 @@ export function DocsPageLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="site-container docs-layout">
+      <DocsAreaSwitch />
       <DocsSidebar />
       <div className="docs-main">
+        <DocsMobileNav />
         <DocsTocMobile items={tocItems} />
         <article ref={articleRef} className="docs-prose docs-article">
           {children}

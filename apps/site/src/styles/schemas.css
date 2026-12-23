@@ -242,6 +242,7 @@
   color: inherit;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   opacity: 0.75;
 }
 
@@ -322,4 +323,37 @@
   display: inline-flex;
   gap: 0.4rem;
   align-items: center;
+}
+
+.automation-flow {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 46rem;
+  margin: 0;
+}
+
+.automation-flow > div {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--landing-card-border);
+  border-radius: 12px;
+  background: var(--landing-card-bg);
+}
+
+.automation-flow dt {
+  color: var(--landing-vivid-link);
+  font-weight: 700;
+}
+
+.automation-flow dd {
+  margin: 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .schemas-tabs a {
+    padding-inline: 0.5rem;
+    font-size: 0.9rem;
+  }
 }

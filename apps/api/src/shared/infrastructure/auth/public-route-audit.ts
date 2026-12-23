@@ -28,6 +28,7 @@ export const PUBLIC_ROUTE_ALLOWLIST: PublicRouteEntry[] = [
   { method: 'GET', path: '/health/monitoring' },
   { method: 'GET', path: '/health/ready' },
   { method: 'GET', path: '/openapi.json' },
+  { method: 'GET', path: '/public/marketplace' },
   { method: 'POST', path: '/client-errors' },
 ];
 

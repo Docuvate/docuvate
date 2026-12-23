@@ -5,7 +5,7 @@ import json
 import os
 import textwrap
 OUT = os.path.dirname(os.path.abspath(__file__))
-STAND = "09.10.2026"
+STAND = "09.10.2026 (Docuvate-Spalte: 22.12.2026)"
 
 RUBRIC = [
  ("K1","Zielgruppe","Für wen das Produkt laut eigener Aussage gebaut ist."),
@@ -45,6 +45,9 @@ SOURCES = {
     "R5": ("Docuvate hybride Suche", "https://github.com/Docuvate/docuvate/blob/main/docs/adr/016-global-search-embeddings.md"),
     "R6": ("Docuvate Konnektoren", "https://github.com/Docuvate/docuvate/blob/main/docs/connectors.md"),
     "R7": ("Docuvate SFTP-Eingang", "https://github.com/Docuvate/docuvate/blob/main/docs/connectors/sftp.md"),
+    "R9": ("Docuvate Upload-Formate", "https://github.com/Docuvate/docuvate/blob/main/packages/contracts/src/upload-formats.ts"),
+    "R10": ("Docuvate Web-App", "https://github.com/Docuvate/docuvate/blob/main/docs/web-next.md"),
+    "R11": ("Docuvate Drittmodelle", "https://github.com/Docuvate/docuvate/blob/main/THIRD_PARTY_MODELS.md"),
     "R8": ("Docuvate Benutzerverwaltung", "https://github.com/Docuvate/docuvate/blob/main/docs/user-administration.md"),
     "P1": ("Paperless-ngx README", "https://github.com/paperless-ngx/paperless-ngx"),
     "P2": ("Paperless-ngx Features", "https://docs.paperless-ngx.com/#features"),
@@ -81,11 +84,11 @@ TOOLS = {
 "docuvate": dict(name="Docuvate", short="Docuvate", rows={
  "K1":("i","Teams, Selbständige und Entwickler, die Dokumente selbst hosten und per API anbinden wollen","W1"),
  "K2":("i","Sustainable Use License 1.0 (Community, source-available/fair-code): kostenlos für privates und internes Self-Hosting (privat/intern). Enterprise/Cloud: separates kommerzielles Produkt auf Basis der CE (docuvate.de), nicht in diesem Repo und noch nicht allgemein verfügbar","W1,R1"),
- "K3":("i","Nur self-hosted: Docker Compose; Kubernetes (Kustomize/Helm) laut Repo","W2,R1"),
+ "K3":("i","Self-hosted: Docker Compose; Kubernetes (Kustomize/Helm) laut Repo. Docuvate Cloud: Closed Beta auf Einladung","W1,W2,R1"),
  "K4":("i","Kostenlos (Community). Keine Preise für kommerzielle Editionen veröffentlicht","W1,R1"),
  "K5":("i","Version 0.1.0; öffentliches Repo seit 08.10.2026; SDKs im Status Preview","R1,W3"),
- "K6":("y","PaddleOCR (PP-OCRv4, lateinische Schrift inkl. Deutsch) lokal; Text-Layer-PDFs ohne OCR; Tesseract/Docling optional","R2"),
- "K7":("p","PDF und Bilder (JPEG, PNG, TIFF). Office-Dokumente: nicht verifiziert","W1,R3"),
+ "K6":("y","PP-OCRv5 mobile (lateinische Schrift inkl. Deutsch) lokal; Text-Layer-PDFs ohne OCR; PaddleOCR, Tesseract oder Docling optional","R2,R11"),
+ "K7":("y","PDF, Bilder, Office (Word, Excel, PowerPoint, OpenDocument), Text und E-Mail-Dateien (EML, MSG)","R3,R9"),
  "K8":("y","Matching-Regeln (any/all/exact/regex) und Label-Vorschläge per Embeddings; Vorschläge werden bestätigt, nicht erzwungen","W1,R2"),
  "K9":("n","Keine Sprachmodell-Funktionen in der Community Edition; Label-Vorschläge nutzen Embeddings, kein LLM","R1,R2"),
  "K10":("y","Vorschläge für Betrag, Datum, Absender plus eigener Feldkatalog; Bestätigung per Klick; Korrekturen werden gespeichert","W1,R4"),
@@ -93,9 +96,9 @@ TOOLS = {
  "K12":("y","Volltext; laut Repo hybrid mit Tippfehler-Toleranz (pg_trgm) und optionaler semantischer Komponente; Feldfilter wie betrag:12,50","W1,R5"),
  "K13":("y","Farbige Labels, hierarchische Ordner (Mehrfachzuordnung), Korrespondenten, erkannte Felder, Duplikat-Stapel","W4,R1"),
  "K14":("p","Feste Verarbeitungs-Pipeline und Matching-Regeln; kein frei konfigurierbarer Workflow-Editor. Webhooks: nicht verifiziert","R4"),
- "K15":("y","Upload, Amazon S3, Paperless-ngx, Gmail, Outlook (OAuth), Home Assistant (Ausgabe); SFTP-Scanner-Eingang laut Repo. Überwachter Ordner fehlt noch","W1,R6,R7"),
+ "K15":("y","Upload, Gmail und Outlook (OAuth), IMAP, Amazon S3, Paperless-ngx, SFTP-Scanner; Home Assistant als Ausgabe. Überwachter Ordner fehlt noch","W1,R6,R7"),
  "K16":("y","REST-API /v1 mit OpenAPI, Service-Schlüssel mit Berechtigungen (ABAC). SDKs Node/TypeScript und Flutter: Preview, noch nicht auf npm/pub.dev","W3,R1"),
- "K17":("p","Rollen Administrator/Mitglied, Einladungen, Sperren. SSO und 2FA: nicht verifiziert (README nennt E-Mail + Passwort)","R1,R8"),
+ "K17":("p","Rollen Administrator/Mitglied, Einladungen, Sperren; 2FA (TOTP) und Passkeys. Keine Rechte pro Dokument beschrieben. SSO: nicht verifiziert","R8,R10"),
  "K18":("p","Responsive Weboberfläche. Keine App; Flutter-SDK für eigene Apps (Preview)","W3"),
  "K19":("y","Nein: OCR und Embeddings laufen im Standard lokal; kein Cloud-KI-Dienst nötig","W1,R2"),
 }),
@@ -222,12 +225,12 @@ PROSE = {
   "Strukturierte Felder (Betrag, Datum, Absender) werden ohne LLM vorgeschlagen und mit einem Klick bestätigt; Korrekturen werden für spätere Verbesserungen gespeichert.",
   "API-first: OpenAPI-Spezifikation, Service-Schlüssel mit feingranularen Berechtigungen (ABAC), SDKs für Node und Flutter (Preview).",
   "Architektur für Skalierung: PostgreSQL, S3-kompatibler Speicher (MinIO) und Kubernetes-Manifeste (Kustomize/Helm) im Repo.",
-  "KI im Standard vollständig lokal und CPU-tauglich (PaddleOCR, Embeddings); kein Cloud-Anbieter nötig.",
+  "KI im Standard vollständig lokal und CPU-tauglich (PP-OCRv5, Embeddings); kein Cloud-Anbieter nötig.",
   "Tippfehler-tolerante Suche und Feldfilter wie betrag:12,50.",
  ],
  choose_them="Sie wollen ein bewährtes Archiv mit großer Community, brauchen Office/E-Mail-Verarbeitung, Workflows oder Chat mit Dokumenten, oder Ihnen ist Stabilität wichtiger als neue Funktionen.",
  choose_us="Sie brauchen bestätigte Feldwerte für Buchhaltung oder Backoffice, wollen Dokumente headless per API in eigene Anwendungen bringen oder auf PostgreSQL/S3/Kubernetes betreiben, und Sie können mit einem jungen Projekt (0.1.0) leben.",
- migration="Docuvate hat eine Paperless-ngx-Verbindung (Import aus bestehenden Ablagen). Ein vollständiger Migrationsadapter steht laut Roadmap noch aus. Beide können parallel laufen.",
+ migration="Docuvate übernimmt Dokumente, Tags, Dokumenttypen, Korrespondenten, Speicherpfade und benutzerdefinierte Felder aus Paperless-ngx und ändert dort nichts. Beide können parallel laufen. Achtung: Ein erneuter Abgleich überschreibt Änderungen in Docuvate. Ablauf und Grenzen stehen in der Dokumentation unter „Umstieg von Paperless-ngx“.",
 ),
 "papra": dict(
  title="Docuvate vs. Papra",

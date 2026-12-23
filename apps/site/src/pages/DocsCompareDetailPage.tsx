@@ -37,7 +37,7 @@ export function DocsCompareDetailPage({ slug }: DocsCompareDetailPageProps) {
         {ui.standLabel}: {data.stand}
       </p>
       <div className="hero-actions docs-compare-actions">
-        <Link className="btn btn-primary" to={localizePath('/docs#quickstart')}>
+        <Link className="btn btn-primary" to={localizePath('/docs/self-hosting#quickstart')}>
           {ui.selfHostCta}
         </Link>
         <Link className="btn btn-secondary" to={localizePath(comparisonsHubPath(locale))}>
@@ -97,7 +97,7 @@ export function DocsCompareDetailPage({ slug }: DocsCompareDetailPageProps) {
           {ui.testCtaHeading}
         </h2>
         <p>{ui.testCtaBody}</p>
-        <Link className="btn btn-primary" to={localizePath('/docs#quickstart')}>
+        <Link className="btn btn-primary" to={localizePath('/docs/self-hosting#quickstart')}>
           {ui.selfHostCta}
         </Link>
       </section>

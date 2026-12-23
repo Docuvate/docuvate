@@ -6,9 +6,10 @@ import { PgExtractionSchemaRepository } from '../extraction-schemas/infrastructu
 import { MarketplaceService } from './application/marketplace.service.js';
 import { PgMarketplaceRepository } from './infrastructure/pg-marketplace.repository.js';
 import { MarketplaceController } from './presentation/marketplace.controller.js';
+import { PublicMarketplaceController } from './presentation/public-marketplace.controller.js';
 
 @Module({
-  controllers: [MarketplaceController],
+  controllers: [MarketplaceController, PublicMarketplaceController],
   providers: [PgMarketplaceRepository, PgExtractionSchemaRepository, MarketplaceService],
   exports: [MarketplaceService],
 })

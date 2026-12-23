@@ -5768,6 +5768,30 @@ export type GetOpenApiDocumentResponses = {
 
 export type GetOpenApiDocumentResponse = GetOpenApiDocumentResponses[keyof GetOpenApiDocumentResponses];
 
+export type GetPublicMarketplaceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/public/marketplace';
+};
+
+export type GetPublicMarketplaceErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetPublicMarketplaceError = GetPublicMarketplaceErrors[keyof GetPublicMarketplaceErrors];
+
+export type GetPublicMarketplaceResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetPublicMarketplaceResponse = GetPublicMarketplaceResponses[keyof GetPublicMarketplaceResponses];
+
 export type ListRecognizedFieldsData = {
     body?: never;
     path?: never;

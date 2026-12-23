@@ -1,17 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { BUILTIN_LABEL_SETS, BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
+import {
+  AUTOMATION_TEMPLATES,
+  BUILTIN_LABEL_SETS,
+  BUILTIN_SCHEMA_CATALOG,
+} from '@docuvate/contracts';
+import { DOCS_GUIDES } from './docsGuides';
 
 /** Routes rendered to static HTML; the sitemap reads the same list from the server build. */
 export const prerenderRoutes = [
   '/',
   '/docs',
-  '/docs/motivation',
-  '/docs/architektur',
-  '/docs/service-schluessel',
-  '/docs/backup-und-upgrade',
-  '/docs/modelle',
-  '/docs/kubernetes',
+  ...DOCS_GUIDES.map((g) => g.de),
   '/docs/vergleiche/methodik',
   '/docs/vergleiche/paperless-ngx',
   '/docs/vergleiche/papra',
@@ -25,12 +25,7 @@ export const prerenderRoutes = [
   '/lizenz',
   '/en',
   '/en/docs',
-  '/en/docs/motivation',
-  '/en/docs/architecture',
-  '/en/docs/service-api-keys',
-  '/en/docs/backup-and-upgrade',
-  '/en/docs/models',
-  '/en/docs/kubernetes',
+  ...DOCS_GUIDES.map((g) => `/en${g.en}`),
   '/en/docs/comparisons/methodology',
   '/en/docs/comparisons/paperless-ngx',
   '/en/docs/comparisons/papra',
@@ -48,6 +43,9 @@ export const prerenderRoutes = [
   '/en/marktplatz',
   '/marktplatz/labels',
   '/en/marktplatz/labels',
+  '/marktplatz/automationen',
+  '/en/marktplatz/automationen',
+  ...AUTOMATION_TEMPLATES.flatMap((e) => [`/automationen/${e.id}`, `/en/automationen/${e.id}`]),
   '/schemas',
   '/en/schemas',
   ...BUILTIN_SCHEMA_CATALOG.flatMap((e) => [`/schemas/${e.id}`, `/en/schemas/${e.id}`]),

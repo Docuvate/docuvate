@@ -1,9 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* Ready-made automations. They are ordinary definitions: a person adopts a copy and changes it. */
-const de = (text, en) => ({ de: text, en });
-const none = { id: 'none', value: null };
-const base = {
+import type { AutomationDefinition } from './automations.js';
+
+/**
+ * Ready-made automations, shown in the marketplace of the app and on docuvate.de. They are ordinary
+ * definitions: a person adopts a copy and changes it.
+ */
+export interface AutomationTemplate {
+  id: string;
+  name: string;
+  icon: string;
+  category: string;
+  desc: string;
+  definition: AutomationDefinition;
+}
+
+const de = (text: string, en: string) => ({ de: text, en });
+const none = { id: 'none', value: null } as const;
+const base: AutomationDefinition = {
   parameters: [],
   events: [],
   mode: 'all',
@@ -12,7 +26,7 @@ const base = {
   question: null,
 };
 
-export const AUTOMATION_TEMPLATES = [
+export const AUTOMATION_TEMPLATES: readonly AutomationTemplate[] = [
   {
     id: 'notice',
     name: 'Kündigungsfristen',

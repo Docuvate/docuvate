@@ -20,9 +20,10 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FaqItem } from '../components/FaqItem';
+import { HeroDemo } from '../components/HeroDemo';
 import { WaitlistForm } from '../components/WaitlistForm';
 import { useLocale } from '../context/LocaleContext';
-import type { LandingContent, LandingIcon } from '../content/types';
+import type { LandingIcon } from '../content/types';
 import '../styles/landing.css';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
@@ -87,58 +88,33 @@ function Mascot({ className, eager = false }: { className: string; eager?: boole
   );
 }
 
-/** Illustration (not a screenshot): a page with field regions and the review panel, in the editor's colours. */
-function HeroDemo({ demo }: { demo: LandingContent['demo'] }) {
+/** A real picture of the app, one per colour scheme. No drawn interface here. */
+function AppShot({
+  name,
+  height,
+  text,
+}: {
+  name: string;
+  height: number;
+  text: { caption: string; alt: string };
+}) {
   return (
-    <figure className="lp-demo">
-      <figcaption className="sr-only">{demo.caption}</figcaption>
-      <div className="lp-demo-window" aria-hidden="true">
-        <div className="lp-demo-bar">
-          <span />
-          <span />
-          <span />
-          <em>{demo.docTitle}.pdf</em>
-        </div>
-        <div className="lp-demo-body">
-          <div className="lp-demo-page">
-            <div className="lp-demo-letterhead" />
-            <p className="lp-demo-line lp-region lp-region-a">{demo.docLines[0]}</p>
-            <p className="lp-demo-line lp-region lp-region-b">{demo.docLines[1]}</p>
-            <div className="lp-demo-text">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="lp-demo-table">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-            <p className="lp-demo-line lp-demo-sub">{demo.docLines[2]}</p>
-            <p className="lp-demo-line lp-region lp-region-c">{demo.docLines[3]}</p>
-          </div>
-          <div className="lp-demo-panel">
-            <div className="lp-demo-panel-head">
-              <strong>{demo.panelTitle}</strong>
-              <small>{demo.schema}</small>
-            </div>
-            {demo.fields.map((f, i) => (
-              <div key={f.label} className={`lp-field lp-field-${i} lp-field-${f.state}`}>
-                <small>{f.label}</small>
-                <span>{f.value}</span>
-                <b>
-                  {f.state === 'confirmed' ? <Check size={12} strokeWidth={2.5} /> : null}
-                  {f.state === 'confirmed' ? demo.confirmed : demo.review}
-                </b>
-                <em>{demo.evidence}</em>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+    <figure className="lp-shot">
+      {(['light', 'dark'] as const).map((theme) => (
+        <img
+          key={theme}
+          className={`lp-shot-${theme}`}
+          src={`/app/${name}-${theme}-1000.webp`}
+          srcSet={`/app/${name}-${theme}-1000.webp 1000w, /app/${name}-${theme}-2000.webp 2000w`}
+          sizes="(max-width: 1000px) 92vw, 1100px"
+          width={1000}
+          height={height}
+          alt={text.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      ))}
+      <figcaption>{text.caption}</figcaption>
     </figure>
   );
 }
@@ -183,10 +159,9 @@ export function LandingPage() {
               ))}
             </ul>
           </div>
-          <div className="lp-hero-visual">
-            <HeroDemo demo={l.demo} />
+          <HeroDemo demo={l.demo} locale={locale === 'en' ? 'en' : 'de'} betaPath={betaAnchor}>
             <Mascot className="lp-mascot-hero" eager />
-          </div>
+          </HeroDemo>
         </div>
       </section>
 
@@ -212,26 +187,41 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section id="features" className="lp-section lp-tint" aria-labelledby="features-heading">
+      <section className="lp-night" aria-labelledby="timeline-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <h2 id="timeline-heading">{l.timeline.heading}</h2>
+            <p>{l.timeline.lead}</p>
+          </header>
+          <AppShot name="overview" height={566} text={l.timeline} />
+        </div>
+      </section>
+
+      <section id="features" className="lp-section" aria-labelledby="features-heading">
         <div className="lp-container">
           <header className="lp-section-head">
             <p className="lp-kicker">{l.principles.kicker}</p>
             <h2 id="features-heading">{l.principles.heading}</h2>
             <p>{l.principles.lead}</p>
           </header>
-          <div className="lp-cards">
-            {l.principles.cards.map((c) => (
-              <article key={c.title} className="lp-card">
-                <CardIcon icon={c.icon} />
-                <h3>{c.title}</h3>
-                <p>{c.body}</p>
-              </article>
-            ))}
+          <div className="lp-evidence">
+            <AppShot name="contract" height={679} text={l.principles} />
+            <ul>
+              {l.principles.cards.map((c) => (
+                <li key={c.title}>
+                  <CardIcon icon={c.icon} />
+                  <div>
+                    <h3>{c.title}</h3>
+                    <p>{c.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
 
-      <section className="lp-section" aria-labelledby="integrations-heading">
+      <section className="lp-section lp-tint" aria-labelledby="integrations-heading">
         <div className="lp-container">
           <header className="lp-section-head">
             <p className="lp-kicker">{l.integrations.kicker}</p>
@@ -251,6 +241,32 @@ export function LandingPage() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section className="lp-section" aria-labelledby="vision-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.vision.kicker}</p>
+            <h2 id="vision-heading">{l.vision.heading}</h2>
+            <p>{l.vision.lead}</p>
+          </header>
+          <div className="lp-cards">
+            {l.vision.cards.map((c) => (
+              <article key={c.title} className="lp-card">
+                <CardIcon icon={c.icon} />
+                <p className="lp-card-tag">{c.tag}</p>
+                <h3>{c.title}</h3>
+                <p>{c.body}</p>
+              </article>
+            ))}
+          </div>
+          <Link
+            className="lp-textlink lp-vision-link"
+            to={localizePath(locale === 'de' ? '/docs/ausblick' : '/docs/outlook')}
+          >
+            {l.vision.cta}
+          </Link>
         </div>
       </section>
 
@@ -289,7 +305,10 @@ export function LandingPage() {
                 ))}
               </ul>
               <div className="lp-edition-actions">
-                <Link className="btn btn-secondary" to={localizePath('/docs#quickstart')}>
+                <Link
+                  className="btn btn-secondary"
+                  to={localizePath('/docs/self-hosting#quickstart')}
+                >
                   {l.editions.community.cta}
                 </Link>
                 <a className="lp-textlink" href={GITHUB_URL} target="_blank" rel="noreferrer">

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Marketplace for schemas and label sets. */
-import { MARKETPLACE_REJECTION_MIN_LENGTH } from '@docuvate/contracts';
+import { AUTOMATION_TEMPLATES, MARKETPLACE_REJECTION_MIN_LENGTH } from '@docuvate/contracts';
 import { useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
@@ -11,7 +11,6 @@ import { BASE, Icon, Swatch, html } from '../lib/html.js';
 import { nav, queryParam } from '../lib/router.js';
 import { useApp } from '../state/context.js';
 import { sf } from '../state/fieldTypes.js';
-import { AUTOMATION_TEMPLATES } from '../state/automationTemplates.js';
 import { TemplateDialog } from './automations.js';
 
 /* Marketplace: shipped and community schemas and label sets from the API, with adoption counts. */
@@ -61,7 +60,12 @@ const SUBMISSION_STATUS = {
   rejected: ['Abgelehnt', 'err'],
 };
 
-const CC_BY = html`<a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a>`;
+const CC_BY = html`<a
+  href="https://creativecommons.org/licenses/by/4.0/deed.de"
+  target="_blank"
+  rel="noreferrer"
+  >CC BY 4.0</a
+>`;
 
 const usesLabel = (n) => (n === 1 ? '1 Arbeitsbereich' : `${fmtNum(n)} Arbeitsbereiche`);
 
@@ -216,7 +220,7 @@ export function SubmitDialog({
       <div class="form-row"><label for="sub-tags">Stichwörter</label><input id="sub-tags" class="input" placeholder="z. B. Steuer, Hund" value=${tags} onInput=${(e) => setTags(e.target.value)} /></div>
       <div class="form-row"><label for="sub-author">Angezeigt als</label><input id="sub-author" class="input" maxlength="80" value=${author} onInput=${(e) => setAuthor(e.target.value)} /></div>
       <div class="form-row"><label for="sub-note">Hinweis für die Prüfung</label><textarea id="sub-note" class="input" rows="3" maxlength="1000" placeholder="Für welche Dokumente ist es gedacht?" value=${note} onInput=${(e) => setNote(e.target.value)}></textarea></div>
-      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Eingereicht werden nur Namen, Beschreibungen, Farben und Felddefinitionen. Dokumente, Beispielwerte und Zuordnungen bleiben in Ihrem Arbeitsbereich. Mit dem Einreichen stellen Sie den Eintrag unter ${CC_BY}.</p>
+      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Eingereicht werden nur Namen, Beschreibungen, Farben und Felddefinitionen. Dokumente, Beispielwerte und Zuordnungen bleiben in Ihrem Arbeitsbereich. Nach der Prüfung kann der Eintrag auch öffentlich zu sehen sein, mit dem Namen unter „Angezeigt als“. Mit dem Einreichen stellen Sie den Eintrag unter ${CC_BY}.</p>
     </div></${Dialog}>`;
 }
 

@@ -9,17 +9,19 @@ import { DocsPage } from './pages/DocsPage';
 import { DocsApiPage } from './pages/DocsApiPage';
 import { DocsSdksPage } from './pages/DocsSdksPage';
 import { ImprintPage, LicensePage, PrivacyPage } from './pages/LegalPage';
-import { DocsMotivationPage } from './pages/docs/DocsMotivationPage';
-import { DocsArchitecturePage } from './pages/docs/DocsArchitecturePage';
-import { DocsServiceApiKeysPage } from './pages/docs/DocsServiceApiKeysPage';
-import { DocsBackupUpgradePage } from './pages/docs/DocsBackupUpgradePage';
-import { DocsModelsPage } from './pages/docs/DocsModelsPage';
-import { DocsKubernetesPage } from './pages/docs/DocsKubernetesPage';
 import { DocsCompareIndexRedirect } from './pages/DocsCompareIndexRedirect';
 import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
+import { DocsGuidePage } from './pages/DocsGuidePage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { DOCS_GUIDES } from './lib/docsGuides';
 import { localeFromPathname } from './lib/routes';
-import { LabelSetDetailPage, MarketplacePage, SchemaDetailPage } from './pages/MarketplacePage';
+import {
+  AutomationDetailPage,
+  LabelSetDetailPage,
+  MarketplacePage,
+  SchemaDetailPage,
+} from './pages/MarketplacePage';
 import { TrustPage } from './pages/TrustPage';
 
 function SiteRoutes() {
@@ -33,20 +35,25 @@ function SiteRoutes() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/docs" element={<DocsPage />} />
-          <Route path="/docs/motivation" element={<DocsMotivationPage />} />
-          <Route path="/docs/architektur" element={<DocsArchitecturePage />} />
-          <Route path="/docs/service-schluessel" element={<DocsServiceApiKeysPage />} />
-          <Route path="/docs/backup-und-upgrade" element={<DocsBackupUpgradePage />} />
-          <Route path="/docs/modelle" element={<DocsModelsPage />} />
-          <Route path="/docs/kubernetes" element={<DocsKubernetesPage />} />
+          {DOCS_GUIDES.map((guide) => (
+            <Route key={guide.key} path={guide.de} element={<DocsGuidePage guide={guide.key} />} />
+          ))}
           <Route path="/docs/vergleiche" element={<DocsCompareIndexRedirect />} />
           <Route path="/docs/vergleiche/methodik" element={<DocsCompareMethodologyPage />} />
           <Route path="/docs/vergleiche/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/docs/api" element={<DocsApiPage />} />
           <Route path="/docs/sdks" element={<DocsSdksPage />} />
-          <Route path="/marktplatz" element={<MarketplacePage tab="schemas" />} />
-          <Route path="/marktplatz/labels" element={<MarketplacePage tab="labels" />} />
-          <Route path="/schemas" element={<MarketplacePage tab="schemas" />} />
+          <Route path="/marktplatz" element={<MarketplacePage key="schemas" tab="schemas" />} />
+          <Route
+            path="/marktplatz/labels"
+            element={<MarketplacePage key="labels" tab="labels" />}
+          />
+          <Route
+            path="/marktplatz/automationen"
+            element={<MarketplacePage key="automations" tab="automations" />}
+          />
+          <Route path="/automationen/:id" element={<AutomationDetailPage />} />
+          <Route path="/schemas" element={<MarketplacePage key="schemas" tab="schemas" />} />
           <Route path="/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/schemas/:id" element={<SchemaDetailPage />} />
           <Route path="/vertrauen" element={<TrustPage />} />
@@ -56,26 +63,36 @@ function SiteRoutes() {
 
           <Route path="/en" element={<LandingPage />} />
           <Route path="/en/docs" element={<DocsPage />} />
-          <Route path="/en/docs/motivation" element={<DocsMotivationPage />} />
-          <Route path="/en/docs/architecture" element={<DocsArchitecturePage />} />
-          <Route path="/en/docs/service-api-keys" element={<DocsServiceApiKeysPage />} />
-          <Route path="/en/docs/backup-and-upgrade" element={<DocsBackupUpgradePage />} />
-          <Route path="/en/docs/models" element={<DocsModelsPage />} />
-          <Route path="/en/docs/kubernetes" element={<DocsKubernetesPage />} />
+          {DOCS_GUIDES.map((guide) => (
+            <Route
+              key={guide.key}
+              path={`/en${guide.en}`}
+              element={<DocsGuidePage guide={guide.key} />}
+            />
+          ))}
           <Route path="/en/docs/comparisons" element={<DocsCompareIndexRedirect />} />
           <Route path="/en/docs/comparisons/methodology" element={<DocsCompareMethodologyPage />} />
           <Route path="/en/docs/comparisons/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/en/docs/api" element={<DocsApiPage />} />
           <Route path="/en/docs/sdks" element={<DocsSdksPage />} />
-          <Route path="/en/marktplatz" element={<MarketplacePage tab="schemas" />} />
-          <Route path="/en/marktplatz/labels" element={<MarketplacePage tab="labels" />} />
-          <Route path="/en/schemas" element={<MarketplacePage tab="schemas" />} />
+          <Route path="/en/marktplatz" element={<MarketplacePage key="schemas" tab="schemas" />} />
+          <Route
+            path="/en/marktplatz/labels"
+            element={<MarketplacePage key="labels" tab="labels" />}
+          />
+          <Route
+            path="/en/marktplatz/automationen"
+            element={<MarketplacePage key="automations" tab="automations" />}
+          />
+          <Route path="/en/automationen/:id" element={<AutomationDetailPage />} />
+          <Route path="/en/schemas" element={<MarketplacePage key="schemas" tab="schemas" />} />
           <Route path="/en/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/en/schemas/:id" element={<SchemaDetailPage />} />
           <Route path="/en/vertrauen" element={<TrustPage />} />
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />
           <Route path="/en/license" element={<LicensePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </SiteShell>
     </LocaleProvider>

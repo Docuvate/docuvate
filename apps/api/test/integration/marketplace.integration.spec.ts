@@ -206,4 +206,15 @@ describe('marketplace (Postgres)', () => {
       })
     ).rejects.toThrow();
   });
+
+  it('shows visitors published entries and automations, but no adoption counts', async () => {
+    const list = await catalog.listPublic();
+    expect(list.schemas.map((e) => e.id)).toEqual(
+      expect.arrayContaining(BUILTIN_SCHEMA_CATALOG.map((e) => e.id))
+    );
+    expect(list.automations.length).toBeGreaterThan(0);
+    const text = JSON.stringify(list);
+    expect(text).not.toContain('adoptions');
+    expect(text).not.toContain(userA);
+  });
 });
