@@ -550,7 +550,7 @@ export function Marketplace({ tab = 'schemas' }) {
             onChange=${() => setPick(pick.includes(l.name) ? pick.filter((x) => x !== l.name) : [...pick, l.name])}
           />
           <div>
-            <div>
+            <div style=${{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <${Swatch} c=${l.color} />
               <b>${l.name}</b>${exists ? html` <span class="badge b-ok">vorhanden</span>` : null}
             </div>
