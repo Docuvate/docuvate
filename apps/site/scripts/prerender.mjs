@@ -79,6 +79,13 @@ for (const route of prerenderRoutes) {
   writeFileSync(filePath, doc);
 }
 
+// GitHub Pages serves this for unknown addresses. The app starts empty and looks at the address, so
+// links to marketplace entries published after this build work too.
+writeFileSync(
+  join(outDir, '404.html'),
+  template.replace('</head>', '  <meta name="robots" content="noindex" />\n</head>')
+);
+
 for (const entry of readdirSync(clientDir)) {
   if (entry === 'index.html') continue;
   const s = join(clientDir, entry);

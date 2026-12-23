@@ -220,7 +220,7 @@ export function SubmitDialog({
       <div class="form-row"><label for="sub-tags">Stichwörter</label><input id="sub-tags" class="input" placeholder="z. B. Steuer, Hund" value=${tags} onInput=${(e) => setTags(e.target.value)} /></div>
       <div class="form-row"><label for="sub-author">Angezeigt als</label><input id="sub-author" class="input" maxlength="80" value=${author} onInput=${(e) => setAuthor(e.target.value)} /></div>
       <div class="form-row"><label for="sub-note">Hinweis für die Prüfung</label><textarea id="sub-note" class="input" rows="3" maxlength="1000" placeholder="Für welche Dokumente ist es gedacht?" value=${note} onInput=${(e) => setNote(e.target.value)}></textarea></div>
-      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Eingereicht werden nur Namen, Beschreibungen, Farben und Felddefinitionen. Dokumente, Beispielwerte und Zuordnungen bleiben in Ihrem Arbeitsbereich. Mit dem Einreichen stellen Sie den Eintrag unter ${CC_BY}.</p>
+      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Eingereicht werden nur Namen, Beschreibungen, Farben und Felddefinitionen. Dokumente, Beispielwerte und Zuordnungen bleiben in Ihrem Arbeitsbereich. Nach der Prüfung kann der Eintrag auch öffentlich zu sehen sein, mit dem Namen unter „Angezeigt als“. Mit dem Einreichen stellen Sie den Eintrag unter ${CC_BY}.</p>
     </div></${Dialog}>`;
 }
 

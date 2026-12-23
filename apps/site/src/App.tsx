@@ -13,6 +13,7 @@ import { DocsCompareIndexRedirect } from './pages/DocsCompareIndexRedirect';
 import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { DocsGuidePage } from './pages/DocsGuidePage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { DOCS_GUIDES } from './lib/docsGuides';
 import { localeFromPathname } from './lib/routes';
 import {
@@ -91,6 +92,7 @@ function SiteRoutes() {
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />
           <Route path="/en/license" element={<LicensePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </SiteShell>
     </LocaleProvider>

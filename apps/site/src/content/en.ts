@@ -47,6 +47,7 @@ export const enContent: SiteContent = {
         'Connected services: if you connect a mailbox (Gmail, Microsoft Outlook, IMAP) or a storage service, Docuvate only fetches attachments and files on your behalf and changes nothing there. Signing in with Google or Microsoft is additionally subject to their privacy policies. You can disconnect at any time.',
         'Cookies in the app: app.docuvate.de only sets a strictly necessary session cookie for sign-in (Section 25(2) TDDDG); there is no tracking.',
         'You have rights under Art. 15 to 21 GDPR (access, rectification, erasure, restriction, objection, data portability) and may lodge a complaint with a supervisory authority.',
+        'Marketplace: the marketplace pages load the current entries from app.docuvate.de, our server in Germany. For technical reasons this transmits your IP address; no cookies are set.',
         'Local storage: we only store your language (`docuvate-site-locale`) and theme (`docuvate-site-theme`) choices in localStorage so settings persist on your next visit.',
         'We do not set our own cookies and do not use Docuvate-operated tracking or analytics.',
       ],

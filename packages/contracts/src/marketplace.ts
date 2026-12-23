@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import type { AutomationTemplate } from './automation-templates.js';
 import type { ExtractionSchemaIcon } from './extraction-schemas.js';
 import type { LabelCatalogLabel, LabelSetEntry } from './label-catalog.js';
 import type {
@@ -27,6 +28,14 @@ export interface MarketplaceDto {
   categories: SchemaCatalogCategory[];
   schemas: SchemaMarketEntryDto[];
   labelSets: LabelSetMarketEntryDto[];
+}
+
+/** The marketplace as everyone may see it: no adoption counts, which would tell how many use it. */
+export interface PublicMarketplaceDto {
+  categories: SchemaCatalogCategory[];
+  schemas: Omit<SchemaMarketEntryDto, 'adoptions'>[];
+  labelSets: Omit<LabelSetMarketEntryDto, 'adoptions'>[];
+  automations: AutomationTemplate[];
 }
 
 export type MarketplaceSubmissionStatus = 'pending' | 'published' | 'rejected' | 'merged';

@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 
 import {
   type AdoptLabelSetResultDto,
+  AUTOMATION_TEMPLATES,
   BUILTIN_LABEL_SETS,
   BUILTIN_SCHEMA_CATALOG,
   type LabelCatalogLabel,
@@ -13,6 +14,7 @@ import {
   type MarketplaceDto,
   type MarketplaceKind,
   type MarketplaceSubmissionDto,
+  type PublicMarketplaceDto,
   type SchemaCatalogField,
   type SubmitMarketplaceRequest,
 } from '@docuvate/contracts';
@@ -31,6 +33,7 @@ import {
 /** At most this many open submissions per person, so the review list stays manageable. */
 const MAX_PENDING = 5;
 const MAX_LABELS_PER_SET = 40;
+const PUBLIC_LIST_TTL_MS = 60_000;
 
 function toSubmission(row: MarketplaceEntryRow): MarketplaceSubmissionDto {
   return {
@@ -70,48 +73,55 @@ function communityBase(row: MarketplaceEntryRow) {
 
 @Injectable()
 export class MarketplaceService {
+  private publicList: { value: PublicMarketplaceDto; until: number } | null = null;
+
   constructor(
     private readonly market: PgMarketplaceRepository,
     private readonly schemas: PgExtractionSchemaRepository,
     @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository
   ) {}
 
+  /** Shipped entries first, then published submissions. */
+  private async entries() {
+    const community = await this.market.published();
+    return {
+      schemas: [
+        ...BUILTIN_SCHEMA_CATALOG.map((e) => ({ ...e, source: 'builtin' as const })),
+        ...community
+          .filter((r) => r.kind === 'schema')
+          .map((r) => ({ ...communityBase(r), fields: r.fields })),
+      ],
+      labelSets: [
+        ...BUILTIN_LABEL_SETS.map((e) => ({ ...e, source: 'builtin' as const })),
+        ...community
+          .filter((r) => r.kind === 'labels')
+          .map((r) => ({ ...communityBase(r), labels: r.labels })),
+      ],
+    };
+  }
+
   async list(): Promise<MarketplaceDto> {
-    const [community, adoptions] = await Promise.all([
-      this.market.published(),
+    const [{ schemas, labelSets }, adoptions] = await Promise.all([
+      this.entries(),
       this.market.adoptions(),
     ]);
     return {
       categories: [...MARKETPLACE_CATEGORIES],
-      schemas: [
-        ...BUILTIN_SCHEMA_CATALOG.map((e) => ({
-          ...e,
-          source: 'builtin' as const,
-          adoptions: adoptions.schema.get(e.id) ?? 0,
-        })),
-        ...community
-          .filter((r) => r.kind === 'schema')
-          .map((r) => ({
-            ...communityBase(r),
-            fields: r.fields,
-            adoptions: adoptions.schema.get(r.id) ?? 0,
-          })),
-      ],
-      labelSets: [
-        ...BUILTIN_LABEL_SETS.map((e) => ({
-          ...e,
-          source: 'builtin' as const,
-          adoptions: adoptions.labels.get(e.id) ?? 0,
-        })),
-        ...community
-          .filter((r) => r.kind === 'labels')
-          .map((r) => ({
-            ...communityBase(r),
-            labels: r.labels,
-            adoptions: adoptions.labels.get(r.id) ?? 0,
-          })),
-      ],
+      schemas: schemas.map((e) => ({ ...e, adoptions: adoptions.schema.get(e.id) ?? 0 })),
+      labelSets: labelSets.map((e) => ({ ...e, adoptions: adoptions.labels.get(e.id) ?? 0 })),
     };
+  }
+
+  /** For visitors without an account; kept for a minute, because anyone may ask. */
+  async listPublic(): Promise<PublicMarketplaceDto> {
+    if (this.publicList && this.publicList.until > Date.now()) return this.publicList.value;
+    const value: PublicMarketplaceDto = {
+      categories: [...MARKETPLACE_CATEGORIES],
+      ...(await this.entries()),
+      automations: [...AUTOMATION_TEMPLATES],
+    };
+    this.publicList = { value, until: Date.now() + PUBLIC_LIST_TTL_MS };
+    return value;
   }
 
   /** Current version of a marketplace entry, or null when it does not exist (or is not published). */

@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
-  AUTOMATION_TEMPLATES,
   type AutomationTemplate,
-  BUILTIN_LABEL_SETS,
-  BUILTIN_SCHEMA_CATALOG,
   type LabelSetEntry,
   MARKETPLACE_CATEGORIES,
   type SchemaCatalogEntry,
@@ -45,6 +42,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { useLocale } from '../context/LocaleContext';
 import { automationInWords } from '../lib/automationText';
+import { useMarketplace } from '../lib/useMarketplace';
 
 const ICONS: Record<string, LucideIcon> = {
   bell: Bell,
@@ -102,6 +100,21 @@ function SchemaIcon({ name, size = 20 }: { name: string; size?: number }) {
   return <Icon size={size} aria-hidden="true" />;
 }
 
+/** An entry that is not among the shipped ones may still arrive from the app. */
+function Loading() {
+  const { locale } = useLocale();
+  return (
+    <div className="site-container schemas-page">
+      <p className="schemas-empty" role="status">
+        {locale === 'de' ? 'Wird geladen …' : 'Loading …'}
+      </p>
+    </div>
+  );
+}
+
+/** Colours come from other people's entries, so only plain hex values reach the page. */
+const dotColor = (color: string) => (/^#[0-9a-f]{3,8}$/i.test(color) ? color : 'currentcolor');
+
 function useCategoryLabel() {
   const { locale } = useLocale();
   return (id: string) =>
@@ -122,13 +135,13 @@ type MarketTab = 'schemas' | 'labels' | 'automations';
 type MarketEntry = SchemaCatalogEntry | LabelSetEntry | AutomationTemplate;
 
 const TABS = [
-  { id: 'schemas', path: '/marktplatz', detail: 'schemas', entries: BUILTIN_SCHEMA_CATALOG },
-  { id: 'labels', path: '/marktplatz/labels', detail: 'labels', entries: BUILTIN_LABEL_SETS },
+  { id: 'schemas', path: '/marktplatz', detail: 'schemas', list: 'schemas' },
+  { id: 'labels', path: '/marktplatz/labels', detail: 'labels', list: 'labelSets' },
   {
     id: 'automations',
     path: '/marktplatz/automationen',
     detail: 'automationen',
-    entries: AUTOMATION_TEMPLATES,
+    list: 'automations',
   },
 ] as const;
 
@@ -154,7 +167,8 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
-  const entries: readonly MarketEntry[] = current.entries;
+  const { market } = useMarketplace();
+  const entries: readonly MarketEntry[] = market[current.list];
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return entries.filter(
@@ -198,7 +212,7 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
             to={localizePath(t.path)}
             aria-current={t.id === tab ? 'page' : undefined}
           >
-            {TAB_LABEL[lang][t.id]} <span>{t.entries.length}</span>
+            {TAB_LABEL[lang][t.id]} <span>{market[t.list].length}</span>
           </Link>
         ))}
       </nav>
@@ -245,7 +259,7 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
                     <span className="labels-chips">
                       {e.labels.slice(0, 4).map((l) => (
                         <span key={l.name} className="labels-chip">
-                          <span className="labels-dot" style={{ background: l.color }} />
+                          <span className="labels-dot" style={{ background: dotColor(l.color) }} />
                           {l.name}
                         </span>
                       ))}
@@ -266,13 +280,24 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
   );
 }
 
+/** Null for an automation this version of the site has no words for; the description still shows. */
+function wordsOf(entry: AutomationTemplate, locale: 'de' | 'en') {
+  try {
+    return automationInWords(entry.definition, locale);
+  } catch {
+    return null;
+  }
+}
+
 export function AutomationDetailPage() {
   const { id } = useParams();
+  const { market, settled } = useMarketplace();
   const { locale, localizePath } = useLocale();
   const catLabel = useCategoryLabel();
   const de = locale === 'de';
   const back = localizePath('/marktplatz/automationen');
-  const entry = AUTOMATION_TEMPLATES.find((e) => e.id === id);
+  const entry = market.automations.find((e) => e.id === id);
+  if (!entry && !settled) return <Loading />;
   if (!entry) {
     return (
       <div className="site-container schemas-page">
@@ -281,7 +306,7 @@ export function AutomationDetailPage() {
       </div>
     );
   }
-  const flow = automationInWords(entry.definition, de ? 'de' : 'en');
+  const flow = wordsOf(entry, de ? 'de' : 'en');
   const parameters = entry.definition.parameters;
   return (
     <div className="site-container schemas-page schemas-detail">
@@ -308,36 +333,40 @@ export function AutomationDetailPage() {
         </Link>
       </div>
 
-      <h2>{de ? 'So läuft sie ab' : 'How it runs'}</h2>
-      <dl className="automation-flow">
-        <div>
-          <dt>{de ? 'Wenn' : 'When'}</dt>
-          {flow.when.map((x) => (
-            <dd key={x}>{x}</dd>
-          ))}
-        </div>
-        {flow.then.length ? (
-          <div>
-            <dt>{de ? 'Dann' : 'Then'}</dt>
-            {flow.then.map((x) => (
-              <dd key={x}>{x}</dd>
-            ))}
-          </div>
-        ) : null}
-        {flow.question ? (
-          <div>
-            <dt>{de ? 'Und fragt Sie' : 'And asks you'}</dt>
-            <dd>{flow.question}</dd>
-            <dd className="labels-chips">
-              {flow.answers.map((x) => (
-                <span key={x} className="labels-chip">
-                  {x}
-                </span>
+      {flow ? (
+        <>
+          <h2>{de ? 'So läuft sie ab' : 'How it runs'}</h2>
+          <dl className="automation-flow">
+            <div>
+              <dt>{de ? 'Wenn' : 'When'}</dt>
+              {flow.when.map((x) => (
+                <dd key={x}>{x}</dd>
               ))}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
+            </div>
+            {flow.then.length ? (
+              <div>
+                <dt>{de ? 'Dann' : 'Then'}</dt>
+                {flow.then.map((x) => (
+                  <dd key={x}>{x}</dd>
+                ))}
+              </div>
+            ) : null}
+            {flow.question ? (
+              <div>
+                <dt>{de ? 'Und fragt Sie' : 'And asks you'}</dt>
+                <dd>{flow.question}</dd>
+                <dd className="labels-chips">
+                  {flow.answers.map((x) => (
+                    <span key={x} className="labels-chip">
+                      {x}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </>
+      ) : null}
       <p className="schemas-note">
         {parameters.length
           ? de
@@ -353,10 +382,12 @@ export function AutomationDetailPage() {
 
 export function LabelSetDetailPage() {
   const { id } = useParams();
+  const { market, settled } = useMarketplace();
   const { locale, localizePath } = useLocale();
   const catLabel = useCategoryLabel();
   const de = locale === 'de';
-  const entry = BUILTIN_LABEL_SETS.find((e) => e.id === id);
+  const entry = market.labelSets.find((e) => e.id === id);
+  if (!entry && !settled) return <Loading />;
   if (!entry) {
     return (
       <div className="site-container schemas-page">
@@ -367,7 +398,7 @@ export function LabelSetDetailPage() {
       </div>
     );
   }
-  const others = BUILTIN_LABEL_SETS.filter((e) => e.id !== entry.id).slice(0, 4);
+  const others = market.labelSets.filter((e) => e.id !== entry.id).slice(0, 4);
   return (
     <div className="site-container schemas-page schemas-detail">
       <nav className="schemas-crumbs" aria-label={de ? 'Brotkrumen' : 'Breadcrumb'}>
@@ -412,7 +443,7 @@ export function LabelSetDetailPage() {
             {entry.labels.map((l) => (
               <tr key={l.name}>
                 <th scope="row">
-                  <span className="labels-dot" style={{ background: l.color }} /> {l.name}
+                  <span className="labels-dot" style={{ background: dotColor(l.color) }} /> {l.name}
                 </th>
                 <td>{l.description}</td>
               </tr>
@@ -448,10 +479,12 @@ export function LabelSetDetailPage() {
 
 export function SchemaDetailPage() {
   const { id } = useParams();
+  const { market, settled } = useMarketplace();
   const { locale, localizePath } = useLocale();
   const catLabel = useCategoryLabel();
   const de = locale === 'de';
-  const entry = BUILTIN_SCHEMA_CATALOG.find((e) => e.id === id);
+  const entry = market.schemas.find((e) => e.id === id);
+  if (!entry && !settled) return <Loading />;
   if (!entry) {
     return (
       <div className="site-container schemas-page">
@@ -462,9 +495,9 @@ export function SchemaDetailPage() {
       </div>
     );
   }
-  const related = BUILTIN_SCHEMA_CATALOG.filter(
-    (e) => e.category === entry.category && e.id !== entry.id
-  ).slice(0, 4);
+  const related = market.schemas
+    .filter((e) => e.category === entry.category && e.id !== entry.id)
+    .slice(0, 4);
   const types = TYPE_LABEL[de ? 'de' : 'en'];
 
   return (

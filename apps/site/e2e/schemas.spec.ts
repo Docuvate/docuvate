@@ -1,4 +1,4 @@
-import { AUTOMATION_TEMPLATES } from '@docuvate/contracts';
+import { AUTOMATION_TEMPLATES, MARKETPLACE_CATEGORIES } from '@docuvate/contracts';
 import { expect, test } from '@playwright/test';
 
 test.describe('schema gallery showcase', () => {
@@ -55,5 +55,66 @@ test.describe('schema gallery showcase', () => {
       'href',
       'https://app.docuvate.de/marketplace/automations'
     );
+  });
+
+  test.describe('entries from the app', () => {
+    const LIVE = 'https://app.docuvate.de/api/v1/public/marketplace';
+    const community = {
+      id: 'c-hund12345',
+      name: 'Hundesteuer',
+      icon: 'receipt',
+      category: 'privat',
+      description: 'Bescheide über Hundesteuer.',
+      tags: [],
+      author: 'Community',
+      version: 1,
+      license: 'CC BY 4.0',
+      source: 'community',
+      fields: [{ key: 'betrag', label: 'Betrag', type: 'currency', description: 'Steuer im Jahr' }],
+    };
+    const live = {
+      categories: MARKETPLACE_CATEGORIES,
+      schemas: [community],
+      labelSets: [],
+      automations: [
+        {
+          id: 'later',
+          name: 'Neue Automation',
+          icon: 'unknown',
+          category: 'Daten',
+          desc: 'Kennt diese Website noch nicht.',
+          definition: {
+            parameters: [],
+            events: [{ id: 'someday' }],
+            mode: 'all',
+            conditions: [],
+            actions: [],
+            question: null,
+          },
+        },
+      ],
+    };
+
+    test('replace the shipped list, also on a direct link', async ({ page }) => {
+      await page.route(LIVE, (r) => r.fulfill({ json: live }));
+      await page.goto('/marktplatz');
+      await expect(page.locator('.schemas-card')).toHaveCount(1);
+      await page.locator('.schemas-card').click();
+      await expect(page.locator('h1')).toHaveText('Hundesteuer');
+      await expect(page.locator('.schemas-fields')).toContainText('Steuer im Jahr');
+      await page.goto('/marktplatz/automationen');
+      await page.locator('.schemas-card').click();
+      await expect(page.locator('.schemas-lead')).toHaveText('Kennt diese Website noch nicht.');
+    });
+
+    test('fall back to the shipped list when the app does not answer', async ({ page }) => {
+      await page.route(LIVE, (r) => r.fulfill({ status: 503, body: '' }));
+      const asked = page.waitForResponse(LIVE);
+      await page.goto('/marktplatz');
+      await asked;
+      expect(await page.locator('.schemas-card').count()).toBeGreaterThan(15);
+      await page.goto('/404.html');
+      await expect(page.locator('h1')).toHaveText('Diese Seite gibt es nicht');
+    });
   });
 });

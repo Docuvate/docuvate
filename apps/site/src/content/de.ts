@@ -47,6 +47,7 @@ export const deContent: SiteContent = {
         'Verbundene Dienste: Verbinden Sie ein Postfach (Gmail, Microsoft Outlook, IMAP) oder einen Speicher, ruft Docuvate in Ihrem Auftrag nur Anhänge und Dateien ab und verändert dort nichts. Für die Anmeldung bei Google oder Microsoft gelten zusätzlich deren Datenschutzbestimmungen. Sie können eine Verbindung jederzeit trennen.',
         'Cookies in der App: app.docuvate.de setzt nur ein technisch notwendiges Sitzungscookie für die Anmeldung (§ 25 Abs. 2 TDDDG); es gibt kein Tracking.',
         'Sie haben Rechte nach Art. 15 bis 21 DSGVO (Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch, Datenübertragbarkeit) sowie das Recht, sich bei einer Aufsichtsbehörde zu beschweren.',
+        'Marktplatz: Die Seiten des Marktplatzes laden die aktuellen Einträge von app.docuvate.de, unserem Server in Deutschland. Dabei wird technisch bedingt Ihre IP-Adresse übertragen, Cookies werden nicht gesetzt.',
         'Lokale Speicherung: Im Browser speichern wir nur Ihre Wahl für Sprache (`docuvate-site-locale`) und Farbschema (`docuvate-site-theme`) in localStorage, damit Einstellungen beim nächsten Besuch erhalten bleiben.',
         'Wir setzen keine eigenen Cookies ein und nutzen kein Tracking oder Analytics durch Docuvate.',
       ],
