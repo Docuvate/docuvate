@@ -138,6 +138,15 @@ export const deContent: SiteContent = {
       caption: 'Die Übersicht in Docuvate, hier mit Beispieldaten',
       alt: 'Übersicht in Docuvate: ein Zeitstrahl mit Rechnungen, zwei Verträgen und dem letzten Kündigungstag, darunter die nächsten Termine.',
     },
+    trades: {
+      kicker: 'Für Handwerk und Bau',
+      heading: 'Ein Auftrag. Eine Zeile.',
+      lead: 'Angebot, Aufmaß, Abschläge, Abnahme, Schlussrechnung: Docuvate legt zusammen, was dieselbe Auftragsnummer trägt. Sie sehen die nächste Frist und ob die Rechnungen noch zum Angebot passen.',
+      caption:
+        'Vier Bauvorhaben eines erfundenen Betriebs. Geöffnet ist das Dach im Lindenweg: Die Rechnungen liegen 1.250\u00a0€ über dem Angebot, und bis 15. Januar sind noch Mängel zu beseitigen.',
+      alt: 'Zeitverlauf in Docuvate mit vier Aufträgen als Balken. Unter dem Auftrag AU-2026-118 stehen Angebot, Aufmaß, zwei Abschläge, Abnahme und Schlussrechnung mit Datum und Betrag.',
+      cta: 'So verfolgen Sie einen Auftrag',
+    },
     flow: {
       kicker: 'So funktioniert es',
       heading: 'Hochladen, kurz bestätigen, Bescheid wissen',

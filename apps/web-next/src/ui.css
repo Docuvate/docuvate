@@ -3431,3 +3431,32 @@ ol.steps {
   padding: 8px 10px;
   color: var(--muted);
 }
+/* phones: the amount goes below its document, so titles keep their words together */
+@media (max-width: 600px) {
+  .tl-s {
+    max-height: 60vh;
+  }
+  .tl-d .tl-v {
+    display: block;
+  }
+  .tl-d .tl-v b {
+    display: block;
+    text-align: left;
+  }
+  .tl-d a,
+  .tl-d a.in {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 12px;
+    padding-left: 0;
+  }
+  .tl-d a small {
+    display: block;
+  }
+  .tl-d a b {
+    grid-column: 2;
+  }
+  .tl-d a b:empty {
+    display: none;
+  }
+}

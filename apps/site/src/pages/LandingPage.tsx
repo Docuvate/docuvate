@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FaqItem } from '../components/FaqItem';
+import { AppShot } from '../components/AppShot';
 import { HeroDemo } from '../components/HeroDemo';
 import { WaitlistForm } from '../components/WaitlistForm';
 import { useLocale } from '../context/LocaleContext';
@@ -85,37 +86,6 @@ function Mascot({ className, eager = false }: { className: string; eager?: boole
         decoding="async"
       />
     </picture>
-  );
-}
-
-/** A real picture of the app, one per colour scheme. No drawn interface here. */
-function AppShot({
-  name,
-  height,
-  text,
-}: {
-  name: string;
-  height: number;
-  text: { caption: string; alt: string };
-}) {
-  return (
-    <figure className="lp-shot">
-      {(['light', 'dark'] as const).map((theme) => (
-        <img
-          key={theme}
-          className={`lp-shot-${theme}`}
-          src={`/app/${name}-${theme}-1000.webp`}
-          srcSet={`/app/${name}-${theme}-1000.webp 1000w, /app/${name}-${theme}-2000.webp 2000w`}
-          sizes="(max-width: 1000px) 92vw, 1100px"
-          width={1000}
-          height={height}
-          alt={text.alt}
-          loading="lazy"
-          decoding="async"
-        />
-      ))}
-      <figcaption>{text.caption}</figcaption>
-    </figure>
   );
 }
 
@@ -218,6 +188,23 @@ export function LandingPage() {
               ))}
             </ul>
           </div>
+        </div>
+      </section>
+
+      <section className="lp-section lp-trades" aria-labelledby="trades-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.trades.kicker}</p>
+            <h2 id="trades-heading">{l.trades.heading}</h2>
+            <p>{l.trades.lead}</p>
+          </header>
+          <AppShot name="cases" height={503} phoneHeight={815} text={l.trades} />
+          <Link
+            className="lp-textlink lp-vision-link"
+            to={localizePath(locale === 'de' ? '/docs/vorgaenge' : '/docs/cases')}
+          >
+            {l.trades.cta}
+          </Link>
         </div>
       </section>
 

@@ -376,6 +376,14 @@ export const cloudGuidesEn: CloudGuides = {
           'A building project brings an offer, a measurement sheet, an acceptance protocol, a notice of defects and several invoices. If they carry the same order number, Docuvate turns them into one case (**Vorgang**): a bar from the first document to the last date.',
           'Click the bar to see all documents in order.',
         ],
+        shot: {
+          name: 'cases',
+          height: 503,
+          phoneHeight: 815,
+          caption:
+            'Four building projects of an invented firm; the app is in German. The roof at Lindenweg is open: its invoices are €1,250 above the offer, and defects have to be fixed by 15 January.',
+          alt: 'Docuvate timeline with four orders as bars. Below order AU-2026-118: offer, measurement, two part invoices, acceptance and final invoice with date and amount.',
+        },
         bullets: [
           '**Next deadline:** shown right at the bar, for example “Mängel beseitigen bis 15.01.” (fix defects by), whichever document it comes from.',
           '**Invoice total:** part and final invoices are added up. The offer is listed with its amount but not counted. This way you see whether an order costs more than offered.',

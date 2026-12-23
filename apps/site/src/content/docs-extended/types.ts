@@ -21,6 +21,8 @@ export type DocGuideSection = {
   callout?: { variant: 'info' | 'warning'; text: string };
   /** A drawn diagram shown after the paragraphs. */
   figure?: { kind: DocFigureKind; caption: string };
+  /** A real picture of the app from public/app, shown after the paragraphs. */
+  shot?: { name: string; height: number; phoneHeight?: number; caption: string; alt: string };
 };
 
 export type DocGuidePage = {
