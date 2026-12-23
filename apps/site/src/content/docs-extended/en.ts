@@ -26,6 +26,7 @@ export const docsExtendedEn: DocsExtendedContent = {
             { path: '/docs/organizing', label: 'Organize and find' },
             { path: '/docs/tasks', label: 'Work through tasks' },
             { path: '/docs/deadlines', label: 'Deadlines and reminders' },
+            { path: '/docs/cases', label: 'Cases and timeline' },
             { path: '/docs/data', label: 'Use your data' },
             { path: '/docs/automations', label: 'Automations and agents' },
           ],

@@ -141,7 +141,7 @@ function OAuthAppForm({ plugin, onSaved }) {
         onInput=${(e) => setV({ ...v, clientSecret: e.target.value })}
       />
     </div>
-    ${error && html`<p class="signin-error" role="alert">${error}</p>`}
+    ${error && html`<p class="error-t" role="alert">${error}</p>`}
     <div style=${{ display: 'flex', gap: 6 }}>
       <button class="btn primary" disabled=${busy}>Speichern</button
       >${oauth.source === 'app' ? html`<button type="button" class="btn danger" onClick=${() => A.ask('Zugangsdaten entfernen?', 'Niemand auf diesem Server kann sich danach noch über diesen Anbieter verbinden.', remove, 'Entfernen')}>Entfernen</button>` : null}
@@ -355,7 +355,7 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                       </div>
                     </div>`
                 )}
-                ${error && html`<p class="signin-error" role="alert">${error}</p>`}
+                ${error && html`<p class="error-t" role="alert">${error}</p>`}
                 <button
                   class="btn primary"
                   disabled=${busy || (plugin.id === 'sftp_fetch' && !vals.host_key_fingerprint)}

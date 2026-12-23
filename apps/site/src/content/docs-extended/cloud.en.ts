@@ -52,7 +52,7 @@ export const cloudGuidesEn: CloudGuides = {
           'The menu is on the left. At the top is what you need every day. Below it, you set up what should run on its own.',
         ],
         bullets: [
-          '**Übersicht (overview):** timeline, open tasks and the next dates.',
+          '**Übersicht (overview):** [timeline](/docs/cases), open tasks and the next dates.',
           '**Dokumente (documents):** your [archive](/docs/organizing) as a list, folders, [data](/docs/data) or [calendar](/docs/deadlines).',
           '**Aufgaben (tasks):** everything you [need to decide](/docs/tasks).',
           '**Automationen and Agenten:** [work Docuvate does for you](/docs/automations).',
@@ -180,6 +180,7 @@ export const cloudGuidesEn: CloudGuides = {
         heading: 'Upload files',
         paragraphs: [
           'Click **Importieren**, drop your files and choose a folder if you like. Docuvate reads them in the background while you carry on.',
+          'There is a shortcut, too: drop files anywhere on the window. If a folder is open, they go there.',
         ],
         bullets: [
           '**PDF and images:** PDF, JPEG, PNG, TIFF, WebP, GIF',
@@ -359,6 +360,68 @@ export const cloudGuidesEn: CloudGuides = {
       },
     ],
   },
+  cases: {
+    meta: {
+      title: 'Cases and timeline | Docuvate documentation',
+      description:
+        'See the offer, measurement, acceptance and invoices of one order in a single line, with the next deadline and the invoice total.',
+    },
+    title: 'Cases and timeline',
+    lead: 'What belongs together is shown together: Docuvate links documents with the same order or contract number and shows them on the timeline of the overview.',
+    sections: [
+      {
+        id: 'order',
+        heading: 'Follow a whole order',
+        paragraphs: [
+          'A building project brings an offer, a measurement sheet, an acceptance protocol, a notice of defects and several invoices. If they carry the same order number, Docuvate turns them into one case (**Vorgang**): a bar from the first document to the last date.',
+          'Click the bar to see all documents in order.',
+        ],
+        bullets: [
+          '**Next deadline:** shown right at the bar, for example “Mängel beseitigen bis 15.01.” (fix defects by), whichever document it comes from.',
+          '**Invoice total:** part and final invoices are added up. The offer is listed with its amount but not counted. This way you see whether an order costs more than offered.',
+          '**Many orders:** the four with the next deadlines are at the top. The other deadlines are counted per month.',
+        ],
+      },
+      {
+        id: 'contracts',
+        heading: 'Contracts with amendments',
+        paragraphs: [
+          'A contract, its amendments and letters with the same contract number are a single bar. If a newer amendment names a different end or notice date, the newer date counts.',
+        ],
+      },
+      {
+        id: 'set-up',
+        heading: 'How to set it up',
+        paragraphs: [],
+        steps: [
+          {
+            title: 'Adopt the templates',
+            body: 'The [marketplace](/marktplatz) has schemas for offers, measurement sheets, acceptance protocols and notices of defects under **Handwerk und Bau** (trades and construction). The schemas for incoming, outgoing and tradesperson invoices go with them.',
+          },
+          {
+            title: 'Assign the schemas',
+            body: 'After adopting a schema, choose the labels it applies to, for example “Abnahme” for the acceptance protocol.',
+          },
+          {
+            title: 'Import documents',
+            body: 'Docuvate looks for the number in every document. If it finds none, enter it yourself in the field **Auftrag oder Projekt** (order or project).',
+          },
+        ],
+        callout: {
+          variant: 'info',
+          text: 'Have you been using a schema for a while? Docuvate then offers you the new version from the marketplace there. Afterwards, analyse documents that were already read again, or add the number by hand.',
+        },
+      },
+      {
+        id: 'own-schemas',
+        heading: 'Connect your own schemas',
+        paragraphs: [
+          'In the schema, give the text field with the number the role **Vorgang** (case). Documents of different schemas find each other if the number is in the same field everywhere. Spaces and upper or lower case do not matter.',
+          'This is not only for construction: grant notices can be linked by their file number, job applications by the reference number of the position.',
+        ],
+      },
+    ],
+  },
   data: {
     meta: {
       title: 'Use your data | Docuvate documentation',
@@ -517,6 +580,7 @@ export const cloudGuidesEn: CloudGuides = {
           'Import, search, file and label documents',
           'Read details according to your own schema and get unclear ones as tasks',
           'Deadlines as a calendar, with email reminders',
+          'Follow documents that belong together [as a case](/docs/cases), such as a whole building order',
           'Data as a table and CSV',
           'Automations from the marketplace or built by you',
           'Your own AI assistants as agents, with your approval',

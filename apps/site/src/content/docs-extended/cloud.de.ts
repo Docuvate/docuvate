@@ -50,7 +50,7 @@ export const cloudGuidesDe: CloudGuides = {
           'Links steht das Menü. Oben ist, was Sie täglich brauchen. Darunter richten Sie ein, was von selbst laufen soll.',
         ],
         bullets: [
-          '**Übersicht:** Zeitstrahl, offene Aufgaben und die nächsten Termine.',
+          '**Übersicht:** [Zeitverlauf](/docs/vorgaenge), offene Aufgaben und die nächsten Termine.',
           '**Dokumente:** Ihre [Ablage](/docs/ordnen) als Liste, Ordner, [Daten](/docs/daten) oder [Kalender](/docs/fristen).',
           '**Aufgaben:** alles, was Sie [entscheiden müssen](/docs/aufgaben).',
           '**Automationen und Agenten:** [Abläufe, die Docuvate für Sie erledigt](/docs/automationen).',
@@ -179,6 +179,7 @@ export const cloudGuidesDe: CloudGuides = {
         heading: 'Dateien hochladen',
         paragraphs: [
           'Klicken Sie auf **Importieren**, ziehen Sie Ihre Dateien hinein und wählen Sie auf Wunsch einen Ordner. Docuvate liest im Hintergrund, Sie können weiterarbeiten.',
+          'Es geht auch ohne Umweg: Ziehen Sie Dateien an eine beliebige Stelle im Fenster. Ist gerade ein Ordner geöffnet, landen sie darin.',
         ],
         bullets: [
           '**PDF und Bilder:** PDF, JPEG, PNG, TIFF, WebP, GIF',
@@ -358,6 +359,68 @@ export const cloudGuidesDe: CloudGuides = {
       },
     ],
   },
+  cases: {
+    meta: {
+      title: 'Vorgänge und Zeitverlauf | Docuvate Dokumentation',
+      description:
+        'Angebot, Aufmaß, Abnahme und Rechnungen eines Auftrags in einer Zeile sehen, mit nächster Frist und Rechnungssumme.',
+    },
+    title: 'Vorgänge und Zeitverlauf',
+    lead: 'Was zusammengehört, steht zusammen: Docuvate verbindet Dokumente mit derselben Auftrags- oder Vertragsnummer und zeigt sie auf der Übersicht im Zeitverlauf.',
+    sections: [
+      {
+        id: 'auftrag',
+        heading: 'Einen ganzen Auftrag verfolgen',
+        paragraphs: [
+          'Bei einem Bauvorhaben kommen Angebot, Aufmaß, Abnahmeprotokoll, Mängelanzeige und mehrere Rechnungen zusammen. Tragen sie dieselbe Auftragsnummer, macht Docuvate daraus einen **Vorgang**: einen Balken vom ersten Dokument bis zum letzten Termin.',
+          'Klicken Sie auf den Balken, um alle Dokumente der Reihe nach zu sehen.',
+        ],
+        bullets: [
+          '**Nächste Frist:** steht direkt am Balken, zum Beispiel „Mängel beseitigen bis 15.01.“, egal aus welchem Dokument sie kommt.',
+          '**Rechnungssumme:** Abschlags- und Schlussrechnungen werden zusammengezählt. Das Angebot steht mit seinem Betrag daneben und zählt nicht mit. So sehen Sie, ob ein Auftrag teurer wird als angeboten.',
+          '**Viele Aufträge:** Oben stehen die vier mit den nächsten Fristen. Die übrigen Fristen sind je Monat gezählt.',
+        ],
+      },
+      {
+        id: 'vertraege',
+        heading: 'Verträge mit Nachträgen',
+        paragraphs: [
+          'Vertrag, Nachträge und Schreiben mit derselben Vertragsnummer sind ein einziger Balken. Nennt ein neuerer Nachtrag ein anderes Laufzeitende oder eine andere Kündigungsfrist, gilt das neuere Datum.',
+        ],
+      },
+      {
+        id: 'einrichten',
+        heading: 'So richten Sie es ein',
+        paragraphs: [],
+        steps: [
+          {
+            title: 'Vorlagen übernehmen',
+            body: 'Im [Marktplatz](/marktplatz) gibt es unter **Handwerk und Bau** Schemas für Angebot, Aufmaß, Abnahmeprotokoll und Mängelanzeige. Die Schemas für Eingangs-, Ausgangs- und Handwerkerrechnungen passen dazu.',
+          },
+          {
+            title: 'Schemas zuordnen',
+            body: 'Legen Sie nach dem Übernehmen fest, für welche Labels ein Schema gilt, zum Beispiel „Abnahme“ für das Abnahmeprotokoll.',
+          },
+          {
+            title: 'Dokumente importieren',
+            body: 'Docuvate sucht in jedem Dokument nach der Nummer. Findet es keine, tragen Sie sie im Feld **Auftrag oder Projekt** selbst ein.',
+          },
+        ],
+        callout: {
+          variant: 'info',
+          text: 'Nutzen Sie ein Schema schon länger? Dann bietet Docuvate dort die neue Fassung aus dem Marktplatz an. Bereits gelesene Dokumente analysieren Sie danach neu oder ergänzen die Nummer von Hand.',
+        },
+      },
+      {
+        id: 'eigene',
+        heading: 'Eigene Schemas verbinden',
+        paragraphs: [
+          'Geben Sie im Schema dem Textfeld mit der Nummer die Rolle **Vorgang**. Dokumente verschiedener Schemas finden zusammen, wenn die Nummer überall im selben Feld steht. Leerzeichen und Groß- oder Kleinschreibung sind egal.',
+          'Das geht nicht nur auf dem Bau: Förderbescheide lassen sich über das Aktenzeichen verbinden, Bewerbungen über die Kennziffer der Stelle.',
+        ],
+      },
+    ],
+  },
   data: {
     meta: {
       title: 'Daten nutzen | Docuvate Dokumentation',
@@ -517,6 +580,7 @@ export const cloudGuidesDe: CloudGuides = {
           'Dokumente importieren, durchsuchen, in Ordner legen und labeln',
           'Angaben nach eigenem Schema lesen und unklare als Aufgabe erhalten',
           'Fristen als Kalender, mit Erinnerung per E-Mail',
+          'Zusammengehörige Dokumente [als Vorgang verfolgen](/docs/vorgaenge), etwa einen ganzen Bauauftrag',
           'Daten als Tabelle und CSV',
           'Automationen aus dem Marktplatz oder selbst gebaut',
           'Eigene KI-Assistenten als Agenten, mit Freigabe durch Sie',
