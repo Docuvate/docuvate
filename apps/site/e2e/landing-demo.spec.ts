@@ -28,6 +28,32 @@ test.describe('question to try in the hero', () => {
     await expect(card).toContainText('Your date counts');
   });
 
+  test('the reading comes first, then the question', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.lp-ask')).toBeHidden();
+    await expect(page.locator('.lp-ask')).toBeVisible();
+    await expect(page.locator('.lp-paper')).toContainText(/Schema:\s*Vertrag.*Label:\s*Strom/);
+    await expect(page.locator('.lp-paper')).toContainText('Laufzeitende');
+  });
+
+  test('on a phone the reading waits until the paper is seen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto('/');
+    await expect(page.locator('.lp-demo')).toHaveClass(/is-waiting/);
+    // longer than the whole reading takes
+    await page.waitForTimeout(4000);
+    await expect(page.locator('.lp-ask')).toBeHidden();
+    await page.locator('.lp-paper').evaluate((el) => el.scrollIntoView());
+    await expect(page.locator('.lp-ask')).toBeVisible();
+  });
+
+  test('without motion everything is there at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto('/');
+    await expect(page.locator('.lp-ask')).toBeVisible({ timeout: 500 });
+  });
+
   test('the question never covers the marked date', async ({ page }) => {
     for (const width of [390, 800, 1024, 1180, 1200, 1360, 1720]) {
       await page.setViewportSize({ width, height: 900 });

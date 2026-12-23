@@ -122,14 +122,18 @@ export const enContent: SiteContent = {
         address: 'Am Wasserturm 4, 12345 Musterstadt',
         title: 'Electricity contract',
         rows: [
-          ['Contract number', 'SV-20418'],
-          ['End of contract', '30 June 2027'],
-          ['Monthly price', 'EUR 58.40'],
+          ['Contract no.', 'SV-20418', 'Contract number'],
+          ['End of contract', '30 June 2027', 'End of term'],
+          ['Monthly price', 'EUR 58.40', 'Amount'],
         ],
         clauseTitle: 'Term and cancellation',
         before: 'The contract renews unless it is cancelled in time.',
         clause: 'Cancellation possible until 31 March 2027.',
-        after: 'A short written message is enough to cancel.',
+      },
+      found: {
+        sender: 'Contract partner',
+        schema: ['Schema', 'Contract'],
+        tag: ['Label', 'Electricity'],
       },
     },
     timeline: {
