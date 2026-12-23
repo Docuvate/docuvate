@@ -40,9 +40,28 @@ The same tokens work for the REST API (`/api/v1/...`) and the Node SDK.
 | `add_label` / `remove_label` | write | Label a document |
 | `confirm_field` | write | Record the correct value of a field as a human decision |
 | `upload_document` | write | Upload a file (base64, max 20 MB) |
+| `list_folders` | read | Folders and their ids |
+| `move_document` | write | Move a document into a folder |
+| `list_orders` | agent | Orders waiting for this agent |
+| `submit_result` | agent | Deliver the result of an order |
 
 No tool deletes anything. Every tool calls the REST API in-process with the caller's token, so
 authorization, validation, tenant isolation and audit behave exactly as for direct API calls.
+
+## Agents
+
+An agent (**Agenten → Agent verbinden**, `POST /v1/agents`) is a client with its own key. The key
+works on this endpoint only, not on the REST API. The owner decides per agent:
+
+- **rights**: `read` (search and answer), `suggest` (results wait under *Aufgaben* until a person
+  accepts them) or `act` (may also move and label documents);
+- **scope**: all documents, one folder with everything below it, or one label. If that folder or
+  label is deleted, the agent sees nothing until a new scope is set.
+
+Docuvate never calls the agent. The agent asks for work with `list_orders` and answers with
+`submit_result`; orders come from a person or from an automation. Confirming values, publishing,
+deleting and sending documents elsewhere always stays with people. Switching an agent off or
+removing it ends its access at once.
 
 ## Client setup
 

@@ -17,7 +17,7 @@ const IMAGE_CONST_MAP = {
 
 const NODE_DOCKERFILES = [
   'apps/api/Dockerfile',
-  'apps/web/Dockerfile',
+  'apps/web-next/Dockerfile',
   'apps/site/Dockerfile',
 ];
 

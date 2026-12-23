@@ -8,7 +8,7 @@ export const STATE = {
   queued: { label: 'In Warteschlange', cls: 'b-neutral', dot: 'var(--muted)' },
   processing: { label: 'Wird analysiert', cls: 'b-info', dot: 'var(--info)' },
   partial: { label: 'Teilweise analysiert', cls: 'b-warn', dot: 'var(--warn)' },
-  review: { label: 'Prüfung nötig', cls: 'b-acc', dot: 'var(--accent)' },
+  review: { label: 'Mit Aufgaben', cls: 'b-acc', dot: 'var(--accent)' },
   ready: { label: 'Bereit', cls: 'b-ok', dot: 'var(--ok)' },
   published: { label: 'Veröffentlicht', cls: 'b-ok', dot: 'var(--ok)' },
   failed: { label: 'Fehlgeschlagen', cls: 'b-err', dot: 'var(--err)' },

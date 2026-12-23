@@ -166,16 +166,18 @@ export function activeDefinition(
   return schema.versions.find((v) => v.version === schema.activeVersion)?.definition ?? null;
 }
 
-/** Field keys that another schema's active version already owns. */
+/**
+ * Field keys that another active schema already uses with a different type. The same key with the
+ * same type is shared: "beginn" means the same in a contract and in an insurance policy.
+ */
 export function conflictingKeys(
   definition: ExtractionSchemaDefinition,
-  others: readonly ExtractionSchemaRecord[]
+  others: readonly ExtractionSchemaDefinition[]
 ): string[] {
-  const owned = new Set<string>();
-  for (const other of others) {
-    for (const field of activeDefinition(other)?.fields ?? []) owned.add(field.key);
-  }
-  return definition.fields.map((f) => f.key).filter((key) => owned.has(key));
+  const used = others.flatMap((other) => other.fields);
+  return definition.fields
+    .filter((f) => used.some((u) => u.key === f.key && u.fieldType !== f.fieldType))
+    .map((f) => f.key);
 }
 
 interface RecognizedFieldPlan {
@@ -196,12 +198,14 @@ interface ExistingRecognizedField extends RecognizedFieldPlan {
 
 /**
  * The recognized-field catalog after `next` replaces `previous` for one schema.
- * Fields outside the schema stay as they are; the schema's fields follow its labels.
+ * Fields outside the schema stay as they are; the schema's fields follow the labels of every
+ * active schema that uses them (`others` are the active definitions of the other schemas).
  */
 export function planRecognizedFields(
   current: readonly ExistingRecognizedField[],
   previous: ExtractionSchemaDefinition | null,
-  next: ExtractionSchemaDefinition | null
+  next: ExtractionSchemaDefinition | null,
+  others: readonly ExtractionSchemaDefinition[] = []
 ): RecognizedFieldPlan[] {
   const drop = new Set<string>([
     ...(previous?.fields.map((f) => f.key) ?? []),
@@ -221,18 +225,25 @@ export function planRecognizedFields(
       confidenceGateEnabled: field.confidenceGateEnabled,
       showInFilter: field.showInFilter,
     }));
-  if (!next) return kept;
-  const gated = next.labelIds.length > 0;
-  const added = next.fields.map<RecognizedFieldPlan>((field) => ({
-    key: field.key,
-    label: field.label,
-    fieldType: field.fieldType,
-    extractForAllDocuments: !gated,
-    gateLabelIds: next.labelIds,
-    gateLabelMatch: 'any',
-    minLabelConfidence: null,
-    confidenceGateEnabled: gated ? true : null,
-    showInFilter: field.showInFilter,
-  }));
+  const users = next ? [next, ...others] : others;
+  const added = [...drop].flatMap<RecognizedFieldPlan>((key) => {
+    const owners = users.filter((d) => d.fields.some((f) => f.key === key));
+    const field = owners.at(0)?.fields.find((f) => f.key === key);
+    if (!field) return [];
+    const gated = owners.every((d) => d.labelIds.length > 0);
+    return [
+      {
+        key,
+        label: field.label,
+        fieldType: field.fieldType,
+        extractForAllDocuments: !gated,
+        gateLabelIds: [...new Set(owners.flatMap((d) => d.labelIds))],
+        gateLabelMatch: 'any',
+        minLabelConfidence: null,
+        confidenceGateEnabled: gated ? true : null,
+        showInFilter: owners.some((d) => d.fields.some((f) => f.key === key && f.showInFilter)),
+      },
+    ];
+  });
   return [...kept, ...added];
 }

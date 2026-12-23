@@ -54,7 +54,8 @@ export class ListDocumentsUseCase {
     filters: DocumentListQuery = {}
   ): Promise<ListedDocumentPage> {
     await this.documentAuthz.assertCollection(subject, 'document:list');
-    await this.syncDuplicateStacks.execute(userId);
+    // Once per listing: the pages that follow the first one reuse its result.
+    if (!filters.cursor) await this.syncDuplicateStacks.execute(userId);
 
     const paginated = isPaginatedDocumentListQuery(filters);
     let entities: DocumentEntity[];

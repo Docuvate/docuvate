@@ -11,14 +11,16 @@ import { Fragment, useEffect, useState } from 'react';
 
 import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
+import { Btn, Dialog, Empty, Field, Head, IconPick, Menu, Page } from '../components/kit.js';
 import { Topbar } from '../components/shell.js';
 import { Toggle, confTone } from '../components/ui.js';
-import { fmtDate, fmtNum, pct } from '../lib/format.js';
+import { fmtDate, pct } from '../lib/format.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
+import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { FIELD_TYPES, sf, typeOf } from '../state/fieldTypes.js';
-import { SCHEMAS } from '../state/workspace.js';
+import { SCHEMAS, SCHEMA_ICONS } from '../state/workspace.js';
 import {
   CATALOG_TYPE_LABEL,
   SubmitDialog,
@@ -27,7 +29,22 @@ import {
   catalogRef,
   loadMarketplace,
 } from './marketplace.js';
-import { MiniPage } from './review.js';
+import { Evidence } from './tasks.js';
+
+/** Deleting a schema takes its values and published revisions with it, so the question says so. */
+function askDeleteSchema(S, A, s, then) {
+  const n = S.docs.filter((d) => d.schema === s.id).length;
+  A.ask(
+    `Schema „${s.name}“ löschen?`,
+    n
+      ? `${plural(n, 'Dokument hat', 'Dokumente haben')} danach keine gelesenen Angaben mehr. Auch veröffentlichte Fassungen werden gelöscht; exportieren Sie sie vorher unter „Daten“, wenn Sie sie brauchen. Die Dokumente selbst bleiben.`
+      : 'Kein Dokument benutzt es.',
+    () => {
+      then?.();
+      A.deleteSchema(s.id);
+    }
+  );
+}
 
 /* ---------- schema studio ---------- */
 export function SchemaLibrary({ sub }) {
@@ -40,100 +57,135 @@ export function SchemaLibrary({ sub }) {
         .then(setCatalog)
         .catch(() => setCatalog({ schemas: [] }));
   }, [newOpen]);
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Schemas' }]} />
-  <div class="content"><div class="pad">
-    <div class="ph"><div><h1>Schemas</h1><p>Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft.</p></div>
-      <div class="act"><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${async (
-        e
-      ) => {
-        const f = e.target.files[0];
-        e.target.value = '';
-        if (!f) return;
-        try {
-          const j = JSON.parse(await f.text());
-          if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields))
-            throw new Error('Keine Docuvate-Schemadatei');
-          const labelIds = (j.labels || [])
-            .map((n) => S.tags.find((t) => t.name === n)?.id)
-            .filter(Boolean);
-          const id = await A.newSchema(
-            j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''),
-            j.icon,
-            {
-              desc: j.description || '',
-              fields: j.draft.fields.map((x) => ({
-                key: x.key,
-                name: x.label,
-                type: { number: 'decimal' }[x.fieldType] || x.fieldType,
-                required: x.required,
-                desc: x.description,
-                pos: x.positiveExamples || [],
-                neg: x.negativeExamples || [],
-                showInFilter: x.showInFilter,
-                role: x.role || null,
-              })),
-              assign: { labelIds },
-            }
-          );
-          if (id) nav('schema/' + id);
-        } catch (err) {
-          A.toast('Import fehlgeschlagen: ' + err.message);
+  const importFile = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.format !== 'docuvate-schema' || !Array.isArray(j.draft?.fields))
+        throw new Error('Keine Docuvate-Schemadatei');
+      const labelIds = (j.labels || [])
+        .map((n) => S.tags.find((t) => t.name === n)?.id)
+        .filter(Boolean);
+      const id = await A.newSchema(
+        j.name || f.name.replace(/\.dvschema\.json$|\.json$/, ''),
+        j.icon,
+        {
+          desc: j.description || '',
+          fields: j.draft.fields.map((x) => ({
+            key: x.key,
+            name: x.label,
+            type: { number: 'decimal' }[x.fieldType] || x.fieldType,
+            required: x.required,
+            desc: x.description,
+            pos: x.positiveExamples || [],
+            neg: x.negativeExamples || [],
+            showInFilter: x.showInFilter,
+            role: x.role || null,
+          })),
+          assign: { labelIds },
         }
-      }} /></label><a class="btn" href=${BASE + 'marketplace'}><${Icon} n="store" />Marktplatz</a><button class="btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" />Neues Schema</button></div></div>
-    ${S.schemas.length ? null : html`<div class="empty"><h3>Noch kein Schema</h3><p>Beginnen Sie mit einem fertigen Schema aus dem Marktplatz, etwa für Rechnungen oder Verträge.</p><a class="btn primary" href=${BASE + 'marketplace'}><${Icon} n="store" />Zum Marktplatz</a></div>`}
-    <div class="sch-list">${S.schemas.map(
-      (
-        s
-      ) => html`<a key=${s.id} class="sch" href=${BASE + 'schema/' + s.id} style=${{ textDecoration: 'none' }}>
-      <div class="top-row"><span class="ic"><${Icon} n=${s.icon} /></span><div style=${{ flex: 1 }}><div style=${{ fontWeight: 650 }}>${s.name}</div><div class="muted" style=${{ fontSize: 12 }}>Version ${s.version}</div></div><span class=${'badge ' + (s.active ? 'b-ok' : 'b-neutral')}>${s.active ? 'Aktiv' : 'Entwurf'}</span></div>
-      <div class="t2" style=${{ fontSize: 12.5 }}>${s.desc}</div>
-      <div class="meta"><span><b class="num">${s.fields.length}</b> Felder</span><span><b class="num">${fmtNum(s.docs)}</b> Dokumente</span></div>
-      ${s.quality != null ? html`<div><div style=${{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}><span class="muted">Feldgenauigkeit (bestätigte Werte)</span><b class="num">${pct(s.quality)}</b></div><div class="qbar"><span style=${{ width: pct(s.quality).replace(' ', '') }}></span></div></div>` : html`<div class="muted" style=${{ fontSize: 12 }}>Noch keine Qualitätsdaten: zu wenige bestätigte Dokumente.</div>`}
-    </a>`
-    )}</div>
-  </div></div>
-  ${
-    newOpen &&
-    html`<div class="scrim" onMouseDown=${(e) => e.target === e.currentTarget && setNewOpen(false)}><div class="palette" role="dialog" aria-modal="true" aria-label="Neues Schema" style=${{ padding: 16 }}>
-    <div style=${{ display: 'flex', alignItems: 'center', marginBottom: 12 }}><b style=${{ fontSize: 15 }}>Neues Schema</b><button class="icon-btn" style=${{ marginLeft: 'auto' }} onClick=${() => setNewOpen(false)} aria-label="Schließen"><${Icon} n="x" /></button></div>
-    <div style=${{ display: 'grid', gap: 8 }}>
-      <button class="cand" onClick=${() => {
-        setNewOpen(false);
-        nav('schemas/wizard');
-      }}><${Icon} n="wand-sparkles" c="var(--accent-h)" /><div><b>Aus Beispieldokumenten</b><div class="muted" style=${{ fontSize: 12 }}>Docuvate schlägt die Felder vor, die es darin findet. Sie entscheiden.</div></div></button>
-      <button class="cand" onClick=${async () => {
-        const id = await A.newSchema('Neues Schema');
-        setNewOpen(false);
+      );
+      if (id) nav('schema/' + id);
+    } catch (err) {
+      A.toast('Import fehlgeschlagen: ' + err.message);
+    }
+  };
+  const close = () => {
+    setNewOpen(false);
+    if (sub === 'new') nav('schemas', { replace: true });
+  };
+  const make = async (...args) => {
+    close();
+    return A.newSchema(...args);
+  };
+  return html`<${Page} crumbs=${[{ t: 'Schemas' }]}><${Head} title="Schemas" text="Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft."><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${importFile} /></label><${Btn} icon="store" onClick=${() => nav('marketplace')}>Marktplatz</${Btn}><${Btn} kind="primary" icon="plus" onClick=${() => setNewOpen(true)}>Neues Schema</${Btn}></${Head}>
+    ${S.schemas.length ? null : html`<${Empty} icon="blocks" title="Noch kein Schema"><p>Beginnen Sie mit einem fertigen Schema aus dem Marktplatz, etwa für Rechnungen oder Verträge.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace')}>Zum Marktplatz</${Btn}></${Empty}>`}
+    <div class="tgrid">${S.schemas.map((s) => {
+      const n = S.docs.filter((d) => d.schema === s.id).length;
+      return html`<div key=${s.id} class="box schc">
+        <span class="tc-h"
+          ><span class="ic"><${Icon} n=${s.icon} s=${18} /></span
+          ><span class="tc-n"
+            ><a href=${BASE + 'schema/' + s.id}><b>${s.name}</b></a
+            ><small
+              >${s.active ? `Version ${s.version} aktiv` : 'Entwurf, noch nicht aktiv'}</small
+            ></span
+          ><${Menu}
+            label=${'Aktionen für ' + s.name}
+            items=${[
+              { t: 'Bearbeiten', icon: 'pencil', run: () => nav('schema/' + s.id) },
+              s.active && { t: 'Daten zeigen', icon: 'table-2', run: () => nav('data/' + s.id) },
+              {
+                t: 'Duplizieren',
+                icon: 'copy',
+                run: async () => {
+                  const id = await A.newSchema(s.name, s.icon, s);
+                  if (id) nav('schema/' + id);
+                },
+              },
+              { t: 'Löschen …', icon: 'trash-2', red: true, run: () => askDeleteSchema(S, A, s) },
+            ]} /></span
+        ><span>${s.desc}</span
+        ><span class="soft num"
+          >${plural(s.fields.length, 'Feld', 'Felder')} ·
+          ${plural(n, 'Dokument', 'Dokumente')}${s.quality == null ? '' : ` · ${pct(s.quality)} richtig gelesen`}</span
+        >
+      </div>`;
+    })}</div>
+    ${
+      newOpen
+        ? html`<${Dialog} title="Neues Schema" onClose=${close}><div class="picks">
+      <button type="button" onClick=${() => nav('schemas/wizard')}><${Icon} n="wand-sparkles" s=${20} /><span><b>Aus Beispieldokumenten</b><small>Docuvate schlägt die Felder vor, die es darin findet. Sie entscheiden.</small></span></button>
+      <button type="button" onClick=${async () => {
+        const id = await make('Neues Schema');
         if (id) nav('schema/' + id);
-      }}><${Icon} n="square-plus" /><div><b>Leer beginnen</b><div class="muted" style=${{ fontSize: 12 }}>Felder selbst anlegen.</div></div></button>
-      <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Aus dem Marktplatz<a href=${BASE + 'marketplace'} style=${{ marginLeft: 'auto', fontWeight: 500 }} onClick=${() => setNewOpen(false)}>Alle ansehen</a></div>
-      <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>${(
-        catalog?.schemas ?? []
-      )
-        .slice(0, 6)
-        .map(
-          (t) =>
-            html`<button key=${t.id} class="cand" onClick=${async () => {
-              const id = await A.newSchema(t.name, t.icon, catalogFrom(t), catalogRef(t));
-              setNewOpen(false);
-              if (id) {
-                loadMarketplace(true);
-                nav('schema/' + id + '/assign');
-              }
-            }}><${Icon} n=${t.icon} />${t.name}</button>`
-        )}</div>
-      <div class="section-t">Vorhandenes kopieren</div>
-      <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>${S.schemas.map(
-        (s) =>
-          html`<button key=${s.id} class="chip" onClick=${async () => {
-            const id = await A.newSchema(s.name + ' (Kopie)', s.icon, s);
-            setNewOpen(false);
-            if (id) nav('schema/' + id);
-          }}>${s.name}</button>`
-      )}</div>
-    </div></div></div>`
-  }
-  </${Fragment}>`;
+      }}><${Icon} n="square-plus" s=${20} /><span><b>Leer beginnen</b><small>Felder selbst anlegen.</small></span></button></div>
+      ${
+        catalog?.schemas.length
+          ? html`<h3 class="sec">Aus dem Marktplatz</h3>
+              <div class="chips">
+                ${catalog.schemas.slice(0, 8).map(
+                  (t) =>
+                    html`<button
+                      type="button"
+                      class="fchip"
+                      key=${t.id}
+                      onClick=${async () => {
+                        const id = await make(t.name, t.icon, catalogFrom(t), catalogRef(t));
+                        if (id) nav('schema/' + id + '/assign');
+                      }}
+                    >
+                      ${t.name}
+                    </button>`
+                )}
+              </div>`
+          : null
+      }
+      ${
+        S.schemas.length
+          ? html`<h3 class="sec">Vorhandenes kopieren</h3>
+              <div class="chips">
+                ${S.schemas.map(
+                  (x) =>
+                    html`<button
+                      type="button"
+                      class="fchip"
+                      key=${x.id}
+                      onClick=${async () => {
+                        const id = await make(x.name, x.icon, x);
+                        if (id) nav('schema/' + id);
+                      }}
+                    >
+                      ${x.name}
+                    </button>`
+                )}
+              </div>`
+          : null
+      }</${Dialog}>`
+        : null
+    }</${Page}>`;
 }
 
 export function SchemaEditor({ id, sub }) {
@@ -144,6 +196,7 @@ export function SchemaEditor({ id, sub }) {
   const [sample, setSample] = useState(null);
   const [market, setMarket] = useState(null);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [dialog, setDialog] = useState(null);
   const [diffOpen, setDiffOpen] = useState(false);
   useEffect(() => {
     loadMarketplace()
@@ -222,6 +275,16 @@ export function SchemaEditor({ id, sub }) {
         <button class="btn sm" onClick=${exportJson}><${Icon} n="download" s=${14} />Export</button>
         <button class="btn sm" disabled=${!s.fields.length} title="Für den Marktplatz einreichen" onClick=${() => setSubmitOpen(true)}><${Icon} n="share-2" s=${14} />Einreichen</button>
         <button class="btn sm primary" disabled=${!s.dirty || !s.fields.length} title=${!s.fields.length ? 'Mindestens ein Feld anlegen' : s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}><${Icon} n="rocket" s=${14} />v${s.versions.length + 1} aktivieren</button>
+        <${Menu} label="Weitere Aktionen" items=${[
+          { t: 'Name und Beschreibung', icon: 'pencil', run: () => setDialog('name') },
+          { t: 'Symbol ändern', icon: 'image', run: () => setDialog('icon') },
+          {
+            t: 'Löschen …',
+            icon: 'trash-2',
+            red: true,
+            run: () => askDeleteSchema(S, A, s, () => nav('schemas')),
+          },
+        ]} />
       </span>
     </div>
     ${
@@ -240,34 +303,118 @@ export function SchemaEditor({ id, sub }) {
           : tab === 'versions'
             ? html`<${SchemaVersions} s=${s} />`
             : html`<div class="se">
-      <aside class="pane l" style=${{ width: 'auto' }} aria-label="Felder">
-        <div class="pane-h">Felder<span class="r"><button class="icon-btn" style=${{ width: 24, height: 24 }} onClick=${addField} aria-label="Feld hinzufügen" title="Feld hinzufügen"><${Icon} n="plus" s=${15} /></button></span></div>
-        <div style=${{ padding: 6 }}>${s.fields.map((x) => html`<button key=${x.id} class=${'ol-item' + (selId === x.id ? ' on' : '')} onClick=${() => setSelId(x.id)}><${Icon} n=${typeOf(x.type).icon} s=${14} />${x.name}${x.required ? html`<span class="req">*</span>` : null}</button>`)}</div>
-      </aside>
-      <section style=${{ overflow: 'auto', padding: '14px 18px' }}>
-        ${
-          !sel
-            ? html`<div class="empty"><p>Legen Sie links ein Feld an.</p><button class="btn" onClick=${addField}>Feld hinzufügen</button></div>`
-            : html`<${FieldDef} key=${sel.id} fl=${sel} keys=${s.fields.filter((x) => x !== sel).map((x) => x.key)} upd=${updField} onDelete=${() => {
-                upd({ fields: s.fields.filter((x) => x !== sel) });
-                setSelId(s.fields.find((x) => x !== sel)?.id);
-              }} />`
-        }
-      </section>
-      <aside class="pane r" aria-label="Beispiel"><div class="pane-h">Beispiel und Beleg</div>
-        <div style=${{ padding: 12, display: 'grid', gap: 10 }}>
-          ${
-            docs.length
-              ? html`<select class="input" aria-label="Beispieldokument" value=${sampleDoc?.id} onChange=${(e) => setSample(e.target.value)}>${docs.map((d) => html`<option key=${d.id} value=${d.id}>${d.title}</option>`)}</select>
-          <div style=${{ transform: 'scale(.52)', transformOrigin: 'top left', height: 400, width: 560 }}><${MiniPage} key=${sampleDoc.id} doc=${sampleDoc} highlight=${sel?.key} /></div>
-          ${sel ? html`<div><div class="section-t" style=${{ marginTop: 0 }}>„${sel.name}“ in diesem Dokument</div>${sampleVal?.raw ? html`<div class="crop"><mark>${sampleVal.raw}</mark></div><span class=${'badge ' + confTone(sampleVal.conf)}>${pct(sampleVal.conf)}</span>` : html`<p class="muted" style=${{ fontSize: 12 }}>Nicht gefunden. Markieren Sie die Stelle im Editor; die Markierung wird zum Lernbeispiel.</p><a class="btn sm" href=${BASE + 'doc/' + sampleDoc.id}>Im Editor öffnen</a>`}</div>` : null}`
-              : html`<p class="muted" style=${{ fontSize: 12 }}>Noch kein Dokument mit diesem Schema. Weisen Sie unter „Zuordnung“ ein Label zu.</p>`
-          }
-        </div></aside>
-    </div>`
+                <aside class="pane l" style=${{ width: 'auto' }} aria-label="Felder">
+                  <div class="pane-h">
+                    Felder<span class="r"
+                      ><button
+                        class="icon-btn"
+                        style=${{ width: 24, height: 24 }}
+                        onClick=${addField}
+                        aria-label="Feld hinzufügen"
+                        title="Feld hinzufügen"
+                      >
+                        <${Icon} n="plus" s=${15} /></button
+                    ></span>
+                  </div>
+                  <div style=${{ padding: 6 }}>
+                    ${s.fields.map((x) => html`<button key=${x.id} class=${'ol-item' + (selId === x.id ? ' on' : '')} onClick=${() => setSelId(x.id)}><${Icon} n=${typeOf(x.type).icon} s=${14} />${x.name}${x.required ? html`<span class="req">*</span>` : null}</button>`)}
+                  </div>
+                </aside>
+                <section style=${{ overflow: 'auto', padding: '14px 18px' }}>
+                  ${
+                    !sel
+                      ? html`<div class="empty">
+                          <p>Legen Sie links ein Feld an.</p>
+                          <button class="btn" onClick=${addField}>Feld hinzufügen</button>
+                        </div>`
+                      : html`<${FieldDef}
+                          key=${sel.id}
+                          fl=${sel}
+                          keys=${s.fields.filter((x) => x !== sel).map((x) => x.key)}
+                          upd=${updField}
+                          onDelete=${() =>
+                            A.ask(
+                              `Feld „${sel.name}“ löschen?`,
+                              'Der Entwurf ändert sich sofort. Für Dokumente gilt das erst, wenn Sie ihn aktivieren.',
+                              () => {
+                                upd({ fields: s.fields.filter((x) => x !== sel) });
+                                setSelId(s.fields.find((x) => x !== sel)?.id);
+                              }
+                            )}
+                        />`
+                  }
+                </section>
+                <aside class="pane r" aria-label="Beispiel">
+                  <div class="pane-h">Beispiel und Beleg</div>
+                  <div style=${{ padding: 12, display: 'grid', gap: 10 }}>
+                    ${
+                      docs.length
+                        ? html`<select
+                              class="input"
+                              aria-label="Beispieldokument"
+                              value=${sampleDoc?.id}
+                              onChange=${(e) => setSample(e.target.value)}
+                            >
+                              ${docs.map((d) => html`<option key=${d.id} value=${d.id}>${d.title}</option>`)}
+                            </select>
+                            <div class="ui">
+                              <${Evidence}
+                                key=${sampleDoc.id}
+                                doc=${sampleDoc}
+                                fieldKey=${sel?.key}
+                              />
+                            </div>
+                            ${
+                              sel
+                                ? html`<div>
+                                    <div class="section-t" style=${{ marginTop: 0 }}>
+                                      „${sel.name}“ in diesem Dokument
+                                    </div>
+                                    ${
+                                      sampleVal?.raw
+                                        ? html`<div class="crop"><mark>${sampleVal.raw}</mark></div>
+                                            <span class=${'badge ' + confTone(sampleVal.conf)}
+                                              >${pct(sampleVal.conf)}</span
+                                            >`
+                                        : html`<p class="muted" style=${{ fontSize: 12 }}>
+                                              Nicht gefunden. Markieren Sie die Stelle im Editor;
+                                              die Markierung wird zum Lernbeispiel.
+                                            </p>
+                                            <a class="btn sm" href=${BASE + 'doc/' + sampleDoc.id}
+                                              >Im Editor öffnen</a
+                                            >`
+                                    }
+                                  </div>`
+                                : null
+                            }`
+                        : html`<p class="muted" style=${{ fontSize: 12 }}>
+                            Noch kein Dokument mit diesem Schema. Weisen Sie unter „Zuordnung“ ein
+                            Label zu.
+                          </p>`
+                    }
+                  </div>
+                </aside>
+              </div>`
     }</div>
   </div>${submitOpen && html`<${SubmitDialog} initialSchemaId=${s.id} categories=${market?.categories ?? []} onClose=${() => setSubmitOpen(false)} />`}
+  ${dialog === 'icon' ? html`<${IconPick} value=${s.icon} icons=${SCHEMA_ICONS} set=${(icon) => A.updateSchema(s.id, { icon })} onClose=${() => setDialog(null)} />` : null}${dialog === 'name' ? html`<${SchemaName} s=${s} save=${(patch) => A.updateSchema(s.id, patch)} onClose=${() => setDialog(null)} />` : null}
   </${Fragment}>`;
+}
+
+function SchemaName({ s, save, onClose }) {
+  const [name, setName] = useState(s.name);
+  const [desc, setDesc] = useState(s.desc);
+  const ok = () => {
+    if (!name.trim()) return;
+    save({ name: name.trim(), desc: desc.trim() });
+    onClose();
+  };
+  return html`<${Dialog} title="Name und Beschreibung" onClose=${onClose} foot=${html`<${Btn} onClick=${onClose}>Abbrechen</${Btn}><${Btn} kind="primary" disabled=${!name.trim()} onClick=${ok}>Speichern</${Btn}>`}><form onSubmit=${(
+    e
+  ) => {
+    e.preventDefault();
+    ok();
+  }}><${Field} label="Name des Schemas"><input value=${name} maxLength="80" onChange=${(e) => setName(e.target.value)} /></${Field}></form><${Field} label="Beschreibung"><textarea rows="2" maxLength="300" value=${desc} onChange=${(e) => setDesc(e.target.value)}></textarea></${Field}></${Dialog}>`;
 }
 
 const SCHEMA_TYPES = ['text', 'date', 'decimal', 'currency'];
@@ -277,33 +424,134 @@ function FieldDef({ fl, keys, upd, onDelete }) {
   const [neg, setNeg] = useState('');
   const keyTaken = keys.includes(fl.key);
   return html`<div style=${{ maxWidth: 640 }}>
-    <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><input class="input" style=${{ fontSize: 16, fontWeight: 650, height: 34 }} value=${fl.name} onInput=${(e) => upd({ name: e.target.value })} aria-label="Feldname" /><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Entfernen</button></div>
-    <div class="form-row"><label for="fd-desc">Bedeutung</label><textarea id="fd-desc" class="input" rows="2" placeholder="Was genau ist gemeint – und was nicht?" value=${fl.desc} onInput=${(e) => upd({ desc: e.target.value })}></textarea></div>
-    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 6 }}>Datentyp</label><div class="typegrid">${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => html`<button key=${t.id} class=${fl.type === t.id ? 'on' : ''} aria-pressed=${fl.type === t.id} onClick=${() => upd({ type: t.id, ...(fl.role && !fieldRoleFitsType(fl.role, t.id) ? { role: null } : {}) })}><${Icon} n=${t.icon} s=${14} />${t.id === 'decimal' ? 'Zahl' : t.label}</button>`)}</div></div>
-    ${fl.type !== 'text' ? html`<div class="form-row"><label for="fd-role">Rolle</label><span style=${{ display: 'grid', gap: 4, minWidth: 0 }}><select id="fd-role" class="input" style=${{ maxWidth: 220 }} value=${fl.role || ''} onChange=${(e) => upd({ role: e.target.value || null })}><option value="">Keine</option>${SCHEMA_FIELD_ROLES.filter((r) => fieldRoleFitsType(r, fl.type)).map((r) => html`<option key=${r} value=${r}>${SCHEMA_FIELD_ROLE_LABELS[r]}</option>`)}</select><span class="muted" style=${{ fontSize: 12 }}>${isDateFieldRole(fl.role) ? 'Erscheint unter Fristen und im Kalender-Abo.' : fl.role ? 'Wird bei Fristen desselben Dokuments als Betrag angezeigt.' : 'Wofür der Wert steht. Der Typ bleibt für Erkennung und Prüfung zuständig.'}</span></span></div>` : null}
-    <div class="form-row"><label>Pflicht</label><span style=${{ display: 'flex', gap: 8, alignItems: 'center' }}><${Toggle} on=${fl.required} set=${(v) => upd({ required: v })} label="Pflichtfeld" /><span class="muted" style=${{ fontSize: 12 }}>${fl.required ? 'Fehlt der Wert, landet das Dokument in „Prüfen“.' : 'Optional.'}</span></span></div>
-    <div class="form-row"><label>Als Filter</label><${Toggle} on=${!!fl.showInFilter} set=${(v) => upd({ showInFilter: v })} label="In Filtern anbieten" /></div>
-    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 4 }}>Positive Beispiele</label><div><div class="ex">${fl.pos.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ pos: fl.pos.filter((x) => x !== p) })}>×</button></span>`)}</div><input class="input" placeholder="Beispielwert, Enter" value=${pos} onInput=${(e) => setPos(e.target.value)} onKeyDown=${(
-      e
-    ) => {
-      if (e.key === 'Enter' && pos.trim()) {
-        upd({ pos: [...new Set([...fl.pos, pos.trim()])] });
-        setPos('');
-      }
-    }} /></div></div>
-    <div class="form-row" style=${{ alignItems: 'start' }}><label style=${{ paddingTop: 4 }}>Negative Beispiele</label><div><div class="ex">${fl.neg.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ neg: fl.neg.filter((x) => x !== p) })}>×</button></span>`)}</div><input class="input" placeholder="Ähnlich, aber nicht gemeint, Enter" value=${neg} onInput=${(e) => setNeg(e.target.value)} onKeyDown=${(
-      e
-    ) => {
-      if (e.key === 'Enter' && neg.trim()) {
-        upd({ neg: [...new Set([...fl.neg, neg.trim()])] });
-        setNeg('');
-      }
-    }} /></div></div>
-    <p class="muted" style=${{ fontSize: 12 }}>Beispiele trainieren die semantische Erkennung. Schlüsselwörter oder reguläre Ausdrücke sind nicht nötig.</p>
-    <details class="adv"><summary>Erweitert</summary>
-      <div class="form-row"><label for="fd-key">Technischer Name</label><input id="fd-key" class="input" value=${fl.key} onInput=${(e) => upd({ key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })} />${keyTaken ? html`<span class="muted" style=${{ color: 'var(--err)', fontSize: 12 }}>Name schon vergeben</span>` : null}</div>
-      <p class="muted" style=${{ fontSize: 12 }}>Ändern Sie den technischen Namen nicht mehr, wenn Daten schon veröffentlicht sind: Revisionen verweisen darauf.</p>
-    </details></div>`;
+    <div style=${{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+      <input
+        class="input"
+        style=${{ fontSize: 16, fontWeight: 650, height: 34 }}
+        value=${fl.name}
+        onInput=${(e) => upd({ name: e.target.value })}
+        aria-label="Feldname"
+      /><button class="btn sm danger" onClick=${onDelete}>
+        <${Icon} n="trash-2" s=${14} />Entfernen
+      </button>
+    </div>
+    <div class="form-row">
+      <label for="fd-desc">Bedeutung</label
+      ><textarea
+        id="fd-desc"
+        class="input"
+        rows="2"
+        placeholder="Was genau ist gemeint – und was nicht?"
+        value=${fl.desc}
+        onInput=${(e) => upd({ desc: e.target.value })}
+      ></textarea>
+    </div>
+    <div class="form-row" style=${{ alignItems: 'start' }}>
+      <label style=${{ paddingTop: 6 }}>Datentyp</label>
+      <div class="typegrid">
+        ${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => html`<button key=${t.id} class=${fl.type === t.id ? 'on' : ''} aria-pressed=${fl.type === t.id} onClick=${() => upd({ type: t.id, ...(fl.role && !fieldRoleFitsType(fl.role, t.id) ? { role: null } : {}) })}><${Icon} n=${t.icon} s=${14} />${t.id === 'decimal' ? 'Zahl' : t.label}</button>`)}
+      </div>
+    </div>
+    ${
+      fl.type !== 'text'
+        ? html`<div class="form-row">
+            <label for="fd-role">Rolle</label
+            ><span style=${{ display: 'grid', gap: 4, minWidth: 0 }}
+              ><select
+                id="fd-role"
+                class="input"
+                style=${{ maxWidth: 220 }}
+                value=${fl.role || ''}
+                onChange=${(e) => upd({ role: e.target.value || null })}
+              >
+                <option value="">Keine</option>
+                ${SCHEMA_FIELD_ROLES.filter((r) => fieldRoleFitsType(r, fl.type)).map((r) => html`<option key=${r} value=${r}>${SCHEMA_FIELD_ROLE_LABELS[r]}</option>`)}</select
+              ><span class="muted" style=${{ fontSize: 12 }}
+                >${isDateFieldRole(fl.role) ? 'Mit Rolle erscheint das Datum im Kalender und auf der Übersicht.' : fl.role ? 'Mit Rolle zählt der Betrag bei Zahlungen und Ausgaben.' : 'Wofür der Wert steht. Der Typ bleibt für Erkennung und Prüfung zuständig.'}</span
+              ></span
+            >
+          </div>`
+        : null
+    }
+    <div class="form-row">
+      <label>Pflicht</label
+      ><span style=${{ display: 'flex', gap: 8, alignItems: 'center' }}
+        ><${Toggle} on=${fl.required} set=${(v) => upd({ required: v })} label="Pflichtfeld" /><span
+          class="muted"
+          style=${{ fontSize: 12 }}
+          >${fl.required ? 'Fehlt der Wert, entsteht eine Aufgabe.' : 'Optional.'}</span
+        ></span
+      >
+    </div>
+    <div class="form-row">
+      <label>Als Filter</label
+      ><${Toggle}
+        on=${!!fl.showInFilter}
+        set=${(v) => upd({ showInFilter: v })}
+        label="In Filtern anbieten"
+      />
+    </div>
+    <div class="form-row" style=${{ alignItems: 'start' }}>
+      <label style=${{ paddingTop: 4 }}>Positive Beispiele</label>
+      <div>
+        <div class="ex">
+          ${fl.pos.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ pos: fl.pos.filter((x) => x !== p) })}>×</button></span>`)}
+        </div>
+        <input
+          class="input"
+          placeholder="Beispielwert, Enter"
+          value=${pos}
+          onInput=${(e) => setPos(e.target.value)}
+          onKeyDown=${(e) => {
+            if (e.key === 'Enter' && pos.trim()) {
+              upd({ pos: [...new Set([...fl.pos, pos.trim()])] });
+              setPos('');
+            }
+          }}
+        />
+      </div>
+    </div>
+    <div class="form-row" style=${{ alignItems: 'start' }}>
+      <label style=${{ paddingTop: 4 }}>Negative Beispiele</label>
+      <div>
+        <div class="ex">
+          ${fl.neg.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ neg: fl.neg.filter((x) => x !== p) })}>×</button></span>`)}
+        </div>
+        <input
+          class="input"
+          placeholder="Ähnlich, aber nicht gemeint, Enter"
+          value=${neg}
+          onInput=${(e) => setNeg(e.target.value)}
+          onKeyDown=${(e) => {
+            if (e.key === 'Enter' && neg.trim()) {
+              upd({ neg: [...new Set([...fl.neg, neg.trim()])] });
+              setNeg('');
+            }
+          }}
+        />
+      </div>
+    </div>
+    <p class="muted" style=${{ fontSize: 12 }}>
+      Beispiele trainieren die semantische Erkennung. Schlüsselwörter oder reguläre Ausdrücke sind
+      nicht nötig.
+    </p>
+    <details class="adv">
+      <summary>Erweitert</summary>
+      <div class="form-row">
+        <label for="fd-key">Technischer Name</label
+        ><input
+          id="fd-key"
+          class="input"
+          value=${fl.key}
+          onInput=${(e) => upd({ key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })}
+        />${keyTaken ? html`<span class="muted" style=${{ color: 'var(--err)', fontSize: 12 }}>Name schon vergeben</span>` : null}
+      </div>
+      <p class="muted" style=${{ fontSize: 12 }}>
+        Ändern Sie den technischen Namen nicht mehr, wenn Daten schon veröffentlicht sind:
+        Veröffentlichte Fassungen verweisen darauf.
+      </p>
+    </details>
+  </div>`;
 }
 
 function SchemaAssign({ s, upd }) {
@@ -311,10 +559,19 @@ function SchemaAssign({ s, upd }) {
   const [add, setAdd] = useState('');
   const tags = S.tags.filter((t) => !t.isInbox);
   return html`<div class="pad" style=${{ maxWidth: 780 }}>
-    <h2 style=${{ fontSize: 16, margin: '0 0 6px' }}>Wann gilt dieses Schema?</h2><p class="muted" style=${{ marginTop: 0 }}>Dokumente mit einem dieser Labels erhalten das Schema. Ohne Label gilt es für alle Dokumente.</p>
-    <div class="srow"><div><div class="n">Labels</div><div class="d">Labels vergeben Sie selbst oder bestätigen die Vorschläge im Eingang.</div></div>
-      <div style=${{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>${s.assign.labelIds.map(
-        (id) => {
+    <h2 style=${{ fontSize: 16, margin: '0 0 6px' }}>Wann gilt dieses Schema?</h2>
+    <p class="muted" style=${{ marginTop: 0 }}>
+      Dokumente mit einem dieser Labels erhalten das Schema. Ohne Label gilt es für alle Dokumente.
+    </p>
+    <div class="srow">
+      <div>
+        <div class="n">Labels</div>
+        <div class="d">
+          Labels vergeben Sie selbst oder bestätigen die Vorschläge unter „Aufgaben“.
+        </div>
+      </div>
+      <div style=${{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+        ${s.assign.labelIds.map((id) => {
           const t = tags.find((x) => x.id === id);
           return html`<span key=${id} class="chip on">${t?.name ?? id}<button aria-label=${'Label entfernen: ' + (t?.name ?? '')} style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ assign: { ...s.assign, labelIds: s.assign.labelIds.filter((x) => x !== id), labels: s.assign.labels.filter((n) => n !== t?.name) } })}>×</button></span>`;
         }
@@ -360,11 +617,42 @@ function SchemaQuality({ s }) {
         : q.inactive
           ? html`<p class="muted">Aktivieren Sie eine Version, dann wird gemessen.</p>`
           : q.error
-            ? html`<div class="reason"><${Icon} n="triangle-alert" c="var(--err)" /><span>${q.error}</span></div>`
-            : html`<section class="panel"><table class="grid"><thead><tr><th>Feld</th><th class="r">Mit Wert</th><th class="r">Bestätigt</th><th class="r">Korrigiert</th><th class="r">Ergänzt</th><th>Genauigkeit</th><th>Abdeckung</th></tr></thead><tbody>
-      ${q.fields.map((f) => html`<tr key=${f.key}><td>${f.label}</td><td class="r num">${f.withValue} / ${q.documents}</td><td class="r num">${f.confirmed}</td><td class="r num">${f.corrected}</td><td class="r num">${f.added}</td><td>${bar(f.accuracy)}</td><td>${bar(f.coverage)}</td></tr>`)}
-    </tbody></table></section>
-    <p class="muted" style=${{ fontSize: 12 }}>${q.documents} Dokumente${q.truncated ? ' (die neuesten 500)' : ''} · Version ${q.schemaVersion}. Werte unter der Konfidenzschwelle landen immer in „Prüfen“.</p>`
+            ? html`<div class="reason">
+                <${Icon} n="triangle-alert" c="var(--err)" /><span>${q.error}</span>
+              </div>`
+            : html`<section class="panel">
+                  <table class="grid">
+                    <thead>
+                      <tr>
+                        <th>Feld</th>
+                        <th class="r">Mit Wert</th>
+                        <th class="r">Bestätigt</th>
+                        <th class="r">Korrigiert</th>
+                        <th class="r">Ergänzt</th>
+                        <th>Genauigkeit</th>
+                        <th>Abdeckung</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${q.fields.map(
+                        (f) =>
+                          html`<tr key=${f.key}>
+                            <td>${f.label}</td>
+                            <td class="r num">${f.withValue} / ${q.documents}</td>
+                            <td class="r num">${f.confirmed}</td>
+                            <td class="r num">${f.corrected}</td>
+                            <td class="r num">${f.added}</td>
+                            <td>${bar(f.accuracy)}</td>
+                            <td>${bar(f.coverage)}</td>
+                          </tr>`
+                      )}
+                    </tbody>
+                  </table>
+                </section>
+                <p class="muted" style=${{ fontSize: 12 }}>
+                  ${q.documents} Dokumente${q.truncated ? ' (die neuesten 500)' : ''} · Version
+                  ${q.schemaVersion}. Werte unter der Konfidenzschwelle landen immer in „Aufgaben“.
+                </p>`
     }
   </div>`;
 }

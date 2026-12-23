@@ -153,10 +153,13 @@ describe('marketplace (Postgres)', () => {
       schemaId: own.id,
       category: 'privat',
     });
-    await catalog.review(third.id, userB, 'reject', 'doppelt');
+    await expect(catalog.review(third.id, userB, 'reject', 'doppelt')).rejects.toThrow(
+      'marketplace.errors.reasonRequired'
+    );
+    await catalog.review(third.id, userB, 'reject', 'Gibt es schon als „Eingangsrechnung“.');
     expect((await catalog.mine(userA)).find((s) => s.id === third.id)).toMatchObject({
       status: 'rejected',
-      reviewNote: 'doppelt',
+      reviewNote: 'Gibt es schon als „Eingangsrechnung“.',
     });
   });
 

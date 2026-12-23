@@ -19,7 +19,7 @@ export const SCAN_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.
 
 export const SCAN_ROOTS = [
   'apps/api/src',
-  'apps/web/src',
+  'apps/web-next/src',
   'apps/worker/src',
   'apps/site/src',
   'packages/sdk-node/src',
@@ -27,7 +27,6 @@ export const SCAN_ROOTS = [
   'packages/contracts/src',
   'packages/tokens/src',
   'packages/otel/src',
-  'packages/ui-catalog/src',
   'packages/testing/src',
 ];
 

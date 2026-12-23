@@ -101,6 +101,10 @@ export type AdoptLabelSetRequestDto = {
     labels?: Array<string>;
 };
 
+export type AnswerTaskRequestDto = {
+    [key: string]: unknown;
+};
+
 export type ApplyBlockCorrectionRequestDto = {
     id: string;
     op: 'create' | 'reanchor' | 'remove';
@@ -253,6 +257,10 @@ export type CreateAdminOidcProviderRequestDto = {
     enabled: boolean;
 };
 
+export type CreateAgentRequestDto = {
+    [key: string]: unknown;
+};
+
 export type CreateConnectorInstallationRequestDto = {
     pluginId: 'gmail' | 'outlook' | 'imap' | 'paperless' | 'home_assistant' | 'amazon_s3' | 'sftp_fetch';
     displayName: string;
@@ -359,6 +367,10 @@ export type DashboardWidgetInputDto = {
     heightRows: number;
     savedViewId?: string;
     itemLimit?: number;
+};
+
+export type DecideAgentJobRequestDto = {
+    [key: string]: unknown;
 };
 
 export type DismissLabelRecommendationRequestDto = {
@@ -1093,6 +1105,10 @@ export type OkResponseDto = {
     ok: boolean;
 };
 
+export type OrderAgentRequestDto = {
+    [key: string]: unknown;
+};
+
 export type PasswordPolicyResponseDto = {
     minLength: number;
     requireLower: boolean;
@@ -1185,6 +1201,14 @@ export type ReviewMarketplaceSubmissionRequestDto = {
     note?: string;
 };
 
+export type SaveAgentRequestDto = {
+    [key: string]: unknown;
+};
+
+export type SaveAutomationRequestDto = {
+    [key: string]: unknown;
+};
+
 export type SaveMailOAuthAppRequestDto = {
     clientId: string;
     clientSecret: string;
@@ -1200,7 +1224,7 @@ export type SavedDocumentViewDtoClass = {
     ownerUserId: string;
     searchQuery: string;
     sort: 'createdAt' | 'updatedAt' | 'title' | 'documentDate';
-    order: 'desc' | 'asc';
+    order: 'asc' | 'desc';
     viewMode: 'klassisch' | 'karten' | 'fokus';
     filterMode: 'query' | 'ui';
     listScope: 'all' | 'folder';
@@ -1932,6 +1956,368 @@ export type UnbanAdminUserError = UnbanAdminUserErrors[keyof UnbanAdminUserError
 export type UnbanAdminUserResponses = {
     201: unknown;
 };
+
+export type ListAgentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/agents';
+};
+
+export type ListAgentsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListAgentsError = ListAgentsErrors[keyof ListAgentsErrors];
+
+export type ListAgentsResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListAgentsResponse = ListAgentsResponses[keyof ListAgentsResponses];
+
+export type CreateAgentData = {
+    body: CreateAgentRequestDto;
+    path?: never;
+    query?: never;
+    url: '/agents';
+};
+
+export type CreateAgentErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type CreateAgentError = CreateAgentErrors[keyof CreateAgentErrors];
+
+export type CreateAgentResponses = {
+    201: unknown;
+};
+
+export type DecideAgentJobData = {
+    body: DecideAgentJobRequestDto;
+    path: {
+        jobId: string;
+    };
+    query?: never;
+    url: '/agents/jobs/{jobId}/decision';
+};
+
+export type DecideAgentJobErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type DecideAgentJobError = DecideAgentJobErrors[keyof DecideAgentJobErrors];
+
+export type DecideAgentJobResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type DecideAgentJobResponse = DecideAgentJobResponses[keyof DecideAgentJobResponses];
+
+export type DeleteAgentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/agents/{id}';
+};
+
+export type DeleteAgentErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type DeleteAgentError = DeleteAgentErrors[keyof DeleteAgentErrors];
+
+export type DeleteAgentResponses = {
+    204: void;
+};
+
+export type DeleteAgentResponse = DeleteAgentResponses[keyof DeleteAgentResponses];
+
+export type UpdateAgentData = {
+    body: SaveAgentRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/agents/{id}';
+};
+
+export type UpdateAgentErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type UpdateAgentError = UpdateAgentErrors[keyof UpdateAgentErrors];
+
+export type UpdateAgentResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type UpdateAgentResponse = UpdateAgentResponses[keyof UpdateAgentResponses];
+
+export type ListAgentJobsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/agents/{id}/jobs';
+};
+
+export type ListAgentJobsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListAgentJobsError = ListAgentJobsErrors[keyof ListAgentJobsErrors];
+
+export type ListAgentJobsResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListAgentJobsResponse = ListAgentJobsResponses[keyof ListAgentJobsResponses];
+
+export type OrderAgentData = {
+    body: OrderAgentRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/agents/{id}/jobs';
+};
+
+export type OrderAgentErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type OrderAgentError = OrderAgentErrors[keyof OrderAgentErrors];
+
+export type OrderAgentResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type OrderAgentResponse = OrderAgentResponses[keyof OrderAgentResponses];
+
+export type ListAutomationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/automations';
+};
+
+export type ListAutomationsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListAutomationsError = ListAutomationsErrors[keyof ListAutomationsErrors];
+
+export type ListAutomationsResponses = {
+    200: unknown;
+};
+
+export type CreateAutomationData = {
+    body: SaveAutomationRequestDto;
+    path?: never;
+    query?: never;
+    url: '/automations';
+};
+
+export type CreateAutomationErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type CreateAutomationError = CreateAutomationErrors[keyof CreateAutomationErrors];
+
+export type CreateAutomationResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type CreateAutomationResponse = CreateAutomationResponses[keyof CreateAutomationResponses];
+
+export type ListOpenTasksData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/automations/tasks';
+};
+
+export type ListOpenTasksErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListOpenTasksError = ListOpenTasksErrors[keyof ListOpenTasksErrors];
+
+export type ListOpenTasksResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListOpenTasksResponse = ListOpenTasksResponses[keyof ListOpenTasksResponses];
+
+export type AnswerTaskData = {
+    body: AnswerTaskRequestDto;
+    path: {
+        runId: string;
+    };
+    query?: never;
+    url: '/automations/tasks/{runId}/answer';
+};
+
+export type AnswerTaskErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type AnswerTaskError = AnswerTaskErrors[keyof AnswerTaskErrors];
+
+export type AnswerTaskResponses = {
+    204: void;
+};
+
+export type AnswerTaskResponse = AnswerTaskResponses[keyof AnswerTaskResponses];
+
+export type DeleteAutomationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/automations/{id}';
+};
+
+export type DeleteAutomationErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type DeleteAutomationError = DeleteAutomationErrors[keyof DeleteAutomationErrors];
+
+export type DeleteAutomationResponses = {
+    204: void;
+};
+
+export type DeleteAutomationResponse = DeleteAutomationResponses[keyof DeleteAutomationResponses];
+
+export type UpdateAutomationData = {
+    body: SaveAutomationRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/automations/{id}';
+};
+
+export type UpdateAutomationErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type UpdateAutomationError = UpdateAutomationErrors[keyof UpdateAutomationErrors];
+
+export type UpdateAutomationResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type UpdateAutomationResponse = UpdateAutomationResponses[keyof UpdateAutomationResponses];
+
+export type RunAutomationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/automations/{id}/run';
+};
+
+export type RunAutomationErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type RunAutomationError = RunAutomationErrors[keyof RunAutomationErrors];
+
+export type RunAutomationResponses = {
+    201: unknown;
+};
+
+export type ListAutomationRunsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/automations/{id}/runs';
+};
+
+export type ListAutomationRunsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListAutomationRunsError = ListAutomationRunsErrors[keyof ListAutomationRunsErrors];
+
+export type ListAutomationRunsResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListAutomationRunsResponse = ListAutomationRunsResponses[keyof ListAutomationRunsResponses];
 
 export type RevokeCalendarFeedData = {
     body?: never;
@@ -4624,6 +5010,30 @@ export type GetSchemaQualityResponses = {
 };
 
 export type GetSchemaQualityResponse = GetSchemaQualityResponses[keyof GetSchemaQualityResponses];
+
+export type ListDocumentFieldValuesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/field-values';
+};
+
+export type ListDocumentFieldValuesErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListDocumentFieldValuesError = ListDocumentFieldValuesErrors[keyof ListDocumentFieldValuesErrors];
+
+export type ListDocumentFieldValuesResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type ListDocumentFieldValuesResponse = ListDocumentFieldValuesResponses[keyof ListDocumentFieldValuesResponses];
 
 export type ListFoldersData = {
     body?: never;

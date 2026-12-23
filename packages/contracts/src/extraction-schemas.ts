@@ -199,3 +199,22 @@ export interface PublishDataRowsResponse {
   published: { documentId: string; revision: number }[];
   unchanged: string[];
 }
+
+/** Values below this confidence wait for a person. */
+export const FIELD_REVIEW_CONFIDENCE = 0.85;
+
+/** Current values of many documents at once (`GET /field-values`). */
+export interface DocumentFieldValuesPageDto {
+  items: {
+    documentId: string;
+    pageCount: number | null;
+    fields: {
+      key: string;
+      value: string;
+      confidence: number | null;
+      userConfirmed: boolean;
+    }[];
+  }[];
+  /** Pass as `after` for the next page; null on the last one. */
+  nextAfter: string | null;
+}

@@ -1,72 +1,146 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* Overview and first-visit welcome. */
-import { Fragment } from 'react';
+/* Overview: all schemas on one time axis, then what needs an answer, what comes next, and spending.
+ * An archive without documents or schemas is set up here first. */
+import { useState } from 'react';
 
-import { Topbar } from '../components/shell.js';
-import { Badge, JobRow, TaskRow } from '../components/ui.js';
-import { fmtDate, fmtNum } from '../lib/format.js';
+import { Btn, Head, Page } from '../components/kit.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
+import { dueText, plural, showDate, showMoney, today } from '../lib/values.js';
 import { useApp } from '../state/context.js';
+import { dates, folderPath, isRead, schemaOf, sums } from '../state/model.js';
+import { STARTERS } from '../state/starters.js';
+import { taskPath } from './tasks.js';
+import { Timeline, moneyText } from './timeline.js';
 
-/* ---------- overview ---------- */
+const CRUMBS = [{ t: 'Übersicht' }];
+
 export function Overview() {
-  const { S, A } = useApp();
-  const docs = S.docs;
-  const n = (st) => docs.filter((d) => d.state === st).length;
-  if (!docs.length) return html`<${Welcome} />`;
-  const running = docs.filter((d) => ['processing', 'queued', 'failed'].includes(d.state));
-  const recent = [...docs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Übersicht' }]} />
-  <div class="content"><div class="pad">
-    <div class="ph"><div><h1>${S.open.length === 0 ? 'Alles erledigt' : S.open.length === 1 ? 'Eine Entscheidung offen' : S.open.length + ' Entscheidungen offen'}</h1><p>${docs.filter((d) => d.schema && ['ready', 'published'].includes(d.state)).length} von ${docs.length} Dokumenten sind vollständig erfasst.</p></div>
-      <div class="act">${S.open.some((i) => i.field) ? html`<button class="btn" onClick=${() => nav('review')}><${Icon} n="list-checks" />Werte prüfen</button>` : null}<button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button></div></div>
-    <div class="stats">
-      <button class="stat" onClick=${() => nav('documents')}><div class="v num">${fmtNum(S.stats?.documentsTotal ?? S.docs.length, 0)}</div><div class="l">Dokumente</div></button>
-      <button class="stat" onClick=${() => nav('inbox')}><div class="v num" style=${{ color: 'var(--accent-h)' }}>${S.open.length}</div><div class="l">brauchen eine Entscheidung</div></button>
-      ${n('processing') + n('queued') ? html`<button class="stat" onClick=${() => nav('documents/processing')}><div class="v num">${n('processing') + n('queued')}</div><div class="l">werden gerade analysiert</div></button>` : null}
-      ${n('failed') ? html`<button class="stat" onClick=${() => nav('inbox/error')}><div class="v num" style=${{ color: 'var(--err)' }}>${n('failed')}</div><div class="l">fehlgeschlagen</div></button>` : null}
-    </div>
-    <div class="ov">
-      <section class="panel"><div class="panel-h"><${Icon} n="inbox" />Als Nächstes<span class="r"><a href=${BASE + 'inbox'}>Alle im Eingang</a></span></div>
-        ${S.open.length ? S.open.slice(0, 7).map((it) => html`<${TaskRow} key=${it.id} it=${it} />`) : html`<div class="empty" style=${{ padding: 24 }}><p>Es wartet nichts auf Sie. Neue Dokumente erscheinen hier, sobald etwas zu entscheiden ist.</p></div>`}</section>
-      <div style=${{ display: 'grid', gap: '14px', alignContent: 'start' }}>
-        ${
-          running.length
-            ? html`<section class="panel"><div class="panel-h"><${Icon} n="loader" />Verarbeitung</div>
-          ${running.map((d) => html`<${JobRow} key=${d.id} d=${d} />`)}</section>`
-            : null
-        }
-        <section class="panel"><div class="panel-h"><${Icon} n="history" />Zuletzt</div>
-          ${recent.map((d) => html`<a key=${d.id} href=${BASE + 'doc/' + d.id} class="task" style=${{ textDecoration: 'none', color: 'inherit' }}><${Icon} n="file-text" c="var(--muted)" /><div><div class="tt" style=${{ fontWeight: 500 }}>${d.title}</div><div class="td">${d.from} · ${fmtDate(d.date)}</div></div><${Badge} state=${d.state} /></a>`)}</section>
-      </div>
-    </div>
-  </div></div></${Fragment}>`;
+  const { S } = useApp();
+  // Without a schema nothing can be read from a document, so the set-up stays until there is one.
+  if (!S.docs.length || !S.schemas.length) return html`<${Welcome} />`;
+  const now = today();
+  const next = dates(S)
+    .filter((x) => x.date >= now)
+    .slice(0, 4);
+  return html`<${Page} crumbs=${CRUMBS}><${Head} title="Übersicht" />
+    <section class="box tl-card" data-tour="data"><${Timeline} /></section>
+    <div class="trio">
+      <section class="box"><h2>Aufgaben</h2>${
+        S.open.length
+          ? html`${S.open.slice(0, 4).map(
+              (t) =>
+                html`<a key=${t.id} class="due q" href=${BASE + taskPath(t)}
+                  ><span><b>${t.short}</b><small>${t.sub}</small></span
+                  ><${Icon} n="chevron-right"
+                /></a>`
+            )}<${Btn} kind="primary" onClick=${() => nav('tasks')}>${S.open.length === 1 ? 'Aufgabe erledigen' : `Alle ${S.open.length} erledigen`}</${Btn}>`
+          : html`<p class="done-q">
+              <${Icon}
+                n="circle-check"
+                s=${20}
+                c="var(--ok)"
+              />${S.docs.every(isRead) ? 'Alle Dokumente sind vollständig gelesen.' : 'Docuvate liest noch. Danach steht hier, was offen ist.'}
+            </p>`
+      }</section>
+      <section class="box"><h2>Was als Nächstes kommt</h2>${
+        next.length
+          ? next.map(
+              (x) =>
+                html`<a key=${x.id} class="due" href=${`${BASE}doc/${x.doc.id}/${x.key}`}
+                  ><time>${showDate(x.date, { day: 'numeric', month: 'short' })}</time
+                  ><span
+                    ><b>${x.doc.title}</b
+                    ><small
+                      >${x.name}${x.sure ? '' : ', noch unsicher'} · ${dueText(x.date)}</small
+                    ></span
+                  >${x.amount ? html`<b class="num">${showMoney(x.amount.v, x.amount.cur)}</b>` : null}</a
+                >`
+            )
+          : html`<p class="soft">Keine Fristen in Sicht.</p>`
+      }<a class="more" href=${BASE + 'deadlines'}>Zum Kalender</a></section>
+      <${Spending} />
+    </div></${Page}>`;
 }
 
-/* First visit: the three steps that lead to the first usable data. */
+/** What this month's documents cost, by top folder. Only amounts with the role "to pay" count. */
+function Spending() {
+  const { S } = useApp();
+  const now = today();
+  const month = now.slice(0, 7);
+  const docs = S.docs.filter((d) => {
+    const s = schemaOf(S, d);
+    if (!s || !isRead(d) || d.dupOf) return false;
+    const pays = s.fields.some(
+      (f) =>
+        f.role === 'payable' && d.fields.some((x) => x.key === f.key && typeof x.value === 'number')
+    );
+    if (!pays) return false;
+    const issued = s.fields.find((f) => f.type === 'date' && !f.role);
+    const v = issued && d.fields.find((x) => x.key === issued.key && !x.bad)?.value;
+    // A running contract is no expense of the month it was signed in.
+    if (s.fields.some((f) => ['term_end', 'notice_deadline', 'valid_until'].includes(f.role)))
+      return false;
+    return (v || d.date).startsWith(month);
+  });
+  const total = sums(S, docs);
+  const byFolder = new Map();
+  for (const d of docs) {
+    let f = S.folders.find((x) => x.id === d.folder);
+    while (f?.parentId) f = S.folders.find((x) => x.id === f.parentId);
+    const key = f?.id ?? '';
+    byFolder.set(key, [...(byFolder.get(key) ?? []), d]);
+  }
+  const main = 'EUR' in total ? 'EUR' : Object.keys(total)[0];
+  const bars = [...byFolder]
+    .map(([id, list]) => ({ id, sum: sums(S, list) }))
+    .sort((a, b) => (b.sum[main] ?? 0) - (a.sum[main] ?? 0))
+    .slice(0, 5);
+  const top = Math.max(1, ...bars.map((b) => b.sum[main] ?? 0));
+  return html`<section class="box">
+    <h2>Ausgaben im ${showDate(now, { month: 'long' })}</h2>
+    ${
+      docs.length
+        ? html`<div class="total num">${moneyText(total)}</div>
+            ${bars.map(
+              (b) =>
+                html`<a
+                  key=${b.id}
+                  class="spend"
+                  href=${BASE + (b.id ? 'documents/folder/' + b.id : 'documents')}
+                  ><span>${b.id ? folderPath(S, b.id) : 'Kein Ordner'}</span
+                  ><i><u style=${{ width: ((b.sum[main] ?? 0) / top) * 100 + '%' }}></u></i
+                  ><span class="num">${moneyText(b.sum)}</span></a
+                >`
+            )}${Object.keys(total).length > 1 ? html`<p class="soft">Verschiedene Währungen werden nicht zusammengerechnet.</p>` : null}`
+        : html`<p class="soft">In diesem Monat sind noch keine Rechnungen da.</p>`
+    }
+  </section>`;
+}
+
+/* First visit: whose documents are these, import, decide. */
 function Welcome() {
-  const { A } = useApp();
-  const steps = [
-    [
-      'Dokumente importieren',
-      'PDF, Fotos, Scans oder Office-Dateien. Docuvate liest den Text und erkennt die Dokumentart.',
-      html`<button class="btn primary" onClick=${() => A.setImportOpen(true)}><${Icon} n="upload" />Importieren</button>`,
-    ],
-    [
-      'Vorschläge bestätigen',
-      'Was Docuvate nicht sicher weiß, fragt es im Eingang. Alles andere müssen Sie nicht ansehen.',
-      null,
-    ],
-    [
-      'Daten nutzen',
-      'Beträge, Fristen und Vertragsdaten stehen als Tabelle, Kalender und Export bereit.',
-      null,
-    ],
-  ];
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Übersicht' }]} /><div class="content"><div class="pad" style=${{ maxWidth: 720 }}>
-    <div class="ph"><div><h1>Willkommen bei Docuvate</h1><p>In drei Schritten vom Dokument zu Ihren Daten.</p></div></div>
-    <ol class="steps">${steps.map(([title, text, action], i) => html`<li key=${title}><span class="num" aria-hidden="true">${i + 1}</span><div><b>${title}</b><p>${text}</p>${action}</div></li>`)}</ol>
-  </div></div></${Fragment}>`;
+  const { S, A } = useApp();
+  const [busy, setBusy] = useState(null);
+  const ready = S.schemas.length > 0;
+  const start = async (s) => {
+    setBusy(s.id);
+    await A.setUp(s);
+    setBusy(null);
+  };
+  return html`<${Page} crumbs=${CRUMBS} cls="narrow"><${Head} title="Willkommen bei Docuvate" text="In drei Schritten zu einem sauberen Dokumentenbestand." /><ol class="start">
+    <li data-tour="setup"><b>Wessen Dokumente sind das?</b>${
+      ready
+        ? html`<p>${plural(S.schemas.length, 'Schema', 'Schemas')}, ${plural(S.folders.length, 'Ordner', 'Ordner')} und ${plural(S.tags.filter((t) => !t.isInbox).length, 'Label', 'Labels')} sind angelegt. Alles lässt sich ändern.</p><${Btn} icon="layers" onClick=${() => nav('schemas')}>Ansehen</${Btn}>`
+        : html`<p>
+              Docuvate legt passende Ordner, Schemas und Labels an. Das lässt sich jederzeit ändern.
+            </p>
+            <div class="starts">
+              ${STARTERS.map((s) => html`<button type="button" key=${s.id} disabled=${!!busy} aria-busy=${busy === s.id} onClick=${() => start(s)}><${Icon} n=${busy === s.id ? 'loader' : s.icon} s=${22} /><b>${s.name}</b><small>${busy === s.id ? 'Wird eingerichtet …' : s.desc}</small></button>`)}
+            </div>
+            <a href=${BASE + 'marketplace'}>Lieber einzeln aus dem Marktplatz wählen</a>`
+    }</li>
+    <li><b>Dokumente importieren</b><p>PDF, Fotos, Scans oder Office-Dateien. Mehrere auf einmal sind kein Problem.</p><${Btn} kind=${ready ? 'primary' : ''} icon="upload" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}></li>
+    <li><b>Aufgaben erledigen</b><p>Was Docuvate nicht sicher weiß, wird eine Aufgabe. Alles andere müssen Sie nicht ansehen. Danach können Automationen und Agenten übernehmen.</p></li></ol></${Page}>`;
 }

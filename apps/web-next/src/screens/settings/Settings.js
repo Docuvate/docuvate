@@ -3,7 +3,6 @@
 /* Settings and administration pages. */
 import { Fragment, useEffect, useRef, useState } from 'react';
 
-import * as Api from '../../api/actions.js';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
 import { NotFound, Toggle } from '../../components/ui.js';
@@ -33,6 +32,29 @@ function ExtSection({ section }) {
   return html`<div ref=${box}></div>`;
 }
 
+/** Reminders and due days follow this zone, not the one of the server. */
+function TimeZoneRow({ Row }) {
+  const { A } = useApp();
+  const [zone, setZone] = useState(null);
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  useEffect(() => {
+    api('/deadline-reminders')
+      .then((r) => setZone(r.timeZone))
+      .catch(() => {});
+  }, []);
+  if (!zone) return null;
+  const save = async (timeZone) => {
+    try {
+      setZone((await api('/deadline-reminders', { method: 'PUT', body: { timeZone } })).timeZone);
+      A.toast('Gespeichert.');
+    } catch (e) {
+      A.toast('Nicht gespeichert: ' + e.message);
+    }
+  };
+  const zones = [...new Set([device, zone, ...Intl.supportedValuesOf('timeZone')])];
+  return html`<${Row} n="Zeitzone" d="Erinnerungen kommen morgens nach dieser Uhr." scope="me"><select class="input" aria-label="Zeitzone" value=${zone} onChange=${(e) => save(e.target.value)}>${zones.map((z) => html`<option key=${z} value=${z}>${z.replace(/_/g, ' ')}${z === device ? ' (dieses Gerät)' : ''}</option>`)}</select></${Row}>`;
+}
+
 /* Addresses of the previous app that people may have bookmarked. */
 const SETTINGS_ALIAS = {
   'document-analysis': 'analysis',
@@ -44,7 +66,7 @@ const SETTINGS_ALIAS = {
 
 export function Settings({ sub, area = 'settings' }) {
   const { S, A } = useApp();
-  const [cfg, setCfg] = useState(null);
+  const cfg = S.settings;
   const [hw, setHw] = useState(null);
   const [admin, setAdmin] = useState(null);
   const [loadedExts, setExts] = useState(null);
@@ -56,9 +78,6 @@ export function Settings({ sub, area = 'settings' }) {
       )
       .catch(() => setAdmin(false));
   useEffect(() => {
-    api('/settings')
-      .then(setCfg)
-      .catch(() => setCfg({}));
     api('/settings/hardware')
       .then(setHw)
       .catch(() => {});
@@ -67,17 +86,7 @@ export function Settings({ sub, area = 'settings' }) {
       .then((m) => setExts(m?.settingsSections ?? []))
       .catch(() => setExts([]));
   }, []);
-  const save = async (patch) => {
-    const prev = cfg;
-    setCfg({ ...cfg, ...patch });
-    try {
-      setCfg(await Api.patchSettings(patch));
-      A.toast('Gespeichert.');
-    } catch (e) {
-      setCfg(prev);
-      A.toast('Nicht gespeichert: ' + e.message);
-    }
-  };
+  const save = A.saveSettings;
   const SETTINGS_CATS = [
     ['general', 'Allgemein', 'sliders-horizontal'],
     ['analysis', 'Dokumentanalyse', 'scan-text'],
@@ -117,34 +126,48 @@ export function Settings({ sub, area = 'settings' }) {
   const cat = (known || CATS[0] || ['general'])[0];
   const setCat = (k) => nav(area + '/' + seg(k));
   const Row = ({ n, d, scope, children }) =>
-    html`<div class="srow"><div><div class="n">${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}>${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span></div><div class="d">${d}</div></div><div>${children}</div></div>`;
-  const body = !cfg
-    ? html`<p class="muted">Wird geladen …</p>`
-    : ({
-        general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
-      <${Row} n="Thema" d="Hell oder dunkel." scope="me"><div class="seg">${[
+    html`<div class="srow">
+      <div>
+        <div class="n">
+          ${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}
+            >${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span
+          >
+        </div>
+        <div class="d">${d}</div>
+      </div>
+      <div>${children}</div>
+    </div>`;
+  const body =
+    {
+      general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
+      <${Row} n="Darstellung" d="„System“ folgt der Einstellung Ihres Geräts." scope="me"><div class="seg">${[
         ['light', 'Hell'],
         ['dark', 'Dunkel'],
+        ['system', 'System'],
       ].map(
         ([k, l]) =>
-          html`<button key=${k} class=${S.theme === k ? 'on' : ''} onClick=${() => {
-            A.setTheme(k);
-            save({ themePreference: k });
-          }}>${l}</button>`
-      )}</div></${Row}>`,
-        analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle landen im Eingang statt direkt in den Daten." scope="ws"><${Toggle} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
+          html`<button
+            key=${k}
+            class=${S.theme === k ? 'on' : ''}
+            aria-pressed=${S.theme === k}
+            onClick=${() => A.setTheme(k)}
+          >
+            ${l}
+          </button>`
+      )}</div></${Row}><${TimeZoneRow} Row=${Row} />`,
+      analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle werden zu Aufgaben, statt direkt in die Daten zu gehen." scope="ws"><${Toggle} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
       <${Row} n="Hardware" d="Docuvate rechnet lokal; eine GPU ist nicht nötig." scope="ws"><span class="num">${hw ? (hw.gpuAvailable ? 'GPU verfügbar' : 'CPU') : '—'}</span></${Row}>`,
-        account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
+      account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
       <${AccountSecurity} />`,
-        api: html`<${ApiAccess} />`,
-        admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
-        'marketplace-review': html`<${MarketReview} />`,
-        audit: html`<${AuditLog} users=${admin} />`,
-        'ml-pipeline': html`<${MlPipelineAdmin} toast=${A.toast} />`,
-      }[cat] ??
-      (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat)
-        ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />`
-        : null));
+      api: html`<${ApiAccess} />`,
+      admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
+      'marketplace-review': html`<${MarketReview} />`,
+      audit: html`<${AuditLog} users=${admin} />`,
+      'ml-pipeline': html`<${MlPipelineAdmin} toast=${A.toast} />`,
+    }[cat] ??
+    (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat)
+      ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />`
+      : null);
   const areaTitle = area === 'admin' ? 'Administration' : 'Einstellungen';
   if (area === 'admin' && !admin)
     return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }]} /><div class="content"><div class="pad"><p class="muted">${admin === null ? 'Wird geladen …' : 'Nur für die Administration dieses Servers.'}</p></div></div></${Fragment}>`;

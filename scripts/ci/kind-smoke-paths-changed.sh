@@ -2,7 +2,7 @@
 # Exit 0 if kind-smoke should run for this event; exit 1 to skip (job still succeeds).
 set -euo pipefail
 
-PATTERN='^(deploy/|tools/k8s-|scripts/ci/install-k8s-ci-tools\.sh|scripts/ci/kind-smoke-paths-changed\.sh|docker-compose(\.ci)?\.yml|apps/(api|web|worker)/Dockerfile|apps/web/nginx\.conf|\.github/workflows/ci\.yml)'
+PATTERN='^(deploy/|tools/k8s-|scripts/ci/install-k8s-ci-tools\.sh|scripts/ci/kind-smoke-paths-changed\.sh|docker-compose(\.ci)?\.yml|apps/(api|web-next|worker)/Dockerfile|apps/web/nginx\.conf|\.github/workflows/ci\.yml)'
 
 if [[ "${GITHUB_EVENT_NAME:-}" == "pull_request" ]]; then
   base="${GITHUB_EVENT_PULL_REQUEST_BASE_SHA:-}"

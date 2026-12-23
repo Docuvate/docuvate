@@ -66,10 +66,13 @@ export interface DeadlineReminderSettingsDto {
   mailConfigured: boolean;
   /** Address the reminders go to. */
   email: string | null;
+  /** IANA name; reminders leave at 7:00 there. */
+  timeZone: string;
 }
 
 export interface UpdateDeadlineReminderSettingsRequest {
-  enabled: boolean;
+  enabled?: boolean;
+  timeZone?: string;
 }
 
 /** One dated value with a date role, from the current values of a document. */

@@ -18,7 +18,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { IsBoolean, IsString, Matches } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import type { FastifyReply } from 'fastify';
 
 import { NotFoundError } from '../../../shared/domain/errors.js';
@@ -127,8 +127,14 @@ export class CalendarIcsController {
 }
 
 class UpdateDeadlineReminderSettingsRequestDto {
+  @IsOptional()
   @IsBoolean()
-  enabled!: boolean;
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timeZone?: string;
 }
 
 /** The signed-in person's e-mail reminders for deadlines. */
@@ -148,12 +154,12 @@ export class DeadlineRemindersController {
   @Audited({ action: 'deadline-reminders.update' })
   @ApiDocuvateRoute({
     operationId: 'updateDeadlineReminders',
-    summary: 'Turn e-mail reminders for deadlines on or off',
+    summary: 'Turn e-mail reminders for deadlines on or off, or set the time zone',
   })
   update(
     @Session() session: AuthSession,
     @Body() body: UpdateDeadlineReminderSettingsRequestDto
   ): Promise<DeadlineReminderSettingsDto> {
-    return this.reminders.update(actorIdOf(session), body.enabled);
+    return this.reminders.update(actorIdOf(session), body);
   }
 }

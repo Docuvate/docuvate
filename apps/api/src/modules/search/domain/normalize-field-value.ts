@@ -185,6 +185,13 @@ export function normalizeFieldValue(
   };
 }
 
+/** False for a value that is none of its type, for example a name in a date or amount field. */
+export function valueFitsFieldType(raw: string, fieldType: NormalizedFieldKind): boolean {
+  const v = normalizeFieldValue(raw, fieldType);
+  if (fieldType === 'date') return v.dateIso !== null;
+  return fieldType === 'text' || v.numeric !== null;
+}
+
 /** Digits only — used so query `1234` matches stored `1.234,56` on amount fields. */
 export function digitsOnlyForSearch(raw: string): string {
   return raw.replace(/\D/g, '');

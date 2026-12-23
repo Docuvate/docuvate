@@ -7,10 +7,10 @@ imports an extension, runs unchanged when none is configured, and offers four ho
 | -------- | ------------------------------------- | --------------------------------------- |
 | API      | Nest modules                          | `DOCUVATE_EXTENSION_PATH` (runtime)     |
 | Database | TypeORM migrations, own history table | the same entry's `migrations` export    |
-| Web      | routes, nav, settings tabs, panels    | `DOCUVATE_WEB_EXTENSION` (build time)   |
+| Web      | settings sections, workspace label    | `ext/web-next.js` in the web image      |
 | Worker   | FastAPI registration callables        | Python entry points (`docuvate.worker`) |
 
-[`tools/extension-sample`](../tools/extension-sample) uses every hook, and CI runs its
+[`tools/extension-sample`](../tools/extension-sample) uses the API, database and worker hooks, and CI runs its
 check (`tools/extension-sample/scripts/check.sh`) on every change. Copy it to start an
 extension.
 
@@ -26,9 +26,6 @@ update.
   `PG_POOL`, the OpenAPI decorators, and the migration types. The API build emits its
   declarations (`apps/api/dist/extension/index.d.ts`); build the API once before
   type-checking an extension.
-- `@docuvate/web/extension`: the `WebExtension` types, `SettingsSectionLayout`, `Button`,
-  `Card`, `apiRequest` (session cookie and the app's error handling) and
-  `formatUserFacingError`.
 - `@docuvate/contracts` for shared DTOs, as in the core.
 
 If an extension needs more, add it to one of these files in a core change first.
@@ -76,7 +73,7 @@ module gets by injection and configures in `onModuleInit`:
 `deliverUserInvitation`, `PgUserInvitationRepository` and `createUserInvitationMailer` are exported
 so an extension can create invitations and attach its own data to the invitation id.
 
-## Web (web-next)
+## Web
 
 `apps/web-next` loads an optional ES module `ext/web-next.js` from its own origin. Without it nothing
 changes. The module exports `settingsSections` (`{ id, label, icon, scope: 'all' | 'admin',
@@ -101,49 +98,6 @@ migrations like core ones.
   TYPEORM_DATA_SOURCE=apps/api/dist/shared/infrastructure/database/extension-data-source.js \
     pnpm db:revert
   ```
-
-## Web
-
-The web extension is built into the bundle. `DOCUVATE_WEB_EXTENSION` is the absolute path
-to a module that default-exports a `WebExtension`; Vite resolves `@docuvate/web-extension`
-to it (Community Edition: an empty extension).
-
-```tsx
-import { type WebExtension } from '@docuvate/web/extension';
-import { MessageSquare } from 'lucide-react';
-
-const extension: WebExtension = {
-  routes: [{ path: '/chat', element: <ChatPage /> }],
-  navItems: [{ to: '/chat', labelKey: 'chat.nav', icon: MessageSquare }],
-  settingsTabs: [{ to: '/settings/chat', labelKey: 'chat.settingsTab' }],
-  documentPanels: [
-    {
-      id: 'chat',
-      labelKey: 'chat.panel',
-      render: ({ document }) => <DocumentChat document={document} />,
-    },
-  ],
-  translations: { de: { chat: { nav: 'Chat' } }, en: { chat: { nav: 'Chat' } } },
-};
-export default extension;
-```
-
-| Field            | Where it appears                                               |
-| ---------------- | -------------------------------------------------------------- |
-| `routes`         | behind sign-in, inside the app shell                           |
-| `navItems`       | global header and narrow-screen drawer, after the core areas   |
-| `settingsTabs`   | settings tabs, after the core tabs (pair each with a route)    |
-| `documentPanels` | inspector tabs on the document page; deep link `?tab=ext:<id>` |
-| `translations`   | merged into i18next; core keys win, so prefix your keys        |
-
-```bash
-DOCUVATE_WEB_EXTENSION=/abs/ext/web/index.tsx pnpm --filter @docuvate/web build
-```
-
-Vite deduplicates React, the router, i18next and React Query, so an extension outside this
-workspace folder still shares one copy with the app. To type-check the extension, extend
-`apps/web/tsconfig.json` and map `@docuvate/web-extension` to your entry
-(see `tools/extension-sample/web/tsconfig.json`).
 
 ## Worker
 

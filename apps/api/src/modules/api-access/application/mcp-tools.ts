@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { AGENT_LIMITS, type AgentJobDto, type AgentRights } from '@docuvate/contracts';
 import { z } from 'zod';
+
+import { DomainError } from '../../../shared/domain/errors.js';
 
 /**
  * Docuvate's MCP tools. Each tool is a thin, documented wrapper around one or two REST calls;
@@ -21,8 +24,18 @@ export interface ApiResult {
 
 export type ApiCaller = (call: ApiCall) => Promise<ApiResult>;
 
+/** An agent calls with its own key: what it may see and how it reports back. */
+export interface AgentToolAccess {
+  rights: AgentRights;
+  visible: (documentIds: readonly string[]) => Promise<Set<string>>;
+  openOrders: () => Promise<AgentJobDto[]>;
+  submit: (orderId: string, result: string, failed: boolean) => Promise<string>;
+}
+
 export interface ToolContext {
   api: ApiCaller;
+  /** Null for a person's own key, which sees everything the person sees. */
+  agent: AgentToolAccess | null;
   /** Base URL of the web app, for links back to documents (no trailing slash). */
   webOrigin: string;
 }
@@ -33,6 +46,10 @@ export interface McpToolDefinition {
   description: string;
   /** Write tools need a write token. */
   write: boolean;
+  /**
+   * Agents only see tools that name the right they need; `only` hides a tool from everyone else.
+   */
+  agent?: { needs: 'read' | 'act'; only?: boolean };
   input: z.ZodType;
   run: (args: unknown, ctx: ToolContext) => Promise<unknown>;
 }
@@ -89,6 +106,21 @@ async function call(ctx: ToolContext, req: ApiCall): Promise<unknown> {
 }
 
 const id = z.uuid();
+
+/** Refuses a document outside the agent's access as if it did not exist. */
+async function assertVisible(ctx: ToolContext, documentId: string): Promise<void> {
+  if (ctx.agent && !(await ctx.agent.visible([documentId])).has(documentId)) {
+    throw new ToolCallError('Not found, or not visible to this account.');
+  }
+}
+
+/** Keeps the entries an agent may see. */
+async function onlyVisible<T extends { id: string }>(ctx: ToolContext, items: T[]): Promise<T[]> {
+  if (!ctx.agent) return items;
+  const visible = await ctx.agent.visible(items.map((x) => x.id));
+  return items.filter((x) => visible.has(x.id));
+}
+
 const docLink = (ctx: ToolContext, documentId: string) => `${ctx.webOrigin}/doc/${documentId}`;
 
 function compactListItem(ctx: ToolContext, raw: unknown) {
@@ -157,6 +189,17 @@ const dataInput = z.object({
 
 const labelInput = z.object({ documentId: id, labelId: id });
 
+const moveInput = z.object({
+  documentId: id,
+  folderId: id.nullable().describe('See list_folders; null takes it out of its folder.'),
+});
+
+const resultInput = z.object({
+  orderId: id.describe('Id as returned by list_orders.'),
+  result: z.string().min(1).max(AGENT_LIMITS.resultMax).describe('The finished text or answer.'),
+  failed: z.boolean().default(false).describe('True when the order could not be carried out.'),
+});
+
 const confirmInput = z.object({
   documentId: id,
   fieldKey: z.string().min(1).max(200).describe('Field key as returned by get_document.'),
@@ -176,28 +219,28 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     description:
       'Full-text and semantic search over the user’s documents, including recognized field values. Returns matching documents with a snippet.',
     write: false,
+    agent: { needs: 'read' },
     input: searchInput,
     run: async (args, ctx) => {
       const a = searchInput.parse(args);
       const qs = new URLSearchParams({ q: a.query, types: 'document', limit: String(a.limit) });
       const body = record(await call(ctx, { method: 'GET', path: `/search?${qs.toString()}` }));
       const hits = list(body.groups).flatMap((g) => list(record(g).items));
-      return {
-        results: hits.map((raw) => {
-          const h = record(raw);
-          const documentId = str(h.id) ?? '';
-          return {
-            id: documentId,
-            title: str(h.title),
-            snippet: str(h.snippet),
-            matchedField: str(h.matchedFieldLabel),
-            labels: list(h.labelNames),
-            folder: str(h.folderPath),
-            documentDate: str(h.documentDate),
-            link: docLink(ctx, documentId),
-          };
-        }),
-      };
+      const results = hits.map((raw) => {
+        const h = record(raw);
+        const documentId = str(h.id) ?? '';
+        return {
+          id: documentId,
+          title: str(h.title),
+          snippet: str(h.snippet),
+          matchedField: str(h.matchedFieldLabel),
+          labels: list(h.labelNames),
+          folder: str(h.folderPath),
+          documentDate: str(h.documentDate),
+          link: docLink(ctx, documentId),
+        };
+      });
+      return { results: await onlyVisible(ctx, results) };
     },
   },
   {
@@ -206,6 +249,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     description:
       'Lists documents, newest first, optionally filtered by label, folder, status or document date.',
     write: false,
+    agent: { needs: 'read' },
     input: listInput,
     run: async (args, ctx) => {
       const a = listInput.parse(args);
@@ -217,10 +261,12 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       if (a.documentDateFrom) qs.set('documentDateFrom', a.documentDateFrom);
       if (a.documentDateTo) qs.set('documentDateTo', a.documentDateTo);
       const body = record(await call(ctx, { method: 'GET', path: `/documents?${qs.toString()}` }));
+      const documents = list(body.items).map((d) => compactListItem(ctx, d));
+      // The total would tell an agent about documents outside its access.
       return {
-        total: num(body.total),
+        ...(ctx.agent ? {} : { total: num(body.total) }),
         hasMore: body.hasMore === true,
-        documents: list(body.items).map((d) => compactListItem(ctx, d)),
+        documents: await onlyVisible(ctx, documents),
       };
     },
   },
@@ -230,9 +276,11 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     description:
       'Metadata, labels, extracted fields (with confidence and whether a person confirmed them) and the recognized text of one document.',
     write: false,
+    agent: { needs: 'read' },
     input: getInput,
     run: async (args, ctx) => {
       const a = getInput.parse(args);
+      await assertVisible(ctx, a.documentId);
       const d = record(await call(ctx, { method: 'GET', path: `/documents/${a.documentId}` }));
       const extraction = record(d.extraction);
       const text = str(extraction.text) ?? '';
@@ -262,6 +310,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     title: 'List labels',
     description: 'All labels of the account with their ids.',
     write: false,
+    agent: { needs: 'read' },
     input: z.object({}),
     run: async (_args, ctx) => {
       const body = record(await call(ctx, { method: 'GET', path: '/tags' }));
@@ -279,6 +328,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     description:
       'Extraction schemas (e.g. invoice, contract) with their fields. Each active schema has a data view, see get_schema_data.',
     write: false,
+    agent: { needs: 'read' },
     input: z.object({}),
     run: async (_args, ctx) => {
       const body = record(await call(ctx, { method: 'GET', path: '/extraction-schemas' }));
@@ -315,6 +365,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     description:
       'The table of extracted values for all documents of a schema. Use layer "published" for reviewed, immutable data and "current" to include unreviewed values. Never add up amounts in different currencies.',
     write: false,
+    agent: { needs: 'read' },
     input: dataInput,
     run: async (args, ctx) => {
       const a = dataInput.parse(args);
@@ -324,7 +375,11 @@ export const MCP_TOOLS: McpToolDefinition[] = [
           path: `/extraction-schemas/${a.schemaId}/data?layer=${a.layer}`,
         })
       );
-      const rows = list(body.rows);
+      const all = list(body.rows);
+      const visible = ctx.agent
+        ? await ctx.agent.visible(all.map((r) => str(record(r).documentId) ?? ''))
+        : null;
+      const rows = visible ? all.filter((r) => visible.has(str(record(r).documentId) ?? '')) : all;
       return {
         schema: str(body.schemaName),
         schemaVersion: num(body.schemaVersion),
@@ -362,9 +417,11 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     title: 'Add a label to a document',
     description: 'Adds a label to a document. A label can assign an extraction schema.',
     write: true,
+    agent: { needs: 'act' },
     input: labelInput,
     run: async (args, ctx) => {
       const a = labelInput.parse(args);
+      await assertVisible(ctx, a.documentId);
       await call(ctx, { method: 'POST', path: `/documents/${a.documentId}/tags/${a.labelId}` });
       return { ok: true };
     },
@@ -374,11 +431,87 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     title: 'Remove a label from a document',
     description: 'Removes a label from a document.',
     write: true,
+    agent: { needs: 'act' },
     input: labelInput,
     run: async (args, ctx) => {
       const a = labelInput.parse(args);
+      await assertVisible(ctx, a.documentId);
       await call(ctx, { method: 'DELETE', path: `/documents/${a.documentId}/tags/${a.labelId}` });
       return { ok: true };
+    },
+  },
+  {
+    name: 'list_folders',
+    title: 'List folders',
+    description: 'All folders of the account with their ids and parents.',
+    write: false,
+    agent: { needs: 'read' },
+    input: z.object({}),
+    run: async (_args, ctx) => {
+      const body = record(await call(ctx, { method: 'GET', path: '/folders' }));
+      return {
+        folders: list(body.items).map((raw) => {
+          const f = record(raw);
+          return { id: str(f.id), name: str(f.name), parentId: str(f.parentId) };
+        }),
+      };
+    },
+  },
+  {
+    name: 'move_document',
+    title: 'Move a document to a folder',
+    description: 'Files a document in a folder.',
+    write: true,
+    agent: { needs: 'act' },
+    input: moveInput,
+    run: async (args, ctx) => {
+      const a = moveInput.parse(args);
+      await assertVisible(ctx, a.documentId);
+      await call(ctx, {
+        method: 'POST',
+        path: '/documents/move',
+        body: { documentIds: [a.documentId], folderId: a.folderId },
+      });
+      return { ok: true };
+    },
+  },
+  {
+    name: 'list_orders',
+    title: 'List open orders',
+    description:
+      'What this agent has been asked to do and has not finished yet. Work on the oldest first, then report with submit_result.',
+    write: false,
+    agent: { needs: 'read', only: true },
+    input: z.object({}),
+    run: async (_args, ctx) => ({
+      orders: ((await ctx.agent?.openOrders()) ?? [])
+        .map((j) => ({
+          orderId: j.id,
+          order: j.order,
+          documentId: j.documentId,
+          documentTitle: j.documentTitle,
+          createdAt: j.createdAt,
+        }))
+        .reverse(),
+    }),
+  },
+  {
+    name: 'submit_result',
+    title: 'Report the result of an order',
+    description:
+      'Finishes an order with its result. Unless the agent may act on its own, a person approves the result in Docuvate.',
+    write: false,
+    agent: { needs: 'read', only: true },
+    input: resultInput,
+    run: async (args, ctx) => {
+      const a = resultInput.parse(args);
+      if (!ctx.agent) throw new ToolCallError('Only agents have orders.');
+      try {
+        return { status: await ctx.agent.submit(a.orderId, a.result, a.failed) };
+      } catch (err: unknown) {
+        if (err instanceof DomainError) throw new ToolCallError(err.message);
+        throw err;
+      }
     },
   },
   {

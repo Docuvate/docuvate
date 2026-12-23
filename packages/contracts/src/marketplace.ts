@@ -70,8 +70,12 @@ export interface SubmitMarketplaceRequest {
   replacesEntryId?: string;
 }
 
+/** A rejection explains itself: the person who submitted reads the note. */
+export const MARKETPLACE_REJECTION_MIN_LENGTH = 10;
+
 export interface ReviewMarketplaceSubmissionRequest {
   decision: 'publish' | 'reject';
+  /** Required for `reject`. */
   note?: string;
 }
 

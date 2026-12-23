@@ -35,7 +35,7 @@ const FIXTURE_COPY = [
   'package.json',
   'apps/worker/pyproject.toml',
   'apps/api/Dockerfile',
-  'apps/web/Dockerfile',
+  'apps/web-next/Dockerfile',
   'apps/site/Dockerfile',
   'apps/worker/Dockerfile',
   'packages/testing/src/container-images.ts',

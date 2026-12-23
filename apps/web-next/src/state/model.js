@@ -1,0 +1,158 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+/* What the screens show, derived from the loaded workspace. Pure functions without any state. */
+import {
+  FIELD_REVIEW_CONFIDENCE,
+  SCHEMA_FIELD_ROLE_LABELS,
+  isDateFieldRole,
+} from '@docuvate/contracts';
+
+import { today } from '../lib/values.js';
+
+const ROLE_NAME = SCHEMA_FIELD_ROLE_LABELS;
+
+export const activeSchemas = (S) => S.schemas.filter((x) => x.active);
+export const schemaOf = (S, d) => S.schemas.find((x) => x.id === d.schema) ?? null;
+export const isBusy = (d) => ['uploaded', 'queued', 'processing'].includes(d.state);
+export const isRead = (d) => !isBusy(d) && d.state !== 'failed';
+
+/** Needs a person: missing although required, or read without enough confidence. */
+export const needsLook = (f) =>
+  (f.st === 'missing' && !f.notPresent) ||
+  (f.st === 'extracted' && (f.bad || f.conf < FIELD_REVIEW_CONFIDENCE));
+
+const fieldWithRole = (S, d, roles) => {
+  const s = schemaOf(S, d);
+  for (const sf of s?.fields ?? []) {
+    if (!roles.includes(sf.role)) continue;
+    const f = d.fields.find((x) => x.key === sf.key && x.value !== null && !x.bad);
+    if (f) return f;
+  }
+  return null;
+};
+
+/** The amount of a document: the field with an amount role, else its first amount. */
+export function amountOf(S, d) {
+  const f =
+    fieldWithRole(S, d, ['payable', 'receivable']) ??
+    d.fields.find((x) => x.type === 'currency' && typeof x.value === 'number');
+  return f && typeof f.value === 'number' ? { v: f.value, cur: f.cur ?? null, key: f.key } : null;
+}
+
+/** Sums per currency; amounts without a currency stay apart under ''. */
+export function sums(S, docs) {
+  const out = {};
+  for (const d of docs) {
+    const a = amountOf(S, d);
+    if (a) out[a.cur ?? ''] = (out[a.cur ?? ''] ?? 0) + a.v;
+  }
+  return out;
+}
+
+/** Every dated value with a role: due dates, notice deadlines, ends of terms, appointments. */
+export function dates(S) {
+  const out = [];
+  for (const d of S.docs) {
+    const s = schemaOf(S, d);
+    if (!s || d.dupOf) continue;
+    for (const sf of s.fields) {
+      if (!isDateFieldRole(sf.role)) continue;
+      const f = d.fields.find((x) => x.key === sf.key);
+      if (!f || f.value === null || f.bad) continue;
+      out.push({
+        id: `${d.id}:${f.key}`,
+        doc: d,
+        key: f.key,
+        role: sf.role,
+        name: ROLE_NAME[sf.role],
+        date: f.value,
+        sure: !needsLook(f),
+        amount: sf.role === 'due' ? amountOf(S, d) : null,
+      });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.doc.title.localeCompare(b.doc.title));
+}
+
+/* ---------- folders ---------- */
+export const byName = (a, b) =>
+  (a.name ?? a.title).localeCompare(b.name ?? b.title, 'de', { numeric: true });
+export function folderTree(S, parent = null, depth = 0) {
+  return S.folders
+    .filter((f) => (f.parentId ?? null) === parent)
+    .sort(byName)
+    .flatMap((f) => [{ ...f, depth }, ...folderTree(S, f.id, depth + 1)]);
+}
+export function folderPath(S, id) {
+  const names = [];
+  for (
+    let f = S.folders.find((x) => x.id === id);
+    f;
+    f = S.folders.find((x) => x.id === f.parentId)
+  )
+    names.unshift(f.name);
+  return names.join(' › ');
+}
+/** The folder and everything below it. */
+export function within(S, id) {
+  const ids = [id];
+  for (const x of ids) ids.push(...S.folders.filter((f) => f.parentId === x).map((f) => f.id));
+  return ids;
+}
+
+/* ---------- tasks ---------- */
+/**
+ * Everything a person has to decide, most urgent first: automations and agents, unreadable files,
+ * duplicates, unknown kinds of document, then single values (those with a near date first).
+ */
+export function tasks(S) {
+  const out = S.serverTasks.map((t) => ({
+    id: t.id,
+    kind: t.kind,
+    doc: S.docs.find((d) => d.id === t.documentId) ?? null,
+    short: t.kind === 'agent' ? `Ergebnis von ${t.sourceName}` : t.sourceName,
+    sub: t.documentTitle ?? t.text,
+    task: t,
+  }));
+  const values = [];
+  for (const d of S.docs) {
+    const add = (kind, short, extra) =>
+      out.push({ id: `${d.id}~${kind}`, kind, doc: d, short, sub: d.title, ...extra });
+    if (d.state === 'failed') add('failed', 'Konnte nicht gelesen werden');
+    else if (d.dupOf) add('dup', 'Doppeltes Dokument?');
+    else if (
+      isRead(d) &&
+      !d.schema &&
+      d.inbox &&
+      activeSchemas(S).some((x) => x.assign.labelIds.length)
+    )
+      add('type', 'Welche Dokumentart?');
+    if (d.dupOf || !isRead(d)) continue;
+    const near = dates({ ...S, docs: [d] }).find((x) => x.date >= today())?.date ?? '9999';
+    for (const f of d.fields)
+      if (needsLook(f))
+        values.push({
+          id: `${d.id}~${f.key}`,
+          kind: 'value',
+          doc: d,
+          key: f.key,
+          field: f,
+          near,
+          short: f.st === 'missing' ? `${f.label} fehlt` : `${f.label}?`,
+          sub: d.title,
+        });
+  }
+  return [...out, ...values.sort((a, b) => a.near.localeCompare(b.near))];
+}
+
+/** One short line about where a document stands. */
+export function docStatus(d, openTasks) {
+  if (isBusy(d)) return { id: 'running', text: 'Wird gelesen', tone: 'info' };
+  if (d.state === 'failed') return { id: 'open', text: 'Nicht lesbar', tone: 'err' };
+  const mine = openTasks.filter((t) => t.doc?.id === d.id);
+  if (mine.length === 1) return { id: 'open', text: mine[0].short, tone: 'warn' };
+  if (mine.length) return { id: 'open', text: `${mine.length} Aufgaben`, tone: 'warn' };
+  return d.schema
+    ? { id: 'ok', text: 'Vollständig', tone: 'ok' }
+    : { id: 'ok', text: 'Abgelegt', tone: 'none' };
+}

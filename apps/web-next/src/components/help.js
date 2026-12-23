@@ -1,0 +1,233 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+/* The mascot sits in the lower right corner; pages end above it, so it covers nothing. It opens the
+ * help for the page. The tour is docked at the bottom and pushes the page up. */
+import { useEffect, useState } from 'react';
+
+import { html } from '../lib/html.js';
+import { nav } from '../lib/router.js';
+import { useApp } from '../state/context.js';
+import { hintAfterTour, tourOffer, tourSteps } from '../state/tour.js';
+import { Btn, IconBtn } from './kit.js';
+
+const MASCOT = '/mascot/mascot-base/mascot-base-480.webp';
+
+const HELP = {
+  overview: [
+    'Übersicht',
+    'Der Zeitstrahl zeigt alle Dokumente mit einem Schema auf derselben Zeitachse. Kästchen sind Zahlungen, Balken sind Laufzeiten, die Raute ist der letzte Kündigungstag. Klicken Sie etwas an, um das Dokument zu öffnen.',
+  ],
+  documents: [
+    'Dokumente',
+    'Oben wechseln Sie zwischen Liste, Ordnern, Daten und Kalender. Es sind immer dieselben Dokumente. Mit den Filtern grenzen Sie auf einen Ordner oder ein Label ein.',
+  ],
+  folders: [
+    'Ordner',
+    'Jede Spalte zeigt den Inhalt des Ordners links davon. Ziehen Sie Dokumente auf einen Ordner oder in eine Spalte, um sie zu verschieben. Mit den Pfeiltasten geht es auch.',
+  ],
+  tasks: [
+    'Aufgaben',
+    'Docuvate fragt nur, wenn es etwas nicht sicher weiß. Sie können alles mit der Tastatur erledigen: Enter für Ja, E zum Ändern, N für „steht nicht drin“, S zum Überspringen.',
+  ],
+  data: [
+    'Daten',
+    'Jede Dokumentart hat eigene Felder, deshalb sehen Sie immer ein Schema auf einmal. „Veröffentlichen“ hält eine Fassung unverändert fest, zum Beispiel für die Steuer.',
+  ],
+  deadlines: [
+    'Kalender',
+    'Fälligkeiten und Fristen kommen aus Ihren Dokumenten. Ist ein Datum falsch, öffnen Sie das Dokument und ändern dort den Wert.',
+  ],
+  doc: [
+    'Dokument',
+    'Rechts stehen die gelesenen Werte. Klicken Sie einen an, um die Stelle im Dokument zu sehen. Mit den Werkzeugen oben zeichnen Sie selbst Felder, Tabellen und Überschriften ein.',
+  ],
+  automations: [
+    'Automationen',
+    'Eine Automation wartet auf ein Ereignis, erledigt etwas und fragt Sie, wenn sie eine Entscheidung braucht. Hier schalten Sie sie ein und aus.',
+  ],
+  automation: [
+    'Automation',
+    'Parameter ändern Sie direkt hier, den Ablauf unter „Ablauf bearbeiten“. Eine neue Automation gilt für neue Dokumente. Mit „Auf vorhandene Dokumente anwenden“ holen Sie den Rest nach.',
+  ],
+  agents: [
+    'Agenten',
+    'Ein Agent ist ein Programm von Ihnen, zum Beispiel ein KI-Assistent auf Ihrem Rechner. Er holt sich Aufträge bei Docuvate ab und liefert Ergebnisse.',
+  ],
+  agent: [
+    'Agent',
+    'Unter „Rechte“ legen Sie fest, ob der Agent nur vorschlägt oder selbst ablegen darf. Löschen, Werte bestätigen, Veröffentlichen und alles nach außen bleibt immer bei Ihnen.',
+  ],
+  structure: [
+    'Struktur',
+    'Hier legen Sie einmal fest, was Docuvate lesen soll. Am schnellsten geht es mit fertigen Schemas und Label-Sets aus dem Marktplatz. Für den Alltag brauchen Sie diesen Bereich nicht.',
+  ],
+  schema: [
+    'Schema',
+    'Ein Schema beschreibt, welche Angaben in einer Dokumentart stehen. Änderungen sind zuerst ein Entwurf und gelten erst, wenn Sie ihn oben rechts aktivieren.',
+  ],
+  settings: ['Einstellungen', 'Sprache, Aussehen, Zeitzone und die Sicherheit Ihres Kontos.'],
+  admin: [
+    'Administration',
+    'Diesen Bereich sehen nur Sie als Betreiber. Hier verwalten Sie die Konten dieser Installation und prüfen Einreichungen für den Marktplatz.',
+  ],
+};
+const HELP_OF = {
+  schemas: 'structure',
+  labels: 'structure',
+  connectors: 'structure',
+  marketplace: 'structure',
+};
+
+const visible = (el) => {
+  const r = el?.getBoundingClientRect();
+  return (
+    !!r &&
+    r.width > 0 &&
+    r.right > 0 &&
+    r.left < innerWidth &&
+    getComputedStyle(el).visibility !== 'hidden'
+  );
+};
+const INERT = '.app > .side, .main > :not(.tour, .tour-b)';
+
+/** Everything but the explained place is dimmed and cannot be clicked or focused. */
+function useSpotlight(step) {
+  const { A } = useApp();
+  const [spot, setSpot] = useState(null);
+  useEffect(() => {
+    if (!step) {
+      setSpot(null);
+      return undefined;
+    }
+    A.setNavOpen(false);
+    nav(step.to);
+    if (step.section) A.openSection(step.section);
+    let el = null;
+    let tries = 0;
+    let timer;
+    let frame;
+    const lock = (on) => document.querySelectorAll(INERT).forEach((x) => (x.inert = on));
+    const track = () => {
+      if (el?.isConnected) {
+        const r = el.getBoundingClientRect();
+        const next = [
+          Math.max(4, r.left - 6),
+          Math.max(4, r.top - 6),
+          Math.min(innerWidth - 4, r.right + 6),
+          Math.min(innerHeight - 4, r.bottom + 6),
+        ];
+        setSpot((o) => (o?.every((x, i) => Math.abs(x - next[i]) < 0.5) ? o : next));
+      }
+      // The page behind can still load and redraw: what appears later is locked too.
+      lock(true);
+      frame = requestAnimationFrame(track);
+    };
+    const find = () => {
+      el = step.at.map((x) => document.querySelector(`[data-tour="${x}"]`)).find(visible);
+      if (el) el.scrollIntoView({ block: 'nearest' });
+      else if (tries++ < 40) timer = setTimeout(find, 50);
+    };
+    timer = setTimeout(find, 60);
+    frame = requestAnimationFrame(track);
+    document.querySelector('.tour .primary')?.focus({ preventScroll: true });
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      lock(false);
+    };
+  }, [step]);
+  return spot;
+}
+
+export function Help({ toast, onCloseToast }) {
+  const { S, A, route } = useApp();
+  const [help, setHelp] = useState(false);
+  const [tour, setTour] = useState(null);
+  const step = tour?.steps[tour.i] ?? null;
+  const spot = useSpotlight(step);
+  const [title, text] = HELP[HELP_OF[route[0]] ?? route[0]] ?? HELP.overview;
+  const start = () => {
+    setHelp(false);
+    A.setImportOpen(false);
+    setTour({ i: 0, steps: tourSteps(S) });
+  };
+  const close = () => {
+    setHelp(false);
+    setTour(null);
+  };
+  const finish = () => {
+    A.setHint(hintAfterTour(S));
+    close();
+  };
+  useEffect(() => {
+    if (!step && !help) return undefined;
+    const esc = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      close();
+    };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [!!step, help]);
+  const offer = tourOffer(S);
+  const last = step && tour.i === tour.steps.length - 1;
+  const move = (d) => setTour({ ...tour, i: tour.i + d });
+  return html`<div class="corner ui">
+      <div class="msg" role="status" aria-live="polite">
+        ${
+          toast
+            ? html`<div class="toast" key=${toast.id}>
+                <span>${toast.text}</span>${
+                  toast.undo
+                    ? html`<${Btn} onClick=${() => {
+                        toast.undo();
+                        onCloseToast();
+                      }}>Rückgängig</${Btn}>`
+                    : null
+                }<${IconBtn} n="x" s=${16} label="Meldung schließen" onClick=${onCloseToast} />
+              </div>`
+            : null
+        }
+      </div>
+      ${
+        help
+          ? html`<section id="page-help" class="talk" aria-live="polite" aria-label="Hilfe zu dieser Seite">
+              <h2>${title}</h2>
+              <p>${text}</p>
+              <div class="talk-b">
+                <${Btn} onClick=${start}>Tour starten</${Btn}><${Btn} kind="primary" onClick=${close}>Alles klar</${Btn}>
+              </div>
+            </section>`
+          : null
+      }
+      ${offer && !toast && route[0] === 'overview' && !help && !step ? html`<span class="hint">${offer} <button type="button" class="lnk" onClick=${start}>Tour starten</button><${IconBtn} n="x" s=${14} label="Hinweis ausblenden" onClick=${() => A.setHint(false)} /></span>` : null}
+      <button
+        type="button"
+        class="masc"
+        disabled=${!!step}
+        data-tour="help"
+        title=${help ? 'Hilfe schließen' : 'Hilfe zu dieser Seite'}
+        aria-expanded=${help}
+        aria-controls="page-help"
+        aria-label=${help ? 'Hilfe schließen' : 'Hilfe zu dieser Seite'}
+        onClick=${() => (help ? close() : setHelp(true))}
+      >
+        <img src=${MASCOT} alt="" />
+      </button>
+    </div>
+    ${
+      step
+        ? html`<div class="tour-b" aria-hidden="true">${spot ? html`<i style=${{ left: spot[0], top: spot[1], width: spot[2] - spot[0], height: spot[3] - spot[1] }}></i>` : null}</div>
+            <section class="tour ui" aria-live="polite" aria-label="Tour">
+              <img src=${MASCOT} alt="" />
+              <div>
+                <h2>${step.t}</h2>
+                <p>${step.b}</p>
+              </div>
+              <div class="talk-b">
+                <span class="soft num">${tour.i + 1} von ${tour.steps.length}</span>${tour.i > 0 ? html`<${Btn} onClick=${() => move(-1)}>Zurück</${Btn}>` : null}${last ? null : html`<${Btn} onClick=${close}>Beenden</${Btn}>`}<${Btn} kind="primary" onClick=${last ? finish : () => move(1)}>${last ? 'Fertig' : 'Weiter'}</${Btn}>
+              </div>
+            </section>`
+        : null
+    }`;
+}

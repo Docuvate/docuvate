@@ -114,8 +114,7 @@ export class ExtractionSchemaService {
       throw new ValidationError('Ein Schema braucht mindestens ein Feld, bevor es aktiv wird');
     }
     const trimmed = (note ?? '').trim().slice(0, EXTRACTION_SCHEMA_LIMITS.noteMax);
-    await this.assertNoConflicts(tenantId, schema, draft);
-    await this.syncRecognizedFields(tenantId, activeDefinition(schema), draft);
+    await this.syncRecognizedFields(tenantId, schema, draft);
     await this.schemas.publish(tenantId, id, draft, trimmed);
     return this.get(tenantId, id);
   }
@@ -125,8 +124,7 @@ export class ExtractionSchemaService {
     const schema = await this.require(tenantId, id);
     const target = schema.versions.find((v) => v.version === version);
     if (!target) throw new NotFoundError('extraction schema version');
-    await this.assertNoConflicts(tenantId, schema, target.definition);
-    await this.syncRecognizedFields(tenantId, activeDefinition(schema), target.definition);
+    await this.syncRecognizedFields(tenantId, schema, target.definition);
     await this.schemas.setActiveVersion(tenantId, id, version);
     return this.get(tenantId, id);
   }
@@ -134,14 +132,14 @@ export class ExtractionSchemaService {
   /** Stops recognition for the schema's fields; values already on documents stay. */
   async deactivate(tenantId: string, id: string): Promise<ExtractionSchemaDto> {
     const schema = await this.require(tenantId, id);
-    await this.syncRecognizedFields(tenantId, activeDefinition(schema), null);
+    await this.syncRecognizedFields(tenantId, schema, null);
     await this.schemas.setActiveVersion(tenantId, id, null);
     return this.get(tenantId, id);
   }
 
   async delete(tenantId: string, id: string): Promise<void> {
     const schema = await this.require(tenantId, id);
-    await this.syncRecognizedFields(tenantId, activeDefinition(schema), null);
+    await this.syncRecognizedFields(tenantId, schema, null);
     await this.schemas.delete(tenantId, id);
   }
 
@@ -151,27 +149,23 @@ export class ExtractionSchemaService {
     return schema;
   }
 
-  private async assertNoConflicts(
-    tenantId: string,
-    schema: ExtractionSchemaRecord,
-    definition: ExtractionSchemaDefinition
-  ): Promise<void> {
-    const others = (await this.schemas.list(tenantId)).filter((s) => s.id !== schema.id);
-    const conflicts = conflictingKeys(definition, others);
-    if (conflicts.length > 0) {
-      throw new ValidationError(
-        `Diese Felder gehören schon zu einem anderen aktiven Schema: ${conflicts.join(', ')}`
-      );
-    }
-  }
-
+  /** Refuses a key that another active schema uses with a different type, then applies the plan. */
   private async syncRecognizedFields(
     tenantId: string,
-    previous: ExtractionSchemaDefinition | null,
+    schema: ExtractionSchemaRecord,
     next: ExtractionSchemaDefinition | null
   ): Promise<void> {
+    const others = (await this.schemas.list(tenantId))
+      .filter((s) => s.id !== schema.id)
+      .flatMap((s) => activeDefinition(s) ?? []);
+    const conflicts = next ? conflictingKeys(next, others) : [];
+    if (conflicts.length > 0) {
+      throw new ValidationError(
+        `Diese Felder gibt es in einem anderen aktiven Schema schon mit einem anderen Typ: ${conflicts.join(', ')}`
+      );
+    }
     const current = await this.listFields.execute(tenantId);
-    const plan = planRecognizedFields(current, previous, next);
+    const plan = planRecognizedFields(current, activeDefinition(schema), next, others);
     await this.replaceFields.execute(tenantId, {
       fields: plan.map((field, index) => ({ ...field, sortOrder: index })),
     });

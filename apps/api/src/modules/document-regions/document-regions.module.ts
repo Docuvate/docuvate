@@ -40,7 +40,11 @@ import { DocumentRegionsController } from './presentation/document-regions.contr
     WithdrawTableCorrectionUseCase,
     ConfirmDocumentFieldUseCase,
   ],
-  exports: [DOCUMENT_REGION_REPOSITORY, DOCUMENT_PAGE_TRANSFORM_REPOSITORY],
+  exports: [
+    ConfirmDocumentFieldUseCase,
+    DOCUMENT_REGION_REPOSITORY,
+    DOCUMENT_PAGE_TRANSFORM_REPOSITORY,
+  ],
 })
 export class DocumentRegionsModule {
   readonly feature = 'document-regions';
