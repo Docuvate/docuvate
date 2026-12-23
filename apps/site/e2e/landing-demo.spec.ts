@@ -25,7 +25,7 @@ test.describe('question to try in the hero', () => {
     const card = page.locator('.lp-ask');
     await expect(card).toContainText('Sunday, 5 March 2028');
     await expect(card).toContainText('20 February');
-    await expect(card).toContainText('Your correction counts');
+    await expect(card).toContainText('Your date counts');
   });
 
   test('the question never covers the marked date', async ({ page }) => {
