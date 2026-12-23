@@ -22,6 +22,7 @@ const TRANSLATED_PATHS: readonly (readonly [string, string])[] = [
   ['/docs/vergleiche/methodik', '/docs/comparisons/methodology'],
   ['/docs/vergleiche', '/docs/comparisons'],
   ['/lizenz', '/license'],
+  ['/werkzeuge/kuendigungsfrist', '/tools/notice-period'],
 ];
 
 /** Address of the same page in the other language, with its locale prefix. */

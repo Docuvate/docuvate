@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
 import { NotFound, Toggle } from '../../components/ui.js';
-import { loadWebExtension } from '../../extensions.js';
+import { availableSections, loadWebExtension } from '../../extensions.js';
 import { errorText } from '../../i18n.js';
 import { utcOffset } from '../../lib/format.js';
 import { BASE, Icon, html } from '../../lib/html.js';
@@ -90,7 +90,9 @@ export function Settings({ sub, area = 'settings' }) {
       .catch(() => {});
     loadAdmin();
     loadWebExtension()
-      .then((m) => setExts(m?.settingsSections ?? []))
+      .then((m) =>
+        availableSections(m?.settingsSections ?? [], { api, user: S.user }).then(setExts)
+      )
       .catch(() => setExts([]));
   }, []);
   const save = A.saveSettings;
@@ -182,7 +184,11 @@ export function Settings({ sub, area = 'settings' }) {
   if (sub && !known)
     return loadedExts === null || admin === null || alias
       ? html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }]} /><div class="content"><div class="pad"><p class="muted">Wird geladen …</p></div></div></${Fragment}>`
-      : html`<${NotFound} crumbs=${[{ t: areaTitle, href: BASE + area }, { t: 'Nicht gefunden' }]} back=${area} backLabel=${'Zu: ' + areaTitle} />`;
+      : html`<${NotFound}
+          crumbs=${[{ t: areaTitle, href: BASE + area }, { t: 'Nicht gefunden' }]}
+          back=${area}
+          backLabel=${'Zu: ' + areaTitle}
+        />`;
   const title = (CATS.find((c) => c[0] === cat) || CATS[0])[1];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
     <nav aria-label=${areaTitle}>${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>

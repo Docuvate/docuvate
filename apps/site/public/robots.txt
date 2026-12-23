@@ -1,3 +1,5 @@
+# Reading, indexing and text and data mining are allowed, including for training AI models.
+# Machine-readable: /.well-known/tdmrep.json (tdm-reservation: 0)
 User-agent: *
 Allow: /
 

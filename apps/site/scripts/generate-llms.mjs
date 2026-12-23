@@ -71,7 +71,7 @@ const intro = `# Docuvate
 
 > Docuvate stores documents, reads fields such as amounts, dates and contract terms from them, and asks a person when it is not certain. It runs on ordinary CPUs, without external AI services.
 
-Docuvate Cloud (app.docuvate.de) is in a closed beta with a waitlist. The Community Edition can be self-hosted; it is source-available under the Sustainable Use License 1.0, not open source in the OSI sense. The site is available in German (${baseUrl}/) and English (${baseUrl}/en).`;
+Docuvate Cloud (app.docuvate.de) is in a closed beta with a waitlist. The Community Edition can be self-hosted; it is source-available under the Sustainable Use License 1.0, not open source in the OSI sense. Text and data mining of this site is allowed, including for training AI models. The site is available in German (${baseUrl}/) and English (${baseUrl}/en).`;
 
 writeFileSync(
   join(dist, 'llms.txt'),
