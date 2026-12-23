@@ -1250,9 +1250,15 @@ label.row {
 .nav-scrim {
   display: none;
 }
-.page {
+/* Lists and overviews use a wide screen; every page sits in its middle. Beyond this width the eye
+ * loses the row. Forms and text stay narrower (.narrow, .mid). */
+.page,
+.pad {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
   padding: 28px 32px 48px;
-  max-width: 1360px;
 }
 .page.narrow {
   max-width: 720px;
@@ -2652,6 +2658,14 @@ figcaption small {
 .start .ok::before {
   content: '✓';
 }
+@media (min-width: 1700px) {
+  .li {
+    grid-template-columns:
+      18px minmax(180px, 1fr) minmax(0, 340px) 120px 140px minmax(120px, 260px)
+      32px;
+    gap: 20px;
+  }
+}
 @media (max-width: 1180px) {
   .bl-g {
     grid-template-columns: minmax(0, 1fr);
@@ -2726,7 +2740,8 @@ figcaption small {
   .tour .talk-b {
     width: 100%;
   }
-  .page {
+  .page,
+  .pad {
     padding: 20px 16px 40px;
   }
   .li:not(.li-h) {

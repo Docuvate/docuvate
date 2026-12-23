@@ -170,9 +170,6 @@ a {
   background: var(--accent-soft);
   color: var(--accent-h);
 }
-.pad {
-  padding: 28px 32px 48px;
-}
 /* ---------- buttons, inputs, chips ---------- */
 .btn {
   display: inline-flex;
