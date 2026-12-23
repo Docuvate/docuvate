@@ -803,80 +803,134 @@ label.row {
   color: var(--muted);
   font-size: 13px;
 }
-.strip {
+.corner {
+  position: relative;
+  z-index: 30;
   flex: none;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
+  height: 0;
 }
-.strip-r {
+.corner > * {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+}
+.corner .msg {
+  right: 72px;
+  left: 24px;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 4px 12px 4px 24px;
+  justify-content: center;
+  pointer-events: none;
 }
-.msg {
-  flex: 1;
+.toast,
+.corner .hint,
+.corner .talk {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
 }
 .toast {
   display: flex;
   align-items: center;
   gap: 12px;
+  max-width: 640px;
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+  pointer-events: auto;
 }
 .toast .btn {
   min-height: 32px;
   flex: none;
 }
 .masc {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 6px 0 12px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
   background: none;
-  color: var(--text2);
-  flex: none;
 }
 .masc:hover,
 .masc[aria-expanded='true'] {
   background: var(--raised);
-  color: var(--text);
 }
 .masc img {
-  height: 36px;
+  height: 44px;
 }
-.masc[aria-expanded='true'] {
-  padding-right: 12px;
-}
-.hint {
+.corner .hint {
+  right: 72px;
+  bottom: 16px;
   display: flex;
   align-items: center;
   gap: 4px;
-  color: var(--muted);
+  padding: 4px 4px 4px 14px;
+  color: var(--text2);
+  white-space: nowrap;
 }
-.talk {
+.corner .talk {
+  bottom: 68px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
+}
+.corner .talk-b {
+  margin-top: 14px;
+}
+.tour {
+  position: relative;
+  z-index: 71;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 20px;
   padding: 16px 24px;
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
 }
-.talk img {
+.tour img {
   height: 96px;
   flex: none;
 }
-.talk > div:nth-child(2) {
+.tour > div:nth-child(2) {
   flex: 1;
   max-width: 70ch;
 }
-.talk h2 {
+.talk h2,
+.tour h2 {
   font-size: 16px;
 }
-.talk p {
+.talk p,
+.tour p {
   margin-top: 4px;
   color: var(--text2);
+}
+/* The lower right corner belongs to the mascot: whatever scrolls or ends there stops above it. */
+.main .content > .page,
+.main .pad,
+.main .qa-r,
+.main .se > :last-child {
+  padding-bottom: 72px;
+}
+.main .status {
+  padding-right: 60px;
+}
+.ed ~ .corner > .masc {
+  right: 12px;
+  bottom: 0;
+  width: 36px;
+  height: 30px;
+}
+.ed ~ .corner > .masc img {
+  height: 28px;
+}
+.ed ~ .corner > .msg {
+  bottom: 42px;
+}
+.ed ~ .corner > .talk {
+  bottom: 42px;
 }
 .talk-b {
   display: flex;
@@ -1071,7 +1125,6 @@ label.row {
   flex: none;
 }
 .side-f {
-  border-top: 1px solid var(--line);
   padding-top: 8px;
   margin-top: 8px;
   display: grid;
@@ -2412,18 +2465,6 @@ figcaption small {
     width 0.2s,
     height 0.2s;
 }
-.strip.lead {
-  position: relative;
-  z-index: 71;
-  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
-}
-.strip.lead:not(.last) .strip-r {
-  display: none;
-}
-.strip.last .masc {
-  outline: 2px solid var(--accent-h);
-  color: var(--text);
-}
 .side-s > .cap:first-child {
   margin-top: 2px;
 }
@@ -2575,24 +2616,21 @@ figcaption small {
   .find kbd {
     display: none;
   }
-  .strip-r {
-    padding-left: 16px;
+  .corner .msg {
+    left: 12px;
   }
-  .masc span {
-    display: none;
-  }
-  .talk {
+  .tour {
     flex-wrap: wrap;
     gap: 10px 14px;
     padding: 12px 16px;
   }
-  .talk img {
+  .tour img {
     height: 56px;
   }
-  .talk > div:nth-child(2) {
+  .tour > div:nth-child(2) {
     flex: 1 1 70%;
   }
-  .talk-b {
+  .tour .talk-b {
     width: 100%;
   }
   .page {
@@ -2649,9 +2687,12 @@ figcaption small {
     padding: 16px;
     overflow: visible;
   }
+  .main .qa-r {
+    padding-bottom: 16px;
+  }
   .qa-d {
     order: 2;
-    padding: 16px;
+    padding: 16px 16px 72px;
   }
   .qa-f {
     margin-top: 0;
@@ -2672,13 +2713,6 @@ figcaption small {
     }
     .tl-n {
       hyphens: auto;
-    }
-    .toast {
-      flex-wrap: wrap;
-      gap: 4px 10px;
-    }
-    .toast > span {
-      flex: 1 1 140px;
     }
     .tl-g {
       --n: 108px;
@@ -2770,9 +2804,6 @@ figcaption small {
   }
   .tl-g {
     --n: 92px;
-  }
-  .strip-r .hint {
-    font-size: 13px;
   }
 }
 .sec {

@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { api, onUnauthorized } from './api/client.js';
 import { getSession } from './api/session.js';
 import { loadWorkspace } from './api/workspace.js';
-import { Strip } from './components/help.js';
+import { Help } from './components/help.js';
 import { Ask } from './components/kit.js';
 import { ImportDrawer, Palette, Sidebar } from './components/shell.js';
 import { NotFound } from './components/ui.js';
@@ -211,7 +211,7 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'settings') screen = html`<${Settings} sub=${r1} />`;
   else if (r0 === 'admin') screen = html`<${Settings} sub=${r1} area="admin" />`;
   else screen = html`<${NotFound} />`;
-  return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}<${Strip} toast=${w.toast} onCloseToast=${() => w.setToast(null)} /></main></div>
+  return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}<${Help} toast=${w.toast} onCloseToast=${() => w.setToast(null)} /></main></div>
     ${palette ? html`<${Palette} />` : null}${importOpen ? html`<${ImportDrawer} />` : null}
     ${w.question ? html`<${Ask} o=${w.question} onClose=${() => w.setQuestion(null)} />` : null}
   </${Ctx.Provider}>`;
