@@ -43,9 +43,9 @@
   padding: clamp(2.5rem, 5vw, 4.5rem) 0 clamp(3rem, 6vw, 5.5rem);
   overflow: hidden;
   background:
-    radial-gradient(26rem 24rem at 76% 46%, var(--lp-glow-core), transparent 72%),
-    radial-gradient(48rem 38rem at 78% 50%, var(--lp-glow), transparent 72%),
-    radial-gradient(80rem 48rem at 70% 70%, var(--lp-glow-far), transparent 75%),
+    radial-gradient(26rem 24rem at min(76%, 50% + 20rem) 46%, var(--lp-glow-core), transparent 72%),
+    radial-gradient(48rem 38rem at min(78%, 50% + 21rem) 50%, var(--lp-glow), transparent 72%),
+    radial-gradient(80rem 48rem at min(70%, 50% + 16rem) 70%, var(--lp-glow-far), transparent 75%),
     var(--landing-hero-bg);
 }
 
@@ -907,9 +907,20 @@
 .lp-beta {
   padding: clamp(3.5rem, 8vw, 6rem) 0;
   scroll-margin-top: 4rem;
+  --lp-beta-light: max(7rem, 50% - 24rem) 50%;
+
+  /* the light stays behind the mascot, however wide the screen is */
   background:
-    radial-gradient(34rem 26rem at 18% 55%, oklch(66% 0.18 45deg / 52%), transparent 72%),
-    radial-gradient(16rem 14rem at 20% 52%, oklch(84% 0.14 70deg / 45%), transparent 72%),
+    radial-gradient(
+      34rem 26rem at var(--lp-beta-light),
+      oklch(66% 0.18 45deg / 52%),
+      transparent 72%
+    ),
+    radial-gradient(
+      16rem 14rem at var(--lp-beta-light),
+      oklch(84% 0.14 70deg / 45%),
+      transparent 72%
+    ),
     oklch(20% 0.02 50deg);
   color: oklch(96% 0.01 85deg);
 }
@@ -1016,6 +1027,10 @@
 
   .lp-paper dl div {
     grid-template-columns: 8.5rem minmax(0, 1fr);
+  }
+
+  .lp-beta {
+    --lp-beta-light: 5rem 8rem;
   }
 
   .lp-beta-inner {
