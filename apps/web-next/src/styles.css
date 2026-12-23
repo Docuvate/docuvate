@@ -872,7 +872,7 @@ button.stat:hover {
 .ann::before {
   content: '';
   position: absolute;
-  inset: -3px;
+  inset: calc(-1 * var(--gap));
   border: 1.5px solid;
   border-radius: 3px;
 }
@@ -908,14 +908,14 @@ button.stat:hover {
 }
 .vline {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  top: calc(-1 * var(--gap));
+  bottom: calc(-1 * var(--gap));
   border-left: 1px dashed var(--a-table);
 }
 .hline {
   position: absolute;
-  left: -3px;
-  right: -3px;
+  left: calc(-1 * var(--gap));
+  right: calc(-1 * var(--gap));
   border-top: 1px dashed var(--a-table);
 }
 .cellsel {
@@ -1709,6 +1709,7 @@ form.srow > :last-child select {
   border-bottom: 1px solid var(--border-soft);
 }
 .gal-fields td {
+  white-space: normal;
   padding: 8px 0;
   border-bottom: 1px solid var(--border-soft);
   vertical-align: top;
