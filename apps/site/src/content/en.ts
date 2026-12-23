@@ -92,7 +92,7 @@ export const enContent: SiteContent = {
     meta: {
       title: 'Docuvate: contracts, invoices and deadlines in view',
       description:
-        'Docuvate reads your contracts and invoices, asks when it is unsure and shows what is due when. Servers in Germany, free during the closed beta.',
+        'Document management that reads your contracts and invoices, asks when it is unsure and shows what is due when. Servers in Germany, free during the closed beta.',
     },
     hero: {
       badge: 'Closed beta · free',

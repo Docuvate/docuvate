@@ -92,7 +92,7 @@ export const deContent: SiteContent = {
     meta: {
       title: 'Docuvate: Verträge, Rechnungen und Fristen im Blick',
       description:
-        'Docuvate liest Ihre Verträge und Rechnungen, fragt nach, wenn es unsicher ist, und zeigt, was wann fällig ist. Server in Deutschland, kostenlos in der Closed Beta.',
+        'Dokumentenverwaltung, die Verträge und Rechnungen liest, bei Unsicherheit nachfragt und zeigt, was wann fällig ist. Server in Deutschland, kostenlos in der Closed Beta.',
     },
     hero: {
       badge: 'Closed Beta · kostenlos',

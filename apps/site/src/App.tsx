@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { LocaleProvider } from './context/LocaleContext';
 import { SiteShell } from './components/SiteShell';
@@ -15,6 +16,7 @@ import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { DocsGuidePage } from './pages/DocsGuidePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { DOCS_GUIDES } from './lib/docsGuides';
+import { pageMetaForPath } from './lib/pageMeta';
 import { localeFromPathname } from './lib/routes';
 import {
   AutomationDetailPage,
@@ -27,6 +29,11 @@ import { TrustPage } from './pages/TrustPage';
 function SiteRoutes() {
   const location = useLocation();
   const locale = localeFromPathname(location.pathname);
+
+  // The first page brings its title in the HTML; this covers moving on inside the site.
+  useEffect(() => {
+    document.title = pageMetaForPath(location.pathname).title;
+  }, [location.pathname]);
 
   return (
     <LocaleProvider locale={locale}>

@@ -1,6 +1,6 @@
 qa-screenshots/*.png
 public/brand/
-public/og-image.png
+public/icon-*.png
 public/apple-touch-icon.png
 src/generated/
 public/openapi.json
