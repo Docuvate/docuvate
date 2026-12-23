@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* The strip at the bottom has its own space: messages on the left, help with the mascot on the
- * right. Help and tour open inside it and push the page up, so they never cover anything. */
+/* The mascot sits in the lower right corner; pages end above it, so it covers nothing. It opens the
+ * help for the page. The tour is docked at the bottom and pushes the page up. */
 import { useEffect, useState } from 'react';
 
-import { Icon, html } from '../lib/html.js';
+import { html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
 import { isRead } from '../state/model.js';
@@ -135,7 +135,7 @@ const TOUR = [
     to: 'overview',
     at: ['help'],
     t: 'Und wenn etwas unklar ist',
-    b: 'Hier unten bekommen Sie auf jeder Seite die passende Hilfe. Die Tour können Sie dort jederzeit wiederholen.',
+    b: 'Beim Maskottchen unten rechts bekommen Sie auf jeder Seite die passende Hilfe. Die Tour können Sie dort jederzeit wiederholen.',
   },
 ];
 const visible = (el) => {
@@ -148,7 +148,7 @@ const visible = (el) => {
     getComputedStyle(el).visibility !== 'hidden'
   );
 };
-const INERT = '.app > .side, .main > :not(.strip)';
+const INERT = '.app > .side, .main > :not(.tour, .tour-b)';
 
 /** Everything but the explained place is dimmed and cannot be clicked or focused. */
 function useSpotlight(step) {
@@ -189,7 +189,7 @@ function useSpotlight(step) {
     };
     timer = setTimeout(find, 60);
     frame = requestAnimationFrame(track);
-    document.querySelector('.talk-b .primary')?.focus({ preventScroll: true });
+    document.querySelector('.tour .primary')?.focus({ preventScroll: true });
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
@@ -199,7 +199,7 @@ function useSpotlight(step) {
   return spot;
 }
 
-export function Strip({ toast, onCloseToast }) {
+export function Help({ toast, onCloseToast }) {
   const { S, A, route } = useApp();
   const [help, setHelp] = useState(false);
   const [tour, setTour] = useState(null);
@@ -234,66 +234,64 @@ export function Strip({ toast, onCloseToast }) {
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [!!step, help]);
-  const open = help || step;
   const last = step && tour.i === tour.steps.length - 1;
   const move = (d) => setTour({ ...tour, i: tour.i + d });
-  return html`${step ? html`<div class="tour-b" aria-hidden="true">${spot ? html`<i style=${{ left: spot[0], top: spot[1], width: spot[2] - spot[0], height: spot[3] - spot[1] }}></i>` : null}</div>` : null}
-    <aside
-      class=${'strip ui' + (open ? ' open' : '') + (step ? ' lead' + (step.at.includes('help') ? ' last' : '') : '')}
-      aria-label="Meldungen und Hilfe"
-    >
+  return html`<div class="corner ui">
+      <div class="msg" role="status" aria-live="polite">
+        ${
+          toast
+            ? html`<div class="toast" key=${toast.id}>
+                <span>${toast.text}</span>${
+                  toast.undo
+                    ? html`<${Btn} onClick=${() => {
+                        toast.undo();
+                        onCloseToast();
+                      }}>Rückgängig</${Btn}>`
+                    : null
+                }<${IconBtn} n="x" s=${16} label="Meldung schließen" onClick=${onCloseToast} />
+              </div>`
+            : null
+        }
+      </div>
       ${
-        open
-          ? html`<section
-              class="talk"
-              aria-live="polite"
-              aria-label=${step ? 'Tour' : 'Hilfe zu dieser Seite'}
-            >
-              <img src=${MASCOT} alt="" />
-              <div>
-                <h2>${step ? step.t : title}</h2>
-                <p>${step ? step.b : text}</p>
-              </div>
+        help
+          ? html`<section id="page-help" class="talk" aria-live="polite" aria-label="Hilfe zu dieser Seite">
+              <h2>${title}</h2>
+              <p>${text}</p>
               <div class="talk-b">
-                ${
-                  step
-                    ? html`<span class="soft num">${tour.i + 1} von ${tour.steps.length}</span>${tour.i > 0 ? html`<${Btn} onClick=${() => move(-1)}>Zurück</${Btn}>` : null}${last ? null : html`<${Btn} onClick=${close}>Beenden</${Btn}>`}<${Btn} kind="primary" onClick=${last ? finish : () => move(1)}>${last ? 'Fertig' : 'Weiter'}</${Btn}>`
-                    : html`<${Btn} onClick=${start}>Tour starten</${Btn}><${Btn} kind="primary" onClick=${close}>Alles klar</${Btn}>`
-                }
+                <${Btn} onClick=${start}>Tour starten</${Btn}><${Btn} kind="primary" onClick=${close}>Alles klar</${Btn}>
               </div>
             </section>`
           : null
       }
-      <div class="strip-r">
-        <div class="msg" role="status" aria-live="polite">
-          ${
-            toast
-              ? html`<div class="toast" key=${toast.id}>
-                  <span>${toast.text}</span>${
-                    toast.undo
-                      ? html`<${Btn} onClick=${() => {
-                          toast.undo();
-                          onCloseToast();
-                        }}>Rückgängig</${Btn}>`
-                      : null
-                  }<${IconBtn} n="x" s=${16} label="Meldung schließen" onClick=${onCloseToast} />
-                </div>`
-              : null
-          }
-        </div>
-        ${S.hint && !open && !toast ? html`<span class="hint">Neu hier? <button type="button" class="lnk" onClick=${start}>Tour starten</button><${IconBtn} n="x" s=${14} label="Hinweis ausblenden" onClick=${A.hideHint} /></span>` : null}
-        <button
-          type="button"
-          class="masc"
-          disabled=${!!step}
-          data-tour="help"
-          aria-expanded=${!!open}
-          aria-label=${open ? 'Hilfe schließen' : 'Hilfe zu dieser Seite'}
-          onClick=${() => (open ? close() : setHelp(true))}
-        >
-          <span>${open ? 'Schließen' : 'Hilfe'}</span
-          >${open ? html`<${Icon} n="x" s=${18} />` : html`<img src=${MASCOT} alt="" />`}
-        </button>
-      </div>
-    </aside>`;
+      ${S.hint && route[0] === 'overview' && !help && !step ? html`<span class="hint">Neu hier? <button type="button" class="lnk" onClick=${start}>Tour starten</button><${IconBtn} n="x" s=${14} label="Hinweis ausblenden" onClick=${A.hideHint} /></span>` : null}
+      <button
+        type="button"
+        class="masc"
+        disabled=${!!step}
+        data-tour="help"
+        title=${help ? 'Hilfe schließen' : 'Hilfe zu dieser Seite'}
+        aria-expanded=${help}
+        aria-controls="page-help"
+        aria-label=${help ? 'Hilfe schließen' : 'Hilfe zu dieser Seite'}
+        onClick=${() => (help ? close() : setHelp(true))}
+      >
+        <img src=${MASCOT} alt="" />
+      </button>
+    </div>
+    ${
+      step
+        ? html`<div class="tour-b" aria-hidden="true">${spot ? html`<i style=${{ left: spot[0], top: spot[1], width: spot[2] - spot[0], height: spot[3] - spot[1] }}></i>` : null}</div>
+            <section class="tour ui" aria-live="polite" aria-label="Tour">
+              <img src=${MASCOT} alt="" />
+              <div>
+                <h2>${step.t}</h2>
+                <p>${step.b}</p>
+              </div>
+              <div class="talk-b">
+                <span class="soft num">${tour.i + 1} von ${tour.steps.length}</span>${tour.i > 0 ? html`<${Btn} onClick=${() => move(-1)}>Zurück</${Btn}>` : null}${last ? null : html`<${Btn} onClick=${close}>Beenden</${Btn}>`}<${Btn} kind="primary" onClick=${last ? finish : () => move(1)}>${last ? 'Fertig' : 'Weiter'}</${Btn}>
+              </div>
+            </section>`
+        : null
+    }`;
 }
