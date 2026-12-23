@@ -130,7 +130,7 @@ function App({ session, workspace, onSignedOut }) {
     setPalette,
     setImportOpen,
     setNavOpen,
-    hideHint: () => setHint(false),
+    setHint,
     openSection: setOpenSection,
     setTheme(next) {
       setTheme(next);

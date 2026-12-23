@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Overview: all schemas on one time axis, then what needs an answer, what comes next, and spending.
- * An empty archive is set up here first. */
+ * An archive without documents or schemas is set up here first. */
 import { useState } from 'react';
 
 import { Btn, Head, Page } from '../components/kit.js';
@@ -18,7 +18,8 @@ const CRUMBS = [{ t: 'Übersicht' }];
 
 export function Overview() {
   const { S } = useApp();
-  if (!S.docs.length) return html`<${Welcome} />`;
+  // Without a schema nothing can be read from a document, so the set-up stays until there is one.
+  if (!S.docs.length || !S.schemas.length) return html`<${Welcome} />`;
   const now = today();
   const next = dates(S)
     .filter((x) => x.date >= now)
@@ -129,7 +130,7 @@ function Welcome() {
     setBusy(null);
   };
   return html`<${Page} crumbs=${CRUMBS} cls="narrow"><${Head} title="Willkommen bei Docuvate" text="In drei Schritten zu einem sauberen Dokumentenbestand." /><ol class="start">
-    <li><b>Wessen Dokumente sind das?</b>${
+    <li data-tour="setup"><b>Wessen Dokumente sind das?</b>${
       ready
         ? html`<p>${plural(S.schemas.length, 'Schema', 'Schemas')}, ${plural(S.folders.length, 'Ordner', 'Ordner')} und ${plural(S.tags.filter((t) => !t.isInbox).length, 'Label', 'Labels')} sind angelegt. Alles lässt sich ändern.</p><${Btn} icon="layers" onClick=${() => nav('schemas')}>Ansehen</${Btn}>`
         : html`<p>
