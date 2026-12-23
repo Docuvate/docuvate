@@ -49,7 +49,8 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - Every object can be deleted. A deleted recognized object is stored as a region with role `ignore`
   (`block-corrections`, op `dismiss`), so a new analysis does not bring it back.
 - Field role `reference` ("Vorgang"): documents with the same contract or order number are one case in
-  the overview's timeline (`state/cases.js`). Open: use the cases in data views and automations, too.
+  the overview's timeline (`state/cases.js`). Orders that run across kinds of documents (same reference
+  field, two or more schemas) have a lane of their own, „Vorgänge“. Open: use the cases in data views and automations, too.
 - Files can be dropped anywhere on the window (`lib/useFileDrop.js`).
 - Stored layouts from before this version still contain page backgrounds as tables until the document
   is analysed again.

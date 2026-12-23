@@ -11,7 +11,7 @@ import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { addMonths, daysBetween, plural, showDate, showMoney, today } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { cases, terms } from '../state/cases.js';
+import { cases, projects, terms, withPayment } from '../state/cases.js';
 import { activeSchemas, amountOf, isRead, needsLook, sums } from '../state/model.js';
 
 const TERM = ['term_end', 'valid_until', 'notice_deadline'];
@@ -66,7 +66,7 @@ export function Timeline() {
 
   const monthName = (m) => showDate(m, { month: 'long', year: 'numeric' });
   /** The list under a lane: one line per document, documents of one case together. */
-  const list = (s, title, items, sub) => {
+  const list = (groupsOf, title, items, sub) => {
     const byId = new Map(items.map((x) => [x.d.id, x]));
     const line = (d, inside) => {
       const x = byId.get(d.id);
@@ -79,22 +79,147 @@ export function Timeline() {
       >`;
     };
     const byDay = (a, b) => byId.get(a.id).date.localeCompare(byId.get(b.id).date);
-    const groups = cases(
-      s,
-      items.map((x) => x.d)
-    ).map((c) => ({ ...c, docs: c.docs.sort(byDay) }));
+    const groups = groupsOf(items.map((x) => x.d)).map((c) => ({
+      ...c,
+      docs: c.docs.sort(byDay),
+    }));
     groups.sort((a, b) => byDay(a.docs[0], b.docs[0]));
     return html`<div class="tl-d">
       <b>${title}</b>
       <div class="tl-s">
         ${groups.map((c) =>
           c.docs.length > 1
-            ? html`<${Fragment} key=${c.id}><p class="tl-v"><span>${c.ref} · ${c.docs.length} Dokumente</span><b class="num">${moneyText(sums(S, c.docs))}</b></p>${c.docs.map((d) => line(d, true))}</${Fragment}>`
+            ? html`<${Fragment} key=${c.id}><p class="tl-v"><span>${c.caption ?? c.ref} · ${c.docs.length} Dokumente</span><b class="num">${c.caption && withPayment(S.schemas, c.docs).length ? 'Rechnungen ' : ''}${moneyText(sums(S, withPayment(S.schemas, c.docs)))}</b></p>${c.docs.map((d) => line(d, true))}</${Fragment}>`
             : line(c.docs[0], false)
         )}
       </div>
       <${IconBtn} n="x" s=${16} label="Schließen" onClick=${() => setCell(null)} />
     </div>`;
+  };
+
+  /** A lane of bars: the next few cases in full, the others counted per month. */
+  const bars = ({ id, name, head, items, until, groupsOf, stepsOf }) => {
+    const big = more.includes(id);
+    const shown = big ? items : items.slice(0, ROWS);
+    const rest = items.slice(shown.length);
+    const restCells = months.map((m) => {
+      const due = [];
+      for (const x of rest) {
+        const [date, what] =
+          x.notice && x.notice >= now
+            ? [x.notice, x.noticeName ?? 'kündbar bis']
+            : [x.steps ? null : x.stop, 'endet'];
+        if (date?.slice(0, 7) === m.slice(0, 7))
+          due.push({ d: x.noticeDoc ?? x.docs[0], date, what, unsure: x.unsure });
+      }
+      return { m, due };
+    });
+    const openCase = cell?.s === id ? items.find((x) => x.id === cell.id) : null;
+    const openMonth = cell?.s === id ? restCells.find((c) => c.m === cell.m && c.due.length) : null;
+    const toggle = (key) =>
+      setCell(
+        cell?.s === id && Object.keys(key).every((k) => cell[k] === key[k])
+          ? null
+          : { s: id, ...key }
+      );
+    return html`<${Fragment} key=${id}><div class="tl-r">
+        ${head}
+        <div class="tl-b"><div class=${big ? 'tl-all' : ''}>
+          ${shown.map((x) => {
+            const left = clamp(X(x.start));
+            const right = x.stop ? clamp(X(x.stop)) : 100;
+            const endsText = until(x);
+            const text = [
+              x.title,
+              x.docs.length > 1 && `${x.docs.length} Dokumente zu ${x.ref}`,
+              endsText,
+              x.notice && `${x.noticeName ?? 'kündbar bis'} ${showDate(x.notice)}`,
+              x.unsure && 'noch unsicher',
+            ].filter(Boolean);
+            const cls =
+              'tl-bar' +
+              (right - left < 6 ? ' slim' : '') +
+              (x.start < from ? ' in' : '') +
+              (!x.stop || x.stop > end ? ' on' : '') +
+              (x.unsure ? ' maybe' : '');
+            // The title starts after a diamond that sits on the beginning of the bar.
+            const mark = x.notice >= now ? X(x.notice) - left : -100;
+            // What is due stands beside the diamond, where the bar has room for its title before it.
+            const beside =
+              x.noticeName && mark >= (N < 4 ? 50 : 28) && X(x.notice) < (N < 4 ? 45 : 78);
+            const room =
+              beside || (x.steps && mark > (right - left) / 2)
+                ? { paddingRight: `calc(${Math.max(0, right - left - mark)}% + 10px)` }
+                : mark > -3 && mark < (N < 4 ? 50 : 28)
+                  ? { paddingLeft: `calc(${Math.max(0, mark)}% + 14px)` }
+                  : {};
+            return html`<div class="tl-l" key=${x.id}>
+              <button
+                type="button"
+                class=${cls}
+                style=${{ left: left + '%', width: Math.max(1, right - left) + '%', ...room }}
+                aria-label=${text.join(', ')}
+                title=${text.join(' · ')}
+                aria-expanded=${x.docs.length > 1 ? openCase === x : undefined}
+                onClick=${() => (x.docs.length > 1 ? toggle({ id: x.id }) : nav('doc/' + x.docs[0].id))}
+              >
+                <span>${x.steps && N < 4 ? x.ref : x.title}</span>${x.docs.length > 1 ? html`<em>${x.docs.length}</em>` : null}${beside ? null : html`<small>${endsText}</small>`}</button
+              >${x.notice && x.notice >= now && x.notice >= from && x.notice < end ? html`<i class="tl-k" style=${{ left: X(x.notice) + '%' }}></i>` : null}${beside ? html`<small class="tl-w" aria-hidden="true" style=${{ left: X(x.notice) + '%' }}>${endsText}</small>` : null}
+            </div>`;
+          })}
+          ${shown.length ? null : html`<p class="tl-e">Nichts in diesem Zeitraum</p>`}</div>${
+            restCells.some((c) => c.due.length)
+              ? html`<div class="tl-c tl-rest">
+                  ${restCells.map((c) => (c.due.length ? html`<button type="button" key=${c.m} class="tl-cell" aria-expanded=${openMonth === c} aria-label=${`${name}, ${monthName(c.m)}: ${plural(c.due.length, 'weitere Frist', 'weitere Fristen')}`} onClick=${() => toggle({ m: c.m })}><small><i class="tl-k k-k"></i>${c.due.length}</small></button>` : html`<span key=${c.m}></span>`))}
+                </div>`
+              : null
+          }${items.length > ROWS ? html`<button type="button" class="lnk" onClick=${() => setMore(big ? more.filter((y) => y !== id) : [...more, id])}>${big ? 'Nur die nächsten zeigen' : `${items.length - ROWS} weitere, davon ${rest.filter((x) => x.next && x.next < end).length} mit Frist in diesem Zeitraum`}</button>` : null}
+        </div>
+      </div>
+      ${
+        openCase
+          ? list(
+              groupsOf,
+              openCase.steps ? 'Vorgang ' + openCase.ref : openCase.title,
+              stepsOf(openCase),
+              true
+            )
+          : openMonth
+            ? list(groupsOf, `Weitere Fristen im ${monthName(openMonth.m)}`, openMonth.due)
+            : null
+      }</${Fragment}>`;
+  };
+
+  const running = projects(
+    lanes.map((l) => l.s),
+    lanes.flatMap((l) => l.docs),
+    now
+  );
+  const projectLane = () => {
+    const byDoc = new Map(running.flatMap((x) => x.docs.map((d) => [d.id, x])));
+    return bars({
+      id: 'projects',
+      name: 'Vorgänge',
+      head: html`<div class="tl-n"><b>Vorgänge</b><small>${running.length} mit mehreren Dokumentarten</small></div>`,
+      items: running.filter((x) => x.start < end && x.stop >= from),
+      until: (x) =>
+        x.notice ? `${x.noticeName} ${showDate(x.notice)}` : 'zuletzt ' + showDate(x.stop),
+      groupsOf: (ds) => {
+        const found = new Map();
+        for (const d of ds) {
+          const x = byDoc.get(d.id);
+          found.set(x.id, {
+            id: x.id,
+            ref: x.ref,
+            caption: x.docs[0].title,
+            docs: [...(found.get(x.id)?.docs ?? []), d],
+          });
+        }
+        return [...found.values()];
+      },
+      stepsOf: (x) =>
+        x.steps.map((y) => ({ d: y.d, date: y.date, what: y.kind, unsure: y.unsure })),
+    });
   };
 
   const lane = ({ s, docs }) => {
@@ -116,88 +241,15 @@ export function Timeline() {
       s.fields.some((f) => TERM.includes(f.role)) && !s.fields.some((f) => EVENT.includes(f.role));
     if (isRange) {
       const items = terms(s, docs, now).filter((x) => x.start < end && (!x.stop || x.stop >= from));
-      const big = more.includes(s.id);
-      const shown = big ? items : items.slice(0, ROWS);
-      const rest = items.slice(shown.length);
-      const restCells = months.map((m) => {
-        const due = [];
-        for (const x of rest) {
-          const [date, what] =
-            x.notice && x.notice >= now ? [x.notice, 'kündbar bis'] : [x.stop, 'endet'];
-          if (date?.slice(0, 7) === m.slice(0, 7))
-            due.push({ d: x.docs[0], date, what, unsure: x.unsure });
-        }
-        return { m, due };
+      return bars({
+        id: s.id,
+        name: s.name,
+        head,
+        items,
+        until: (x) => (x.stop ? 'bis ' + showDate(x.stop) : 'Ende nicht bekannt'),
+        groupsOf: (ds) => cases(s, ds),
+        stepsOf: (x) => x.docs.map((d) => ({ d, date: d.date })),
       });
-      const openCase = cell?.s === s.id ? items.find((x) => x.id === cell.id) : null;
-      const openMonth =
-        cell?.s === s.id ? restCells.find((c) => c.m === cell.m && c.due.length) : null;
-      const toggle = (key) =>
-        setCell(
-          cell?.s === s.id && Object.keys(key).every((k) => cell[k] === key[k])
-            ? null
-            : { s: s.id, ...key }
-        );
-      return html`<${Fragment} key=${s.id}><div class="tl-r">
-        ${head}
-        <div class="tl-b"><div class=${big ? 'tl-all' : ''}>
-          ${shown.map((x) => {
-            const left = clamp(X(x.start));
-            const right = x.stop ? clamp(X(x.stop)) : 100;
-            const until = x.stop ? 'bis ' + showDate(x.stop) : 'Ende nicht bekannt';
-            const text = [
-              x.title,
-              x.docs.length > 1 && `${x.docs.length} Dokumente zu ${x.ref}`,
-              until,
-              x.notice && 'kündbar bis ' + showDate(x.notice),
-              x.unsure && 'noch unsicher',
-            ].filter(Boolean);
-            const cls =
-              'tl-bar' +
-              (x.start < from ? ' in' : '') +
-              (!x.stop || x.stop > end ? ' on' : '') +
-              (x.unsure ? ' maybe' : '');
-            // The title starts after a diamond that sits on the beginning of the bar.
-            const mark = x.notice >= now ? X(x.notice) - left : -100;
-            const room =
-              mark > -3 && mark < (N < 4 ? 50 : 28)
-                ? { paddingLeft: `calc(${Math.max(0, mark)}% + 14px)` }
-                : {};
-            return html`<div class="tl-l" key=${x.id}>
-              <button
-                type="button"
-                class=${cls}
-                style=${{ left: left + '%', width: Math.max(1, right - left) + '%', ...room }}
-                aria-label=${text.join(', ')}
-                title=${text.join(' · ')}
-                aria-expanded=${x.docs.length > 1 ? openCase === x : undefined}
-                onClick=${() => (x.docs.length > 1 ? toggle({ id: x.id }) : nav('doc/' + x.docs[0].id))}
-              >
-                <span>${x.title}</span>${x.docs.length > 1 ? html`<em>${x.docs.length}</em>` : null}<small>${until}</small></button
-              >${x.notice && x.notice >= now && x.notice >= from && x.notice < end ? html`<i class="tl-k" style=${{ left: X(x.notice) + '%' }}></i>` : null}
-            </div>`;
-          })}
-          ${shown.length ? null : html`<p class="tl-e">Nichts in diesem Zeitraum</p>`}</div>${
-            restCells.some((c) => c.due.length)
-              ? html`<div class="tl-c tl-rest">
-                  ${restCells.map((c) => (c.due.length ? html`<button type="button" key=${c.m} class="tl-cell" aria-expanded=${openMonth === c} aria-label=${`${s.name}, ${monthName(c.m)}: ${plural(c.due.length, 'weitere Frist', 'weitere Fristen')}`} onClick=${() => toggle({ m: c.m })}><small><i class="tl-k k-k"></i>${c.due.length}</small></button>` : html`<span key=${c.m}></span>`))}
-                </div>`
-              : null
-          }${items.length > ROWS ? html`<button type="button" class="lnk" onClick=${() => setMore(big ? more.filter((y) => y !== s.id) : [...more, s.id])}>${big ? 'Nur die nächsten zeigen' : `${items.length - ROWS} weitere, davon ${rest.filter((x) => x.next && x.next < end).length} mit Frist in diesem Zeitraum`}</button>` : null}
-        </div>
-      </div>
-      ${
-        openCase
-          ? list(
-              s,
-              openCase.title,
-              openCase.docs.map((d) => ({ d, date: d.date })),
-              true
-            )
-          : openMonth
-            ? list(s, `Weitere Fristen im ${monthName(openMonth.m)}`, openMonth.due)
-            : null
-      }</${Fragment}>`;
     }
     const cells = months.map((m) => {
       const items = docs
@@ -235,12 +287,12 @@ export function Timeline() {
             </button>`
           : html`<span key=${c.m}></span>`
     )}</div></div>
-      ${open0 ? list(s, `${s.name} im ${monthName(open0.m)}`, open0.items) : null}</${Fragment}>`;
+      ${open0 ? list((ds) => cases(s, ds), `${s.name} im ${monthName(open0.m)}`, open0.items) : null}</${Fragment}>`;
   };
 
   const quarter = Math.ceil(N / 4);
   return html`<div class="tline"><header class="tl-h"><h2>Ihre Daten im Zeitverlauf</h2><${IconBtn} n="chevron-left" label="Früher" onClick=${() => move(-quarter)} /><${Btn} onClick=${() => move(0)} disabled=${!offset}>Heute</${Btn}><${IconBtn} n="chevron-right" label="Später" onClick=${() => move(quarter)} /></header>
     <div class="tl-g" style=${{ '--m': N }}><div class="tl-r tl-m"><span class="tl-n"></span><div class="tl-b tl-c">${months.map((m, i) => html`<span key=${m} class=${m.slice(0, 7) === now.slice(0, 7) ? 'now' : ''}>${showDate(m, { month: 'short' })}${i === 0 || m.slice(5, 7) === '01' ? html`<small>${m.slice(0, 4)}</small>` : null}</span>`)}</div></div>
-      ${(all ? lanes : lanes.slice(0, LANES)).map(lane)}${now >= from && now < end ? html`<div class="tl-t" aria-hidden="true"><i style=${{ left: X(now) + '%' }}></i></div>` : null}</div>
-    <footer class="legend"><span><i class="k-ev"></i>Zahlung oder Termin</span><span><i class="k-bar"></i>Laufzeit</span><span><i class="tl-k k-k"></i>Kündbar bis</span><span><i class="k-ev maybe"></i>noch unsicher</span><span class="grow"></span>${lanes.length > LANES ? html`<button type="button" class="lnk" onClick=${() => setAll(!all)}>${all ? 'Weniger Dokumentarten' : `${lanes.length - LANES} weitere Dokumentarten`}</button>` : null}${without > 0 ? html`<a href=${BASE + 'documents/none'}>${plural(without, 'Dokument', 'Dokumente')} ohne Schema</a>` : null}</footer></div>`;
+      ${running.length ? projectLane() : null}${(all ? lanes : lanes.slice(0, LANES)).map(lane)}${now >= from && now < end ? html`<div class="tl-t" aria-hidden="true"><i style=${{ left: X(now) + '%' }}></i></div>` : null}</div>
+    <footer class="legend"><span><i class="k-ev"></i>Zahlung oder Termin</span><span><i class="k-bar"></i>Laufzeit</span><span><i class="tl-k k-k"></i>${running.length ? 'Nächste Frist' : 'Kündbar bis'}</span><span><i class="k-ev maybe"></i>noch unsicher</span><span class="grow"></span>${lanes.length > LANES ? html`<button type="button" class="lnk" onClick=${() => setAll(!all)}>${all ? 'Weniger Dokumentarten' : `${lanes.length - LANES} weitere Dokumentarten`}</button>` : null}${without > 0 ? html`<a href=${BASE + 'documents/none'}>${plural(without, 'Dokument', 'Dokumente')} ohne Schema</a>` : null}</footer></div>`;
 }
