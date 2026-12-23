@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cases, terms } from '../src/state/cases.js';
+import { cases, projects, terms, withPayment } from '../src/state/cases.js';
 
 const contract = {
   fields: [
@@ -51,4 +51,58 @@ test('the newest amendment decides the end, and the next decision comes first', 
   assert.deepEqual([second.title, second.start, second.stop], ['alt', '2024-01-01', '2028-12-31']);
   assert.equal(second.docs.length, 3);
   assert.deepEqual([last.title, last.next], ['vorbei', null]);
+});
+
+test('one order runs across kinds of documents, and only invoices are added up', () => {
+  const ref = { key: 'auftrag', type: 'text', role: 'reference' };
+  const schemas = [
+    {
+      id: 'offer',
+      name: 'Angebot',
+      fields: [ref, { key: 'datum', type: 'date' }, { key: 'summe', type: 'currency' }],
+    },
+    {
+      id: 'defect',
+      name: 'Mängelanzeige',
+      fields: [
+        ref,
+        { key: 'datum', type: 'date' },
+        { key: 'frist', name: 'Frist zur Beseitigung', type: 'date', role: 'deadline' },
+      ],
+    },
+    {
+      id: 'invoice',
+      name: 'Rechnung',
+      fields: [ref, { key: 'summe', type: 'currency', role: 'payable' }],
+    },
+    { id: 'contract', name: 'Vertrag', fields: [{ ...ref, key: 'vertragsnummer' }] },
+  ];
+  const of = (schema, d) => ({ ...d, schema });
+  const docs = [
+    of('invoice', doc('rechnung', '2026-12-01', { auftrag: 'au 7', summe: 100 })),
+    of('offer', doc('angebot', '2026-12-05', { auftrag: 'AU7', datum: '2026-03-01', summe: 900 })),
+    of(
+      'defect',
+      doc('mangel', '2026-12-10', { auftrag: 'AU 7', datum: '2026-12-10', frist: '2027-01-15' })
+    ),
+    // Two invoices of one order are grouped in their own lane; a contract with the same number is another thing.
+    of('invoice', doc('r1', '2026-10-01', { auftrag: 'AU8' })),
+    of('invoice', doc('r2', '2026-11-01', { auftrag: 'AU8' })),
+    of('contract', doc('vertrag', '2026-11-01', { vertragsnummer: 'AU8' })),
+  ];
+  const found = projects(schemas, docs, '2026-12-23');
+  assert.equal(found.length, 1);
+  const [p] = found;
+  assert.deepEqual(
+    p.docs.map((d) => d.id),
+    ['angebot', 'rechnung', 'mangel']
+  );
+  assert.deepEqual(
+    [p.start, p.stop, p.notice, p.noticeName, p.noticeDoc.id],
+    ['2026-03-01', '2027-01-15', '2027-01-15', 'Frist zur Beseitigung', 'mangel']
+  );
+  assert.deepEqual(
+    withPayment(schemas, p.docs).map((d) => d.id),
+    ['rechnung']
+  );
 });

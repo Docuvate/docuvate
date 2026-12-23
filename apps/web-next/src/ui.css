@@ -1555,6 +1555,19 @@ label.row {
   outline: 2px dashed var(--info);
   outline-offset: -2px;
 }
+.tl-bar.slim > * {
+  display: none;
+}
+.tl-w {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  margin-left: 12px;
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .tl-k {
   position: absolute;
   top: 8px;
@@ -1655,8 +1668,17 @@ label.row {
 .tl-d a:hover span {
   text-decoration: underline;
 }
+.tl-d a b {
+  flex: none;
+}
+.tl-v b {
+  text-align: right;
+}
 .tl-d a span {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .tl-d time {
   color: var(--accent-h);
