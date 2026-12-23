@@ -467,7 +467,7 @@ function FieldDef({ fl, keys, upd, onDelete }) {
                 <option value="">Keine</option>
                 ${SCHEMA_FIELD_ROLES.filter((r) => fieldRoleFitsType(r, fl.type)).map((r) => html`<option key=${r} value=${r}>${SCHEMA_FIELD_ROLE_LABELS[r]}</option>`)}</select
               ><span class="muted" style=${{ fontSize: 12 }}
-                >${isDateFieldRole(fl.role) ? 'Mit Rolle erscheint das Datum im Kalender und auf der Übersicht.' : fl.role ? 'Mit Rolle zählt der Betrag bei Zahlungen und Ausgaben.' : 'Wofür der Wert steht. Der Typ bleibt für Erkennung und Prüfung zuständig.'}</span
+                >${isDateFieldRole(fl.role) ? 'Mit Rolle erscheint das Datum im Kalender und auf der Übersicht.' : fl.role === 'reference' ? 'Dokumente mit derselben Nummer gehören zusammen, zum Beispiel ein Vertrag mit Nachträgen oder Abschlags- und Schlussrechnungen.' : fl.role ? 'Mit Rolle zählt der Betrag bei Zahlungen und Ausgaben.' : 'Wofür der Wert steht. Der Typ bleibt für Erkennung und Prüfung zuständig.'}</span
               ></span
             >
           </div>`
@@ -574,8 +574,7 @@ function SchemaAssign({ s, upd }) {
         ${s.assign.labelIds.map((id) => {
           const t = tags.find((x) => x.id === id);
           return html`<span key=${id} class="chip on">${t?.name ?? id}<button aria-label=${'Label entfernen: ' + (t?.name ?? '')} style=${{ border: 0, background: 'none', color: 'inherit' }} onClick=${() => upd({ assign: { ...s.assign, labelIds: s.assign.labelIds.filter((x) => x !== id), labels: s.assign.labels.filter((n) => n !== t?.name) } })}>×</button></span>`;
-        }
-      )}
+        })}
         <select class="input" style=${{ width: 180 }} aria-label="Label hinzufügen" value=${add} onChange=${(
           e
         ) => {

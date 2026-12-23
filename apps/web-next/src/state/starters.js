@@ -42,4 +42,20 @@ export const STARTERS = [
     },
     folders: ['Buchhaltung', 'Kunden', 'Lieferanten', 'Verträge', 'Personal'],
   },
+  {
+    id: 'startup',
+    icon: 'rocket',
+    name: 'Unser Start-up',
+    desc: 'Businessplan, Produkte, Förderung und Beteiligungen.',
+    labelSet: 'startup',
+    schemas: {
+      businessplan: 'Businessplan',
+      geschaeftsmodell: 'Geschäftsmodell',
+      produktblatt: 'Produktportfolio',
+      beteiligung: 'Beteiligung',
+      foerderbescheid: 'Förderung',
+      nda: 'Vertraulichkeit',
+    },
+    folders: ['Gründung', 'Produkte', 'Finanzierung', 'Kunden', 'Buchhaltung'],
+  },
 ];

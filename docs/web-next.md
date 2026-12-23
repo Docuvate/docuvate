@@ -42,6 +42,18 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - The end-to-end suite covers every page, corrections and the search. Marking regions and correcting
   tables in the editor were only covered in the previous app; add them for this one.
 
+## State (23.12.2026): editor and overview after the first feedback
+
+- The outline covers the whole document (`editor/objects.js` `outline`): headings of every page, the
+  other objects of the open one. "Seiten" shows real previews, rendered in the browser on demand.
+- Every object can be deleted. A deleted recognized object is stored as a region with role `ignore`
+  (`block-corrections`, op `dismiss`), so a new analysis does not bring it back.
+- Field role `reference` ("Vorgang"): documents with the same contract or order number are one case in
+  the overview's timeline (`state/cases.js`). Open: use the cases in data views and automations, too.
+- Files can be dropped anywhere on the window (`lib/useFileDrop.js`).
+- Stored layouts from before this version still contain page backgrounds as tables until the document
+  is analysed again.
+
 ## Plan: replace sample data with the API, screen by screen
 Each step: API adapter (`src/api/*`) that maps DTOs to the prototype's shapes, then remove the
 sample constant. Same-origin `/api/v1`, Better Auth session cookie.

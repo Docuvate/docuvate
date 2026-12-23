@@ -356,7 +356,7 @@ export async function remapActiveRegionsOnClient(
   irSha256Hex: string
 ): Promise<void> {
   const active = await client.query(
-    `SELECT r.id, r.page, r.x0, r.y0, r.x1, r.y1, r.ir_sha256, r.bound_text
+    `SELECT r.id, r.role, r.page, r.x0, r.y0, r.x1, r.y1, r.ir_sha256, r.bound_text
      FROM document_regions r
      WHERE r.document_id = $1 AND r.superseded_by IS NULL`,
     [documentId]
@@ -404,7 +404,9 @@ export async function remapActiveRegionsOnClient(
         [regionId, uniqueBlockIndexes(remapped.tokens)]
       );
     }
-    const snapped = remapped.snappedRect;
+    // A located value follows its words; tables, blocks and dismissed areas keep the place a person
+    // gave them.
+    const snapped = parseRole(row.role) === 'field' ? remapped.snappedRect : null;
     await client.query(
       `UPDATE document_regions
        SET ir_sha256 = $2,

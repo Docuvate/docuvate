@@ -17797,7 +17797,8 @@
             "enum": [
               "create",
               "reanchor",
-              "remove"
+              "remove",
+              "dismiss"
             ],
             "type": "string"
           },
@@ -17829,7 +17830,8 @@
             "enum": [
               "heading",
               "text",
-              "image"
+              "image",
+              "table"
             ],
             "type": "string"
           },
@@ -20031,6 +20033,7 @@
               "appointment",
               "payable",
               "receivable",
+              "reference",
               null
             ]
           }

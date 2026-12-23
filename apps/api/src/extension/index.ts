@@ -28,6 +28,9 @@ export {
 } from '../shared/infrastructure/auth/auth-extension-hooks.js';
 export { Public } from '../shared/infrastructure/auth/public.decorator.js';
 
+// Removing a person with everything they own (the extension decides who may and whom)
+export { deleteUserAccount } from '../modules/admin/application/delete-user-account.js';
+
 // Invitations: create one and send its mail (an extension attaches its own data to the id)
 export { deliverUserInvitation } from '../modules/admin/application/send-user-invitation.js';
 export {

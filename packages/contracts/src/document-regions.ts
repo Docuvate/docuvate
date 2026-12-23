@@ -11,7 +11,8 @@ export type DocumentCorrectionStatus = 'active' | 'withdrawn';
 export type FieldCorrectionOp = 'create' | 'reanchor' | 'edit_value' | 'remove' | 'reject_suggestion';
 export type FieldCorrectionScope = 'document' | 'label' | 'always';
 export type TableCorrectionOp = 'create' | 'set_headers' | 'set_grid' | 'edit_cell' | 'remove';
-export type BlockCorrectionOp = 'create' | 'reanchor' | 'remove';
+/** `dismiss` hides a recognized object; removing the resulting region shows it again. */
+export type BlockCorrectionOp = 'create' | 'reanchor' | 'remove' | 'dismiss';
 export type DocumentRegionBlockType = 'heading' | 'text' | 'image';
 export type DocumentRegionTableType = 'line_items' | 'key_value' | 'other';
 
@@ -214,7 +215,8 @@ export interface ApplyBlockCorrectionRequest {
   y0?: number;
   x1?: number;
   y1?: number;
-  blockType?: DocumentRegionBlockType;
+  /** `table` only with `dismiss`; tables themselves are saved through table corrections. */
+  blockType?: DocumentRegionBlockType | 'table';
   headingLevel?: number | null;
   beforeRegionId?: string | null;
 }
