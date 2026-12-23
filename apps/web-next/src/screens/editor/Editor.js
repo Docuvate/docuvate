@@ -862,7 +862,7 @@ export function Editor({ docId, focusKey }) {
             : html`<div
                 class="sheet"
                 ref=${sheetRef}
-                style=${{ width: PW * scale, height: PH * scale }}
+                style=${{ width: PW * scale, height: PH * scale, '--gap': Math.min(3, 3 * scale) + 'px' }}
                 onMouseDown=${onDown}
               >
                 ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<${PageWait} doc=${doc} status=${source.status} />`}

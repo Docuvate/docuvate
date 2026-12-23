@@ -584,4 +584,74 @@ export const BUILTIN_LABEL_SETS: readonly LabelSetEntry[] = [
       },
     ],
   },
+  {
+    id: 'bau',
+    name: 'Handwerk und Bau',
+    icon: 'hammer',
+    category: 'bau',
+    description:
+      'Ein Bauvorhaben vom Angebot bis zum Ende der Gewährleistung, für Betriebe und Bauherren.',
+    tags: ['Handwerk', 'Baustelle'],
+    author: 'Docuvate',
+    version: 1,
+    license: 'CC-BY-4.0',
+    labels: [
+      {
+        name: 'Angebot',
+        color: '#c2410c',
+        description: 'Angebote und Kostenvoranschläge mit Leistungen, Preisen und Bindefrist.',
+      },
+      {
+        name: 'Leistungsverzeichnis',
+        color: '#c2410c',
+        description: 'Ausschreibungen und Leistungsverzeichnisse mit Positionen und Mengen.',
+      },
+      {
+        name: 'Auftrag',
+        color: '#c2410c',
+        description: 'Auftragserteilungen, Auftragsbestätigungen und Bauverträge.',
+      },
+      {
+        name: 'Nachtrag',
+        color: '#c2410c',
+        description:
+          'Nachtragsangebote und Anordnungen zu geänderten oder zusätzlichen Leistungen.',
+      },
+      {
+        name: 'Aufmaß',
+        color: '#c2410c',
+        description: 'Aufmaßblätter und Mengenermittlungen mit Räumen, Maßen und Einheiten.',
+      },
+      {
+        name: 'Bautagebuch',
+        color: '#c2410c',
+        description: 'Bautagesberichte mit Wetter, Personal, Arbeiten und Vorkommnissen.',
+      },
+      {
+        name: 'Abnahme',
+        color: '#c2410c',
+        description: 'Abnahmeprotokolle und Übergabeprotokolle mit Ergebnis und Unterschriften.',
+      },
+      {
+        name: 'Mangel',
+        color: '#c2410c',
+        description: 'Mängelanzeigen, Mängellisten und Nachweise über die Beseitigung.',
+      },
+      {
+        name: 'Abschlagsrechnung',
+        color: '#c2410c',
+        description: 'Abschlags- und Teilrechnungen für bereits ausgeführte Arbeiten.',
+      },
+      {
+        name: 'Schlussrechnung',
+        color: '#c2410c',
+        description: 'Schlussrechnungen mit Abzug der gezahlten Abschläge.',
+      },
+      {
+        name: 'Pläne und Fotos',
+        color: '#c2410c',
+        description: 'Grundrisse, Zeichnungen, Skizzen und Fotos der Baustelle.',
+      },
+    ],
+  },
 ];
