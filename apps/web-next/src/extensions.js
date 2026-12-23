@@ -5,6 +5,9 @@
  *   settingsSections: [{ id, label, icon, scope: 'all' | 'admin', mount(container, ctx) -> cleanup }]
  *     available?(ctx) -> Promise<boolean>: leave the section out while its feature is not set up
  *   workspaceLabel?: (ctx) => Promise<string | null>
+ *   errorTexts?: { key: text } for the error keys of its API
+ *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
+ *     `close()` to go on to the app and `signOut()`
  * `ctx` is { api, toast, user, errorText }. Sections draw into their own container, so an extension needs no
  * access to this app's React. */
 const BASE = import.meta.env?.BASE_URL ?? '/';

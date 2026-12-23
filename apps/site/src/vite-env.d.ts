@@ -4,7 +4,6 @@
 
 interface ImportMetaEnv {
   readonly VITE_SCREENSHOT_ASSET_SHA?: string;
-  readonly VITE_PREVIEW_TOOLS?: string;
 }
 
 interface ImportMeta {

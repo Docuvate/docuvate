@@ -78,7 +78,9 @@ so an extension can create invitations and attach its own data to the invitation
 `apps/web-next` loads an optional ES module `ext/web-next.js` from its own origin. Without it nothing
 changes. The module exports `settingsSections` (`{ id, label, icon, scope: 'all' | 'admin',
 mount(container, ctx) -> cleanup, available?(ctx) -> Promise<boolean> }`; a section that is not
-available stays out of the menu) and optionally `workspaceLabel(ctx)`; `ctx` is
+available stays out of the menu) and optionally `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
+for the error keys of its API) and `startPage(ctx) -> Promise<mount | null>`, a
+page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx` is
 `{ api, toast, ask, user, errorText }`. Sections draw into their own container, so the extension does not need the
 app's React.
 

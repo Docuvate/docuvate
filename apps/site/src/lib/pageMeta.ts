@@ -67,19 +67,6 @@ export function pageMetaForPath(pathname: string): PageHelmet {
     }
   }
 
-  if (path === '/werkzeuge/kuendigungsfrist' || path === '/tools/notice-period') {
-    return {
-      ...base,
-      title:
-        locale === 'de'
-          ? 'Kündigungsfrist berechnen: bis wann kündigen? | Docuvate'
-          : 'Notice period calculator | Docuvate',
-      description:
-        locale === 'de'
-          ? 'Vertragsende und Kündigungsfrist eintragen und den letzten Kündigungstag in den Kalender übernehmen. Kostenlos und ohne Anmeldung.'
-          : 'Enter the end of the contract and the notice period, and add the last day to give notice to your calendar. Free, no sign-up.',
-    };
-  }
   if (path === '/vertrauen') {
     return {
       ...base,
