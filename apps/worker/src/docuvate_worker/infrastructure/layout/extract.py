@@ -171,6 +171,23 @@ def _cell_role_for(
     return role
 
 
+def _is_table_frame(table, page_width: float, page_height: float) -> bool:
+    """Page backgrounds and boxes around text are ruled rectangles too, but not tables.
+
+    A table lies on the page and has more than one cell. Browser-printed PDFs draw a background
+    that reaches far beyond the page.
+    """
+    x0, top, x1, bottom = table.bbox
+    slack_x, slack_y = page_width * 0.02, page_height * 0.02
+    on_page = (
+        x0 >= -slack_x
+        and top >= -slack_y
+        and x1 <= page_width + slack_x
+        and bottom <= page_height + slack_y
+    )
+    return on_page and sum(cell is not None for row in table.rows for cell in row.cells) > 1
+
+
 def _extract_tables(
     page, page_num: int, page_width: float, page_height: float
 ) -> list[LayoutIrTable]:
@@ -189,6 +206,8 @@ def _extract_tables(
         if not table.rows:
             continue
         x0, top, x1, bottom = table.bbox
+        if not _is_table_frame(table, page_width, page_height):
+            continue
         nx, ny, nw, nh = _norm_box(x0, top, x1, bottom, page_width, page_height)
         row_cells: list[tuple[LayoutIrTableCell, ...]] = []
         max_cols = 0

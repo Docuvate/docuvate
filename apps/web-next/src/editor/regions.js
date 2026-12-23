@@ -29,9 +29,14 @@ export function regionToObject(r, labelOf) {
     for (let i = 0; i < t.headerRows; i += 1) roles[i] = 'header';
     for (let i = 0; i < t.footerRows; i += 1) roles[nrows - 1 - i] = 'total';
     for (const x of t.rowRoles) roles[x.row] = x.role === 'subtotal' ? 'total' : 'section';
+    // The outer lines are the frame; older regions carry a narrower rectangle around the words.
+    const span = (axis) => t.rules.filter((x) => x.axis === axis).map((x) => x.pos).sort((a, b) => a - b);
+    const [ys, xs] = [span('row'), span('col')];
+    if (ys.length > 1) Object.assign(base, { y: ys[0], h: ys.at(-1) - ys[0] });
+    if (xs.length > 1) Object.assign(base, { x: xs[0], w: xs.at(-1) - xs[0] });
     return {
       ...base, type: 'table', label: 'Tabelle', semantic: { line_items: 'Positionen', key_value: 'Schlüssel/Wert', other: 'Tabelle' }[t.tableType],
-      tableType: t.tableType, cols: rel('col', r.x0, r.x1 - r.x0), rows: rel('row', r.y0, r.y1 - r.y0), roles,
+      tableType: t.tableType, cols: rel('col', base.x, base.w), rows: rel('row', base.y, base.h), roles,
       merges: t.merges.map((m) => ({ r: m.row0, c: m.col0, cs: m.colSpan, rs: m.rowSpan })), grid, head: grid[0] ?? [], cells: grid.slice(1),
       borders: t.rules.some((x) => x.line !== 'unknown' && x.line !== 'none') ? 'teilweise' : 'keine erkannt',
     };
@@ -104,19 +109,33 @@ export async function removeObject(docId, o) {
   await api(`/documents/${docId}/${path}`, { method: 'POST', body });
 }
 
+/** Region of a dismissed recognized object → its kind and place; null for every other region. */
+export function regionToDismissed(r) {
+  if (r.role !== 'ignore') return null;
+  const type = r.table ? 'table' : r.block?.blockType;
+  return { regionId: r.id, type, page: r.page, x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 };
+}
+
+/** Hides a recognized object for good, also after a new analysis; returns the region behind it. */
+export async function dismissObject(docId, o) {
+  const res = await api(`/documents/${docId}/block-corrections`, {
+    method: 'POST',
+    body: { id: uuid(), op: 'dismiss', ...rect(o), blockType: o.type },
+  });
+  return res.region.id;
+}
+
+/** Shows a dismissed object again. */
+export const restoreObject = (docId, regionId) =>
+  api(`/documents/${docId}/block-corrections`, {
+    method: 'POST',
+    body: { id: uuid(), op: 'remove', beforeRegionId: regionId },
+  });
+
 export async function editCell(docId, o, row, col, text) {
   const res = await api(`/documents/${docId}/table-corrections`, {
     method: 'POST',
     body: { id: uuid(), op: 'edit_cell', beforeRegionId: o.regionId, cell: { row, col, text } },
   });
   return res?.region ?? null;
-}
-
-/** Overlap of two page-relative boxes relative to the smaller one. */
-export function overlap(a, b) {
-  if (a.page !== b.page) return 0;
-  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-  if (w <= 0 || h <= 0) return 0;
-  return (w * h) / Math.min(a.w * a.h, b.w * b.h);
 }

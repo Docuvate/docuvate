@@ -294,6 +294,79 @@ describe('document regions (Testcontainers Postgres)', () => {
       expect(await regions.listActiveRegions(documentId, 'block')).toEqual([]);
     });
 
+    it('remembers a dismissed table across a new analysis until it is brought back', async () => {
+      const blocks = new ApplyBlockCorrectionUseCase(documents, regions, authorization);
+      const dismissed = await blocks.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'dismiss',
+        page: 1,
+        x0: 0,
+        y0: 0,
+        x1: 1,
+        y1: 1,
+        blockType: 'table',
+      });
+      expect(dismissed.region?.role).toBe('ignore');
+      expect(dismissed.region?.table).toBeDefined();
+
+      const nextIr = sampleIr('Neuer Text');
+      await regions.remapActiveRegions(
+        documentId,
+        layoutTokensFromIr(nextIr),
+        hashLayoutIrHex(nextIr)
+      );
+      const [kept] = await regions.listActiveRegions(documentId, 'ignore');
+      expect([kept.x0, kept.y0, kept.x1, kept.y1]).toEqual([0, 0, 1, 1]);
+
+      await expect(
+        blocks.execute(documentId, userId, subject(), {
+          id: randomUUID(),
+          op: 'create',
+          page: 1,
+          x0: 0,
+          y0: 0,
+          x1: 1,
+          y1: 1,
+          blockType: 'table',
+        })
+      ).rejects.toThrow();
+
+      await blocks.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'remove',
+        beforeRegionId: dismissed.region?.id ?? null,
+      });
+      expect(await regions.listActiveRegions(documentId, 'ignore')).toEqual([]);
+    });
+
+    it('keeps the frame of a table when its headers and cells are edited', async () => {
+      const tables = new ApplyTableCorrectionUseCase(documents, regions, authorization);
+      const created = await tables.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'create',
+        page: 1,
+        gridLines: [
+          { axis: 'row', pos: 0.25 },
+          { axis: 'row', pos: 0.4 },
+          { axis: 'col', pos: 0.15 },
+          { axis: 'col', pos: 0.4 },
+        ],
+      });
+      const edited = await tables.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'edit_cell',
+        beforeRegionId: created.region?.id ?? null,
+        cell: { row: 0, col: 0, text: 'x' },
+      });
+      expect(edited.region?.y0).toBeCloseTo(0.25, 5);
+      expect(edited.region?.y1).toBeCloseTo(0.4, 5);
+      await tables.execute(documentId, userId, subject(), {
+        id: randomUUID(),
+        op: 'remove',
+        beforeRegionId: edited.region?.id ?? null,
+      });
+    });
+
     it('sets explicit table boundaries without rescaling the others', async () => {
       const tables = new ApplyTableCorrectionUseCase(documents, regions, authorization);
       const gridLines = [

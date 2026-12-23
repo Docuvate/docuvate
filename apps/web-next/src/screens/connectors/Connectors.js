@@ -23,6 +23,12 @@ const PLUGIN_ICON = {
   sftp_fetch: 'server',
 };
 
+/** A connector that does both stands in both parts. */
+const SIDES = [
+  ['source', 'Eingang', 'Von hier holt Docuvate neue Dokumente ab.'],
+  ['sink', 'Ausgang', 'Hierhin gibt Docuvate Dokumente und Daten weiter.'],
+];
+
 export const pluginName = (p) => t(p.labelKey) || p.id;
 
 export function Connectors() {
@@ -70,28 +76,12 @@ export function Connectors() {
       A.toast('Nicht getrennt: ' + e.message);
     }
   }
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Konnektoren' }]} /><div class="content"><div class="pad">
-    <div class="ph"><div><h1>Konnektoren</h1><p>Woher Dokumente kommen und wohin veröffentlichte Daten gehen.</p></div></div>
-    ${
-      !data
-        ? html`<p class="muted">Wird geladen …</p>`
-        : data.error
-          ? html`<div class="reason">
-              <${Icon} n="triangle-alert" c="var(--err)" /><span
-                >Konnektoren konnten nicht geladen werden: ${data.error}</span
-              >
-            </div>`
-          : html` <div class="section-t" style=${{ marginTop: 0 }}>Meine Verbindungen</div>
-              ${
-                data.installs.length
-                  ? html`<section class="panel" style=${{ marginBottom: 18 }}>
-                      ${data.installs.map(
-                        (c) =>
-                          html`<div key=${c.id} class="conn">
+  const connection = (c, side) =>
+    html`<div key=${c.id} class="conn">
                             <div class="ic"><${Icon} n=${PLUGIN_ICON[c.pluginId] ?? 'plug'} /></div>
                             <div style=${{ flex: 1 }}>
                               ${
-                                edit === c.id
+                                edit === side + c.id
                                   ? html`<input
                                       class="input"
                                       autofocus
@@ -119,7 +109,7 @@ export function Connectors() {
                             <span style=${{ display: 'flex', gap: 6 }}
                               >${SCOPE_PLUGINS.includes(c.pluginId) ? html`<button class="btn sm" onClick=${() => setSources(c)}>Quellen</button>` : null}${c.pluginId === 'paperless' ? html`<button class="btn sm" onClick=${() => setPaperless(c)}>Import</button>` : null}<button
                                 class="btn sm"
-                                onClick=${() => setEdit(c.id)}
+                                onClick=${() => setEdit(side + c.id)}
                               >
                                 Umbenennen</button
                               ><button
@@ -129,24 +119,12 @@ export function Connectors() {
                                 Trennen
                               </button></span
                             >
-                          </div>`
-                      )}
-                    </section>`
-                  : html`<p class="muted" style=${{ marginBottom: 18 }}>
-                      Noch keine Verbindung eingerichtet.
-                    </p>`
-              }
-              <${SftpInbox} />
-              <div class="section-t">Verfügbar</div>
-              <div class="cat">
-                ${data.plugins.map(
-                  (k) =>
-                    html`<div key=${k.id} class="item">
+                          </div>`;
+  const available = (k) =>
+    html`<div key=${k.id} class="item">
                       <div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <${Icon} n=${PLUGIN_ICON[k.id] ?? 'plug'} /><b>${pluginName(k)}</b
-                        ><span class="muted" style=${{ marginLeft: 'auto', fontSize: 12 }}
-                          >${(k.capabilities || []).map((x) => (x === 'source' ? 'Import' : 'Export')).join(' · ')}</span
-                        >
+                        >${k.capabilities.length > 1 ? html`<span class="muted" style=${{ marginLeft: 'auto', fontSize: 12 }}>Eingang und Ausgang</span>` : null}
                       </div>
                       <div class="t2" style=${{ fontSize: 12.5 }}>${t(k.descriptionKey)}</div>
                       <button
@@ -156,9 +134,32 @@ export function Connectors() {
                       >
                         ${data.installs.some((c) => c.pluginId === k.id) && ['gmail', 'outlook', 'imap'].includes(k.id) ? 'Weiteres Konto verbinden' : 'Einrichten'}
                       </button>
-                    </div>`
-                )}
-              </div>`
+                    </div>`;
+  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Konnektoren' }]} /><div class="content"><div class="pad">
+    <div class="ph"><div><h1>Konnektoren</h1><p>Woher Dokumente kommen und wohin veröffentlichte Daten gehen.</p></div></div>
+    ${
+      !data
+        ? html`<p class="muted">Wird geladen …</p>`
+        : data.error
+          ? html`<div class="reason">
+              <${Icon} n="triangle-alert" c="var(--err)" /><span
+                >Konnektoren konnten nicht geladen werden: ${data.error}</span
+              >
+            </div>`
+          : SIDES.map(([side, title, text]) => {
+              const plugins = data.plugins.filter((k) => k.capabilities.includes(side));
+              const installs = data.installs.filter((c) =>
+                plugins.some((k) => k.id === c.pluginId)
+              );
+              return html`<section key=${side} class="cpart">
+                <h2>${title}</h2>
+                <p class="muted">${text}</p>
+                ${installs.length ? html`<div class="section-t">Meine Verbindungen</div><section class="panel">${installs.map((c) => connection(c, side))}</section>` : null}
+                ${side === 'source' ? html`<${SftpInbox} />` : null}
+                <div class="section-t">Verfügbar</div>
+                <div class="cat">${plugins.map(available)}</div>
+              </section>`;
+            })
     }
   </div></div>
   ${

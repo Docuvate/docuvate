@@ -20,7 +20,15 @@ export type DateFieldRole = (typeof DATE_FIELD_ROLES)[number];
 export const AMOUNT_FIELD_ROLES = ['payable', 'receivable'] as const;
 export type AmountFieldRole = (typeof AMOUNT_FIELD_ROLES)[number];
 
-export const SCHEMA_FIELD_ROLES = [...DATE_FIELD_ROLES, ...AMOUNT_FIELD_ROLES] as const;
+/** Documents with the same reference belong to one case: a contract with its amendments, an order
+ * with its part and final invoices. */
+export const REFERENCE_FIELD_ROLE = 'reference';
+
+export const SCHEMA_FIELD_ROLES = [
+  ...DATE_FIELD_ROLES,
+  ...AMOUNT_FIELD_ROLES,
+  REFERENCE_FIELD_ROLE,
+] as const;
 export type SchemaFieldRole = (typeof SCHEMA_FIELD_ROLES)[number];
 
 /** German UI names; the calendar uses them as event prefixes. */
@@ -33,6 +41,7 @@ export const SCHEMA_FIELD_ROLE_LABELS: Record<SchemaFieldRole, string> = {
   appointment: 'Termin',
   payable: 'Zu zahlen',
   receivable: 'Zu erhalten',
+  reference: 'Vorgang',
 };
 
 export function isDateFieldRole(role: string | null | undefined): role is DateFieldRole {
@@ -43,9 +52,10 @@ export function isAmountFieldRole(role: string | null | undefined): role is Amou
   return (AMOUNT_FIELD_ROLES as readonly string[]).includes(role ?? '');
 }
 
-/** Date roles need a date field, amount roles a currency or number field. */
+/** Date roles need a date field, amount roles a currency or number field, a reference text. */
 export function fieldRoleFitsType(role: SchemaFieldRole, fieldType: string): boolean {
   if (isDateFieldRole(role)) return fieldType === 'date';
+  if (role === REFERENCE_FIELD_ROLE) return fieldType === 'text';
   return fieldType === 'currency' || fieldType === 'number' || fieldType === 'decimal';
 }
 

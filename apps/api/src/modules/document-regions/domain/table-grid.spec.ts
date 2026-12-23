@@ -4,7 +4,7 @@ import type { DocumentRegionTableDto, LayoutToken } from '@docuvate/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { ValidationError } from '../../../shared/domain/errors.js';
-import { gridRect, parseGridLines, tableWithGrid } from './table-grid.js';
+import { gridRect, padTableRect, parseGridLines, tableWithGrid } from './table-grid.js';
 
 const lines = (rows: number[], cols: number[]) => [
   ...rows.map((pos) => ({ axis: 'row' as const, pos })),
@@ -36,6 +36,17 @@ const base: DocumentRegionTableDto = {
     { row: 1, col: 1, text: 'b' },
   ],
 };
+
+describe('padTableRect', () => {
+  it('leaves half a line around the words and stays on the page', () => {
+    const tokens = [token(1, 0.1, 0.002, 'Name'), token(2, 0.5, 0.2, 'Summe')];
+    const rect = padTableRect({ x0: 0.1, y0: 0.002, x1: 0.54, y1: 0.21 }, tokens);
+    expect(rect.x0).toBeCloseTo(0.095);
+    expect(rect.y0).toBe(0);
+    expect(rect.x1).toBeCloseTo(0.545);
+    expect(rect.y1).toBeCloseTo(0.215);
+  });
+});
 
 describe('parseGridLines', () => {
   it('sorts and de-duplicates boundaries', () => {

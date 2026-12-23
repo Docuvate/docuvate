@@ -34,7 +34,13 @@ import {
 } from '../../../shared/domain/ports.js';
 import { layoutTokensFromIr, uniqueBlockIndexes } from '../domain/layout-tokens.js';
 import { isUuid } from '../domain/parse-uuid.js';
-import { gridRect, parseGridLines, tableWithGrid } from '../domain/table-grid.js';
+import {
+  emptyTable,
+  gridRect,
+  padTableRect,
+  parseGridLines,
+  tableWithGrid,
+} from '../domain/table-grid.js';
 import {
   serializeTableMerges,
   serializeTableStructure,
@@ -127,21 +133,6 @@ function cloneTable(table: DocumentRegionTableDto): DocumentRegionTableDto {
     rules: table.rules.map((rule) => ({ ...rule })),
     merges: table.merges.map((merge) => ({ ...merge })),
     cells: table.cells.map((cell) => ({ ...cell })),
-  };
-}
-
-function emptyTable(): DocumentRegionTableDto {
-  return {
-    tableType: 'other',
-    headerRows: 0,
-    footerRows: 0,
-    headerCols: 0,
-    trailingHeaderCols: 0,
-    banded: false,
-    rowRoles: [],
-    rules: [],
-    merges: [],
-    cells: [],
   };
 }
 
@@ -333,6 +324,11 @@ export class ApplyTableCorrectionUseCase {
       const rect = gridRect(parseGridLines(body.gridLines));
       return { page, rect, tokens: tokensInsideRect(pageTokens, rect) };
     }
+    if (existing && body.x0 == null && body.blockIndexes == null) {
+      // Editing a cell or the headers does not move the table.
+      const rect = { x0: existing.x0, y0: existing.y0, x1: existing.x1, y1: existing.y1 };
+      return { page: existing.page, rect, tokens: tokensInsideRect(pageTokens, rect) };
+    }
     // Prefer the drawn rectangle so word-level tokens that share a blockIndex are not
     // expanded back to the whole IR run (e.g. selecting "Provadis" must not re-include "©").
     const drawn = normalizeRect({
@@ -343,14 +339,15 @@ export class ApplyTableCorrectionUseCase {
     });
     if (drawn) {
       const selected = tokensInsideRect(pageTokens, drawn);
-      const snapped = snapRectToTokenHull(selected) ?? drawn;
+      const hull = snapRectToTokenHull(selected);
+      const snapped = hull ? padTableRect(hull, selected) : drawn;
       return { page, rect: snapped, tokens: selected };
     }
     if (body.blockIndexes && body.blockIndexes.length > 0) {
       const selected = pageTokens.filter((token) => body.blockIndexes?.includes(token.blockIndex));
       const hull = snapRectToTokenHull(selected);
       if (hull) {
-        return { page, rect: hull, tokens: selected };
+        return { page, rect: padTableRect(hull, selected), tokens: selected };
       }
     }
     if (existing) {

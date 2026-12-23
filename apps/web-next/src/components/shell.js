@@ -10,6 +10,7 @@ import { errorText } from '../i18n.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { usePersisted } from '../lib/store.js';
+import { useFileDrop } from '../lib/useFileDrop.js';
 import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { STAGES } from '../state/fieldTypes.js';
@@ -233,14 +234,39 @@ export function Palette() {
 }
 
 /* ---------- import ---------- */
+/** The folder on screen, if there is one: that is where new files go. */
+const openFolder = (S) => {
+  const id = S.route[0] === 'folders' ? S.route[1] : S.route[1] === 'folder' ? S.route[2] : null;
+  return S.folders.some((f) => f.id === id) ? id : null;
+};
+
+/** Files dropped anywhere on the window are imported right away; problems open the import. */
+export function WindowDrop() {
+  const { S, A } = useApp();
+  const folder = openFolder(S);
+  const over = useFileDrop(
+    S.importOpen
+      ? null
+      : async (files) => {
+          A.toast(
+            files.length === 1
+              ? 'Wird hochgeladen …'
+              : `${files.length} Dateien werden hochgeladen …`
+          );
+          const failed = await A.importFiles(files, folder ?? 'all');
+          if (failed.length) A.setImportOpen({ failed });
+        }
+  );
+  return over
+    ? html`<div class="dropw" aria-hidden="true"><div><${Icon} n="file-up" s=${32} /><b>Zum Importieren loslassen</b><span>${folder ? `Ablage in „${folderPath(S, folder)}“` : 'PDF, Bilder, Office und E-Mail'}</span></div></div>`
+    : null;
+}
+
 export function ImportDrawer() {
   const { S, A } = useApp();
-  const [drag, setDrag] = useState(false);
-  const [folder, setFolder] = useState(
-    route0(S.route) === 'folders' && S.folders.some((f) => f.id === S.route[1]) ? S.route[1] : ''
-  );
+  const [folder, setFolder] = useState(openFolder(S) ?? '');
   const [busy, setBusy] = useState(false);
-  const [bad, setBad] = useState([]);
+  const [bad, setBad] = useState(S.importOpen.failed ?? []);
   const pick = useRef(null);
   const close = () => A.setImportOpen(false);
   const run = async (files) => {
@@ -251,15 +277,9 @@ export function ImportDrawer() {
     setBad(failed);
     if (!failed.length) close();
   };
+  const drag = useFileDrop(run);
   return html`<${Dialog} drawer title="Importieren" onClose=${close}>
-    <div class=${'dropz' + (drag ? ' on' : '')} aria-busy=${busy} onDragOver=${(e) => {
-      e.preventDefault();
-      setDrag(true);
-    }} onDragLeave=${() => setDrag(false)} onDrop=${(e) => {
-      e.preventDefault();
-      setDrag(false);
-      run([...e.dataTransfer.files]);
-    }}><${Icon} n=${busy ? 'loader' : 'file-up'} s=${28} /><b>${busy ? 'Wird hochgeladen …' : 'Dateien hierher ziehen'}</b><span>PDF, Bilder, Office und E-Mail, mehrere gleichzeitig</span><${Btn} kind="primary" disabled=${busy} onClick=${() => pick.current.click()}>Dateien auswählen</${Btn}><input ref=${pick} type="file" multiple hidden onChange=${(
+    <div class=${'dropz' + (drag ? ' on' : '')} aria-busy=${busy}><${Icon} n=${busy ? 'loader' : 'file-up'} s=${28} /><b>${busy ? 'Wird hochgeladen …' : 'Dateien hierher ziehen'}</b><span>PDF, Bilder, Office und E-Mail, mehrere gleichzeitig</span><${Btn} kind="primary" disabled=${busy} onClick=${() => pick.current.click()}>Dateien auswählen</${Btn}><input ref=${pick} type="file" multiple hidden onChange=${(
       e
     ) => {
       const files = [...e.target.files];
@@ -277,4 +297,3 @@ export function ImportDrawer() {
     <label class="field"><span>Ablegen in</span><select value=${folder} onChange=${(e) => setFolder(e.target.value)}><option value="">Kein Ordner</option>${folderTree(S).map((f) => html`<option key=${f.id} value=${f.id}>${'\u00a0'.repeat(f.depth * 3)}${f.name}</option>`)}</select></label>
     <p class="soft">Docuvate liest die Dateien im Hintergrund. Regelmäßig aus Postfach oder Scanner holen? Richten Sie einen <a href=${BASE + 'connectors'} onClick=${close}>Konnektor</a> ein.</p></${Dialog}>`;
 }
-const route0 = (route) => route[0];

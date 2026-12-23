@@ -623,9 +623,9 @@ export class ApplyBlockCorrectionRequestDto {
   @IsUUID()
   id!: string;
 
-  @ApiProperty({ enum: ['create', 'reanchor', 'remove'] })
-  @IsIn(['create', 'reanchor', 'remove'])
-  op!: 'create' | 'reanchor' | 'remove';
+  @ApiProperty({ enum: ['create', 'reanchor', 'remove', 'dismiss'] })
+  @IsIn(['create', 'reanchor', 'remove', 'dismiss'])
+  op!: 'create' | 'reanchor' | 'remove' | 'dismiss';
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -666,10 +666,10 @@ export class ApplyBlockCorrectionRequestDto {
   @Max(1)
   y1?: number;
 
-  @ApiPropertyOptional({ enum: ['heading', 'text', 'image'] })
+  @ApiPropertyOptional({ enum: ['heading', 'text', 'image', 'table'] })
   @IsOptional()
-  @IsIn(['heading', 'text', 'image'])
-  blockType?: 'heading' | 'text' | 'image';
+  @IsIn(['heading', 'text', 'image', 'table'])
+  blockType?: 'heading' | 'text' | 'image' | 'table';
 
   @ApiPropertyOptional({ nullable: true, type: Number })
   @IsOptional()
