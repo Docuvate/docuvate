@@ -15,7 +15,7 @@ export const deContent: SiteContent = {
     editions: 'Editionen',
   },
   footer: {
-    tagline: 'Aus Dokumenten werden verlässliche Daten. CPU-nativ und selbst hostbar.',
+    tagline: 'Verträge, Rechnungen und Fristen im Blick. Aus Deutschland.',
     product: 'Produkt',
     developers: 'Entwickler',
     comparisons: 'Vergleiche',
@@ -92,81 +92,97 @@ export const deContent: SiteContent = {
   },
   landing: {
     meta: {
-      title: 'Docuvate: Aus Dokumenten werden verlässliche Daten',
+      title: 'Docuvate: Nie wieder eine Kündigungsfrist suchen',
       description:
-        'Docuvate liest Rechnungen, Verträge und Belege, schlägt strukturierte Felder mit Beleg im Original vor und lässt Sie mit einem Klick bestätigen. CPU-nativ, selbst hostbar, jetzt in der Closed Beta.',
+        'Docuvate liest Verträge und Rechnungen, fragt bei Unsicherem nach und zeigt Fristen im Kalender. Server in Deutschland, jetzt in der Closed Beta.',
     },
     hero: {
       badge: 'Closed Beta · Plätze begrenzt',
-      titleLine1: 'Aus Papier werden',
-      titleAccent: 'verlässliche Daten.',
-      lead: 'Docuvate liest Rechnungen, Verträge und Belege, schlägt Betrag, Datum und Absender vor und markiert die Fundstelle im Original. Sie bestätigen, Docuvate merkt sich das.',
+      titleLine1: 'Nie wieder eine',
+      titleAccent: 'Kündigungsfrist suchen.',
+      lead: 'Docuvate liest Ihre Verträge und Rechnungen, fragt nach, wenn etwas unsicher ist, und zeigt Ihnen, was wann ansteht.',
       primaryCta: 'Auf die Warteliste',
       secondaryCta: 'So funktioniert es',
       signIn: 'Bereits eingeladen? Anmelden',
-      facts: ['Läuft auf CPU, ohne GPU', 'Keine Cloud-KI nötig', 'Selbst hostbar'],
+      facts: ['Server in Deutschland', 'Keine fremden KI-Dienste', 'Sie behalten das letzte Wort'],
     },
-    screenshot: {
-      caption:
-        'Echte Ansicht der App: eine Beispielrechnung, gelesen nach zwei bestätigten Rechnungen desselben Absenders',
-      alt: 'Docuvate zeigt eine Rechnung. Rechnungsnummer, Absender, Datum, Fälligkeit und Betrag sind im Original umrandet und stehen rechts als Werte.',
+    demo: {
+      label: 'Beispiel zum Ausprobieren',
+      field: 'Kündbar bis',
+      question: 'Stimmt „Kündbar bis“?',
+      reason: 'Docuvate hat die Stelle im Vertrag markiert und ist sich nicht sicher.',
+      yes: 'Ja, stimmt',
+      change: 'Ändern',
+      save: 'Speichern',
+      doneTitle: 'Steht im Kalender',
+      remind: 'Auf Wunsch kommt am {date} eine E-Mail.',
+      corrected: 'Ihre Korrektur gilt. Docuvate überschreibt sie nicht.',
+      cta: 'Mit eigenen Verträgen testen',
+      again: 'Noch einmal',
+      paper: {
+        from: 'Stadtwerke Musterstadt GmbH',
+        address: 'Am Wasserturm 4, 12345 Musterstadt',
+        title: 'Stromvertrag',
+        rows: [
+          ['Vertragsnummer', 'SV-20418'],
+          ['Vertragsende', '30.06.2027'],
+          ['Monatlicher Preis', '58,40 EUR'],
+        ],
+        clauseTitle: 'Laufzeit und Kündigung',
+        before: 'Der Vertrag verlängert sich, wenn er nicht rechtzeitig gekündigt wird.',
+        clause: 'Kündigung möglich bis 31.03.2027.',
+        after: 'Die Kündigung braucht nur eine kurze Nachricht in Textform.',
+      },
+    },
+    timeline: {
+      heading: 'Was läuft, was endet, was fällig ist',
+      lead: 'Verträge als Balken, Zahlungen als Punkte, der letzte Kündigungstag als Raute. Alles aus Ihren eigenen Dokumenten.',
+      caption: 'Die neue Oberfläche der App mit Beispieldaten',
+      alt: 'Übersicht in Docuvate: ein Zeitstrahl mit Rechnungen, zwei Verträgen und dem letzten Kündigungstag, darunter die nächsten Termine.',
     },
     flow: {
       kicker: 'So funktioniert es',
-      heading: 'Vom Posteingang zur geprüften Tabelle',
-      lead: 'Drei Schritte, und an jedem behalten Sie die Kontrolle.',
+      heading: 'Drei Schritte, dann kümmert sich Docuvate',
+      lead: 'Sie brauchen nur einen Browser und Ihre Dokumente.',
       steps: [
         {
           icon: 'inbox',
-          title: 'Sammeln',
-          body: 'Hochladen, per Mail-Postfach, Scanner über SFTP oder aus S3 und Paperless-ngx. Mehrere Postfächer pro Arbeitsbereich.',
+          title: 'Hineingeben',
+          body: 'Dateien hochladen oder das E-Mail-Postfach verbinden. Neue Rechnungen und Verträge kommen dann von selbst.',
         },
         {
           icon: 'scan',
-          title: 'Erkennen',
-          body: 'Text, Layout, Tabellen und Felder werden auf der CPU erkannt. Sicherheit wird ehrlich angezeigt; Unsicheres landet in der Prüfung statt in Ihren Daten.',
+          title: 'Fragen beantworten',
+          body: 'Docuvate liest die Angaben heraus. Was es nicht sicher weiß, fragt es nach. Mit jeder Antwort lernt es dazu.',
         },
         {
           icon: 'check',
-          title: 'Bestätigen und nutzen',
-          body: 'Ein Klick bestätigt, eine Korrektur überschreibt. Die geprüften Werte stehen als Tabelle, Export und API bereit.',
+          title: 'Überblick behalten',
+          body: 'Fristen stehen im Kalender, Werte in einer Tabelle. Beides lässt sich exportieren oder abonnieren.',
         },
       ],
     },
     principles: {
       kicker: 'Warum Docuvate',
-      heading: 'Gebaut für Daten, denen man trauen kann',
-      lead: 'Nicht jede Erkennung ist richtig. Docuvate zeigt deshalb, wie sicher ein Wert ist und woher er kommt.',
+      heading: 'Sie sehen, woher jede Zahl kommt',
+      lead: 'Keine Erkennung liegt immer richtig. Deshalb zeigt Docuvate die Stelle im Original und lässt Sie entscheiden.',
+      caption: 'Ein Beispielvertrag, gelesen nach einem bestätigten Vertrag als Vorbild',
+      alt: 'Docuvate zeigt einen Stromvertrag. Vertragspartner, Nummer, Laufzeitende, Kündigungstag und Preis sind im Original umrandet und stehen rechts als Werte.',
       cards: [
         {
           icon: 'evidence',
-          title: 'Werte mit Beleg',
-          body: 'Docuvate umrandet gelesene Werte direkt im Original. Sie sehen auf einen Blick, woher eine Zahl kommt.',
+          title: 'Markiert im Original',
+          body: 'Gelesene Werte sind im Dokument umrandet. Ein Blick genügt zum Prüfen.',
         },
         {
           icon: 'shield',
           title: 'Ihre Korrektur gilt',
-          body: 'Was Sie bestätigen oder ändern, bleibt bei erneuter Erkennung erhalten. Und Docuvate lernt daraus für das nächste Dokument.',
+          body: 'Was Sie bestätigen oder ändern, bleibt, auch wenn Docuvate das Dokument neu liest.',
         },
         {
           icon: 'schema',
-          title: 'Eigene Schemas',
-          body: 'Legen Sie fest, welche Felder ein Dokumenttyp hat: Rechnung, Vertrag, Zählerstand oder Ihr eigener.',
-        },
-        {
-          icon: 'table',
-          title: 'Tabellen und Positionen',
-          body: 'Auch Tabellen ohne Linien werden erkannt und lassen sich im Editor direkt nachziehen.',
-        },
-        {
-          icon: 'cpu',
-          title: 'CPU-nativ',
-          body: 'Kompakte Modelle statt großer Sprachmodelle. Läuft auf 2 bis 4 Kernen, ohne GPU und ohne externe KI-Dienste.',
-        },
-        {
-          icon: 'api',
-          title: 'API und MCP',
-          body: 'OpenAPI-Vertrag, Service-Schlüssel und ein MCP-Server, damit Ihre Werkzeuge und Assistenten dieselben Daten nutzen.',
+          title: 'Sie bestimmen, was zählt',
+          body: 'Fertige Vorlagen für Rechnungen und Verträge, anpassbar an Ihre eigenen Unterlagen.',
         },
       ],
     },
@@ -207,23 +223,25 @@ export const deContent: SiteContent = {
     vision: {
       kicker: 'Wohin es geht',
       heading: 'Erst geprüfte Daten. Dann weniger Arbeit.',
-      lead: 'Sauber gelesene Dokumente sind der Anfang. Darauf bauen wir auf, Schritt für Schritt und ohne Ihnen Entscheidungen abzunehmen.',
-      tag: 'Geplant',
+      lead: 'Sauber gelesene Dokumente sind der Anfang. Darauf bauen wir auf, und die Entscheidung bleibt bei Ihnen.',
       cards: [
         {
-          icon: 'check',
-          title: 'Ein vollständiger Bestand',
-          body: 'Alle Dokumente eines Haushalts oder Unternehmens an einem Ort, mit Fristen, Beträgen und Laufzeiten auf einem Zeitstrahl.',
-        },
-        {
           icon: 'schema',
+          tag: 'Im nächsten Update',
           title: 'Automationen',
-          body: 'Einordnen, Lücken schließen und Duplikate finden laufen von selbst. Eigene Abläufe legen Sie später selbst an.',
+          body: 'Wenn eine Rechnung fällig wird, dann erinnern. Wenn ein Betrag zu hoch ist, dann nachfragen. Fertig zum Übernehmen oder selbst gebaut.',
         },
         {
           icon: 'users',
-          title: 'Agenten mit Aufsicht',
-          body: 'Ein Agent bereitet die Kündigung vor oder prüft die Rechnung gegen den Vertrag. Abgeschickt wird erst, wenn Sie zustimmen.',
+          tag: 'Im nächsten Update',
+          title: 'Eigene Assistenten',
+          body: 'Verbinden Sie einen KI-Assistenten mit genau den Ordnern, die er sehen darf. Seine Ergebnisse warten auf Ihre Freigabe.',
+        },
+        {
+          icon: 'check',
+          tag: 'Geplant',
+          title: 'Kündigung vorbereiten',
+          body: 'Ein Agent schreibt den Entwurf, Sie lesen ihn. Verschickt wird erst, wenn Sie zustimmen.',
         },
       ],
       cta: 'Stand und Ausblick lesen',
@@ -237,7 +255,7 @@ export const deContent: SiteContent = {
         tag: 'Closed Beta',
         points: [
           'Betrieb, Updates und Backups durch uns',
-          'Arbeitsbereiche mit Team und Rollen',
+          'Eigener Arbeitsbereich, getrennt von allen anderen',
           'Während der Beta kostenlos, Einladung über die Warteliste',
         ],
         cta: 'Auf die Warteliste',
@@ -263,9 +281,9 @@ export const deContent: SiteContent = {
             'Wir laden Nutzerinnen und Nutzer schrittweise ein, damit wir jedem Feedback nachgehen können. Tragen Sie sich in die Warteliste ein; sobald ein Platz frei ist, erhalten Sie eine Einladung per E-Mail.',
         },
         {
-          question: 'Brauche ich eine GPU oder ein KI-Abo?',
+          question: 'Wo liegen meine Dokumente?',
           answer:
-            'Nein. Die Erkennung läuft auf normalen CPU-Servern mit kompakten Modellen. Es werden keine Dokumente an externe KI-Dienste geschickt.',
+            'Auf einem Server in Deutschland, der sie auch liest. Docuvate schickt keine Dokumente an externe KI-Dienste.',
         },
         {
           question: 'Was passiert, wenn die Erkennung falsch liegt?',
@@ -275,7 +293,7 @@ export const deContent: SiteContent = {
         {
           question: 'Kann ich meine Daten wieder mitnehmen?',
           answer:
-            'Ja. Originale, Felder und Tabellen lassen sich exportieren und über die API abrufen. Mit der Community Edition können Sie jederzeit auf eigene Hardware wechseln.',
+            'Ja. Ihre Werte laden Sie als Tabelle (CSV) herunter, die Originale gibt es über die API. Mit der Community Edition können Sie jederzeit auf eigene Hardware wechseln.',
         },
         {
           question: 'Welche Dokumente funktionieren?',

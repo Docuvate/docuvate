@@ -32,7 +32,10 @@ test.describe('site marketing anchors', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
-    await expect(page.locator('.lp-hero .landing-btn-primary')).toHaveAttribute('href', '/#beta');
+    await expect(page.locator('.lp-hero-copy .landing-btn-primary')).toHaveAttribute(
+      'href',
+      '/#beta'
+    );
     await expect(page.locator('.header-cta')).toHaveAttribute('href', '/#beta');
     await expect(page.locator('#beta form input[type="email"]')).toBeVisible();
     await expect(page.locator('#beta form input[name="consent"]')).toHaveAttribute('required', '');

@@ -21,17 +21,49 @@ export type LandingContent = {
     signIn: string;
     facts: string[];
   };
-  /** The real app with a sample document, see public/app. */
-  screenshot: { caption: string; alt: string };
+  /** One question from the app, to try in the hero. */
+  demo: {
+    label: string;
+    field: string;
+    question: string;
+    reason: string;
+    yes: string;
+    change: string;
+    save: string;
+    doneTitle: string;
+    /** `{date}` is replaced by the day of the reminder. */
+    remind: string;
+    corrected: string;
+    cta: string;
+    again: string;
+    paper: {
+      from: string;
+      address: string;
+      title: string;
+      rows: [string, string][];
+      clauseTitle: string;
+      before: string;
+      clause: string;
+      after: string;
+    };
+  };
+  /** Real app pictures with sample documents, see public/app. */
+  timeline: { heading: string; lead: string; caption: string; alt: string };
   flow: { kicker: string; heading: string; lead: string; steps: LandingCard[] };
-  principles: { kicker: string; heading: string; lead: string; cards: LandingCard[] };
+  principles: {
+    kicker: string;
+    heading: string;
+    lead: string;
+    caption: string;
+    alt: string;
+    cards: LandingCard[];
+  };
   integrations: { kicker: string; heading: string; lead: string; items: IntegrationItem[] };
   vision: {
     kicker: string;
     heading: string;
     lead: string;
-    tag: string;
-    cards: LandingCard[];
+    cards: (LandingCard & { tag: string })[];
     cta: string;
   };
   editions: {
