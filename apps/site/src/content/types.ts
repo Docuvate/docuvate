@@ -40,12 +40,14 @@ export type LandingContent = {
       from: string;
       address: string;
       title: string;
-      rows: [string, string][];
+      /** What the paper says, its value and the field of the schema it fills. */
+      rows: [string, string, string][];
       clauseTitle: string;
       before: string;
       clause: string;
-      after: string;
     };
+    /** What Docuvate recognises before it asks. */
+    found: { sender: string; schema: [string, string]; tag: [string, string] };
   };
   /** Real app pictures with sample documents, see public/app. */
   timeline: { heading: string; lead: string; caption: string; alt: string };

@@ -1,7 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { ArrowRight, BellRing, RotateCcw } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowRight, BellRing, Check, FileText, RotateCcw, Tag } from 'lucide-react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router-dom';
 import type { LandingContent } from '../content/types';
 
@@ -46,8 +53,25 @@ function Month({ day, remind, locale }: { day: Date; remind: Date; locale: strin
   );
 }
 
+/** Starts an animation of the reading once the light has got there, in seconds. */
+const at = (seconds: number) => ({ '--at': `${seconds}s` }) as CSSProperties;
+
+/** A value on the paper, framed as recognised, with the field it fills. */
+function Found({ field, time, children }: { field: string; time: number; children: ReactNode }) {
+  return (
+    <span className="lp-found" style={at(time)}>
+      <span className="lp-found-value">{children}</span>
+      <span className="lp-found-field">
+        <Check size={11} strokeWidth={3} aria-hidden="true" />
+        {field}
+      </span>
+    </span>
+  );
+}
+
 /**
- * One question from the app, to try on a sample contract. It shows the document, the question and the
+ * One question from the app, to try on a sample contract. Light passes over the page, the recognised
+ * values, schema and label appear, then the question. It shows the document, the question and the
  * date rather than the app window, so a new interface does not make it wrong.
  */
 export function HeroDemo({
@@ -66,6 +90,25 @@ export function HeroDemo({
   const input = useRef<HTMLInputElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
   const touched = useRef(false);
+  const paperRef = useRef<HTMLDivElement>(null);
+  const [waiting, setWaiting] = useState(false);
+
+  // On phones the paper starts below the fold; the reading then waits until it is seen.
+  useEffect(() => {
+    const el = paperRef.current;
+    if (!el || el.getBoundingClientRect().top < window.innerHeight * 0.6) return undefined;
+    setWaiting(true);
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setWaiting(false);
+        seen.disconnect();
+      },
+      { rootMargin: '0px 0px -40% 0px' }
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
 
   // Keyboard focus follows the step, but never on page load.
   useEffect(() => {
@@ -89,28 +132,51 @@ export function HeroDemo({
   const long: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
   const day = utc(validDate(value) ? value : SAMPLE);
   const remind = new Date(+day - REMIND_DAYS * DAY);
-  const { paper } = demo;
+  const { paper, found } = demo;
 
   return (
-    <div className={`lp-demo is-${step}`}>
-      <div className="lp-paper">
-        <strong className="lp-paper-from">{paper.from}</strong>
+    <div className={`lp-demo is-${step}${waiting ? ' is-waiting' : ''}`}>
+      <div className="lp-paper" ref={paperRef}>
+        <strong className="lp-paper-from">
+          <Found field={found.sender} time={0.8}>
+            {paper.from}
+          </Found>
+        </strong>
         <small>{paper.address}</small>
-        <p className="lp-paper-title">{paper.title}</p>
+        <div className="lp-paper-title">
+          <p>{paper.title}</p>
+          <span className="lp-kind" style={at(2.5)}>
+            <FileText size={13} aria-hidden="true" />
+            {found.schema[0]}: <b>{found.schema[1]}</b>
+          </span>
+          <span className="lp-kind" style={at(2.75)}>
+            <Tag size={13} aria-hidden="true" />
+            {found.tag[0]}: <b>{found.tag[1]}</b>
+          </span>
+        </div>
         <dl>
-          {paper.rows.map(([k, v]) => (
+          {paper.rows.map(([k, v, field], i) => (
             <div key={k}>
               <dt>{k}</dt>
-              <dd>{v}</dd>
+              <dd>
+                <Found field={field} time={1.35 + i * 0.15}>
+                  {v}
+                </Found>
+              </dd>
             </div>
           ))}
         </dl>
         <p className="lp-paper-head">{paper.clauseTitle}</p>
         <p>{paper.before}</p>
         <p>
-          <mark>{paper.clause}</mark>
+          <mark style={at(2.1)}>
+            <span className="lp-found-field">
+              <b aria-hidden="true">?</b>
+              {demo.field}
+            </span>
+            {paper.clause}
+          </mark>
         </p>
-        <p>{paper.after}</p>
         <span className="lp-scan" aria-hidden="true" />
       </div>
 

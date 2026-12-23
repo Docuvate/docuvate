@@ -122,14 +122,18 @@ export const deContent: SiteContent = {
         address: 'Am Wasserturm 4, 12345 Musterstadt',
         title: 'Stromvertrag',
         rows: [
-          ['Vertragsnummer', 'SV-20418'],
-          ['Vertragsende', '30.06.2027'],
-          ['Monatlicher Preis', '58,40 EUR'],
+          ['Vertrag Nr.', 'SV-20418', 'Vertragsnummer'],
+          ['Vertragsende', '30.06.2027', 'Laufzeitende'],
+          ['Monatlicher Preis', '58,40 EUR', 'Betrag'],
         ],
         clauseTitle: 'Laufzeit und Kündigung',
         before: 'Der Vertrag verlängert sich, wenn er nicht rechtzeitig gekündigt wird.',
         clause: 'Kündigung möglich bis 31.03.2027.',
-        after: 'Die Kündigung braucht nur eine kurze Nachricht in Textform.',
+      },
+      found: {
+        sender: 'Vertragspartner',
+        schema: ['Schema', 'Vertrag'],
+        tag: ['Label', 'Strom'],
       },
     },
     timeline: {
