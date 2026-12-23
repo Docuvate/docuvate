@@ -12,6 +12,7 @@ import {
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import {
   buildDescIdTiebreakerKeyset,
+  cursorTimestampSql,
   decodeIdTiebreakerCursor,
   encodeIdTiebreakerCursor,
 } from '../../../shared/infrastructure/pagination/id-tiebreaker-cursor.js';
@@ -75,7 +76,7 @@ export class PgDocumentReviewQueueRepository {
     params.push(fetchLimit);
 
     const result = await this.pool.query(
-      `SELECT d.id, d.created_at
+      `SELECT d.id, d.created_at, ${cursorTimestampSql('d.created_at')} AS cursor_ts
        FROM documents d
        WHERE d.user_id = $1
          AND d.status = 'ready'
@@ -92,7 +93,9 @@ export class PgDocumentReviewQueueRepository {
       params
     );
 
-    let rows = result.rows.map((raw) => {
+    const hasMore = result.rows.length > limit;
+    const pageRows = hasMore ? result.rows.slice(0, limit) : result.rows;
+    const rows = pageRows.map((raw) => {
       const row = requireRecord(raw);
       return {
         id: parseString(row.id),
@@ -100,18 +103,13 @@ export class PgDocumentReviewQueueRepository {
       };
     });
 
-    const hasMore = rows.length > limit;
-    if (hasMore) {
-      rows = rows.slice(0, limit);
-    }
-
     let nextCursor: string | null = null;
-    if (hasMore && rows.length > 0) {
-      const last = rows[rows.length - 1];
+    if (hasMore && pageRows.length > 0) {
+      const last = requireRecord(pageRows[pageRows.length - 1]);
       nextCursor = encodeIdTiebreakerCursor({
         v: 1,
-        id: last.id,
-        sortValue: last.createdAt.toISOString(),
+        id: parseString(last.id),
+        sortValue: parseString(last.cursor_ts),
       });
     }
 

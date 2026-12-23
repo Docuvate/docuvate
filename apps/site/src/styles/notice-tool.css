@@ -1,0 +1,117 @@
+/* Notice period calculator (/werkzeuge/kuendigungsfrist) */
+.notice-tool {
+  padding-top: 3rem;
+  padding-bottom: 4rem;
+}
+
+.notice-tool h1 {
+  margin: 0.4rem 0 0.75rem;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+}
+
+.notice-tool-lead {
+  max-width: 40rem;
+  margin: 0 0 2rem;
+  font-size: 1.15rem;
+}
+
+.notice-tool-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem;
+}
+
+.notice-tool-form {
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
+}
+
+.notice-tool-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.notice-tool-form input,
+.notice-tool-form select {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--landing-card-border);
+  border-radius: var(--dv-radius-md);
+  background: var(--landing-card-bg);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.notice-tool-form input:focus-visible,
+.notice-tool-form select:focus-visible {
+  outline: 2px solid var(--landing-vivid-link);
+  outline-offset: 1px;
+}
+
+.notice-tool-period {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+.notice-tool-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 15rem;
+  padding: 1.75rem;
+  border: 1px solid var(--landing-card-border);
+  border-radius: var(--dv-radius-lg);
+  background: var(--landing-card-bg);
+}
+
+.notice-tool-result p {
+  margin: 0;
+}
+
+.notice-tool-day {
+  color: var(--landing-vivid-link);
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.notice-tool-result .btn,
+.notice-tool-cta .btn {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.notice-tool-privacy {
+  margin: 1rem 0 2.5rem;
+  font-size: 0.95rem;
+}
+
+.notice-tool-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem 2.5rem;
+}
+
+.notice-tool h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.notice-tool-cta {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--landing-card-border);
+}
+
+.notice-tool-cta p {
+  margin: 0 0 1rem;
+}

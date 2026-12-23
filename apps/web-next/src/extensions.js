@@ -3,10 +3,11 @@
 /* Optional extension script (see docs/extensions.md). A deployment may ship `ext/web-next.js` next
  * to the app; without it nothing changes. The script is an ES module that exports
  *   settingsSections: [{ id, label, icon, scope: 'all' | 'admin', mount(container, ctx) -> cleanup }]
+ *     available?(ctx) -> Promise<boolean>: leave the section out while its feature is not set up
  *   workspaceLabel?: (ctx) => Promise<string | null>
  * `ctx` is { api, toast, user, errorText }. Sections draw into their own container, so an extension needs no
  * access to this app's React. */
-const BASE = import.meta.env.BASE_URL;
+const BASE = import.meta.env?.BASE_URL ?? '/';
 
 /** The extension module, or null when this deployment has none. */
 export async function loadWebExtension() {
@@ -19,4 +20,18 @@ export async function loadWebExtension() {
   } catch {
     return null;
   }
+}
+
+/** Sections this person sees: a section may say that it is not available right now. */
+export async function availableSections(sections, ctx) {
+  const shown = await Promise.all(
+    sections.map(async (section) => {
+      try {
+        return section.available ? await section.available(ctx) : true;
+      } catch {
+        return false;
+      }
+    })
+  );
+  return sections.filter((_, i) => shown[i]);
 }

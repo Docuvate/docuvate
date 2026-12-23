@@ -21,6 +21,7 @@ import {
   requireRecord,
 } from '../../../shared/domain/row-parse.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
+import { cursorTimestampSql } from '../../../shared/infrastructure/pagination/id-tiebreaker-cursor.js';
 import { hashLayoutIrHex } from '../../document-regions/domain/ir-hash.js';
 import { layoutTokensFromIr } from '../../document-regions/domain/layout-tokens.js';
 import { remapActiveRegionsOnClient } from '../../document-regions/infrastructure/pg-document-region.repository.js';
@@ -56,6 +57,9 @@ import { textFromExtractionBlocks } from './extraction-text.util.js';
 
 const LIST_SELECT = `
   SELECT d.*,
+    ${cursorTimestampSql('d.updated_at')} AS cursor_updated_at,
+    ${cursorTimestampSql('d.created_at')} AS cursor_created_at,
+    d.document_date::text AS cursor_document_date,
     EXISTS (SELECT 1 FROM document_layout_ir li WHERE li.document_id = d.id) AS layout_ir_available,
     (
       SELECT dfv.value_text
@@ -347,21 +351,11 @@ export class PgDocumentRepository implements DocumentRepository {
       const lastRow = requireRecord(rows[rows.length - 1]);
       const cursorRow = {
         id: parseString(lastRow.id),
-        updated_at:
-          lastRow.updated_at instanceof Date
-            ? lastRow.updated_at
-            : new Date(parseString(lastRow.updated_at)),
-        created_at:
-          lastRow.created_at instanceof Date
-            ? lastRow.created_at
-            : new Date(parseString(lastRow.created_at)),
+        updatedAt: parseString(lastRow.cursor_updated_at),
+        createdAt: parseString(lastRow.cursor_created_at),
         title: parseString(lastRow.title),
-        document_date:
-          lastRow.document_date == null
-            ? null
-            : lastRow.document_date instanceof Date
-              ? lastRow.document_date
-              : new Date(parseString(lastRow.document_date)),
+        documentDate:
+          lastRow.cursor_document_date == null ? null : parseString(lastRow.cursor_document_date),
       };
       nextCursor = encodeDocumentListCursor(
         cursorPayloadFromDocumentRow(sortField, order, cursorRow)

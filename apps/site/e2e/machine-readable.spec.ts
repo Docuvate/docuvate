@@ -28,3 +28,9 @@ test('home pages carry structured data', async ({ page }) => {
     expect(types).toEqual(['Organization', 'SoftwareApplication']);
   }
 });
+
+test('text and data mining is allowed, machine-readably', async ({ request }) => {
+  const policy = await (await request.get('/.well-known/tdmrep.json')).json();
+  expect(policy).toEqual([{ location: '/', 'tdm-reservation': 0 }]);
+  expect(await (await request.get('/robots.txt')).text()).toContain('text and data mining');
+});

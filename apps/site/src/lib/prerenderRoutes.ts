@@ -6,6 +6,7 @@ import {
   BUILTIN_SCHEMA_CATALOG,
 } from '@docuvate/contracts';
 import { DOCS_GUIDES } from './docsGuides';
+import { NOTICE_TOOL_PATHS, PREVIEW_TOOLS } from './previewTools';
 
 /** Routes rendered to static HTML; the sitemap reads the same list from the server build. */
 export const prerenderRoutes = [
@@ -50,6 +51,7 @@ export const prerenderRoutes = [
   '/en/schemas',
   ...BUILTIN_SCHEMA_CATALOG.flatMap((e) => [`/schemas/${e.id}`, `/en/schemas/${e.id}`]),
   ...BUILTIN_LABEL_SETS.flatMap((e) => [`/labels/${e.id}`, `/en/labels/${e.id}`]),
+  ...(PREVIEW_TOOLS ? Object.values(NOTICE_TOOL_PATHS) : []),
 ];
 
 export type PrerenderRoute = (typeof prerenderRoutes)[number];

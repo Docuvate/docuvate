@@ -6,6 +6,7 @@ import type pg from 'pg';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import {
   buildDescTextIdTiebreakerKeyset,
+  cursorTimestampSql,
   decodeIdTiebreakerCursor,
   encodeIdTiebreakerCursor,
 } from '../../../shared/infrastructure/pagination/id-tiebreaker-cursor.js';
@@ -35,6 +36,7 @@ interface DirectoryRow {
   expires_at: Date | null;
   suspended: boolean;
   sort_at: Date;
+  cursor_ts: string;
   row_kind: 'user' | 'invite';
   last_login_at: Date | null;
 }
@@ -124,7 +126,8 @@ export class PgUserAdministrationAdapter implements UserAdministrationPort {
           AND i.expires_at > now()
           ${searchClauseInvites}
       )
-      SELECT id, name, email, role, reason, expires_at, suspended, sort_at, row_kind, last_login_at
+      SELECT id, name, email, role, reason, expires_at, suspended, sort_at, row_kind, last_login_at,
+             ${cursorTimestampSql('sort_at')} AS cursor_ts
       FROM combined
       ${keysetSql}
       ORDER BY sort_at DESC, id DESC
@@ -146,7 +149,7 @@ export class PgUserAdministrationAdapter implements UserAdministrationPort {
       nextCursor = encodeIdTiebreakerCursor({
         v: 1,
         id: last.id,
-        sortValue: last.sort_at.toISOString(),
+        sortValue: last.cursor_ts,
       });
     }
 

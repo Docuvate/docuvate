@@ -244,14 +244,14 @@ export class PgExtractionFieldFeedbackRepository implements ExtractionFieldFeedb
     let cursorClause = '';
     if (options?.afterCreatedAt && options.afterId) {
       params.push(options.afterCreatedAt.toISOString(), options.afterId);
-      cursorClause = `AND (c.created_at, c.id) < ($2::timestamptz, $3::uuid)`;
+      cursorClause = `AND (date_trunc('milliseconds', c.created_at), c.id) < ($2::timestamptz, $3::uuid)`;
     }
     params.push(limit);
     const limitParam = params.length;
     const result = await this.pool.query(
       `${LIST_SQL}
        WHERE c.user_id = $1 ${cursorClause}
-       ORDER BY c.created_at DESC, c.id DESC
+       ORDER BY date_trunc('milliseconds', c.created_at) DESC, c.id DESC
        LIMIT $${String(limitParam)}`,
       params
     );

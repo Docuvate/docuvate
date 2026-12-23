@@ -150,9 +150,9 @@ describe('review queue keyset pagination', () => {
         `UPDATE document_field_values SET value_text = '  ACME   GmbH ' WHERE document_id = $1`,
         [rejectedId]
       );
-      expect((await repo.listPendingDocumentPage(userId, 20)).rows.map((row) => row.id)).not.toContain(
-        rejectedId
-      );
+      expect(
+        (await repo.listPendingDocumentPage(userId, 20)).rows.map((row) => row.id)
+      ).not.toContain(rejectedId);
 
       await client.query(
         `UPDATE document_field_suggestion_decisions SET withdrawn_at = now() WHERE document_id = $1`,
@@ -181,5 +181,15 @@ describe('review queue keyset pagination', () => {
       client.release();
       await deleteSyntheticUser(pool, otherUserId);
     }
+  });
+
+  it('does not skip documents created in the same moment', async () => {
+    await pool.query(
+      `UPDATE documents SET created_at = '2026-12-01T10:00:00.123456Z' WHERE user_id = $1`,
+      [userId]
+    );
+    const first = await repo.listPendingDocumentPage(userId, 2);
+    const second = await repo.listPendingDocumentPage(userId, 2, first.nextCursor ?? undefined);
+    expect(new Set([...first.rows, ...second.rows].map((row) => row.id)).size).toBe(4);
   });
 });
