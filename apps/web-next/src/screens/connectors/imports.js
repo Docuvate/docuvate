@@ -88,7 +88,7 @@ export function ConnectorSources({ inst, onClose, onSaved }) {
         !nodes
           ? html`<p class="muted">${t('connectors.sources.loading')}</p>`
           : nodes.error
-            ? html`<p class="signin-error" role="alert">${nodes.error}</p>`
+            ? html`<p class="error-t" role="alert">${nodes.error}</p>`
             : !nodes.length
               ? html`<p class="muted">Keine Ordner gefunden.</p>`
               : nodes.map(
@@ -194,7 +194,7 @@ export function PaperlessImport({ inst, onClose }) {
         !cfg
           ? html`<p class="muted">Wird geladen …</p>`
           : cfg.error
-            ? html`<p class="signin-error" role="alert">${errorText(cfg.error, cfg.error)}</p>`
+            ? html`<p class="error-t" role="alert">${errorText(cfg.error, cfg.error)}</p>`
             : html`
       <div class="section-t" style=${{ marginTop: 0 }}>${PL('connectionTitle')}</div>
       <div class="srow"><div><div class="n num">${cfg.baseUrl}</div><div class="d">${cfg.hasStoredApiToken ? 'API-Token' : cfg.hasStoredUsername ? 'Benutzername und Passwort' : ''} · ${PL('storedSecret')}</div></div><button class="btn sm" disabled=${!!busy} onClick=${test}>${busy === 'test' ? PL('testing') : PL('testConnection')}</button></div>
@@ -206,7 +206,7 @@ export function PaperlessImport({ inst, onClose }) {
       <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button class="btn" disabled=${!!busy || active} onClick=${dry}>${busy === 'dry' ? PL('dryRunBusy') : PL('dryRun')}</button><button class="btn primary" disabled=${!!busy || active} onClick=${start}>${busy === 'import' ? PL('importBusy') : PL('startImport')}</button>
         ${r && !active && run.errors?.length ? html`<button class="btn" disabled=${!!busy} onClick=${retry}>${busy === 'retry' ? PL('retryFailedBusy') : PL('retryFailedImport')}</button>` : null}</div>
       ${preview ? html`<div class="reason" style=${{ marginTop: 10 }}><${Icon} n="list-checks" /><span>${[count('countDocuments', preview.documentCount), PL('countTags', { count: preview.tagCount }), PL('countCorrespondents', { count: preview.correspondentCount }), PL('countTypes', { count: preview.documentTypeCount }), PL('countPaths', { count: preview.storagePathCount }), count('countFields', preview.customFieldCount)].join(' · ')}${preview.mappingConflicts.length ? html`<br />${PL('conflicts', { count: preview.mappingConflicts.length })}: ${preview.mappingConflicts.join(', ')}` : null}</span></div>` : null}
-      ${msg ? html`<p class="signin-error" role="alert">${msg}</p>` : null}
+      ${msg ? html`<p class="error-t" role="alert">${msg}</p>` : null}
       ${
         r
           ? html`<div class="section-t">${PL('runTitle')}</div>

@@ -18,6 +18,7 @@ export const DOCS_GUIDES = [
   { key: 'organizing', area: 'cloud', de: '/docs/ordnen', en: '/docs/organizing' },
   { key: 'reviewing', area: 'cloud', de: '/docs/aufgaben', en: '/docs/tasks' },
   { key: 'deadlines', area: 'cloud', de: '/docs/fristen', en: '/docs/deadlines' },
+  { key: 'cases', area: 'cloud', de: '/docs/vorgaenge', en: '/docs/cases' },
   { key: 'data', area: 'cloud', de: '/docs/daten', en: '/docs/data' },
   { key: 'automations', area: 'cloud', de: '/docs/automationen', en: '/docs/automations' },
   { key: 'account', area: 'cloud', de: '/docs/konto', en: '/docs/account' },

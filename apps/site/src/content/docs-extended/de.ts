@@ -26,6 +26,7 @@ export const docsExtendedDe: DocsExtendedContent = {
             { path: '/docs/ordnen', label: 'Ordnen und finden' },
             { path: '/docs/aufgaben', label: 'Aufgaben erledigen' },
             { path: '/docs/fristen', label: 'Fristen und Erinnerungen' },
+            { path: '/docs/vorgaenge', label: 'Vorgänge und Zeitverlauf' },
             { path: '/docs/daten', label: 'Daten nutzen' },
             { path: '/docs/automationen', label: 'Automationen und Agenten' },
           ],
