@@ -11,9 +11,46 @@ import { ValidationError } from '../../../shared/domain/errors.js';
 
 const MIN_GAP = 0.002;
 
+interface Rect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
 interface TableGrid {
   rows: number[];
   cols: number[];
+}
+
+export function emptyTable(): DocumentRegionTableDto {
+  return {
+    tableType: 'other',
+    headerRows: 0,
+    footerRows: 0,
+    headerCols: 0,
+    trailingHeaderCols: 0,
+    banded: false,
+    rowRoles: [],
+    rules: [],
+    merges: [],
+    cells: [],
+  };
+}
+
+/**
+ * Frame of a table proposed from its words: half a line of air on every side, so the frame neither
+ * cuts descenders nor sits on the first and last row.
+ */
+export function padTableRect(hull: Rect, tokens: readonly LayoutToken[]): Rect {
+  const heights = tokens.map((token) => token.y1 - token.y0).sort((a, b) => a - b);
+  const pad = (heights[Math.floor(heights.length / 2)] ?? 0) / 2;
+  return {
+    x0: Math.max(0, hull.x0 - pad),
+    y0: Math.max(0, hull.y0 - pad),
+    x1: Math.min(1, hull.x1 + pad),
+    y1: Math.min(1, hull.y1 + pad),
+  };
 }
 
 /** Sorted, de-duplicated boundaries per axis; at least the two outer edges each. */
@@ -40,7 +77,7 @@ export function parseGridLines(lines: readonly DocumentRegionTableGridLineDto[])
   return { rows: axis('row'), cols: axis('col') };
 }
 
-export function gridRect(grid: TableGrid): { x0: number; y0: number; x1: number; y1: number } {
+export function gridRect(grid: TableGrid): Rect {
   return {
     x0: grid.cols[0] ?? 0,
     y0: grid.rows[0] ?? 0,

@@ -8,7 +8,7 @@ import { getSession } from './api/session.js';
 import { loadWorkspace } from './api/workspace.js';
 import { Help } from './components/help.js';
 import { Ask } from './components/kit.js';
-import { ImportDrawer, Palette, Sidebar } from './components/shell.js';
+import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.js';
 import { NotFound } from './components/ui.js';
 import { reportError } from './error-reporting.js';
 import { BASE, html } from './lib/html.js';
@@ -143,6 +143,7 @@ function App({ session, workspace, onSignedOut }) {
     theme,
     dark,
     navOpen,
+    importOpen,
     openSection,
     hint,
     isAdmin,
@@ -194,7 +195,7 @@ function App({ session, workspace, onSignedOut }) {
   else if (r0 === 'admin') screen = html`<${Settings} sub=${r1} area="admin" />`;
   else screen = html`<${NotFound} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}<${Help} toast=${w.toast} onCloseToast=${() => w.setToast(null)} /></main></div>
-    ${palette ? html`<${Palette} />` : null}${importOpen ? html`<${ImportDrawer} />` : null}
+    ${palette ? html`<${Palette} />` : null}${importOpen ? html`<${ImportDrawer} />` : null}<${WindowDrop} />
     ${w.question ? html`<${Ask} o=${w.question} onClose=${() => w.setQuestion(null)} />` : null}
   </${Ctx.Provider}>`;
 }

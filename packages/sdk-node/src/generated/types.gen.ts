@@ -107,13 +107,13 @@ export type AnswerTaskRequestDto = {
 
 export type ApplyBlockCorrectionRequestDto = {
     id: string;
-    op: 'create' | 'reanchor' | 'remove';
+    op: 'create' | 'reanchor' | 'remove' | 'dismiss';
     page?: number;
     x0?: number;
     y0?: number;
     x1?: number;
     y1?: number;
-    blockType?: 'heading' | 'text' | 'image';
+    blockType?: 'heading' | 'text' | 'image' | 'table';
     headingLevel?: number;
     beforeRegionId?: string;
 };
@@ -742,7 +742,7 @@ export type ExtractionSchemaFieldDto = {
     positiveExamples: Array<string>;
     negativeExamples: Array<string>;
     showInFilter: boolean;
-    role?: 'due' | 'deadline' | 'notice_deadline' | 'term_end' | 'valid_until' | 'appointment' | 'payable' | 'receivable';
+    role?: 'due' | 'deadline' | 'notice_deadline' | 'term_end' | 'valid_until' | 'appointment' | 'payable' | 'receivable' | 'reference';
 };
 
 export type FeatureFlagsResponseDto = {

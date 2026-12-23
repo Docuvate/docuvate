@@ -455,4 +455,133 @@ export const BUILTIN_LABEL_SETS: readonly LabelSetEntry[] = [
       },
     ],
   },
+  {
+    id: 'startup',
+    name: 'Gründung und Start-up',
+    icon: 'briefcase',
+    category: 'startup',
+    description:
+      'Alles, was in den ersten Jahren zusammenkommt: vom Businessplan bis zur Finanzierungsrunde.',
+    tags: ['Gründung', 'Investoren'],
+    author: 'Docuvate',
+    version: 1,
+    license: 'CC-BY-4.0',
+    labels: [
+      {
+        name: 'Businessplan',
+        color: '#7c3aed',
+        description: 'Businesspläne mit Zusammenfassung, Markt, Organisation und Finanzplanung.',
+      },
+      {
+        name: 'Geschäftsmodell',
+        color: '#7c3aed',
+        description:
+          'Beschreibungen des Geschäftsmodells, Business Model Canvas, Wertangebot und Erlösmodell.',
+      },
+      {
+        name: 'Produktportfolio',
+        color: '#7c3aed',
+        description:
+          'Produktblätter, Leistungsbeschreibungen, Preislisten und Übersichten des Angebots.',
+      },
+      {
+        name: 'Finanzplan',
+        color: '#7c3aed',
+        description:
+          'Umsatz-, Kosten- und Liquiditätsplanung, meist als Tabellen über mehrere Jahre.',
+      },
+      {
+        name: 'Pitch-Deck',
+        color: '#7c3aed',
+        description:
+          'Präsentationen für Investoren mit Problem, Lösung, Markt, Team und Kapitalbedarf.',
+      },
+      {
+        name: 'Marktanalyse',
+        color: '#7c3aed',
+        description: 'Untersuchungen zu Markt, Zielgruppe und Wettbewerbern.',
+      },
+      {
+        name: 'Beteiligung',
+        color: '#7c3aed',
+        description: 'Term Sheets, Beteiligungsverträge, Wandeldarlehen und Gesellschafterlisten.',
+      },
+      {
+        name: 'Förderung',
+        color: '#7c3aed',
+        description: 'Förderanträge, Bewilligungsbescheide und Verwendungsnachweise.',
+      },
+      {
+        name: 'Gesellschaft',
+        color: '#7c3aed',
+        description:
+          'Gesellschaftsvertrag, Handelsregisterauszug, Gesellschafterbeschlüsse und Gewerbeanmeldung.',
+      },
+      {
+        name: 'Marke und Patent',
+        color: '#7c3aed',
+        description: 'Anmeldungen und Urkunden zu Marken, Patenten und Designs.',
+      },
+      {
+        name: 'Vertraulichkeit',
+        color: '#7c3aed',
+        description: 'Geheimhaltungsvereinbarungen (NDA) mit Partnern, Kunden und Dienstleistern.',
+      },
+    ],
+  },
+  {
+    id: 'bewerbung',
+    name: 'Bewerbungsunterlagen',
+    icon: 'file-text',
+    category: 'personal',
+    description: 'Für die eigene Stellensuche und für alle, die Bewerbungen bekommen.',
+    tags: ['Bewerbung', 'HR'],
+    author: 'Docuvate',
+    version: 1,
+    license: 'CC-BY-4.0',
+    labels: [
+      {
+        name: 'Lebenslauf',
+        color: '#0369a1',
+        description: 'Tabellarische Lebensläufe mit Berufserfahrung, Ausbildung und Kenntnissen.',
+      },
+      {
+        name: 'Anschreiben',
+        color: '#0369a1',
+        description: 'Bewerbungsschreiben und Motivationsschreiben zu einer bestimmten Stelle.',
+      },
+      {
+        name: 'Arbeitszeugnis',
+        color: '#0369a1',
+        description:
+          'Arbeitszeugnisse, Zwischenzeugnisse und Empfehlungsschreiben früherer Arbeitgeber.',
+      },
+      {
+        name: 'Abschluss und Zertifikat',
+        color: '#0369a1',
+        description:
+          'Schul- und Hochschulzeugnisse, Ausbildungsabschlüsse, Zertifikate und Teilnahmebescheinigungen.',
+      },
+      {
+        name: 'Stellenanzeige',
+        color: '#0369a1',
+        description: 'Ausschreibungen von Stellen mit Aufgaben, Anforderungen und Bewerbungsfrist.',
+      },
+      {
+        name: 'Einladung',
+        color: '#0369a1',
+        description: 'Einladungen zu Vorstellungsgesprächen und Eignungstests mit Termin und Ort.',
+      },
+      {
+        name: 'Zusage',
+        color: '#0369a1',
+        description: 'Zusagen, Vertragsangebote und Einstellungsschreiben.',
+      },
+      {
+        name: 'Absage',
+        color: '#0369a1',
+        description: 'Absagen auf Bewerbungen, von Unternehmen wie von Bewerbenden.',
+      },
+    ],
+  },
 ];

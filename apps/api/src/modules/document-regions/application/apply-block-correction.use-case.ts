@@ -25,8 +25,9 @@ import {
 } from '../../../shared/domain/ports.js';
 import { layoutTokensFromIr, uniqueBlockIndexes } from '../domain/layout-tokens.js';
 import { isUuid } from '../domain/parse-uuid.js';
+import { emptyTable } from '../domain/table-grid.js';
 
-const BLOCK_OPS = new Set<BlockCorrectionOp>(['create', 'reanchor', 'remove']);
+const BLOCK_OPS = new Set<BlockCorrectionOp>(['create', 'reanchor', 'remove', 'dismiss']);
 
 function toDto(region: DocumentRegionRecord): DocumentRegionDto {
   return {
@@ -43,13 +44,16 @@ function toDto(region: DocumentRegionRecord): DocumentRegionDto {
     needsReview: region.needsReview,
     blockIndexes: region.blockIndexes,
     block: region.block,
+    table: region.table,
     createdAt: region.createdAt,
   };
 }
 
 function describe(
   region: { page: number; x0: number; y0: number; x1: number; y1: number },
-  block: DocumentRegionBlockDto
+  block: Pick<DocumentRegionBlockDto, 'headingLevel'> & {
+    blockType: DocumentRegionBlockDto['blockType'] | 'table';
+  }
 ): string {
   const r = (v: number) => v.toFixed(4);
   return JSON.stringify({
@@ -64,6 +68,9 @@ function describe(
  * Manual structure blocks (headings, text blocks, images). Like field and table corrections they
  * are versioned regions: every change supersedes the previous region and records a correction, so
  * reprocessing never touches them and each change can be traced.
+ *
+ * Dismissing a recognized object is such a region too (role 'ignore'): the recognition result stays
+ * as it is, the region says that this kind of object at this place is wrong.
  */
 @Injectable()
 export class ApplyBlockCorrectionUseCase {
@@ -94,14 +101,21 @@ export class ApplyBlockCorrectionUseCase {
     const existing = body.beforeRegionId
       ? await this.regions.findRegionById(documentId, body.beforeRegionId)
       : null;
-    if (body.beforeRegionId && existing?.role !== 'block') {
+    const editable =
+      existing?.role === 'block' || (existing?.role === 'ignore' && body.op === 'remove');
+    if (body.beforeRegionId && !editable) {
       throw new ValidationError('documents.blockRegionRequired');
     }
     if (existing?.supersededBy) {
       throw new ValidationError('documents.regionSuperseded');
     }
-    if (body.op !== 'create' && !existing) {
+    if ((body.op === 'reanchor' || body.op === 'remove') && !existing) {
       throw new ValidationError('documents.blockRegionRequired');
+    }
+
+    const dismiss = body.op === 'dismiss';
+    if ((dismiss && (existing || !body.blockType)) || (!dismiss && body.blockType === 'table')) {
+      throw new ValidationError('documents.correctionOpInvalid');
     }
 
     const before = existing?.block ? describe(existing, existing.block) : null;
@@ -119,14 +133,9 @@ export class ApplyBlockCorrectionUseCase {
         throw new ValidationError('documents.selectionRequired');
       }
       const blockType = body.blockType ?? existing?.block?.blockType ?? 'text';
-      const block: DocumentRegionBlockDto = {
-        blockType,
-        headingLevel:
-          blockType === 'heading'
-            ? (body.headingLevel ?? existing?.block?.headingLevel ?? 2)
-            : null,
-      };
-      afterText = describe({ page, ...rect }, block);
+      const headingLevel =
+        blockType === 'heading' ? (body.headingLevel ?? existing?.block?.headingLevel ?? 2) : null;
+      afterText = describe({ page, ...rect }, { blockType, headingLevel });
       if (afterText === before) {
         return { noChange: true, correction: null, region: existing ? toDto(existing) : null };
       }
@@ -142,13 +151,15 @@ export class ApplyBlockCorrectionUseCase {
         documentId,
         page,
         shape: 'rect',
-        role: 'block',
+        role: dismiss ? 'ignore' : 'block',
         ...rect,
         // A manual block is valid without a layout IR (e.g. an image on a scan without text).
         irSha256: snapshot?.irSha256 ?? '',
         blockIndexes: uniqueBlockIndexes(tokens),
         boundText: joinedTokenText(tokens),
-        block,
+        ...(blockType === 'table'
+          ? { table: emptyTable() }
+          : { block: { blockType, headingLevel } }),
       });
     }
     if (existing) {

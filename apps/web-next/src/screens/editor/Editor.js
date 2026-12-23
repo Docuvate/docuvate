@@ -1,24 +1,22 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Document editor. */
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '../../api/client.js';
 import { IconBtn, useKeydown } from '../../components/kit.js';
 import { Badge, ValState, fmtVal } from '../../components/ui.js';
+import { NoPreviewError, loadLayout, loadPages } from '../../editor/documentLayout.js';
+import { overlap } from '../../editor/geometry.js';
+import { buildObjects, pageText } from '../../editor/objects.js';
 import {
-  NoPreviewError,
-  buildObjects,
-  loadLayout,
-  loadPages,
-  pageText,
-} from '../../editor/documentLayout.js';
-import {
+  dismissObject,
   editCell,
   loadRegions,
-  overlap,
+  regionToDismissed,
   regionToObject,
   removeObject,
+  restoreObject,
   saveObject,
 } from '../../editor/regions.js';
 import { pct, uid } from '../../lib/format.js';
@@ -31,30 +29,16 @@ import { needsLook } from '../../state/model.js';
 import { LABELS, SCHEMAS } from '../../state/workspace.js';
 import { Inspector } from './Inspector.js';
 import { MlSuggestions } from './MlSuggestions.js';
+import { Outline, Thumbs } from './Outline.js';
+import { TYPE_COLOR, TYPE_NAME } from './types.js';
 
 /* ---------- document editor ---------- */
 const PW = 600;
 
-export const TYPE_COLOR = {
-  field: 'var(--a-field)',
-  table: 'var(--a-table)',
-  image: 'var(--a-image)',
-  heading: 'var(--a-heading)',
-  text: 'var(--a-text)',
-};
-
-export const TYPE_NAME = {
-  field: 'Feld',
-  table: 'Tabelle',
-  image: 'Bild',
-  heading: 'Überschrift',
-  text: 'Textblock',
-};
-
 /* The real original and its structure: pages rendered from the stored file, objects from the
  * layout IR plus located field values. One geometry (page-relative 0..1) for render, hit test and
  * editing. */
-export function useDocumentSource(doc, page) {
+export function useDocumentSource(doc, page, dismissed) {
   const [src, setSrc] = useState({ status: 'loading', count: doc.pages || 1 });
   const [ir, setIr] = useState(null);
   const [img, setImg] = useState(null);
@@ -89,7 +73,7 @@ export function useDocumentSource(doc, page) {
       alive = false;
     };
   }, [doc.id, analysed]);
-  const objs = useMemo(() => buildObjects(ir, doc), [ir, doc.fields]);
+  const objs = useMemo(() => buildObjects(ir, doc, dismissed), [ir, doc.fields, dismissed]);
   useEffect(() => {
     let alive = true;
     const pages = pagesRef.current;
@@ -102,7 +86,8 @@ export function useDocumentSource(doc, page) {
       alive = false;
     };
   }, [src.status, page, doc.id]);
-  return { ...src, ir, objs, img };
+  const thumb = useCallback((n) => pagesRef.current.thumb(n), [src.status, doc.id]);
+  return { ...src, ir, objs, img, thumb };
 }
 
 export const PageWait = ({ doc, status }) =>
@@ -112,12 +97,15 @@ export function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
   const doc = S.docs.find((d) => d.id === docId);
   const [pg, setPg] = useState(1);
-  const source = useDocumentSource(doc, pg);
+  const [dismissed, setDismissed] = useState([]); // recognized objects someone has deleted
+  const source = useDocumentSource(doc, pg, dismissed);
   const PH = PW * (source.img?.ratio || 1.414);
-  const base = { objs: source.objs.filter((o) => o.page === pg), items: pageText(source.ir, pg) };
+  const items = pageText(source.ir, pg);
   // Manual structure: persisted as regions (corrections), never overwritten by analysis.
   const [manual, setManualState] = useState([]);
   const manualRef = useRef([]);
+  const dismissedRef = useRef([]);
+  dismissedRef.current = dismissed;
   const setManual = (fn) =>
     setManualState((ms) => {
       const next = typeof fn === 'function' ? fn(ms) : fn;
@@ -132,7 +120,11 @@ export function Editor({ docId, focusKey }) {
   useEffect(() => {
     let alive = true;
     loadRegions(doc.id)
-      .then((rs) => alive && setManual(rs.map((r) => regionToObject(r, labelOf)).filter(Boolean)))
+      .then((rs) => {
+        if (!alive) return;
+        setManual(rs.map((r) => regionToObject(r, labelOf)).filter(Boolean));
+        setDismissed(rs.map(regionToDismissed).filter(Boolean));
+      })
       .catch(() => alive && A.toast('Manuelle Struktur konnte nicht geladen werden.'));
     return () => {
       alive = false;
@@ -140,13 +132,19 @@ export function Editor({ docId, focusKey }) {
   }, [doc.id]);
   const [hist, setHist] = useState({ past: [], future: [] });
   // A manual object replaces the recognized one it covers (same field, or the same area).
-  const autoObjs = base.objs.filter(
-    (a) =>
-      !manual.some((m) =>
-        a.type === 'field' ? m.type === 'field' && m.key === a.key : overlap(a, m) > 0.6
-      )
+  const allObjs = useMemo(
+    () => [
+      ...source.objs.filter(
+        (a) =>
+          !manual.some((m) =>
+            a.type === 'field' ? m.type === 'field' && m.key === a.key : overlap(a, m) > 0.6
+          )
+      ),
+      ...manual,
+    ],
+    [source.objs, manual]
   );
-  const objs = [...autoObjs, ...manual.filter((o) => o.page === pg)];
+  const objs = allObjs.filter((o) => o.page === pg);
   const current = (id) => manualRef.current.find((m) => m.id === id);
   async function persist(o) {
     setSaving((n) => n + 1);
@@ -177,6 +175,33 @@ export function Editor({ docId, focusKey }) {
       throw e;
     } finally {
       setSaving((n) => n - 1);
+    }
+  }
+  // Recognized objects are not part of the document's own structure: deleting one stores that it is
+  // wrong here, so it stays away after the next analysis.
+  async function hide(o) {
+    const entry = { type: o.type, page: o.page, x: o.x, y: o.y, w: o.w, h: o.h, objId: o.id };
+    entry.saved = dismissObject(doc.id, o);
+    setDismissed((ds) => [...ds, entry]);
+    setSaving((n) => n + 1);
+    try {
+      await entry.saved;
+    } catch (e) {
+      setDismissed((ds) => ds.filter((d) => d !== entry));
+      A.toast('Nicht gelöscht: ' + e.message);
+    } finally {
+      setSaving((n) => n - 1);
+    }
+  }
+  async function unhide(o) {
+    const entry = dismissedRef.current.find((d) => d.objId === o.id);
+    if (!entry) return;
+    setDismissed((ds) => ds.filter((d) => d !== entry));
+    try {
+      await restoreObject(doc.id, await entry.saved);
+    } catch (e) {
+      setDismissed((ds) => [...ds, entry]);
+      A.toast('Nicht wiederhergestellt: ' + e.message);
     }
   }
   // One change of a manual object, undoable; `after` and `before` are full object states.
@@ -251,6 +276,14 @@ export function Editor({ docId, focusKey }) {
   const scale = zoom / 100;
   const busy = ['processing', 'queued', 'uploaded'].includes(doc.state);
 
+  // A recognized field is marked as "Nicht vorhanden" instead; its value belongs to the schema.
+  const canRemove = (o) => !!o && !o.virtual && (o.manual || o.type !== 'field');
+  const goTo = (n) => {
+    setPg(n);
+    setSel(null);
+    setCell(null);
+  };
+
   const commit = (label, apply, revert) => {
     apply();
     setHist((h) => ({ past: [...h.past, { label, apply, revert }], future: [] }));
@@ -299,17 +332,43 @@ export function Editor({ docId, focusKey }) {
       if (e.target.closest('button,a')) return;
       A.decide(doc.id, field.key, 'confirm');
       e.preventDefault();
-    } else if (k === 'delete' && selObj && manual.find((o) => o.id === selObj.id))
+    } else if ((k === 'delete' || k === 'backspace') && expert && canRemove(selObj)) {
+      e.preventDefault();
       removeObj(selObj);
+    }
   });
 
   function removeObj(o) {
-    commit(
-      'Bereich löschen',
-      () => unpersist(current(o.id)),
-      () => persist({ ...o, regionId: undefined })
+    if (o.pending) {
+      setManual((ms) => ms.filter((m) => m.id !== o.id));
+      setSel(null);
+      return;
+    }
+    // Without its manual version the recognized object below would come back at once.
+    const recognized = !o.manual
+      ? [o]
+      : o.type === 'field'
+        ? []
+        : source.objs.filter((a) => a.type === o.type && overlap(a, o) > 0.6);
+    A.ask(
+      `${TYPE_NAME[o.type]} löschen?`,
+      'Gelöscht wird nur die Markierung. Das Original bleibt unverändert, und die nächste Analyse legt sie nicht wieder an. Sie können den Schritt rückgängig machen.',
+      () => {
+        commit(
+          TYPE_NAME[o.type] + ' löschen',
+          () => {
+            if (o.manual) unpersist(current(o.id));
+            recognized.forEach(hide);
+          },
+          () => {
+            recognized.forEach(unhide);
+            if (o.manual) persist({ ...o, regionId: undefined });
+          }
+        );
+        setSel(null);
+        setCell(null);
+      }
     );
-    setSel(null);
   }
   const pt = (e) => {
     const r = sheetRef.current.getBoundingClientRect();
@@ -536,16 +595,14 @@ export function Editor({ docId, focusKey }) {
         confirmed: f.st === 'confirmed' || f.st === 'corrected',
         confidence: f.conf,
       })),
-      structure: objs
-        .concat(manual.filter((o) => o.page !== pg))
-        .map((o) => ({
-          type: o.type,
-          page: o.page,
-          box: [o.x, o.y, o.x + o.w, o.y + o.h],
-          manual: !!o.manual,
-          label: o.label,
-          ...(o.type === 'table' ? { rows: o.grid ?? [o.head ?? [], ...(o.cells ?? [])] } : {}),
-        })),
+      structure: allObjs.map((o) => ({
+        type: o.type,
+        page: o.page,
+        box: [o.x, o.y, o.x + o.w, o.y + o.h],
+        manual: !!o.manual,
+        label: o.label,
+        ...(o.type === 'table' ? { rows: o.grid ?? [o.head ?? [], ...(o.cells ?? [])] } : {}),
+      })),
     };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
@@ -764,14 +821,9 @@ export function Editor({ docId, focusKey }) {
         )}</div>
         ${
           leftTab === 'pages'
-            ? html`<div style=${{ padding: 10, display: 'grid', gap: 10 }}>${Array.from(
-                { length: source.count },
-                (_, i) =>
-                  html`<button key=${i} class=${'card' + (pg === i + 1 ? ' on' : '')} aria-current=${pg === i + 1 ? 'page' : undefined} style=${{ padding: 6, outline: pg === i + 1 ? '2px solid var(--accent)' : undefined }} onClick=${() => {
-                    setPg(i + 1);
-                    setSel(null);
-                  }}><div class="thumb" style=${{ aspectRatio: '1/1.41' }}><i class="h"></i><i></i><i></i><i style=${{ width: '60%' }}></i></div><span class="muted num" style=${{ textAlign: 'center' }}>Seite ${i + 1}</span></button>`
-              )}</div>`
+            ? source.status === 'ready'
+              ? html`<${Thumbs} count=${source.count} page=${pg} load=${source.thumb} onOpen=${goTo} />`
+              : null
             : leftTab === 'fields'
               ? html`<div class="outline" style=${{ padding: 6 }}>${
                   doc.fields.length
@@ -787,25 +839,13 @@ export function Editor({ docId, focusKey }) {
                         setTool('draw');
                       }}>Feld markieren</button></div>`
                 }</div>`
-              : html`<div class="outline" style=${{ padding: 6 }}>
-            ${['heading', 'text', 'table', 'image', 'field'].map((t) => {
-              const list = objs.filter((o) => o.type === t);
-              return html`<${Fragment} key=${t}><div class="section-t" style=${{ padding: '0 10px', display: 'flex', alignItems: 'center' }}>${TYPE_NAME[t]}${t === 'table' ? 'n' : t === 'heading' ? 'en' : t === 'image' ? 'er' : t === 'text' ? 'e' : 'er'}<button class="icon-btn" style=${{ marginLeft: 'auto', width: 22, height: 22 }} aria-label=${TYPE_NAME[t] + ' anlegen'} title=${TYPE_NAME[t] + ' zeichnen'} onClick=${() => {
-                setDrawType(t);
-                setTool('draw');
-              }}><${Icon} n="plus" s=${13} /></button></div>
-              ${
-                list.length
-                  ? list.map(
-                      (o) =>
-                        html`<button key=${o.id} class=${sel === o.id ? 'on' : ''} onClick=${() => {
-                          setSel(o.id);
-                          setCell(null);
-                        }} style=${{ paddingLeft: o.level === 2 ? 22 : 10 }}><span class="sw" style=${{ background: TYPE_COLOR[o.type] }}></span><span style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${o.label}</span>${o.manual ? html`<span class="muted" style=${{ marginLeft: 'auto', fontSize: 11 }}>manuell</span>` : null}</button>`
-                    )
-                  : html`<div class="muted" style=${{ padding: '2px 10px', fontSize: 12 }}>Keine</div>`
-              }</${Fragment}>`;
-            })}</div>`
+              : html`<${Outline} objs=${allObjs} count=${source.count} page=${pg} sel=${sel} onPage=${goTo} onPick=${(
+                  o
+                ) => {
+                  if (o.page !== pg) setPg(o.page);
+                  setSel(o.id);
+                  setCell(null);
+                }} />`
         }
       </aside><div class="resizer" role="separator" aria-orientation="vertical" aria-label="Struktur-Breite" onMouseDown=${(e) => dragPane('l', e)}></div>`
           : null
@@ -817,7 +857,7 @@ export function Editor({ docId, focusKey }) {
                 class="sheet"
                 style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'Inter, sans-serif', minHeight: PH * scale }}
               >
-                ${base.items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 6px', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}
+                ${items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 6px', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}
               </div>`
             : html`<div
                 class="sheet"
@@ -829,10 +869,10 @@ export function Editor({ docId, focusKey }) {
                 ${
                   (showAnn || !expert) &&
                   (expert ? objs : objs.filter((x) => x.type === 'field')).map((o) => {
-              const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null;
-              const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
-              const color = TYPE_COLOR[o.type];
-              return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,rgba(225,140,137,.12) 4px 8px)' : undefined }}
+                    const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null;
+                    const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
+                    const color = TYPE_COLOR[o.type];
+                    return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,rgba(225,140,137,.12) 4px 8px)' : undefined }}
               onMouseDown=${(e) => {
                 if (tool === 'select') {
                   e.stopPropagation();
@@ -868,10 +908,10 @@ export function Editor({ docId, focusKey }) {
                     : null
                 }`
               }
-              ${o.manual && sel === o.id ? html`<span class="h" style=${{ right: -5, bottom: -5, cursor: 'nwse-resize' }} onMouseDown=${(e) => startResize(e, o)}></span>` : null}
+              ${o.manual && sel === o.id ? html`<span class="h" style=${{ right: -8, bottom: -8, cursor: 'nwse-resize' }} onMouseDown=${(e) => startResize(e, o)}></span>` : null}
             </div>`;
-            })
-          }
+                  })
+                }
           ${mlSource && mlSource.page === pg ? html`<div class="draw" data-ml-source style=${{ left: mlSource.bbox[0] * 100 + '%', top: mlSource.bbox[1] * 100 + '%', width: (mlSource.bbox[2] - mlSource.bbox[0]) * 100 + '%', height: (mlSource.bbox[3] - mlSource.bbox[1]) * 100 + '%', pointerEvents: 'none' }}></div>` : null}
           ${draft ? html`<div class="draw" style=${{ left: draft.x * 100 + '%', top: draft.y * 100 + '%', width: draft.w * 100 + '%', height: draft.h * 100 + '%' }}></div>` : null}
         </div>`
@@ -879,7 +919,16 @@ export function Editor({ docId, focusKey }) {
       </div>
       ${
         rightOpen
-          ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${!selObj ? html`<${MlSuggestions} docId=${doc.id} docState=${doc.state} toast=${A.toast} fieldLabel=${(key) => doc.fields.find((x) => x.key === key || x.apiKey === 'global:' + key)?.label ?? SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((x) => x.key === key)?.name ?? key} onShow=${(s) => { if (s) setPg(s.page); setMlSource(s); }} onAccepted=${() => A.reload(doc.id)} />` : null}${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted" style=${{ flex: '1 1 45%' }}>${fl.label}</span><span class="num" title=${fmtVal(fl)} style=${{ flex: '0 1 auto', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
+          ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${
+              !selObj
+                ? html`<${MlSuggestions} docId=${doc.id} docState=${doc.state} toast=${A.toast} fieldLabel=${(key) => doc.fields.find((x) => x.key === key || x.apiKey === 'global:' + key)?.label ?? SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((x) => x.key === key)?.name ?? key} onShow=${(
+                    s
+                  ) => {
+                    if (s) setPg(s.page);
+                    setMlSource(s);
+                  }} onAccepted=${() => A.reload(doc.id)} />`
+                : null
+            }${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted" style=${{ flex: '1 1 45%' }}>${fl.label}</span><span class="num" title=${fmtVal(fl)} style=${{ flex: '0 1 auto', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
               setSel(null);
               setCell(null);
             }} onChange=${(patch) => {
@@ -924,20 +973,14 @@ export function Editor({ docId, focusKey }) {
                   A.toast('Nicht gespeichert: ' + e.message);
                 }
               }}
-              onDelete=${() => removeObj(selObj)} /></aside>`
+              onDelete=${canRemove(selObj) ? () => removeObj(selObj) : null} /></aside>`
           : null
       }
     </div>
     <footer class="status" aria-label="Ansicht">
       <select aria-label="Darstellung" value=${rep} onChange=${(e) => setRep(e.target.value)}><option value="original">Original</option><option value="text">Erkannter Text</option></select>
       <span class="sep"></span>
-      <button class="icon-btn" aria-label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => {
-        setPg(pg - 1);
-        setSel(null);
-      }}><${Icon} n="chevron-left" s=${14} /></button><span class="num">Seite ${pg} von ${source.count}</span><button class="icon-btn" aria-label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => {
-        setPg(pg + 1);
-        setSel(null);
-      }}><${Icon} n="chevron-right" s=${14} /></button>
+      <button class="icon-btn" aria-label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)}><${Icon} n="chevron-left" s=${14} /></button><span class="num">Seite ${pg} von ${source.count}</span><button class="icon-btn" aria-label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)}><${Icon} n="chevron-right" s=${14} /></button>
       <span class="sep"></span>
       <button class="icon-btn" aria-label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))}><${Icon} n="minus" s=${14} /></button><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><button class="icon-btn" aria-label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))}><${Icon} n="plus" s=${14} /></button>
       <button class="btn sm ghost" onClick=${() => fit('page')}>Ganze Seite</button><button class="btn sm ghost" onClick=${() => fit('width')}>Seitenbreite</button>

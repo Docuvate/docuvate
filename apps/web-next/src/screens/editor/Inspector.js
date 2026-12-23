@@ -10,7 +10,7 @@ import { readValue, fieldText } from '../../lib/values.js';
 import { useApp } from '../../state/context.js';
 import { folderPath, folderTree, needsLook } from '../../state/model.js';
 import { LABELS, SCHEMAS } from '../../state/workspace.js';
-import { TYPE_COLOR, TYPE_NAME } from './Editor.js';
+import { TYPE_COLOR, TYPE_NAME } from './types.js';
 
 export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCell, onDelete }) {
   const { S, A } = useApp();
@@ -121,10 +121,14 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
       >${o.pending ? 'noch nicht gespeichert' : o.virtual ? '' : o.manual ? 'manuell' : 'erkannt'}</span
     >
   </div>`;
+  const remove =
+    expert && onDelete
+      ? html`<button class="btn sm danger" style=${{ marginTop: 8, justifySelf: 'start' }} onClick=${onDelete}><${Icon} n="trash-2" s=${14} />${TYPE_NAME[o.type]} löschen</button>`
+      : null;
   const geom =
     !expert || o.virtual
       ? null
-      : html`<div class="section-t">Geometrie</div><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${o.manual ? html`<div style=${{ display: 'flex', gap: 6, marginTop: 8 }}><button class="btn sm danger" onClick=${onDelete}><${Icon} n="trash-2" s=${14} />Löschen</button></div>` : null}`;
+      : html`<div class="section-t">Geometrie</div><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${remove}`;
   if (o.type === 'field') {
     if (!field)
       return html`${head}<div style=${{ padding: 12 }}><div class="form-row"><label for="insp-fieldkey">Feld</label><select id="insp-fieldkey" class="input" value="" onChange=${(e) => e.target.value && onChange({ key: e.target.value, apiKey: undefined, label: schema?.fields.find((x) => x.key === e.target.value)?.name })}><option value="">Feld wählen …</option>${(schema?.fields || []).map((x) => html`<option key=${x.key} value=${x.key}>${x.name}</option>`)}</select></div>
@@ -193,7 +197,7 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
       const role = (o.roles || {})[cell.r] || 'data';
       return html`${head}<div style=${{ padding: 12, display: 'grid', gap: 8 }}><b>Zelle Zeile ${cell.r + 1}, Spalte ${cell.c + 1}</b>
         <div class="form-row"><label for="insp-cell">Inhalt</label><input id="insp-cell" key=${o.id + cell.r + ':' + cell.c + txt} class="input" defaultValue=${txt} onBlur=${(e) => e.target.value !== txt && onCell(cell.r, cell.c, e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} /></div>
-        <div class="form-row"><label for="insp-role">Zeilenrolle</label><select id="insp-role" class="input" value=${role} onChange=${(e) => onChange({ roles: { ...(o.roles || {}), [cell.r]: e.target.value } })}><option value="header">Kopf</option><option value="data">Daten</option><option value="section">Abschnitt</option><option value="total">Summe</option></select></div></div>`;
+        <div class="form-row"><label for="insp-role">Zeilenrolle</label><select id="insp-role" class="input" value=${role} onChange=${(e) => onChange({ roles: { ...(o.roles || {}), [cell.r]: e.target.value } })}><option value="header">Kopf</option><option value="data">Daten</option><option value="section">Abschnitt</option><option value="total">Summe</option></select></div>${remove}</div>`;
     }
     return html`${head}<div style=${{ padding: 12 }}>
       <div class="form-row"><label>Art</label><span>${o.semantic ?? 'Tabelle'}</span></div>

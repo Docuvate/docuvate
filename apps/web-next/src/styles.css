@@ -765,6 +765,73 @@ button.stat:hover {
   color: var(--on-accent);
   font-weight: 600;
 }
+.outline button small {
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.outline button.on small {
+  color: inherit;
+}
+.outline .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outline .o-head {
+  color: var(--text);
+  font-weight: 550;
+}
+.outline .opage {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.outline .opage.open {
+  color: var(--text);
+  font-weight: 650;
+}
+.thumbs {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  justify-items: center;
+}
+.thumbs button {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  max-width: 180px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.thumbs .paper {
+  display: block;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--border-soft);
+}
+.thumbs img {
+  display: block;
+  width: 100%;
+}
+.thumbs button:hover .paper {
+  box-shadow: 0 0 0 2px var(--border);
+}
+.thumbs .on {
+  color: var(--text);
+  font-weight: 600;
+}
+.thumbs .on .paper,
+.thumbs .on:hover .paper {
+  box-shadow: 0 0 0 2px var(--accent);
+}
 .outline .sw {
   width: 8px;
   height: 8px;
@@ -798,21 +865,27 @@ button.stat:hover {
 }
 .ann {
   position: absolute;
-  border: 1.5px solid;
-  border-radius: 2px;
   cursor: pointer;
   background: transparent;
+}
+/* The frame keeps a little distance, so it never runs through the text it marks. */
+.ann::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 1.5px solid;
+  border-radius: 3px;
 }
 .ann:hover {
   background: rgba(214, 122, 80, 0.06);
 }
-.ann.sel {
+.ann.sel::before {
   box-shadow: 0 0 0 2px var(--focus);
 }
 .ann .tag {
   position: absolute;
-  top: -17px;
-  left: -1.5px;
+  top: -19px;
+  left: -3px;
   font:
     600 10px 'Inter Variable',
     Inter,
@@ -822,7 +895,7 @@ button.stat:hover {
   border-radius: 2px 2px 0 0;
   white-space: nowrap;
 }
-.ann.st-suggested {
+.ann.st-suggested::before {
   border-style: dashed;
 }
 .ann .h {
@@ -835,14 +908,14 @@ button.stat:hover {
 }
 .vline {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: -3px;
+  bottom: -3px;
   border-left: 1px dashed var(--a-table);
 }
 .hline {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: -3px;
+  right: -3px;
   border-top: 1px dashed var(--a-table);
 }
 .cellsel {
@@ -1142,6 +1215,18 @@ details.adv summary {
   color: var(--text-2);
 }
 /* ---------- connectors, settings ---------- */
+.cpart + .cpart {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-soft);
+}
+.cpart h2 {
+  margin: 0 0 2px;
+  font-size: 16px;
+}
+.cpart > p {
+  margin: 0;
+}
 .conn {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1168,6 +1253,7 @@ details.adv summary {
 }
 .cat .item {
   display: grid;
+  align-content: start;
   gap: 6px;
   padding: 12px;
   border: 1px solid var(--border-soft);
@@ -1176,10 +1262,11 @@ details.adv summary {
 }
 .st {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   height: 100%;
 }
 .st nav {
+  min-width: 224px;
   border-right: 1px solid var(--border-soft);
   background: var(--surface);
   padding: 10px 8px;

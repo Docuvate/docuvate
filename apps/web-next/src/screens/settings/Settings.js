@@ -24,7 +24,13 @@ function ExtSection({ section }) {
   const box = useRef(null);
   useEffect(() => {
     if (!box.current) return undefined;
-    const cleanup = section.mount(box.current, { api, toast: A.toast, user: S.user, errorText });
+    const cleanup = section.mount(box.current, {
+      api,
+      toast: A.toast,
+      ask: A.ask,
+      user: S.user,
+      errorText,
+    });
     return () => {
       if (typeof cleanup === 'function') cleanup();
     };
