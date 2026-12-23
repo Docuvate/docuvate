@@ -1300,7 +1300,7 @@ details.adv summary {
 }
 .srow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
   gap: 16px;
   align-items: center;
   padding: 12px 0;
