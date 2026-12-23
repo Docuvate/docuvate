@@ -3,6 +3,7 @@
 /* Tasks: one after the other, next to the document. */
 import { Fragment, useEffect, useRef, useState } from 'react';
 
+import { loadDocument } from '../api/workspace.js';
 import { Btn, Empty, IconBtn, useKeydown } from '../components/kit.js';
 import { Topbar } from '../components/shell.js';
 import { BASE, html } from '../lib/html.js';
@@ -215,15 +216,25 @@ function Pair({ d }) {
   const members = [...(set?.documents ?? [])]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .slice(0, 2);
+  // The list holds one document per duplicate set; the other one is loaded for the comparison.
+  const [others, setOthers] = useState({});
+  const unlisted = members
+    .map((m) => m.documentId)
+    .filter((id) => !S.docs.some((x) => x.id === id));
+  useEffect(() => {
+    for (const id of unlisted)
+      loadDocument(id, S.schemas)
+        .then((doc) => setOthers((o) => ({ ...o, [id]: doc })))
+        .catch(() => {});
+  }, [unlisted.join(',')]);
   return html`<div class="two">
     ${members.map((m, i) => {
-      const doc = S.docs.find((x) => x.id === m.documentId);
+      const doc = S.docs.find((x) => x.id === m.documentId) ?? others[m.documentId];
       return html`<figure key=${m.documentId}>
         <figcaption>
           <b>${doc?.title ?? (m.title || m.filename)}</b
           ><small
-            >${i ? 'Neuer' : 'Schon da'} · importiert am
-            ${showDate(m.createdAt.slice(0, 10))}</small
+            >${i ? 'Neuer' : 'Schon da'} · importiert am ${showDate(m.createdAt.slice(0, 10))}</small
           >
         </figcaption>
         ${doc ? html`<${Evidence} doc=${doc} />` : null}

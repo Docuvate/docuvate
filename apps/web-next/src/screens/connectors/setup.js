@@ -243,7 +243,7 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
         preset
           ? html`<div class="reason" style=${{ marginBottom: 12 }}>
               <${Icon} n="key-round" /><span
-                >Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die
+                >Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die${' '}
                 <a
                   href="https://myaccount.google.com/signinoptions/twosv"
                   target="_blank"
