@@ -15,19 +15,15 @@ export const enContent: SiteContent = {
     editions: 'Editions',
   },
   footer: {
-    tagline: 'Contracts, invoices and deadlines in view. Made in Germany.',
+    tagline: 'Contracts, invoices and deadlines in view.',
     product: 'Product',
     developers: 'Developers',
-    comparisons: 'Comparisons',
-    project: 'Project',
-    legal: 'Legal',
     privacy: 'Privacy',
     imprint: 'Imprint',
     license: 'License',
     github: 'GitHub',
     contactEmail: 'hello@docuvate.de',
     copyrightLine: '© 2026 Docuvate',
-    openApiJson: 'OpenAPI (JSON)',
   },
   legal: {
     emptyValue: 'Not provided yet',
@@ -166,13 +162,13 @@ export const enContent: SiteContent = {
       kicker: 'Why Docuvate',
       heading: 'Better to ask once than to guess wrong',
       lead: 'All recognition misreads sometimes. Docuvate tells you when it is unsure and leaves the decision to you.',
-      caption: 'A sample contract in the app. Docuvate had already got to know a similar one.',
+      caption: 'A sample contract in the app. A similar contract had been confirmed before.',
       alt: 'Docuvate shows an electricity contract. Provider, number, end of term, last day to cancel and price are outlined in the original and listed as values on the right.',
       cards: [
         {
           icon: 'shield',
           title: 'What you confirm stays',
-          body: 'Once checked, a value is settled. Even if Docuvate reads the document again later.',
+          body: 'Checked values are settled, even if Docuvate reads the document again later.',
         },
         {
           icon: 'evidence',
@@ -230,14 +226,14 @@ export const enContent: SiteContent = {
     },
     vision: {
       kicker: 'What comes next',
-      heading: 'Today Docuvate reads along. Tomorrow it takes work off your hands.',
-      lead: 'Reminding, asking, preparing: Docuvate takes on more, step by step. The decisions remain yours.',
+      heading: 'Soon Docuvate will take even more off your hands',
+      lead: 'Docuvate should not only read but prepare tasks for you. The decisions remain yours.',
       cards: [
         {
           icon: 'schema',
           tag: 'In the next update',
           title: 'Rules that keep watch for you',
-          body: 'Invoice due soon? Docuvate reminds you. Amount over 500 euros? Docuvate asks. Use ready-made rules or build your own.',
+          body: 'Docuvate can ask you, for example, when an invoice is over 500 euros. Use ready-made rules or build your own.',
         },
         {
           icon: 'users',
@@ -297,12 +293,12 @@ export const enContent: SiteContent = {
         {
           question: 'What if Docuvate gets it wrong?',
           answer:
-            'It happens. When Docuvate is unsure, it asks. You change a wrong value directly, and your correction stays. Still, always check important deadlines in the original.',
+            'When Docuvate is unsure, it asks. A value can still be wrong. You change a wrong value directly, and your correction stays. So always check important deadlines in the original.',
         },
         {
           question: 'Which documents can I upload?',
           answer:
-            'Invoices, contracts, official letters, bank statements and more. As a PDF, photo, scan or Office file.',
+            'Anything with text, from contracts to bank statements. PDFs and photos work just as well as Office files.',
         },
         {
           question: 'Can I get my data back?',

@@ -12,9 +12,6 @@ import { MobileNav } from './MobileNav';
 import { SiteLogo } from './SiteLogo';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
-const GITHUB_LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
-const SECURITY_URL = `${GITHUB_URL}/blob/main/SECURITY.md`;
-const RELEASES_URL = `${GITHUB_URL}/releases`;
 
 function LocaleSwitcher({ locale, onDarkHero }: { locale: SiteLocale; onDarkHero: boolean }) {
   const location = useLocation();
@@ -122,85 +119,47 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <footer
         className={`site-footer${onLanding ? ' site-footer-landing' : ''}${onLegal ? ' site-footer-legal' : ''}`}
       >
-        <div className="site-container site-footer-grid site-footer-grid-rich">
+        <div className="site-container site-footer-top">
           <div className="site-footer-brand">
             <Link className="site-brand site-footer-logo" to={localizePath('/')}>
               <SiteLogo />
             </Link>
             <p>{content.footer.tagline}</p>
           </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.product}</strong>
-            <div className="site-footer-links site-footer-links-col">
-              <Link to={localizePath('/')}>{locale === 'de' ? 'Startseite' : 'Home'}</Link>
+          <div className="site-footer-groups">
+            <nav aria-labelledby="footer-product">
+              <strong id="footer-product">{content.footer.product}</strong>
               <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
               <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>
-              <Link to={localizePath('/#features-heading')}>
-                {locale === 'de' ? 'Funktionen' : 'Features'}
-              </Link>
-              <Link to={localizePath('/#integrations-heading')}>
-                {locale === 'de' ? 'Integrationen' : 'Integrations'}
-              </Link>
-              <Link to={betaPath}>{content.landing.hero.primaryCta}</Link>
-              <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
               <Link to={localizePath('/vertrauen')}>{locale === 'de' ? 'Vertrauen' : 'Trust'}</Link>
               <a href="/status/">Status</a>
-            </div>
-          </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.developers}</strong>
-            <div className="site-footer-links site-footer-links-col">
+              <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
+            </nav>
+            <nav aria-labelledby="footer-developers">
+              <strong id="footer-developers">{content.footer.developers}</strong>
               <Link to={localizePath('/docs/self-hosting')}>Self-Hosting</Link>
               <Link to={localizePath('/docs/api')}>{content.nav.api}</Link>
               <Link to={localizePath('/docs/sdks')}>{content.nav.sdks}</Link>
-              <a href="/openapi.json" download>
-                {content.footer.openApiJson}
-              </a>
-              <Link to={localizePath(locale === 'de' ? '/docs/architektur' : '/docs/architecture')}>
-                {locale === 'de' ? 'Architektur' : 'Architecture'}
-              </Link>
-            </div>
-          </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.project}</strong>
-            <div className="site-footer-links site-footer-links-col">
               <a href={GITHUB_URL} target="_blank" rel="noreferrer">
                 {content.footer.github}
               </a>
-              <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
-              <a href={GITHUB_LICENSE_URL} target="_blank" rel="noreferrer">
-                {locale === 'de' ? 'LICENSE (GitHub)' : 'LICENSE (GitHub)'}
-              </a>
-              <a href={RELEASES_URL} target="_blank" rel="noreferrer">
-                {locale === 'de' ? 'Releases' : 'Releases'}
-              </a>
-              <a href={SECURITY_URL} target="_blank" rel="noreferrer">
-                {locale === 'de' ? 'Sicherheit' : 'Security'}
-              </a>
-              <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a>
-            </div>
-          </div>
-          <div>
-            <strong className="site-footer-heading">{content.footer.legal}</strong>
-            <div className="site-footer-links site-footer-links-col">
-              <Link to={localizePath('/impressum')}>{content.footer.imprint}</Link>
-              <Link to={localizePath('/datenschutz')}>{content.footer.privacy}</Link>
-              <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
-            </div>
+            </nav>
           </div>
         </div>
         <div className="site-container site-footer-bottom footer-locale-links">
-          <p>
-            {content.footer.copyrightLine} ·{' '}
-            <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a> ·{' '}
-            <Link to={switchLocalePath('de', location.pathname)} hrefLang="de">
-              Deutsch
-            </Link>
-            {' / '}
-            <Link to={switchLocalePath('en', location.pathname)} hrefLang="en">
-              English
-            </Link>
-          </p>
+          <span>{content.footer.copyrightLine}</span>
+          <Link to={localizePath('/impressum')}>{content.footer.imprint}</Link>
+          <Link to={localizePath('/datenschutz')}>{content.footer.privacy}</Link>
+          <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
+          <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a>
+          <Link
+            className="site-footer-locale"
+            to={switchLocalePath(locale === 'de' ? 'en' : 'de', location.pathname)}
+            hrefLang={locale === 'de' ? 'en' : 'de'}
+            lang={locale === 'de' ? 'en' : 'de'}
+          >
+            {locale === 'de' ? 'English' : 'Deutsch'}
+          </Link>
         </div>
       </footer>
     </div>

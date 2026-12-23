@@ -894,6 +894,11 @@
   margin-bottom: 1.8rem;
 }
 
+.lp-faq {
+  display: grid;
+  gap: 0.75rem;
+}
+
 .lp-faq .faq-item {
   background: var(--landing-card-bg);
 }

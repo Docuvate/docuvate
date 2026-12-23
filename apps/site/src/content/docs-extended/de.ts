@@ -299,17 +299,17 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'dienste',
         heading: 'Dienste im Überblick',
         paragraphs: [
-          'Alle Wege in das System führen über die API. Sie prüft Anmeldung und Berechtigungen, trennt Mandanten und plant die Analyse. Die Erkennung selbst übernimmt der Worker; die API ruft ihn über HTTP auf.',
+          'Alle Wege in das System führen über die API. Sie prüft Anmeldung und Berechtigungen, trennt Mandanten und plant die Analyse. Die Erkennung selbst übernimmt der Worker, den die API über HTTP aufruft.',
         ],
         figure: {
           kind: 'system',
           caption:
-            'Eingänge oben, API in der Mitte, Speicher und Worker unten. Konnektoren ruft die API selbst ab; Scanner liefern über das SFTP-Gateway.',
+            'Eingänge oben, API in der Mitte, Speicher und Worker unten. Konnektoren ruft die API selbst ab, Scanner liefern über das SFTP-Gateway.',
         },
         bullets: [
-          '**API (NestJS):** REST-Schnittstelle, MCP-Server für KI-Assistenten, Anmeldung über Better Auth, Konnektoren und Zeitpläne.',
-          '**Worker (Python, FastAPI):** OCR, Layout, Tabellen, Einbettungen und Feldvorschläge, nur auf der CPU.',
-          '**PostgreSQL:** Dokumente, Felder, Revisionen und Vektoren. Row Level Security trennt die Arbeitsbereiche auch in der Datenbank.',
+          '**API (NestJS):** REST-Schnittstelle, MCP-Server für KI-Assistenten und Anmeldung über Better Auth. Sie startet auch Konnektoren nach Zeitplan.',
+          '**Worker (Python, FastAPI):** die gesamte Erkennung von der OCR bis zu den Feldvorschlägen, nur auf der CPU.',
+          '**PostgreSQL:** alle Daten außer den Originaldateien, auch die Vektoren für die Suche. Row Level Security trennt die Arbeitsbereiche auch in der Datenbank.',
           '**S3-kompatibler Speicher:** die Originaldateien, unverändert.',
           '**Valkey:** Warteschlange für Analyseaufträge. Aufträge stehen zuerst in einer Outbox-Tabelle in PostgreSQL, damit keiner verloren geht, wenn Valkey oder der Worker neu starten.',
           '**SFTP-Gateway (Go):** nimmt Dateien von Netzwerkscannern an und holt Dateien von externen SFTP-Servern ab.',
@@ -319,7 +319,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'pipeline',
         heading: 'Vom Dokument zu Feldern',
         paragraphs: [
-          'Jedes Dokument läuft einmal durch eine feste Kette. Der Text wird nur einmal eingebettet; Labels, Duplikate und Suche lesen danach die gespeicherten Vektoren.',
+          'Jedes Dokument läuft einmal durch eine feste Kette. Der Text wird nur einmal eingebettet. Alle weiteren Schritte lesen danach die gespeicherten Vektoren.',
         ],
         figure: {
           kind: 'pipeline',
@@ -330,7 +330,7 @@ export const docsExtendedDe: DocsExtendedContent = {
           '**OCR und Drehung:** Wörter mit Position, gedrehte Seiten werden erkannt. Bei PDFs mit Text wird der eingebettete Text genutzt.',
           '**Abschnitte und Tabellen:** LUNA gliedert den Text, TACO erkennt Tabellen mit Zeilen und Zellen, auch ohne Linien.',
           '**Einbettung:** multilingual-e5-small als int8-Modell in ONNX Runtime, etwa 118 MB, ohne GPU.',
-          '**Labels:** wenige Beispiele genügen; die Wahrscheinlichkeiten sind kalibriert, damit „sicher“ auch sicher bedeutet.',
+          '**Labels:** wenige Beispiele genügen. Die Wahrscheinlichkeiten sind kalibriert, damit „sicher“ auch sicher bedeutet.',
           '**Felder:** Vorschläge nach dem Schema des Dokuments. Die App markiert die Fundstelle im Original, [mit Einschränkungen](/docs/ausblick#grenzen).',
         ],
       },
@@ -356,7 +356,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'betrieb',
         heading: 'Betrieb',
         paragraphs: [
-          'Für den Start reicht Docker Compose auf einem Server mit 2 bis 4 Kernen und mindestens 6 GB Arbeitsspeicher; für Kubernetes gibt es eine eigene Anleitung. OpenTelemetry ist vorbereitet und standardmäßig aus.',
+          'Für den Start reicht Docker Compose auf einem Server mit 2 bis 4 Kernen und mindestens 6 GB Arbeitsspeicher. Für Kubernetes gibt es eine eigene Anleitung. OpenTelemetry ist vorbereitet und standardmäßig aus.',
         ],
       },
     ],
@@ -396,14 +396,14 @@ export const docsExtendedDe: DocsExtendedContent = {
         ],
         callout: {
           variant: 'warning',
-          text: '`confirm_field` speichert einen Wert derzeit so, als hätte ihn ein Mensch bestätigt. Geben Sie Assistenten deshalb nur Leserechte. Künftig können Schlüssel Werte nur noch vorschlagen; Skripte mit `confirm_field` müssen dann angepasst werden.',
+          text: '`confirm_field` speichert einen Wert derzeit so, als hätte ihn ein Mensch bestätigt. Geben Sie Assistenten deshalb nur Leserechte. Künftig können Schlüssel Werte nur noch vorschlagen. Skripte mit `confirm_field` müssen dann angepasst werden.',
         },
       },
       {
         id: 'rest',
         heading: 'REST-API und SDKs',
         paragraphs: [
-          'Derselbe Schlüssel funktioniert für die REST-API unter `/api/v1`. Alle Endpunkte stehen in der [API-Referenz](/docs/api); für TypeScript und Dart gibt es [SDKs](/docs/sdks).',
+          'Derselbe Schlüssel funktioniert für die REST-API unter `/api/v1`. Alle Endpunkte stehen in der [API-Referenz](/docs/api). Für TypeScript und Dart gibt es [SDKs](/docs/sdks).',
           'Für Dienste ohne Benutzerkonto, etwa einen eigenen Import-Server, kann der Betreiber zusätzlich Service-Schlüssel über `DOCUVATE_SERVICE_API_KEYS` hinterlegen. Für alles andere sind persönliche Schlüssel der einfachere Weg.',
         ],
       },

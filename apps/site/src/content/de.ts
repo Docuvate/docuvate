@@ -15,19 +15,15 @@ export const deContent: SiteContent = {
     editions: 'Editionen',
   },
   footer: {
-    tagline: 'Verträge, Rechnungen und Fristen im Blick. Aus Deutschland.',
+    tagline: 'Verträge, Rechnungen und Fristen im Blick.',
     product: 'Produkt',
     developers: 'Entwickler',
-    comparisons: 'Vergleiche',
-    project: 'Projekt',
-    legal: 'Rechtliches',
     privacy: 'Datenschutz',
     imprint: 'Impressum',
     license: 'Lizenz',
     github: 'GitHub',
     contactEmail: 'hello@docuvate.de',
     copyrightLine: '© 2026 Docuvate',
-    openApiJson: 'OpenAPI als JSON',
   },
   legal: {
     emptyValue: 'Noch nicht hinterlegt',
@@ -153,7 +149,7 @@ export const deContent: SiteContent = {
         {
           icon: 'scan',
           title: 'Kurz bestätigen',
-          body: 'Docuvate liest Beträge, Daten und Fristen heraus. Ist etwas unklar, fragt es Sie. Aus Ihren Antworten lernt es.',
+          body: 'Docuvate liest zum Beispiel Beträge und Fristen heraus. Ist etwas unklar, fragt es Sie. Aus Ihren Antworten lernt es.',
         },
         {
           icon: 'check',
@@ -166,14 +162,13 @@ export const deContent: SiteContent = {
       kicker: 'Warum Docuvate',
       heading: 'Lieber einmal nachfragen als falsch raten',
       lead: 'Jede Erkennung verliest sich mal. Docuvate sagt Ihnen, wenn es unsicher ist, und überlässt Ihnen die Entscheidung.',
-      caption:
-        'Ein Beispielvertrag in der App. Einen ähnlichen hatte Docuvate vorher schon kennengelernt.',
+      caption: 'Ein Beispielvertrag in der App. Ein ähnlicher Vertrag war vorher schon bestätigt.',
       alt: 'Docuvate zeigt einen Stromvertrag. Vertragspartner, Nummer, Laufzeitende, Kündigungstag und Preis sind im Original umrandet und stehen rechts als Werte.',
       cards: [
         {
           icon: 'shield',
           title: 'Was Sie bestätigen, bleibt',
-          body: 'Einmal geprüft, steht der Wert fest. Auch wenn Docuvate das Dokument später noch einmal liest.',
+          body: 'Geprüfte Werte stehen fest, auch wenn Docuvate das Dokument später noch einmal liest.',
         },
         {
           icon: 'evidence',
@@ -231,14 +226,14 @@ export const deContent: SiteContent = {
     },
     vision: {
       kicker: 'Was als Nächstes kommt',
-      heading: 'Heute liest Docuvate mit. Morgen nimmt es Ihnen Arbeit ab.',
-      lead: 'Erinnern, nachfragen, vorbereiten: Docuvate übernimmt Schritt für Schritt mehr. Entscheiden werden weiterhin Sie.',
+      heading: 'Bald nimmt Ihnen Docuvate noch mehr ab',
+      lead: 'Docuvate soll nicht nur lesen, sondern Aufgaben für Sie vorbereiten. Entscheiden werden weiterhin Sie.',
       cards: [
         {
           icon: 'schema',
           tag: 'Im nächsten Update',
           title: 'Regeln, die für Sie aufpassen',
-          body: 'Rechnung bald fällig? Docuvate erinnert. Betrag über 500 Euro? Docuvate fragt nach. Nehmen Sie fertige Regeln oder bauen Sie eigene.',
+          body: 'Docuvate fragt zum Beispiel nach, wenn eine Rechnung über 500 Euro liegt. Nehmen Sie fertige Regeln oder bauen Sie eigene.',
         },
         {
           icon: 'users',
@@ -296,14 +291,14 @@ export const deContent: SiteContent = {
             'Auf einem Server in Deutschland. Dort liest Docuvate sie auch. An fremde KI-Dienste schickt es nichts.',
         },
         {
-          question: 'Und wenn sich Docuvate irrt?',
+          question: 'Was passiert, wenn sich Docuvate irrt?',
           answer:
-            'Das kommt vor. Ist Docuvate unsicher, fragt es nach. Einen falschen Wert ändern Sie direkt, und Ihre Korrektur bleibt. Wichtige Fristen sollten Sie trotzdem immer im Original prüfen.',
+            'Wenn Docuvate unsicher ist, fragt es nach. Trotzdem kann ein Wert falsch sein. Einen falschen Wert ändern Sie direkt, und Ihre Korrektur bleibt. Wichtige Fristen sollten Sie deshalb immer im Original prüfen.',
         },
         {
           question: 'Welche Dokumente kann ich hochladen?',
           answer:
-            'Rechnungen, Verträge, Bescheide, Kontoauszüge und mehr. Als PDF, Foto, Scan oder Office-Datei.',
+            'Alles, was Text enthält, vom Vertrag bis zum Kontoauszug. PDFs und Fotos gehen genauso wie Office-Dateien.',
         },
         {
           question: 'Komme ich wieder an meine Daten?',

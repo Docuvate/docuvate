@@ -1260,14 +1260,6 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
   font-weight: var(--dv-font-weight-semibold);
 }
 
-.site-footer-bottom {
-  margin-top: var(--dv-space-lg);
-  padding-top: var(--dv-space-md);
-  border-top: 1px solid var(--dv-color-border);
-  font-size: var(--dv-font-size-sm);
-  color: var(--dv-color-text-muted);
-}
-
 @media (min-width: 768px) {
   .landing-why-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -1276,17 +1268,4 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
   .landing-editions-cards {
     grid-template-columns: repeat(2, 1fr);
   }
-}
-
-@media (min-width: 1280px) {
-  .site-footer-grid-rich {
-    grid-template-columns: 1.4fr repeat(5, minmax(0, 1fr));
-  }
-}
-
-.site-footer-bottom a {
-  display: inline-block;
-  min-height: 2.5rem;
-  line-height: 2.5rem;
-  padding-inline: 0.125rem;
 }

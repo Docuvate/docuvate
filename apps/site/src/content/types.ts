@@ -179,16 +179,12 @@ export type SiteContent = {
     tagline: string;
     product: string;
     developers: string;
-    comparisons: string;
-    project: string;
-    legal: string;
     privacy: string;
     imprint: string;
     license: string;
     github: string;
     contactEmail: string;
     copyrightLine: string;
-    openApiJson: string;
   };
   legal: {
     emptyValue: string;
