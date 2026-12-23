@@ -4,6 +4,9 @@ import {
   AUTOMATION_TEMPLATES,
   BUILTIN_LABEL_SETS,
   BUILTIN_SCHEMA_CATALOG,
+  localizeAutomation,
+  localizeLabelSet,
+  localizeSchema,
 } from '@docuvate/contracts';
 
 import { getContent } from '../content';
@@ -35,16 +38,23 @@ function withTrailingSlashPath(path: string): string {
   return path.endsWith('/') ? path : `${path}/`;
 }
 
-/** Names of the example contents of a marketplace entry, shown on its card. */
-function cardChips(path: string): string[] {
+/** The shipped marketplace entry at an address, in the language of the page. */
+function shippedEntry(path: string, locale: 'de' | 'en') {
   const [, kind, id] = path.split('/');
-  if (kind === 'schemas') {
-    return BUILTIN_SCHEMA_CATALOG.find((e) => e.id === id)?.fields.map((f) => f.label) ?? [];
-  }
-  if (kind === 'labels') {
-    return BUILTIN_LABEL_SETS.find((e) => e.id === id)?.labels.map((l) => l.name) ?? [];
-  }
-  return [];
+  const schema = kind === 'schemas' && BUILTIN_SCHEMA_CATALOG.find((e) => e.id === id);
+  const labelSet = kind === 'labels' && BUILTIN_LABEL_SETS.find((e) => e.id === id);
+  const automation = kind === 'automationen' && AUTOMATION_TEMPLATES.find((e) => e.id === id);
+  return {
+    schema: schema ? localizeSchema(schema, locale) : undefined,
+    labelSet: labelSet ? localizeLabelSet(labelSet, locale) : undefined,
+    automation: automation ? localizeAutomation(automation, locale) : undefined,
+  };
+}
+
+/** Names of the example contents of a marketplace entry, shown on its card. */
+function cardChips(path: string, locale: 'de' | 'en'): string[] {
+  const { schema, labelSet } = shippedEntry(path, locale);
+  return schema?.fields.map((f) => f.label) ?? labelSet?.labels.map((l) => l.name) ?? [];
 }
 
 export function pageMetaForPath(address: string): PageHelmet {
@@ -74,7 +84,7 @@ export function pageMetaForPath(address: string): PageHelmet {
       eyebrow: kind || (isDocs ? nav.docs : ''),
       heading: name.charAt(0).toUpperCase() + name.slice(1),
       text: /^.*?[.?!](?=\s|$)/.exec(page.description)?.[0] ?? page.description,
-      chips: cardChips(path),
+      chips: cardChips(path, page.lang),
     },
     parents: [
       { name: 'Docuvate', path: local('/') },
@@ -149,10 +159,7 @@ function pageTextForPath(pathname: string): PageText {
           : `${BUILTIN_SCHEMA_CATALOG.length} ready-made schemas and ${BUILTIN_LABEL_SETS.length} label sets for invoices, contracts, tax, rentals and more. Adopt them in Docuvate and adapt them.`,
     };
   }
-  const automationMatch = /^\/automationen\/([^/]+)$/.exec(path);
-  const automation = automationMatch
-    ? AUTOMATION_TEMPLATES.find((e) => e.id === automationMatch[1])
-    : undefined;
+  const { schema: schemaEntry, labelSet, automation } = shippedEntry(path, locale);
   if (path === '/marktplatz/automationen') {
     return {
       ...base,
@@ -173,19 +180,13 @@ function pageTextForPath(pathname: string): PageText {
       description: automation.desc,
     };
   }
-  const labelMatch = /^\/labels\/([^/]+)$/.exec(path);
-  const labelSet = labelMatch ? BUILTIN_LABEL_SETS.find((e) => e.id === labelMatch[1]) : undefined;
   if (labelSet) {
     return {
       ...base,
-      title: `${labelSet.name}: Label-Set ${locale === 'de' ? 'mit' : 'with'} ${labelSet.labels.length} Labels | Docuvate`,
+      title: `${labelSet.name}: ${locale === 'de' ? 'Label-Set mit' : 'Label set with'} ${labelSet.labels.length} ${locale === 'de' ? 'Labels' : 'labels'} | Docuvate`,
       description: labelSet.description,
     };
   }
-  const schemaMatch = /^\/schemas\/([^/]+)$/.exec(path);
-  const schemaEntry = schemaMatch
-    ? BUILTIN_SCHEMA_CATALOG.find((e) => e.id === schemaMatch[1])
-    : undefined;
   if (schemaEntry) {
     return {
       ...base,

@@ -1636,3 +1636,4 @@ export type {
 export * from './ml-pipeline.js';
 export * from './automations.js';
 export * from './automation-templates.js';
+export * from './catalog-i18n.js';

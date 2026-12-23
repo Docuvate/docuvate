@@ -3,7 +3,7 @@
 import {
   type AutomationTemplate,
   type LabelSetEntry,
-  MARKETPLACE_CATEGORIES,
+  localizeCategory,
   type SchemaCatalogEntry,
 } from '@docuvate/contracts';
 import {
@@ -37,7 +37,7 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { useLocale } from '../context/LocaleContext';
@@ -74,20 +74,6 @@ const ICONS: Record<string, LucideIcon> = {
   'receipt-euro': ReceiptEuro,
 };
 
-const CATEGORY_EN: Record<string, string> = {
-  finanzen: 'Finance',
-  vertraege: 'Contracts',
-  energie: 'Energy',
-  immobilien: 'Property',
-  logistik: 'Logistics',
-  personal: 'HR',
-  privat: 'Household',
-  Fristen: 'Deadlines',
-  Finanzen: 'Finance',
-  Ordnung: 'Filing',
-  Daten: 'Data',
-};
-
 const TYPE_LABEL = {
   de: { text: 'Text', date: 'Datum', decimal: 'Zahl', currency: 'Geldbetrag' },
   en: { text: 'Text', date: 'Date', decimal: 'Number', currency: 'Amount' },
@@ -112,15 +98,29 @@ function Loading() {
   );
 }
 
+/** The app is in German; an English page says what to look for there. */
+function NameInApp({
+  shown,
+  all,
+}: {
+  shown: { id: string; name: string };
+  all: readonly { id: string; name: string }[];
+}) {
+  const name = all.find((e) => e.id === shown.id)?.name;
+  if (!name || name === shown.name) return null;
+  return (
+    <p className="schemas-card-meta">
+      In the app: <span lang="de">{name}</span>
+    </p>
+  );
+}
+
 /** Colours come from other people's entries, so only plain hex values reach the page. */
 const dotColor = (color: string) => (/^#[0-9a-f]{3,8}$/i.test(color) ? color : 'currentcolor');
 
 function useCategoryLabel() {
   const { locale } = useLocale();
-  return (id: string) =>
-    locale === 'en'
-      ? (CATEGORY_EN[id] ?? id)
-      : (MARKETPLACE_CATEGORIES.find((c) => c.id === id)?.label ?? id);
+  return useCallback((id: string) => localizeCategory(id, locale === 'en' ? 'en' : 'de'), [locale]);
 }
 
 function adoptUrl(entry: SchemaCatalogEntry): string {
@@ -152,7 +152,7 @@ const TAB_LABEL = {
 
 const SEARCH_EXAMPLE = {
   de: { schemas: 'Rechnung', labels: 'Steuer', automations: 'Fristen' },
-  en: { schemas: 'Rechnung (invoice)', labels: 'Steuer (tax)', automations: 'Fristen (deadlines)' },
+  en: { schemas: 'invoice', labels: 'tax', automations: 'deadlines' },
 } as const;
 
 const describe = (e: MarketEntry) => ('desc' in e ? e.desc : e.description);
@@ -167,24 +167,32 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
-  const { market } = useMarketplace();
+  const { market, original } = useMarketplace();
   const entries: readonly MarketEntry[] = market[current.list];
+  const names = original[current.list];
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return entries.filter(
-      (e) =>
+      (e, i) =>
         (category === 'all' || e.category === category) &&
         (!q ||
-          [e.name, describe(e), ...('tags' in e ? e.tags : []), ...partsOf(e)]
+          [
+            e.name,
+            names[i]?.name,
+            catLabel(e.category),
+            describe(e),
+            ...('tags' in e ? e.tags : []),
+            ...partsOf(e),
+          ]
             .join(' ')
             .toLowerCase()
             .includes(q))
     );
-  }, [query, category, entries]);
+  }, [query, category, entries, names, catLabel]);
   const categories = [...new Set(entries.map((e) => e.category))].map((id) => ({ id }));
   const meta = (e: MarketEntry) => {
     const n = partsOf(e).length;
-    const parts = 'fields' in e ? (de ? 'Felder' : 'fields') : 'Labels';
+    const parts = 'fields' in e ? (de ? 'Felder' : 'fields') : de ? 'Labels' : 'labels';
     return n ? `${catLabel(e.category)} · ${n} ${parts}` : catLabel(e.category);
   };
 
@@ -201,7 +209,7 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
         <p className="schemas-note">
           {de
             ? 'Denselben Marktplatz finden Sie in der App unter „Struktur“. Was Sie übernehmen, landet als eigene Kopie bei Ihnen. Eigene Schemas und Label-Sets können Sie dort auch einreichen.'
-            : 'You find the same marketplace in the app under “Struktur”. What you adopt becomes your own copy, and you can submit your own schemas and label sets there. Names are in German for now.'}
+            : 'You find the same marketplace in the app under “Struktur”. What you adopt becomes your own copy, and you can submit your own schemas and label sets there. There, the names are in German for now.'}
         </p>
       </header>
 
@@ -291,7 +299,7 @@ function wordsOf(entry: AutomationTemplate, locale: 'de' | 'en') {
 
 export function AutomationDetailPage() {
   const { id } = useParams();
-  const { market, settled } = useMarketplace();
+  const { market, original, settled } = useMarketplace();
   const { locale, localizePath } = useLocale();
   const catLabel = useCategoryLabel();
   const de = locale === 'de';
@@ -322,6 +330,7 @@ export function AutomationDetailPage() {
         <div>
           <h1>{entry.name}</h1>
           <p className="schemas-lead">{entry.desc}</p>
+          <NameInApp shown={entry} all={original.automations} />
         </div>
       </header>
       <div className="schemas-actions">
@@ -382,7 +391,7 @@ export function AutomationDetailPage() {
 
 export function LabelSetDetailPage() {
   const { id } = useParams();
-  const { market, settled } = useMarketplace();
+  const { market, original, settled } = useMarketplace();
   const { locale, localizePath } = useLocale();
   const catLabel = useCategoryLabel();
   const de = locale === 'de';
@@ -415,9 +424,10 @@ export function LabelSetDetailPage() {
         <div>
           <h1>{entry.name}</h1>
           <p className="schemas-lead">{entry.description}</p>
+          <NameInApp shown={entry} all={original.labelSets} />
           <p className="schemas-card-meta">
-            {entry.labels.length} Labels · Version {entry.version} · {de ? 'von' : 'by'}{' '}
-            {entry.author} · CC BY 4.0
+            {entry.labels.length} {de ? 'Labels' : 'labels'} · Version {entry.version} ·{' '}
+            {de ? 'von' : 'by'} {entry.author} · CC BY 4.0
           </p>
         </div>
       </header>
@@ -467,7 +477,9 @@ export function LabelSetDetailPage() {
               </span>
               <span className="schemas-card-body">
                 <strong>{e.name}</strong>
-                <span className="schemas-card-meta">{e.labels.length} Labels</span>
+                <span className="schemas-card-meta">
+                  {e.labels.length} {de ? 'Labels' : 'labels'}
+                </span>
               </span>
             </Link>
           </li>
@@ -479,7 +491,7 @@ export function LabelSetDetailPage() {
 
 export function SchemaDetailPage() {
   const { id } = useParams();
-  const { market, settled } = useMarketplace();
+  const { market, original, settled } = useMarketplace();
   const { locale, localizePath } = useLocale();
   const catLabel = useCategoryLabel();
   const de = locale === 'de';
@@ -516,6 +528,7 @@ export function SchemaDetailPage() {
         <div>
           <h1>{entry.name}</h1>
           <p className="schemas-lead">{entry.description}</p>
+          <NameInApp shown={entry} all={original.schemas} />
           <p className="schemas-card-meta">
             {entry.fields.length} {de ? 'Felder' : 'fields'} · Version {entry.version} ·{' '}
             {de ? 'von' : 'by'} {entry.author} · CC BY 4.0
