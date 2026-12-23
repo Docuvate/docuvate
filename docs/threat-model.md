@@ -180,11 +180,11 @@ Each row names where to look.
   the metrics port (9464) accepts only the `monitoring` namespace; the worker has no ingress.
 - Live response headers on `app.docuvate.de` (checked 2026-12-17): HSTS, `X-Content-Type-Options: nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`.
-- **Content-Security-Policy** from the web image's nginx (`apps/web/nginx-security-headers.conf`), so
+- **Content-Security-Policy** from the web image's nginx (`apps/web-next/nginx-security-headers.conf`), so
   every deployment gets it: scripts, styles, fonts and connections only from the app's own origin
   (`'unsafe-inline'` for styles only), no plugins, no framing. Fonts are self-hosted (no request to Google),
-  the classic app's inline theme script moved to a file, and pdf.js runs with `isEvalSupported: false`.
-  Checked headless with the real nginx config: no violations on sign-in, classic app and a rendered PDF.
+  inline scripts moved to files, and pdf.js runs with `isEvalSupported: false`.
+  Checked headless with the real nginx config: no violations on sign-in and a rendered PDF.
 - Request logs contain method, path, host and client address; no query strings (`http/request-log.ts`).
 - Backups run nightly and a weekly job restores the newest dump into a throwaway database and checks
   tables, migrations, users and that every document's file exists (`docuvate-restore-test`).

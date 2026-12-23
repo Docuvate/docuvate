@@ -40,9 +40,9 @@ Core commands from the `lint-test` job include:
 ```bash
 pnpm --filter @docuvate/tokens build && pnpm --filter @docuvate/tokens test
 pnpm openapi:check && pnpm sdk:check
-pnpm --filter @docuvate/api typecheck && pnpm --filter @docuvate/web typecheck
-pnpm --filter @docuvate/web lint
-pnpm --filter @docuvate/api test && pnpm --filter @docuvate/web test
+pnpm --filter @docuvate/api typecheck
+pnpm --filter @docuvate/web-next lint
+pnpm --filter @docuvate/api test && pnpm --filter @docuvate/web-next test
 pnpm format:check
 cd apps/worker && uv venv .venv && uv pip install -e ".[dev]" && .venv/bin/ruff check src && .venv/bin/pyright && .venv/bin/mypy
 ```

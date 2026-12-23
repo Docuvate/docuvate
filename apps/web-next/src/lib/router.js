@@ -55,8 +55,7 @@ document.addEventListener('click', (e) => {
   if (
     u.origin !== location.origin ||
     !u.pathname.startsWith(BASE) ||
-    u.pathname.startsWith(BASE + 'api/') ||
-    u.pathname.startsWith(BASE + 'classic/')
+    u.pathname.startsWith(BASE + 'api/')
   )
     return;
   e.preventDefault();

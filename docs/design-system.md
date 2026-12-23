@@ -60,43 +60,20 @@ Inbox, suggestion and label-preset colours have their own tokens (see the catalo
 - Dialogs share `--dv-layout-dialog-width` (35rem).
 - Forms with unsaved changes use the shared save bar and confirm with a short "saved" state.
 
-## Rollout scope
-
-The design system is rolled out incrementally. In this first pass:
-
-- **Migrated:** app shell (top bar brand, sidebar), dashboard, labels, review queue, saved views, duplicates, recognized fields and settings use the primitives, type roles, control heights and motion tokens.
-- **Unchanged: library and document viewer.** Their markup, layout and type sizes are untouched (the font-size / radius / transition codemod was deliberately not applied to their selectors). They only pick up (a) the shared primitives they already used (`Button`, `Input`, `Card`, `Chip`: hover/focus transitions, disabled opacity token, uncoloured-chip contrast fix), (b) repaired references to previously undefined CSS variables, which browsers had silently dropped (e.g. `--dv-color-bg-hover` → `--dv-color-bg-overlay`, `--dv-font-mono` → `--dv-font-family-mono`), and (c) an accessible name on the extraction progress bar. Migrating them is a separate follow-up.
-
 ## Components
 
-Reusable components live in `apps/web/src/components/ui`. Use them instead of styling raw elements.
-
-| Primitive                                       | Use for                                                                                                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PageHeader`                                    | Every top-level page: title (`h1`, `data-ux="page-title"`), optional eyebrow, lead and an actions slot.                                    |
-| `Card`, `CardHeader`                            | Grouped content; `variant` raised / outlined / muted, `padding` none–lg.                                                                   |
-| `Toolbar`, `ToolGroup`                          | Rows of related actions; `ToolGroup attached` for segmented button groups. Give the toolbar an `aria-label`.                               |
-| `Button`, `IconButton`                          | One primary per view; secondary/ghost for the rest; icon buttons always have a label.                                                      |
-| `Input`, `Select`, `SearchField`, `FormField`   | Form controls; `FormField` wires label, help and error (`htmlFor`).                                                                        |
-| `TabBar` / `Tab`                                | Switching views within a page.                                                                                                             |
-| `ToneBadge`, `Badge`, `Chip`                    | `ToneBadge`/`Badge` for system status; `Chip` for user-defined labels only.                                                                |
-| `InlineStatus`, `Alert`, `Skeleton`, `Progress` | Feedback: inline loading/empty/success/warn/error (`role=status`/`alert`), banners, reserved loading space. `Progress` requires a `label`. |
-| `Dialog`, `ConfirmDialog`                       | Modal tasks at the shared dialog width.                                                                                                    |
-
-Do/don't guidance for each primitive lives next to its live demo in the catalog (`packages/ui-catalog/src/guidelines.ts`).
+The web app's building blocks live in `apps/web-next/src/components/kit.js`, their styles in
+`apps/web-next/src/ui.css`. Use them instead of styling raw elements.
 
 ## Governance
 
 - **Colour is frozen.** Changing a colour requires updating `color-freeze.json` in the same PR with design sign-off.
 - **New tokens need a reason.** Add the value to `packages/tokens/tokens/*.json` with a `comment`; the build rejects duplicate names and the tests reject duplicate primitive values, off-grid spacing, radii above 12px and touch targets below 44px.
-- **No undefined variables.** `apps/web` fails CI when CSS references an undefined `--*` variable without a fallback (`scripts/check-design-tokens.mjs`).
-- **Ratchet, never grow.** Raw font sizes, radii, shadow colours, transition timings and rgb/hsl literals in app CSS may only go down (`scripts/design-token-baseline.json`). Lower the baseline with `node scripts/check-design-tokens.mjs --update` after cleaning up.
-- **Regression coverage.** `e2e/tests/design-system` checks the palette at runtime, focus rings, reduced motion, page-title consistency, axe WCAG A/AA (serious + critical), mobile touch targets (labels page scanned in full, including its text links, plus desktop row-height guard) on synthetic fixtures, and writes desktop/mobile × light/dark screenshots. It runs in CI as the `design-system-e2e` job (`.github/workflows/ci.yml`) whenever web, tokens, ui-catalog, contracts or the suite change; screenshots and traces are uploaded as the `design-system-e2e` artifact on failure.
+- **Regression coverage.** `e2e/tests/smoke/web-app.spec.ts` opens every page in both themes, on a desktop and a phone, and checks contrast (axe) and side scrolling.
 
 ## Anti-patterns
 
 - Hard-coded colours, pixel sizes, one-off radii or z-indexes.
-- Ad-hoc `<header className="page-header">` markup instead of `PageHeader`.
 - Gradients, oversized rounded tags or decorative illustrations in the app.
 - Layout shifts between interaction states.
 - English-only copy on German screens (all UI text goes through i18n).

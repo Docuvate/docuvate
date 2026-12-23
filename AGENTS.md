@@ -10,8 +10,6 @@ inference service, no LLM in the core.
 - `apps/api/src/modules/<feature>` – NestJS API (business logic, authorization).
 - `apps/worker/src` – Python OCR, layout and ML pipeline.
 - `packages/contracts` – shared types; `packages/sdk-*` and `openapi/` are generated.
-- `apps/web` – previous app, served under `/classic/`. Do not read or change it unless the task is
-  about `/classic/`.
 - `docs/adr/` – decisions. `docs/web-next.md`, `docs/next-prototype-parity.md` – web state.
 
 Search first and read only the files you need.

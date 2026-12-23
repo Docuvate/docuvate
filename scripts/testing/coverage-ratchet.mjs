@@ -17,7 +17,6 @@ function readPct(summaryPath) {
 
 const checks = [
   { key: 'api', path: 'apps/api/coverage/coverage-summary.json' },
-  { key: 'web', path: 'apps/web/coverage/coverage-summary.json' },
 ];
 
 let failed = false;

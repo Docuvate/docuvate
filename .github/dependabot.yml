@@ -4,7 +4,7 @@ updates:
     # Dockerfiles live per app; there is none at the repo root.
     directories:
       - /apps/api
-      - /apps/web
+      - /apps/web-next
       - /apps/site
       - /apps/worker
     schedule:

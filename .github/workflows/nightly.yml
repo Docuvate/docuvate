@@ -87,7 +87,6 @@ jobs:
           name: nightly-coverage-summaries
           path: |
             apps/api/coverage/coverage-summary.json
-            apps/web/coverage/coverage-summary.json
           if-no-files-found: ignore
 
   docker-build:
@@ -207,6 +206,8 @@ jobs:
           node scripts/seed-e2e-smoke-user.mjs
       - name: Playwright full e2e (@docuvate/e2e)
         env:
-          E2E_WEB_URL: http://localhost:5173/classic
+          E2E_WEB_URL: http://localhost:5173
           E2E_API_URL: http://localhost:3001
-        run: pnpm --filter @docuvate/e2e test
+          E2E_SMOKE_EMAIL: alex.upload@fixture.docuvate.test
+          E2E_SMOKE_PASSWORD: E2eSmokeFixture1!
+        run: node e2e/scripts/provision-smoke-storage.mjs && pnpm --filter @docuvate/e2e test

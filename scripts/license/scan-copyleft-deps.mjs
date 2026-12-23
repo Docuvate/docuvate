@@ -12,7 +12,7 @@ const COPYLEFT = /\b(AGPL|GPL)\b/i;
 const roots = [
   join(ROOT, 'node_modules'),
   join(ROOT, 'apps/api/node_modules'),
-  join(ROOT, 'apps/web/node_modules'),
+  join(ROOT, 'apps/web-next/node_modules'),
   join(ROOT, 'apps/worker/.venv'),
 ];
 
