@@ -304,10 +304,7 @@ services:
     mem_limit: 512m
     build:
       context: .
-      dockerfile: apps/web/Dockerfile
-      args:
-        VITE_API_URL: /api
-        VITE_DOCUVATE_BUILD_SHA: ${VITE_DOCUVATE_BUILD_SHA:-unknown}
+      dockerfile: apps/web-next/Dockerfile
     ports:
       - '5173:80'
     healthcheck:

@@ -18,7 +18,7 @@ pnpm --filter @docuvate/otel build >/dev/null
 pnpm --filter @docuvate/api build
 pnpm --filter @docuvate/extension-sample build
 
-echo "== sample compiles against @docuvate/api/extension and @docuvate/web/extension"
+echo "== sample compiles against @docuvate/api/extension"
 pnpm --filter @docuvate/extension-sample typecheck
 
 echo "== API: extension host loads the sample module"
@@ -69,13 +69,5 @@ assert load_worker_extensions(app, env={}) == ["sample"]
 assert TestClient(app).get("/v1/extension-sample/ping").json() == {"extension": "sample"}
 print("extension sample (worker): entry point loaded")
 PY
-
-echo "== web: bundle with the sample extension"
-DOCUVATE_WEB_EXTENSION="$SAMPLE/web/index.tsx" pnpm --filter @docuvate/web build
-if ! grep -q "extensionSample" "$ROOT"/apps/web/dist/assets/*.js; then
-  echo "sample extension is missing from the web bundle" >&2
-  exit 1
-fi
-echo "extension sample (web): built into the bundle"
 
 echo "Extension sample check OK"

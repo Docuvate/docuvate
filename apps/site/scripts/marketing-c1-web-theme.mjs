@@ -1,4 +1,4 @@
-/** c1 vermilion CSS variable overrides for @docuvate/web marketing captures. */
+/** c1 vermilion CSS variable overrides for web app marketing captures. */
 
 export const MARKETING_C1_WEB_VARS = {
   light: {

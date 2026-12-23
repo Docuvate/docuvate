@@ -50,25 +50,11 @@ function parseNestjsScore(output) {
   return m ? Number(m[1]) : NaN;
 }
 
-function parseReactScore(output) {
-  const m = output.match(/Score:\s*(\d+)\s*\/\s*100/i);
-  return m ? Number(m[1]) : NaN;
-}
-
 /** Last stdout line when it is a non-negative integer. Empty output is not 0. */
 function parseScoreLine(stdout) {
   const line = stdout.trim().split('\n').pop() ?? '';
   if (!/^\d+$/.test(line)) return Number.NaN;
   return Number(line);
-}
-
-/** React Doctor prints `Bugs: N errors` and share URLs with `e=N`. */
-function parseReactErrorCount(output) {
-  const bugs = output.match(/Bugs:\s*(\d+)\s*errors/i);
-  if (bugs) return Number(bugs[1]);
-  const share = output.match(/[?&]e=(\d+)/);
-  if (share) return Number(share[1]);
-  return null;
 }
 
 function run(name, cfg) {
@@ -78,16 +64,6 @@ function run(name, cfg) {
   let score;
   if (name === 'nestjs') {
     score = parseNestjsScore(out);
-  } else if (name === 'react') {
-    score = parseReactScore(out);
-    const errorCount = parseReactErrorCount(out);
-    if (errorCount != null && errorCount > 0) {
-      console.error(
-        `react doctor reported ${errorCount} error(s); PR gate requires error count === 0`
-      );
-      printDiagnostics(name, cfg.command, cwd, res);
-      process.exit(1);
-    }
   } else {
     // `--score` prints only the number on stdout; uvx writes install progress
     // ("Installed 1 package in 4ms") to stderr on a cold cache, so read stdout.

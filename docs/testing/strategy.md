@@ -20,7 +20,7 @@ flowchart BT
 | Level       | Location                         | Example                                         |
 | ----------- | -------------------------------- | ----------------------------------------------- |
 | Unit        | `apps/api/src/**/*.spec.ts`      | `UploadDocumentUseCase` with port fakes         |
-| Unit        | `apps/web/src/**/*.spec.ts`      | `documentFilterQuery`, component rows           |
+| Unit        | `apps/web-next/test/`            | Values, tasks, automations (`node --test`)      |
 | Unit        | `apps/worker/tests/`             | Extraction and ML helpers (pytest)              |
 | Integration | `apps/api/test/integration/`     | `PgFolderRepository` against PostgreSQL 18.6    |
 | Integration | `apps/worker/tests/integration/` | Python Testcontainers fixtures                  |
@@ -32,7 +32,7 @@ flowchart BT
 | Area                   | Framework                                               |
 | ---------------------- | ------------------------------------------------------- |
 | API (`apps/api`)       | Vitest                                                  |
-| Web (`apps/web`)       | Vitest, jsdom, Testing Library, i18n and literal checks |
+| Web (`apps/web-next`)  | Node test runner                                        |
 | Worker (`apps/worker`) | pytest                                                  |
 | SDKs                   | Vitest (Node), `dart test` (Flutter)                    |
 | Design tokens          | Contrast test script (WCAG pairs)                       |
@@ -44,7 +44,7 @@ flowchart BT
 - **Domain and application:** pure unit tests. No mocks of Nest, Fastify, better-auth, OTel, React, MinIO or Valkey. Dependencies go through port interfaces; tests use fakes or in-memory implementations.
 - **Adapters (infrastructure):** integration tests with Testcontainers against real PostgreSQL 18.6, Valkey 8, MinIO, Mailpit and a lightweight Ollama HTTP stub (no model pull in PR pipelines).
 - **Headless `/v1` API:** contract tests against the committed `openapi/docuvate.v1.json`.
-- **Web:** component and hook tests with Testing Library; no E2E duplicates for pure UI logic.
+- **Web:** pure logic in `state/` and `lib/` has unit tests; pages are covered end to end.
 
 ## Testcontainers
 
@@ -67,7 +67,6 @@ Container images are pinned by digest (`image@sha256:...`) in `packages/testing/
 
 ## Cross-cutting topics
 
-- **i18n:** `apps/web` test scripts check that every i18n key exists in German and English and that UI code contains no hard-coded literals.
 - **Security:** ABAC integration tests (owner allowed, other users denied, service credentials without claim denied) and cross-tenant leak tests in `apps/api/test/integration/`.
 - **ML quality:** golden sets use synthetic PDF and image fixtures only. Metrics (field F1, OCR character error rate, layout consistency) are checked against thresholds by the nightly model gates (`bench/model_gates`).
 - **Migrations:** `db-migrate-fresh` runs every migration on an empty PostgreSQL 18.6 database and checks the TypeORM roundtrip.

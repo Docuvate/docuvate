@@ -8,11 +8,6 @@
       "command": "pnpm dlx nestjs-doctor@0.9.10 apps/api",
       "baselineScore": 89
     },
-    "react": {
-      "path": "apps/web",
-      "command": "pnpm dlx react-doctor@0.9.17 apps/web",
-      "baselineScore": 59
-    },
     "fastapi": {
       "path": "apps/worker",
       "command": "uvx --from fastapi-doctor==0.12.0 --index https://s-smits.github.io/fastapi-doctor/simple/ fastapi-doctor --profile strict --score",

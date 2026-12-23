@@ -24,7 +24,7 @@ jobs:
             platforms: linux/amd64,linux/arm64
             image: ghcr.io/docuvate/docuvate-api
           - service: web
-            file: apps/web/Dockerfile
+            file: apps/web-next/Dockerfile
             target: ""
             platforms: linux/amd64,linux/arm64
             image: ghcr.io/docuvate/docuvate-web

@@ -64,15 +64,8 @@ pnpm --filter @docuvate/tokens test   # WCAG AA contrast + governance (palette f
 
 Edit JSON under `packages/tokens/tokens/` only. Do not hand-edit `dist/`.
 
-## Styles catalog
-
-The living catalog (no Storybook) is implemented as **`@docuvate/ui-catalog`** and mounted in the web app at **`/docs/styles`**. When the public docs site (`apps/site`) exists, it should import the same package and token CSS.
-
 ## Lint and guards
 
-- `apps/web` runs **stylelint** on `src/**/*.css` with `color-no-hex` and radius guards. User-defined label hex colors belong in TS/data, not in app stylesheets.
-- `apps/web/scripts/check-design-tokens.mjs` (part of `pnpm test`) fails on undefined custom properties and ratchets raw literals (including px/rem spacing, currently zero everywhere) against `design-token-baseline.json`.
-- `apps/web/scripts/codemod-design-tokens.mjs` rewrites raw font sizes, transition timings and exact radius values to tokens (idempotent; `--check` for CI-style dry runs). It has not been applied to library or document-viewer selectors yet; run it there only as part of their migration.
 - `packages/tokens/governance.test.mjs` enforces the palette freeze, light/dark parity, kebab-case names, no hex in static tokens, no duplicate primitive values, 4px-grid spacing, radius ≤ 12px, touch target ≥ 44px and that `dist/` is in sync.
 
 ## Local stack (screenshots / QA)
@@ -82,7 +75,7 @@ With Docker available (`DOCKER_HOST` if remote daemon):
 ```bash
 export DOCKER_HOST=tcp://127.0.0.1:2375   # when needed
 docker compose -f docker-compose.yml -f docker-compose.screenshots.yml up -d postgres valkey minio worker api
-pnpm --filter @docuvate/web dev
+pnpm --filter @docuvate/web-next dev
 ```
 
-`docker-compose.screenshots.yml` skips the Ollama pull for faster API boot; auth uses `/api/auth` via the Vite proxy (see `apps/web/vite.config.ts`).
+`docker-compose.screenshots.yml` skips the Ollama pull for faster API boot; auth uses `/api/auth` via the Vite proxy (see `apps/web-next/vite.config.js`).

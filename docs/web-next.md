@@ -3,14 +3,13 @@
 Decision (Thomas, 15.12.2026): rebuild the web app from scratch as the "Docuvate Next" prototype
 (claude.ai artifact YZaw7QA887W4aP2pYy4jpT), 1:1, with the Docuvate logo and mascots. Only the web
 app is rebuilt; API, worker/ML, database, auth and tenant isolation stay. app.docuvate.de switches
-when the prototype is implemented; then `apps/web` is deleted and `apps/web-next` takes its place
-(image, nginx config, homelab manifests).
+when the prototype is implemented. The previous app (`apps/web`, `/classic/`) was removed on 23.12.2026.
 
 ## State (22.12.2026): second beta phase
 
 web-next owns `/` with path routes (`/documents`, `/doc/<id>`, `/settings/<area>`; old `#` links are
-converted on load, `/inbox`, `/review` and `/duplicates` lead to `/tasks`). The classic app is built
-under `/classic/`; nginx routing lives in `apps/web/nginx-routes.conf`, included by every server
+converted on load, `/inbox`, `/review` and `/duplicates` lead to `/tasks`). Addresses of the
+previous app redirect here; nginx routing lives in `apps/web-next/nginx-routes.conf`, included by every server
 config (image, Helm, Kustomize, homelab ConfigMap).
 
 Two goals decide what the app shows first: a person's documents are represented correctly, and
@@ -38,9 +37,10 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - Recognition quality after this change was only tried with a stand-in for the embedding model;
   repeat the check on a machine that can download the real one.
 
-Before deleting `apps/web`: connector source selection and Paperless import runs, the
-e2e suite against web-next (including the contrast screenshots, which are skipped
-for the classic screens since the switch). Then drop `/classic/`.
+- `tools/readme`, `tools/screenshots`, `tools/ux-metrics` and `scripts/capture-labels-screenshots.mjs`
+  still click through the previous app and need new selectors before they are used again.
+- The end-to-end suite covers every page, corrections and the search. Marking regions and correcting
+  tables in the editor were only covered in the previous app; add them for this one.
 
 ## Plan: replace sample data with the API, screen by screen
 Each step: API adapter (`src/api/*`) that maps DTOs to the prototype's shapes, then remove the
@@ -60,5 +60,4 @@ sample constant. Same-origin `/api/v1`, Better Auth session cookie.
 8. Datenansichten: data views, layers, publish, revisions, CSV.
 9. Labels, Connectoren (installations + catalog), Einstellungen.
 10. Automationen: done (22.12.2026).
-11. Switch: Dockerfile/nginx for web-next, e2e suite against web-next, homelab image swap,
-    delete `apps/web`.
+11. Switch: done (23.12.2026).

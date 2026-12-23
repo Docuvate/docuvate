@@ -8,9 +8,6 @@ cd "$ROOT"
 echo "== nestjs-doctor@0.9.10 (api) =="
 pnpm dlx nestjs-doctor@0.9.10 apps/api || true
 
-echo "== react-doctor@0.9.17 (web) =="
-pnpm dlx react-doctor@0.9.17 apps/web || true
-
 echo "== fastapi-doctor==0.12.0 strict (worker) =="
 (
   cd apps/worker

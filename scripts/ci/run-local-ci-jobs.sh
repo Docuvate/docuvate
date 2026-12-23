@@ -103,12 +103,10 @@ job_lint_test() {
   pnpm --filter @docuvate/contracts build
   pnpm --filter @docuvate/otel build
   pnpm --filter @docuvate/api typecheck
-  pnpm --filter @docuvate/web typecheck
-  pnpm --filter @docuvate/web lint
+  pnpm --filter @docuvate/web-next lint
   pnpm --filter @docuvate/api test
-  pnpm --filter @docuvate/web test
+  pnpm --filter @docuvate/web-next test
   pnpm --filter @docuvate/api test:coverage
-  pnpm --filter @docuvate/web test:coverage
   node scripts/testing/coverage-ratchet.mjs
   export PATH="${HOME}/.local/bin:${PATH}"
   pip install -q "uv==${UV_PIN}"
