@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { DOCS_GUIDES } from './docsGuides';
 import {
   AUTOMATION_TEMPLATES,
   BUILTIN_LABEL_SETS,
@@ -10,17 +9,25 @@ import {
 import { getContent } from '../content';
 import { getDocsExtended } from '../content/docsExtended';
 import { comparePageBySlug } from './compareData';
+import { DOCS_GUIDES } from './docsGuides';
 import { localeFromPathname, stripLocalePrefix, switchLocalePath } from './routes';
-import { PUBLIC_SITE_URL } from './siteUrl';
 
-export type PageHelmet = {
+/** What the picture of a shared link shows. */
+export type SocialCard = { eyebrow: string; heading: string; text: string; chips: string[] };
+
+type PageText = {
   title: string;
   description: string;
   lang: 'de' | 'en';
   canonicalPath: string;
-  ogImagePath: string;
+};
+
+export type PageHelmet = PageText & {
   alternateDePath: string;
   alternateEnPath: string;
+  card: SocialCard;
+  /** The pages above this one, outermost first. */
+  parents: { name: string; path: string }[];
 };
 
 function withTrailingSlashPath(path: string): string {
@@ -28,21 +35,61 @@ function withTrailingSlashPath(path: string): string {
   return path.endsWith('/') ? path : `${path}/`;
 }
 
-function alternatePaths(path: string): { de: string; en: string } {
-  return { de: switchLocalePath('de', path), en: switchLocalePath('en', path) };
+/** Names of the example contents of a marketplace entry, shown on its card. */
+function cardChips(path: string): string[] {
+  const [, kind, id] = path.split('/');
+  if (kind === 'schemas') {
+    return BUILTIN_SCHEMA_CATALOG.find((e) => e.id === id)?.fields.map((f) => f.label) ?? [];
+  }
+  if (kind === 'labels') {
+    return BUILTIN_LABEL_SETS.find((e) => e.id === id)?.labels.map((l) => l.name) ?? [];
+  }
+  return [];
 }
 
-export function pageMetaForPath(pathname: string): PageHelmet {
+export function pageMetaForPath(address: string): PageHelmet {
+  const pathname = address.replace(/(.)\/$/, '$1');
+  const page = pageTextForPath(pathname);
+  const path = stripLocalePrefix(pathname);
+  const nav = getContent(page.lang).nav;
+  const isDocs = path.startsWith('/docs/');
+  const isEntry = /^\/(schemas|labels|automationen)\/./.test(path);
+
+  // "Vertrag: Schema mit 10 Feldern | Docuvate" → "Vertrag" with "Schema mit 10 Feldern" above it.
+  const plain = page.title.replace(/ \| Docuvate.*$/, '').replace(/^Docuvate: /, '');
+  const [name = plain, kind = ''] = isEntry ? plain.split(': ') : [plain];
+  const parent = isDocs
+    ? { name: nav.docs, path: '/docs' }
+    : isEntry || path.startsWith('/marktplatz/')
+      ? { name: nav.marketplace, path: '/marktplatz' }
+      : undefined;
+  const local = (p: string) =>
+    withTrailingSlashPath(page.lang === 'en' ? (p === '/' ? '/en' : `/en${p}`) : p);
+
+  return {
+    ...page,
+    alternateDePath: withTrailingSlashPath(switchLocalePath('de', page.canonicalPath)),
+    alternateEnPath: withTrailingSlashPath(switchLocalePath('en', page.canonicalPath)),
+    card: {
+      eyebrow: kind || (isDocs ? nav.docs : ''),
+      heading: name.charAt(0).toUpperCase() + name.slice(1),
+      text: /^.*?[.?!](?=\s|$)/.exec(page.description)?.[0] ?? page.description,
+      chips: cardChips(path),
+    },
+    parents: [
+      { name: 'Docuvate', path: local('/') },
+      ...(parent ? [{ name: parent.name, path: local(parent.path) }] : []),
+    ],
+  };
+}
+
+function pageTextForPath(pathname: string): PageText {
   const locale = localeFromPathname(pathname);
   const content = getContent(locale);
   const path = stripLocalePrefix(pathname);
-  const alternates = alternatePaths(pathname);
   const base = {
     lang: locale,
     canonicalPath: withTrailingSlashPath(pathname),
-    ogImagePath: '/og-image.png',
-    alternateDePath: alternates.de,
-    alternateEnPath: alternates.en,
   };
 
   const docsExt = getDocsExtended(locale);
@@ -62,7 +109,10 @@ export function pageMetaForPath(pathname: string): PageHelmet {
       return {
         ...base,
         title: `${page.title} | Docuvate`,
-        description: page.lead,
+        description:
+          locale === 'de'
+            ? `${page.title.replace(' vs. ', ' und ')} im Vergleich: worin sie sich unterscheiden und was zu Ihnen passt.`
+            : `${page.title.replace(' vs. ', ' and ')} compared: how they differ and which one suits you.`,
       };
     }
   }
@@ -71,13 +121,11 @@ export function pageMetaForPath(pathname: string): PageHelmet {
     return {
       ...base,
       title:
-        locale === 'de'
-          ? 'Vertrauen: Betrieb, Backups und Sicherheit | Docuvate'
-          : 'Trust: operations, backups and security | Docuvate',
+        locale === 'de' ? 'Vertrauen und Sicherheit | Docuvate' : 'Trust and security | Docuvate',
       description:
         locale === 'de'
-          ? 'Wo Docuvate Cloud Ihre Dokumente speichert, wie Arbeitsbereiche getrennt sind, wie oft wir sichern und Wiederherstellung testen, und wie Sie Sicherheitslücken melden.'
-          : 'Where Docuvate Cloud stores your documents, how workspaces are separated, how often we back up and test restores, and how to report vulnerabilities.',
+          ? 'Wo Docuvate Cloud Ihre Dokumente speichert, wie Arbeitsbereiche getrennt sind und wie wir sichern. Dazu: Sicherheitslücken melden.'
+          : 'Where Docuvate Cloud stores your documents, how workspaces are separated and how we back up. Plus: how to report vulnerabilities.',
     };
   }
   if (path === '/marktplatz' || path === '/schemas' || path === '/marktplatz/labels') {
@@ -168,8 +216,11 @@ export function pageMetaForPath(pathname: string): PageHelmet {
     case '/docs/api':
       return {
         ...base,
-        title: `${content.nav.api} | Docuvate`,
-        description: content.apiPage.lead,
+        title: locale === 'de' ? 'API-Referenz | Docuvate' : 'API reference | Docuvate',
+        description:
+          locale === 'de'
+            ? 'HTTP-Schnittstelle von Docuvate für Dokumente, Labels und Ordner: alle Endpunkte mit Parametern und Antworten.'
+            : 'The Docuvate HTTP API for documents, labels and folders: every endpoint with its parameters and responses.',
       };
     case '/docs/sdks':
       return {
@@ -180,31 +231,32 @@ export function pageMetaForPath(pathname: string): PageHelmet {
     case '/impressum':
       return {
         ...base,
-        title: content.legal.imprint.title,
-        description: content.legal.imprint.ddgFallback,
+        title: `${content.legal.imprint.title} | Docuvate`,
+        description:
+          locale === 'de'
+            ? 'Anbieterkennzeichnung und Kontakt für docuvate.de.'
+            : 'Provider identification and contact for docuvate.de.',
       };
     case '/datenschutz':
       return {
         ...base,
-        title: content.legal.privacy.title,
-        description: content.legal.privacy.paragraphs[0] ?? content.legal.privacy.title,
+        title: `${content.legal.privacy.title} | Docuvate`,
+        description:
+          locale === 'de'
+            ? 'Welche Daten docuvate.de verarbeitet, wozu, und welche Rechte Sie haben.'
+            : 'Which data docuvate.de processes, why, and what rights you have.',
       };
     case '/lizenz':
     case '/license':
       return {
         ...base,
-        title: content.legal.license.title,
-        description: content.legal.license.intro[0] ?? content.legal.license.title,
-        alternateDePath: '/lizenz',
-        alternateEnPath: '/en/license',
+        title: `${content.legal.license.title} | Docuvate`,
+        description:
+          locale === 'de'
+            ? 'Die Lizenzen von Docuvate: Community Edition unter der Sustainable Use License 1.0 und Enterprise Edition.'
+            : 'The Docuvate licences: Community Edition under the Sustainable Use License 1.0, and Enterprise Edition.',
       };
     default:
       return { ...base, title: 'Docuvate', description: content.landing.meta.description };
   }
-}
-
-export function absoluteCanonicalUrl(pathname: string): string {
-  const meta = pageMetaForPath(pathname);
-  const path = meta.canonicalPath === '/' ? '' : meta.canonicalPath.replace(/\/$/, '');
-  return `${PUBLIC_SITE_URL}${path}`;
 }

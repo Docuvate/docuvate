@@ -17,7 +17,7 @@ test.describe('language switch', () => {
       await expect(page.locator('.site-header .locale-switch').first()).toHaveAttribute('href', en);
       await expect(page.locator('link[hreflang="en"]')).toHaveAttribute(
         'href',
-        `https://docuvate.de${en}`
+        `https://docuvate.de${en}/`
       );
       await page.goto(`${en}/`);
       await expect(page.locator('.site-header .locale-switch').first()).toHaveAttribute('href', de);
