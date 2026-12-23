@@ -1,3 +1,4 @@
+import { AUTOMATION_TEMPLATES } from '@docuvate/contracts';
 import { expect, test } from '@playwright/test';
 
 test.describe('schema gallery showcase', () => {
@@ -16,7 +17,10 @@ test.describe('schema gallery showcase', () => {
     await cards.first().click();
     await expect(page.locator('.schemas-fields tbody tr').first()).toBeVisible();
     const adopt = page.getByRole('link', { name: 'In Docuvate übernehmen' });
-    await expect(adopt).toHaveAttribute('href', /^https:\/\/app\.docuvate\.de\/marketplace\?schema=/);
+    await expect(adopt).toHaveAttribute(
+      'href',
+      /^https:\/\/app\.docuvate\.de\/marketplace\?schema=/
+    );
   });
 
   test('every detail page is prerendered with its own title', async ({ request }) => {
@@ -33,6 +37,23 @@ test.describe('schema gallery showcase', () => {
     await expect(page.getByRole('link', { name: 'In Docuvate übernehmen' })).toHaveAttribute(
       'href',
       'https://app.docuvate.de/marketplace/labels?labels=steuer'
+    );
+  });
+
+  test('automations tab lists the same ones as the app and explains each', async ({ page }) => {
+    await page.goto('/marktplatz/automationen');
+    const cards = page.locator('.schemas-card');
+    await expect(cards).toHaveCount(AUTOMATION_TEMPLATES.length);
+    await page.getByRole('button', { name: 'Fristen' }).click();
+    await expect(cards).toHaveCount(
+      AUTOMATION_TEMPLATES.filter((t) => t.category === 'Fristen').length
+    );
+    await cards.filter({ hasText: 'Kündigungsfristen' }).click();
+    await expect(page.locator('.automation-flow')).toContainText('in höchstens 60 Tagen');
+    await expect(page.locator('.automation-flow')).toContainText('Weiterlaufen lassen');
+    await expect(page.getByRole('link', { name: 'Im Marktplatz der App öffnen' })).toHaveAttribute(
+      'href',
+      'https://app.docuvate.de/marketplace/automations'
     );
   });
 });

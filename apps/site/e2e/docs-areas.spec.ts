@@ -72,7 +72,7 @@ test.describe('docs areas', () => {
 
   test('small screens can reach all pages of the area', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/docs/pruefen');
+    await page.goto('/docs/aufgaben');
     await page.locator('.docs-mobile-nav summary').click();
     await page.locator('.docs-mobile-nav a', { hasText: 'Daten nutzen' }).click();
     await expect(page.locator('h1')).toHaveText('Daten nutzen');

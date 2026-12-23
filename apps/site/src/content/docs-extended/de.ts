@@ -24,9 +24,10 @@ export const docsExtendedDe: DocsExtendedContent = {
           items: [
             { path: '/docs/importieren', label: 'Dokumente importieren' },
             { path: '/docs/ordnen', label: 'Ordnen und finden' },
-            { path: '/docs/pruefen', label: 'Werte prüfen' },
+            { path: '/docs/aufgaben', label: 'Aufgaben erledigen' },
             { path: '/docs/fristen', label: 'Fristen und Erinnerungen' },
             { path: '/docs/daten', label: 'Daten nutzen' },
+            { path: '/docs/automationen', label: 'Automationen und Agenten' },
           ],
         },
         {
@@ -226,7 +227,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         steps: [
           {
             title: 'Verbinden',
-            body: 'Unter **Einrichten → Konnektoren** Paperless-ngx wählen, Adresse und API-Token eintragen. Benutzername und Passwort gehen auch.',
+            body: 'Unter **Struktur → Konnektoren** Paperless-ngx wählen, Adresse und API-Token eintragen. Benutzername und Passwort gehen auch.',
           },
           {
             title: 'Vorschau ansehen',
@@ -349,7 +350,7 @@ export const docsExtendedDe: DocsExtendedContent = {
           '**Original:** die Datei, wie sie ankam.',
           '**Beobachtungen:** automatische Vorschläge mit Sicherheit.',
           '**Korrekturen:** Änderungen von Menschen. Auch absichtlich leere Werte bleiben erhalten.',
-          '**Bestätigte Werte und Revisionen:** veröffentlichte Revisionen sind unveränderlich und versioniert. Datenansichten, API und MCP liefern wahlweise den aktuellen oder den veröffentlichten Stand. Für Auswertungen und Schnittstellen empfehlen wir den veröffentlichten.',
+          '**Bestätigte Werte und Revisionen:** veröffentlichte Revisionen sind unveränderlich und versioniert. Datentabelle, API und MCP liefern wahlweise den aktuellen oder den veröffentlichten Stand. Für Auswertungen und Schnittstellen empfehlen wir den veröffentlichten.',
         ],
       },
       {
@@ -390,7 +391,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         ],
         bullets: [
           'Lesen: `search_documents`, `list_documents`, `get_document`, `list_labels`, `list_schemas`, `get_schema_data`.',
-          'Ändern (nur mit Schreibrecht): `add_label`, `remove_label`, `confirm_field`, `upload_document`.',
+          'Ändern (nur mit Schreibrecht): `add_label`, `remove_label`, `confirm_field`, `upload_document`, `move_document`.',
           'Der veröffentlichte Stand kommt aus `get_schema_data` mit `published`. `current` enthält auch unbestätigte Werte.',
           'Die Fundstelle eines Werts (Seite und Position) geben API und MCP noch nicht aus.',
         ],
@@ -398,6 +399,14 @@ export const docsExtendedDe: DocsExtendedContent = {
           variant: 'warning',
           text: '`confirm_field` speichert einen Wert derzeit so, als hätte ihn ein Mensch bestätigt. Geben Sie Assistenten deshalb nur Leserechte. Künftig können Schlüssel Werte nur noch vorschlagen. Skripte mit `confirm_field` müssen dann angepasst werden.',
         },
+      },
+      {
+        id: 'agenten',
+        heading: 'Agenten',
+        paragraphs: [
+          'Ein Agent bekommt unter **Agenten → Agent verbinden** einen eigenen Schlüssel, der nur für MCP gilt. Er fragt mit `list_orders` nach Aufträgen und liefert mit `submit_result`. Docuvate ruft den Agenten nie selbst auf.',
+          'Rechte und Zugriff legen Sie je Agent fest, siehe [Automationen und Agenten](/docs/automationen#agenten). Werte bestätigen, veröffentlichen und löschen kann er nicht.',
+        ],
       },
       {
         id: 'rest',

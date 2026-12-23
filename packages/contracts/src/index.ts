@@ -1635,3 +1635,4 @@ export type {
 } from './table-geometry.js';
 export * from './ml-pipeline.js';
 export * from './automations.js';
+export * from './automation-templates.js';

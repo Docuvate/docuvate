@@ -7,7 +7,7 @@ export type PrimaryNavKey = 'docs' | 'technical' | 'marketplace';
 /** Documentation path without locale prefix (e.g. `/docs/api`). */
 export function resolvePrimaryNavKey(path: string): PrimaryNavKey | null {
   const normalized = path.replace(/\/$/, '') || '/';
-  if (/^\/(marktplatz|schemas|labels)(\/|$)/.test(normalized)) return 'marketplace';
+  if (/^\/(marktplatz|schemas|labels|automationen)(\/|$)/.test(normalized)) return 'marketplace';
   if (normalized === '/docs' || normalized.startsWith('/docs/')) {
     return docsAreaOf(normalized) === 'technical' ? 'technical' : 'docs';
   }

@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   Table2,
   Upload,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -33,7 +34,8 @@ const ICON_BY_SLUG: [RegExp, LucideIcon][] = [
   [/motivation/, Lightbulb],
   [/import/, Upload],
   [/ordnen|organizing/, FolderTree],
-  [/pruefen|reviewing/, ListChecks],
+  [/aufgaben|tasks/, ListChecks],
+  [/automation/, Workflow],
   [/fristen|deadlines/, CalendarClock],
   [/daten|\/data/, Table2],
   [/konto|account/, ShieldCheck],

@@ -3,10 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { automationProblem } from '@docuvate/contracts';
+import { automationProblem, AUTOMATION_TEMPLATES } from '@docuvate/contracts';
 
 import { describeCondition, matching } from '../src/state/automationText.js';
-import { AUTOMATION_TEMPLATES } from '../src/state/automationTemplates.js';
 import {
   amountOf,
   dates,

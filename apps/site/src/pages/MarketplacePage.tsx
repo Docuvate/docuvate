@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
+  AUTOMATION_TEMPLATES,
+  type AutomationTemplate,
   BUILTIN_LABEL_SETS,
   BUILTIN_SCHEMA_CATALOG,
   type LabelSetEntry,
@@ -8,24 +10,29 @@ import {
   type SchemaCatalogEntry,
 } from '@docuvate/contracts';
 import {
+  Bell,
   Briefcase,
   Building2,
   CalendarClock,
   Car,
+  Euro,
   FileSignature,
   FileText,
   Flame,
+  Folder,
   Gauge,
   Hammer,
   HandCoins,
   HeartPulse,
   House,
   Landmark,
+  ListChecks,
   type LucideIcon,
   Package,
   Receipt,
   ReceiptEuro,
   Search,
+  Send,
   Shield,
   ShoppingCart,
   Truck,
@@ -37,8 +44,14 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { useLocale } from '../context/LocaleContext';
+import { automationInWords } from '../lib/automationText';
 
 const ICONS: Record<string, LucideIcon> = {
+  bell: Bell,
+  euro: Euro,
+  folder: Folder,
+  'list-checks': ListChecks,
+  send: Send,
   receipt: Receipt,
   zap: Zap,
   'file-signature': FileSignature,
@@ -71,11 +84,15 @@ const CATEGORY_EN: Record<string, string> = {
   logistik: 'Logistics',
   personal: 'HR',
   privat: 'Household',
+  Fristen: 'Deadlines',
+  Finanzen: 'Finance',
+  Ordnung: 'Filing',
+  Daten: 'Data',
 };
 
 const TYPE_LABEL = {
-  de: { text: 'Text', date: 'Datum', decimal: 'Zahl', currency: 'Währung' },
-  en: { text: 'Text', date: 'Date', decimal: 'Number', currency: 'Currency' },
+  de: { text: 'Text', date: 'Datum', decimal: 'Zahl', currency: 'Geldbetrag' },
+  en: { text: 'Text', date: 'Date', decimal: 'Number', currency: 'Amount' },
 } as const;
 
 const APP_MARKETPLACE = 'https://app.docuvate.de/marketplace';
@@ -101,58 +118,89 @@ function adoptLabelsUrl(entry: LabelSetEntry): string {
   return `${APP_MARKETPLACE}/labels?labels=${encodeURIComponent(entry.id)}`;
 }
 
-type MarketTab = 'schemas' | 'labels';
+type MarketTab = 'schemas' | 'labels' | 'automations';
+type MarketEntry = SchemaCatalogEntry | LabelSetEntry | AutomationTemplate;
+
+const TABS = [
+  { id: 'schemas', path: '/marktplatz', detail: 'schemas', entries: BUILTIN_SCHEMA_CATALOG },
+  { id: 'labels', path: '/marktplatz/labels', detail: 'labels', entries: BUILTIN_LABEL_SETS },
+  {
+    id: 'automations',
+    path: '/marktplatz/automationen',
+    detail: 'automationen',
+    entries: AUTOMATION_TEMPLATES,
+  },
+] as const;
+
+const TAB_LABEL = {
+  de: { schemas: 'Schemas', labels: 'Label-Sets', automations: 'Automationen' },
+  en: { schemas: 'Schemas', labels: 'Label sets', automations: 'Automations' },
+} as const;
+
+const SEARCH_EXAMPLE = {
+  de: { schemas: 'Rechnung', labels: 'Steuer', automations: 'Fristen' },
+  en: { schemas: 'Rechnung (invoice)', labels: 'Steuer (tax)', automations: 'Fristen (deadlines)' },
+} as const;
+
+const describe = (e: MarketEntry) => ('desc' in e ? e.desc : e.description);
+const partsOf = (e: MarketEntry) =>
+  'fields' in e ? e.fields.map((f) => f.label) : 'labels' in e ? e.labels.map((l) => l.name) : [];
 
 export function MarketplacePage({ tab }: { tab: MarketTab }) {
   const { locale, localizePath } = useLocale();
   const catLabel = useCategoryLabel();
   const de = locale === 'de';
+  const lang = de ? 'de' : 'en';
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
-  const labels = tab === 'labels';
-  const entries: (SchemaCatalogEntry | LabelSetEntry)[] = labels
-    ? [...BUILTIN_LABEL_SETS]
-    : [...BUILTIN_SCHEMA_CATALOG];
-  const fieldCount = BUILTIN_SCHEMA_CATALOG.reduce((n, e) => n + e.fields.length, 0);
-  const labelCount = BUILTIN_LABEL_SETS.reduce((n, e) => n + e.labels.length, 0);
-  const itemsOf = (e: SchemaCatalogEntry | LabelSetEntry) =>
-    'fields' in e ? e.fields.map((f) => f.label) : e.labels.map((l) => l.name);
+  const current = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const entries: readonly MarketEntry[] = current.entries;
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return entries.filter(
       (e) =>
         (category === 'all' || e.category === category) &&
         (!q ||
-          [e.name, e.description, ...e.tags, ...itemsOf(e)].join(' ').toLowerCase().includes(q))
+          [e.name, describe(e), ...('tags' in e ? e.tags : []), ...partsOf(e)]
+            .join(' ')
+            .toLowerCase()
+            .includes(q))
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- entries derive from tab
-  }, [query, category, tab]);
-  const categories = MARKETPLACE_CATEGORIES.filter((c) => entries.some((e) => e.category === c.id));
+  }, [query, category, entries]);
+  const categories = [...new Set(entries.map((e) => e.category))].map((id) => ({ id }));
+  const meta = (e: MarketEntry) => {
+    const n = partsOf(e).length;
+    const parts = 'fields' in e ? (de ? 'Felder' : 'fields') : 'Labels';
+    return n ? `${catLabel(e.category)} · ${n} ${parts}` : catLabel(e.category);
+  };
 
   return (
     <div className="site-container schemas-page">
       <header className="schemas-hero">
         <p className="schemas-kicker">{de ? 'Marktplatz' : 'Marketplace'}</p>
-        <h1>{de ? 'Fertige Schemas und Label-Sets' : 'Ready-made schemas and label sets'}</h1>
+        <h1>{de ? 'Übernehmen, anpassen, fertig' : 'Adopt, adapt, done'}</h1>
         <p className="schemas-lead">
           {de
-            ? `Schemas legen fest, welche Werte Docuvate aus einer Dokumentart liest: ${BUILTIN_SCHEMA_CATALOG.length} Schemas mit ${fieldCount} Feldern. Label-Sets ordnen Ihre Ablage: ${BUILTIN_LABEL_SETS.length} Sets mit ${labelCount} Labels, deren Beschreibungen Docuvate vom ersten Dokument an erkennt.`
-            : `Schemas define which values Docuvate reads from a kind of document: ${BUILTIN_SCHEMA_CATALOG.length} schemas with ${fieldCount} fields. Label sets organise your files: ${BUILTIN_LABEL_SETS.length} sets with ${labelCount} labels whose descriptions Docuvate recognises from the first document on.`}
+            ? 'Schemas sagen Docuvate, welche Angaben es lesen soll. Label-Sets bringen Ordnung in Ihre Ablage, und Automationen erledigen Wiederkehrendes.'
+            : 'Schemas tell Docuvate which details to read. Label sets bring order to your archive, and automations take care of what keeps coming back.'}
         </p>
         <p className="schemas-note">
           {de
-            ? 'Alles steht unter CC BY 4.0. Übernehmen mit einem Klick, eigene Einträge reichen Sie direkt in der App ein.'
-            : 'Everything is licensed CC BY 4.0. Names are currently in German. Adopt with a click; submit your own from within the app.'}
+            ? 'Denselben Marktplatz finden Sie in der App unter „Struktur“. Was Sie übernehmen, landet als eigene Kopie bei Ihnen. Eigene Schemas und Label-Sets können Sie dort auch einreichen.'
+            : 'You find the same marketplace in the app under “Struktur”. What you adopt becomes your own copy, and you can submit your own schemas and label sets there. Names are in German for now.'}
         </p>
       </header>
 
       <nav className="schemas-tabs" aria-label={de ? 'Bereich' : 'Section'}>
-        <Link to={localizePath('/marktplatz')} aria-current={labels ? undefined : 'page'}>
-          Schemas <span>{BUILTIN_SCHEMA_CATALOG.length}</span>
-        </Link>
-        <Link to={localizePath('/marktplatz/labels')} aria-current={labels ? 'page' : undefined}>
-          {de ? 'Label-Sets' : 'Label sets'} <span>{BUILTIN_LABEL_SETS.length}</span>
-        </Link>
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            to={localizePath(t.path)}
+            aria-current={t.id === tab ? 'page' : undefined}
+          >
+            {TAB_LABEL[lang][t.id]} <span>{t.entries.length}</span>
+          </Link>
+        ))}
       </nav>
 
       <div className="schemas-filter">
@@ -162,20 +210,12 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              labels
-                ? de
-                  ? 'Suchen, z. B. Steuer'
-                  : 'Search, e.g. tax'
-                : de
-                  ? 'Suchen, z. B. Rechnung'
-                  : 'Search, e.g. invoice'
-            }
+            placeholder={`${de ? 'Suchen, z. B.' : 'Search, e.g.'} ${SEARCH_EXAMPLE[lang][tab]}`}
             aria-label={de ? 'Marktplatz durchsuchen' : 'Search the marketplace'}
           />
         </label>
         <div className="schemas-chips" role="group" aria-label={de ? 'Kategorie' : 'Category'}>
-          {[{ id: 'all', label: de ? 'Alle' : 'All' }, ...categories].map((c) => (
+          {[{ id: 'all' }, ...categories].map((c) => (
             <button
               key={c.id}
               type="button"
@@ -183,7 +223,7 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
               className={category === c.id ? 'on' : undefined}
               onClick={() => setCategory(c.id)}
             >
-              {c.id === 'all' ? c.label : catLabel(c.id)}
+              {c.id === 'all' ? (de ? 'Alle' : 'All') : catLabel(c.id)}
             </button>
           ))}
         </div>
@@ -193,20 +233,14 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
         <ul className="schemas-grid">
           {list.map((e) => (
             <li key={e.id}>
-              <Link
-                to={localizePath(`/${labels ? 'labels' : 'schemas'}/${e.id}`)}
-                className="schemas-card"
-              >
+              <Link to={localizePath(`/${current.detail}/${e.id}`)} className="schemas-card">
                 <span className="schemas-card-icon">
                   <SchemaIcon name={e.icon} />
                 </span>
                 <span className="schemas-card-body">
                   <strong>{e.name}</strong>
-                  <span className="schemas-card-meta">
-                    {catLabel(e.category)} · {itemsOf(e).length}{' '}
-                    {labels ? 'Labels' : de ? 'Felder' : 'fields'}
-                  </span>
-                  <span className="schemas-card-desc">{e.description}</span>
+                  <span className="schemas-card-meta">{meta(e)}</span>
+                  <span className="schemas-card-desc">{describe(e)}</span>
                   {'labels' in e ? (
                     <span className="labels-chips">
                       {e.labels.slice(0, 4).map((l) => (
@@ -228,6 +262,91 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
       ) : (
         <p className="schemas-empty">{de ? 'Nichts gefunden.' : 'Nothing found.'}</p>
       )}
+    </div>
+  );
+}
+
+export function AutomationDetailPage() {
+  const { id } = useParams();
+  const { locale, localizePath } = useLocale();
+  const catLabel = useCategoryLabel();
+  const de = locale === 'de';
+  const back = localizePath('/marktplatz/automationen');
+  const entry = AUTOMATION_TEMPLATES.find((e) => e.id === id);
+  if (!entry) {
+    return (
+      <div className="site-container schemas-page">
+        <h1>{de ? 'Automation nicht gefunden' : 'Automation not found'}</h1>
+        <Link to={back}>{de ? 'Zum Marktplatz' : 'Back to the marketplace'}</Link>
+      </div>
+    );
+  }
+  const flow = automationInWords(entry.definition, de ? 'de' : 'en');
+  const parameters = entry.definition.parameters;
+  return (
+    <div className="site-container schemas-page schemas-detail">
+      <nav className="schemas-crumbs" aria-label={de ? 'Brotkrumen' : 'Breadcrumb'}>
+        <Link to={back}>{de ? 'Marktplatz · Automationen' : 'Marketplace · Automations'}</Link>
+        <span aria-hidden="true">/</span>
+        <span>{catLabel(entry.category)}</span>
+      </nav>
+      <header className="schemas-detail-head">
+        <span className="schemas-card-icon schemas-detail-icon">
+          <SchemaIcon name={entry.icon} size={26} />
+        </span>
+        <div>
+          <h1>{entry.name}</h1>
+          <p className="schemas-lead">{entry.desc}</p>
+        </div>
+      </header>
+      <div className="schemas-actions">
+        <a className="btn btn-primary" href={`${APP_MARKETPLACE}/automations`}>
+          {de ? 'Im Marktplatz der App öffnen' : 'Open in the app marketplace'}
+        </a>
+        <Link className="btn btn-secondary" to={localizePath('/#beta')}>
+          {de ? 'Noch kein Konto? Zur Beta' : 'No account yet? Join the beta'}
+        </Link>
+      </div>
+
+      <h2>{de ? 'So läuft sie ab' : 'How it runs'}</h2>
+      <dl className="automation-flow">
+        <div>
+          <dt>{de ? 'Wenn' : 'When'}</dt>
+          {flow.when.map((x) => (
+            <dd key={x}>{x}</dd>
+          ))}
+        </div>
+        {flow.then.length ? (
+          <div>
+            <dt>{de ? 'Dann' : 'Then'}</dt>
+            {flow.then.map((x) => (
+              <dd key={x}>{x}</dd>
+            ))}
+          </div>
+        ) : null}
+        {flow.question ? (
+          <div>
+            <dt>{de ? 'Und fragt Sie' : 'And asks you'}</dt>
+            <dd>{flow.question}</dd>
+            <dd className="labels-chips">
+              {flow.answers.map((x) => (
+                <span key={x} className="labels-chip">
+                  {x}
+                </span>
+              ))}
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+      <p className="schemas-note">
+        {parameters.length
+          ? de
+            ? `Nach dem Übernehmen stellen Sie ein: ${parameters.map((p) => p.name).join(', ')}. Den Ablauf können Sie danach frei ändern.`
+            : `After adopting it, you set: ${parameters.map((p) => p.name).join(', ')}. You can then change the steps as you like.`
+          : de
+            ? 'Den Ablauf können Sie nach dem Übernehmen frei ändern.'
+            : 'After adopting it, you can change the steps as you like.'}
+      </p>
     </div>
   );
 }
@@ -303,8 +422,8 @@ export function LabelSetDetailPage() {
       </div>
       <p className="schemas-note">
         {de
-          ? 'Die Bedeutung sagt Docuvate, wofür ein Label steht. So schlägt es passende Dokumente vor, bevor Sie eines bestätigt haben, und lernt danach aus Ihren Entscheidungen. Labels, die Sie schon haben, behalten Namen und Farbe; Sie wählen beim Übernehmen, welche dazukommen.'
-          : 'The meaning tells Docuvate what a label stands for, so it suggests matching documents before you have confirmed any, then learns from your decisions. Labels you already have keep their name and colour; you choose which ones to add.'}
+          ? 'Die Bedeutung sagt Docuvate, wofür ein Label steht. So schlägt es passende Dokumente vor, bevor Sie eines bestätigt haben, und lernt danach aus Ihren Entscheidungen. Labels, die Sie schon haben, behalten Namen und Farbe. Sie wählen beim Übernehmen, welche dazukommen.'
+          : 'The meaning tells Docuvate what a label stands for, so it suggests matching documents before you have confirmed any, then learns from your decisions. Labels you already have keep their name and colour. You choose which ones to add.'}
       </p>
 
       <h2>{de ? 'Weitere Label-Sets' : 'More label sets'}</h2>
@@ -406,8 +525,8 @@ export function SchemaDetailPage() {
       </div>
       <p className="schemas-note">
         {de
-          ? 'Nach dem Übernehmen gehört das Schema Ihnen: Felder umbenennen, ergänzen oder löschen. Erscheint eine neue Version im Marktplatz, zeigt Docuvate die Änderungen und übernimmt nur, was Sie bestätigen. Jeder gelesene Wert bleibt mit seiner Stelle im Dokument verknüpft.'
-          : 'Once adopted, the schema is yours: rename, add or remove fields. When the marketplace publishes a new version, Docuvate shows the changes and only applies what you confirm. Every value read stays linked to its place in the document.'}
+          ? 'Nach dem Übernehmen gehört das Schema Ihnen: Felder umbenennen, ergänzen oder löschen. Erscheint eine neue Version im Marktplatz, zeigt Docuvate die Änderungen und übernimmt nur, was Sie bestätigen.'
+          : 'Once adopted, the schema is yours: rename, add or remove fields. When the marketplace publishes a new version, Docuvate shows the changes and only applies what you confirm.'}
       </p>
 
       {related.length ? (

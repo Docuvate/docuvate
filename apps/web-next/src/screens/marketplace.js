@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Marketplace for schemas and label sets. */
-import { MARKETPLACE_REJECTION_MIN_LENGTH } from '@docuvate/contracts';
+import { AUTOMATION_TEMPLATES, MARKETPLACE_REJECTION_MIN_LENGTH } from '@docuvate/contracts';
 import { useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
@@ -11,7 +11,6 @@ import { BASE, Icon, Swatch, html } from '../lib/html.js';
 import { nav, queryParam } from '../lib/router.js';
 import { useApp } from '../state/context.js';
 import { sf } from '../state/fieldTypes.js';
-import { AUTOMATION_TEMPLATES } from '../state/automationTemplates.js';
 import { TemplateDialog } from './automations.js';
 
 /* Marketplace: shipped and community schemas and label sets from the API, with adoption counts. */
@@ -61,7 +60,12 @@ const SUBMISSION_STATUS = {
   rejected: ['Abgelehnt', 'err'],
 };
 
-const CC_BY = html`<a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a>`;
+const CC_BY = html`<a
+  href="https://creativecommons.org/licenses/by/4.0/deed.de"
+  target="_blank"
+  rel="noreferrer"
+  >CC BY 4.0</a
+>`;
 
 const usesLabel = (n) => (n === 1 ? '1 Arbeitsbereich' : `${fmtNum(n)} Arbeitsbereiche`);
 

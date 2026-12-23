@@ -1,7 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { DOCS_GUIDES } from './docsGuides';
-import { BUILTIN_LABEL_SETS, BUILTIN_SCHEMA_CATALOG } from '@docuvate/contracts';
+import {
+  AUTOMATION_TEMPLATES,
+  BUILTIN_LABEL_SETS,
+  BUILTIN_SCHEMA_CATALOG,
+} from '@docuvate/contracts';
 
 import { getContent } from '../content';
 import { getDocsExtended } from '../content/docsExtended';
@@ -95,6 +99,30 @@ export function pageMetaForPath(pathname: string): PageHelmet {
         locale === 'de'
           ? `${BUILTIN_SCHEMA_CATALOG.length} fertige Schemas und ${BUILTIN_LABEL_SETS.length} Label-Sets für Rechnungen, Verträge, Steuer, Vermietung und mehr. In Docuvate übernehmen und anpassen.`
           : `${BUILTIN_SCHEMA_CATALOG.length} ready-made schemas and ${BUILTIN_LABEL_SETS.length} label sets for invoices, contracts, tax, rentals and more. Adopt them in Docuvate and adapt them.`,
+    };
+  }
+  const automationMatch = /^\/automationen\/([^/]+)$/.exec(path);
+  const automation = automationMatch
+    ? AUTOMATION_TEMPLATES.find((e) => e.id === automationMatch[1])
+    : undefined;
+  if (path === '/marktplatz/automationen') {
+    return {
+      ...base,
+      title:
+        locale === 'de'
+          ? 'Automationen im Marktplatz | Docuvate'
+          : 'Automations in the marketplace | Docuvate',
+      description:
+        locale === 'de'
+          ? 'Fertige Automationen für Kündigungsfristen, Rechnungen und Ablage. In Docuvate übernehmen und anpassen.'
+          : 'Ready-made automations for notice periods, invoices and filing. Adopt them in Docuvate and adapt them.',
+    };
+  }
+  if (automation) {
+    return {
+      ...base,
+      title: `${automation.name}: Automation | Docuvate`,
+      description: automation.desc,
     };
   }
   const labelMatch = /^\/labels\/([^/]+)$/.exec(path);

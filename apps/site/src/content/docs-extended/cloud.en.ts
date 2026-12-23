@@ -28,38 +28,39 @@ export const cloudGuidesEn: CloudGuides = {
         ],
         steps: [
           {
-            title: 'Adopt a schema',
-            body: 'A schema tells Docuvate which values to read. Open **Einrichten → Marktplatz** (set up, marketplace) and adopt one, for example for invoices. You get your own copy to adapt.',
+            title: 'Set up your archive',
+            body: 'On the first start, Docuvate asks “Wessen Dokumente sind das?” (whose documents are these). Choose what fits, and Docuvate creates schemas, folders and labels for you. To pick them yourself, use the [marketplace](/marktplatz).',
           },
           {
             title: 'Import documents',
             body: 'Click **Importieren** and drop your files. Five to ten typical documents are enough to begin with.',
           },
           {
-            title: 'Assign a label',
-            body: 'If the schema is tied to a label such as “Rechnung” (invoice), assign it yourself to the first documents. After a few examples, Docuvate suggests labels.',
+            title: 'Work through the tasks',
+            body: 'What Docuvate is not sure of appears under **Aufgaben** (tasks). There are more questions at the start. Every answer gives Docuvate one more example.',
           },
           {
-            title: 'Review values',
-            body: 'In the **Eingang** (inbox), Docuvate asks about everything it is not sure of. Confirm or correct the values. The more examples it knows, the less it asks.',
+            title: 'See the overview',
+            body: 'The **Übersicht** (overview) then shows payments and contract terms on a timeline.',
           },
         ],
       },
       {
         id: 'menu',
         heading: 'Where to find what',
-        paragraphs: ['The menu is on the left: daily work on top, setup below.'],
+        paragraphs: [
+          'The menu is on the left. At the top is what you need every day. Below it, you set up what should run on its own.',
+        ],
         bullets: [
-          '**Übersicht (overview):** what comes next.',
-          '**Eingang (inbox):** everything you [need to decide](/docs/reviewing).',
-          '**Dokumente (documents):** your [archive](/docs/organizing) with folders, labels and search.',
-          '**Fristen (deadlines):** [due dates and notice periods](/docs/deadlines) as a calendar and a list.',
-          '**Datenansichten (data views):** the values read, [as a table](/docs/data).',
-          '**Einrichten (set up):** schemas, labels, marketplace and connectors.',
+          '**Übersicht (overview):** timeline, open tasks and the next dates.',
+          '**Dokumente (documents):** your [archive](/docs/organizing) as a list, folders, [data](/docs/data) or [calendar](/docs/deadlines).',
+          '**Aufgaben (tasks):** everything you [need to decide](/docs/tasks).',
+          '**Automationen and Agenten:** [work Docuvate does for you](/docs/automations).',
+          '**Struktur (structure):** schemas, labels, connectors and the marketplace.',
         ],
         callout: {
           variant: 'info',
-          text: '`Ctrl K` searches from anywhere, `Cmd K` on a Mac. `I` opens the import.',
+          text: 'The mascot at the bottom right explains every page and starts a tour. `Ctrl K` searches from anywhere, `Cmd K` on a Mac.',
         },
       },
     ],
@@ -67,7 +68,7 @@ export const cloudGuidesEn: CloudGuides = {
   concepts: {
     meta: {
       title: 'Basic terms | Docuvate documentation',
-      description: 'Documents, schemas, labels, suggestions and revisions in plain words.',
+      description: 'Documents, schemas, labels, tasks and versions in plain words.',
     },
     title: 'Basic terms',
     lead: 'Docuvate turns documents into reviewed data. These are the terms you will meet.',
@@ -107,16 +108,16 @@ export const cloudGuidesEn: CloudGuides = {
         heading: 'Suggested, confirmed, published',
         paragraphs: ['Every value has a state, so you can see what you can rely on.'],
         bullets: [
-          '**Suggested:** Docuvate has read the value. Uncertain suggestions go to the inbox.',
+          '**Suggested:** Docuvate has read the value. Uncertain suggestions become tasks.',
           '**Confirmed:** you have checked or corrected the value. If Docuvate reads the document again, your value stays.',
-          '**Published:** you have fixed the state of a document. It no longer changes; later changes make a new revision.',
+          '**Published:** you have fixed the state of a document. This version no longer changes. Later changes make a new one.',
         ],
       },
       {
         id: 'confidence',
-        heading: 'Confidence',
+        heading: 'Certain or uncertain',
         paragraphs: [
-          'The percentage next to a suggestion shows how sure Docuvate is. Below the threshold, it asks you. If it finds nothing suitable, the field stays empty.',
+          'For every value, Docuvate estimates how sure it is. If that is not enough, it becomes a task. Docuvate also asks when a required detail is missing. It does not simply guess.',
         ],
       },
       {
@@ -194,7 +195,7 @@ export const cloudGuidesEn: CloudGuides = {
       {
         id: 'connect',
         heading: 'Connect sources',
-        paragraphs: ['You create connections under **Einrichten → Konnektoren**.'],
+        paragraphs: ['You create connections under **Struktur → Konnektoren**.'],
         bullets: [
           '**Gmail:** with your Gmail address and an app password, which you create in your Google account.',
           '**Other mailboxes:** over IMAP, for example iCloud, GMX or your provider. With two-factor sign-in you usually need an app password.',
@@ -211,7 +212,7 @@ export const cloudGuidesEn: CloudGuides = {
         id: 'problems',
         heading: 'If a document fails',
         paragraphs: [
-          'Under **Dokumente**, use the filter **Fehlgeschlagen** (failed). Tick the document and choose **Neu analysieren** (analyze again). If it still fails, check whether the file is protected or damaged.',
+          'Files that cannot be read appear under **Aufgaben** (tasks). Choose **Noch einmal versuchen** (try again). If it still fails, check whether the file is protected or damaged.',
         ],
       },
     ],
@@ -235,15 +236,15 @@ export const cloudGuidesEn: CloudGuides = {
         id: 'folders',
         heading: 'Folders and labels',
         paragraphs: [
-          'Tick documents to move or label them together. Ready-made label sets are in the [marketplace](/marktplatz/labels).',
-          'You confirm suggested labels in the inbox. Docuvate learns from this what fits your documents.',
+          'Tick documents in the list to move or label them together. In the folder view, simply drag documents into a folder. Ready-made label sets are in the [marketplace](/marktplatz/labels).',
+          'If Docuvate does not know what kind of document it has, it asks under **Aufgaben** (tasks). It learns from your answers.',
         ],
       },
       {
         id: 'duplicates',
         heading: 'Duplicates',
         paragraphs: [
-          'If Docuvate finds identical or nearly identical documents, **Duplikate** appears in the menu. You decide: keep the newest and archive the others, or “Kein Duplikat” (not a duplicate). Nothing is deleted.',
+          'If Docuvate finds identical or nearly identical documents, it asks under **Aufgaben**: “Ist das dasselbe Dokument?” (is this the same document). If you keep only the newest, older copies are archived. Nothing is deleted.',
         ],
       },
       {
@@ -252,54 +253,54 @@ export const cloudGuidesEn: CloudGuides = {
         paragraphs: [],
         callout: {
           variant: 'warning',
-          text: 'There is no trash. After deleting, you have only a few seconds for **Rückgängig** (undo); then the document is gone for good.',
+          text: 'Docuvate asks before it deletes anything. There is no trash. After deleting, you have only a few seconds for **Rückgängig** (undo); then the document is gone for good.',
         },
       },
     ],
   },
   reviewing: {
     meta: {
-      title: 'Review values | Docuvate documentation',
-      description: 'Confirm, correct and publish open values in the inbox.',
+      title: 'Work through tasks | Docuvate documentation',
+      description: 'Answer Docuvate’s questions: confirm, change and publish values.',
     },
-    title: 'Review values',
-    lead: 'You do not have to look at what Docuvate reads with certainty. Everything else waits in the inbox for your decision.',
+    title: 'Work through tasks',
+    lead: 'You do not have to look at what Docuvate reads with certainty. Everything else becomes a task you answer with one click.',
     sections: [
       {
-        id: 'inbox',
-        heading: 'What is in the inbox',
+        id: 'questions',
+        heading: 'What Docuvate asks',
         paragraphs: [],
         bullets: [
-          '**Unsichere Werte (uncertain values):** Docuvate found something but is not sure.',
-          '**Fehlende Pflichtangaben (missing required details):** the schema asks for a detail Docuvate did not find.',
-          '**Nicht klassifiziert (not classified):** the kind of document is still open.',
-          '**Zur Veröffentlichung (ready to publish):** everything is reviewed and you can fix the state.',
+          '**Is this value correct?** Docuvate found something but is not sure.',
+          '**Where is this detail?** The schema asks for it, and Docuvate did not find it.',
+          '**What kind of document is this?** Docuvate did not recognize a suitable schema.',
+          '**Is this the same document?** The content matches one you already have.',
+          'Questions from your [automations](/docs/automations) and results from agents appear here too.',
         ],
       },
       {
         id: 'decide',
-        heading: 'Decide',
+        heading: 'Answer',
         paragraphs: [
-          '**Werte prüfen** shows open values one after another, next to the document. The keyboard is the fastest way:',
+          'The document is right next to the question. The keyboard is the fastest way:',
         ],
         bullets: [
-          '`Enter` or `A`: confirm',
-          '`E`: correct',
-          '`X`: reject the suggestion',
+          '`Enter`: yes, correct',
+          '`E`: change',
           '`N`: the document does not contain it',
-          '`J` and `K`: forward and back',
           '`S`: skip',
+          'Arrow keys: previous or next task',
         ],
         callout: {
           variant: 'warning',
-          text: 'Compare amounts and deadlines with the original, even at high confidence. The errors we know of are under [status and outlook](/docs/outlook#limits).',
+          text: 'Compare amounts and deadlines with the original, even when Docuvate is sure. The errors we know of are under [status and outlook](/docs/outlook#limits).',
         },
       },
       {
         id: 'keep',
         heading: 'What happens to your corrections',
         paragraphs: [
-          'Confirmed and corrected values stay, even if you analyze a document again. Docuvate uses them as examples for similar documents in your workspace.',
+          'Confirmed and corrected values stay, even if Docuvate reads a document again. Docuvate uses them as examples for similar documents in your workspace.',
           'The only exception is a repeated [sync with Paperless-ngx](/docs/moving-from-paperless#sync).',
         ],
       },
@@ -307,7 +308,7 @@ export const cloudGuidesEn: CloudGuides = {
         id: 'publish',
         heading: 'Publish',
         paragraphs: [
-          '**Veröffentlichen** (publish) fixes the state of a document. Published does not mean public: the data stays in your workspace.',
+          '**Veröffentlichen** (publish) keeps a version of a document, for example for your taxes. Later corrections do not change it. Published does not mean public: the data stays in your workspace.',
         ],
       },
     ],
@@ -324,7 +325,7 @@ export const cloudGuidesEn: CloudGuides = {
         id: 'calendar',
         heading: 'Which dates appear',
         paragraphs: [
-          '**Fristen** shows date fields that have a role in the schema, such as “Fälligkeit” (due) or “Kündbar bis” (cancel by). If the role is missing, the page tells you.',
+          'The calendar (**Kalender**) is a view under **Dokumente**. It shows date fields that have a role in the schema, such as “Fälligkeit” (due) or “Kündbar bis” (cancel by). Ready-made schemas from the marketplace come with these roles.',
           'Unconfirmed dates are shown too, marked “unsicher” (uncertain).',
         ],
         callout: {
@@ -336,7 +337,7 @@ export const cloudGuidesEn: CloudGuides = {
         id: 'remind',
         heading: 'Get reminders by email',
         paragraphs: [
-          'Turn on email reminders on the **Fristen** page. How early they arrive depends on the role:',
+          'Turn on **Per E-Mail erinnern** in the calendar. How early they arrive depends on the role:',
         ],
         bullets: [
           'Appointment: 1 day before',
@@ -349,7 +350,7 @@ export const cloudGuidesEn: CloudGuides = {
         id: 'subscribe',
         heading: 'See them in your own calendar',
         paragraphs: [
-          '**Im Kalender abonnieren** creates a private link for Google Calendar, Outlook or Apple Calendar. It is shown only once.',
+          'In the calendar, open **Weitere Aktionen → Im eigenen Kalender abonnieren**. This creates a private link for Google Calendar, Outlook or Apple Calendar. It is shown only once.',
         ],
         callout: {
           variant: 'info',
@@ -368,10 +369,12 @@ export const cloudGuidesEn: CloudGuides = {
     sections: [
       {
         id: 'views',
-        heading: 'Data views',
-        paragraphs: ['Under **Datenansichten**, choose a schema and then the state:'],
+        heading: 'Values as a table',
+        paragraphs: [
+          'The table is a view under **Dokumente → Daten**. Choose a schema and then the state:',
+        ],
         bullets: [
-          '**Aktuell (current):** everything there is now, including unconfirmed values. **Nur bestätigt** hides those.',
+          '**Aktuell (current):** everything there is now, including unconfirmed values. **Nur bestätigte** hides those.',
           '**Veröffentlicht (published):** fixed states that no longer change. Use these for reports and for passing data on.',
           'Docuvate only adds up amounts within one currency.',
         ],
@@ -387,11 +390,71 @@ export const cloudGuidesEn: CloudGuides = {
         id: 'assistants',
         heading: 'AI assistants and your own programs',
         paragraphs: [
-          'With an access token, assistants such as Claude can search your documents. You create it under **Einstellungen → API und KI-Assistenten**. The setup is more technical and described under [access tokens and MCP](/docs/service-api-keys).',
+          'You connect AI assistants as [agents](/docs/automations#agents). For your own programs, there are access tokens under **Einstellungen → API und KI-Assistenten**. This is more technical and described under [access tokens and MCP](/docs/service-api-keys).',
         ],
         callout: {
           variant: 'warning',
-          text: 'What an assistant reads is also processed by its provider. Only hand out read-only tokens (“Nur lesen”) and revoke those you no longer need.',
+          text: 'What an assistant reads is also processed by its provider. Give each one only the rights it needs, and remove those you no longer use.',
+        },
+      },
+    ],
+  },
+  automations: {
+    meta: {
+      title: 'Automations and agents | Docuvate documentation',
+      description: 'Hand over recurring work: ready-made automations, your own and AI assistants.',
+    },
+    title: 'Automations and agents',
+    lead: 'An automation waits for an event, does something and asks you when it needs a decision.',
+    sections: [
+      {
+        id: 'adopt',
+        heading: 'Adopt a ready-made automation',
+        paragraphs: [
+          'The [marketplace](/marktplatz/automationen) has ready-made automations, for example for notice periods or high amounts.',
+        ],
+        steps: [
+          {
+            title: 'Pick one',
+            body: 'Open **Struktur → Marktplatz → Automationen** and choose **Übernehmen** (adopt).',
+          },
+          {
+            title: 'Set the values',
+            body: 'Decide, for example, from which amount Docuvate should ask you.',
+          },
+          {
+            title: 'Turn it on',
+            body: 'From then on it applies to new documents. **Auf vorhandene Dokumente anwenden** catches up on older ones.',
+          },
+        ],
+      },
+      {
+        id: 'build',
+        heading: 'Build your own',
+        paragraphs: [
+          'Under **Automationen → Neue Automation**, you decide when it starts and what happens then. A change to the steps is a draft first and only applies once you accept it.',
+        ],
+        bullets: [
+          '**When:** a document has been read, all values are settled or a date comes near.',
+          '**Then:** file it, add a label, send an email, hand it to a connector or give an agent an order.',
+          '**Question:** Docuvate creates a task with your own answers.',
+        ],
+      },
+      {
+        id: 'agents',
+        heading: 'Connect agents',
+        paragraphs: [
+          'An agent is a program of your own, such as an AI assistant on your computer. It collects orders from Docuvate. Under **Agenten → Agent verbinden**, you decide what it may see and do:',
+        ],
+        bullets: [
+          '**Nur lesen (read only):** searches and answers questions.',
+          '**Vorschlagen (suggest):** results wait under “Aufgaben” until you accept them.',
+          '**Selbst ablegen (file on its own):** may also move documents and add labels.',
+          'You can limit access to one folder or one label.',
+        ],
+        callout: {
+          variant: 'info',
+          text: 'Confirming values, deleting and publishing stays with you. The setup needs some technical knowledge and is described under [access tokens and MCP](/docs/service-api-keys#agents).',
         },
       },
     ],
@@ -452,9 +515,11 @@ export const cloudGuidesEn: CloudGuides = {
         paragraphs: [],
         bullets: [
           'Import, search, file and label documents',
-          'Read, review and publish fields according to your own schema',
+          'Read details according to your own schema and get unclear ones as tasks',
           'Deadlines as a calendar, with email reminders',
           'Data as a table and CSV',
+          'Automations from the marketplace or built by you',
+          'Your own AI assistants as agents, with your approval',
         ],
       },
       {
@@ -474,9 +539,7 @@ export const cloudGuidesEn: CloudGuides = {
         heading: 'What we are working on',
         paragraphs: ['Without dates, because the order may change.'],
         bullets: [
-          '**A simpler menu:** “Eingang” (inbox) becomes “Aufgaben” (tasks). Calendar and data views move into documents; schemas, labels and connectors move under “Struktur”.',
-          '**Automations:** classifying, filling gaps and finding duplicates as routines you can see and adjust. Your own routines are to follow.',
-          '**Agents:** an agent prepares tasks, such as a cancellation letter. Deleting, publishing and anything that leaves Docuvate stays with you.',
+          '**Agents by Docuvate:** today you connect your own. In future, Docuvate itself is to prepare tasks, such as a cancellation letter. Anything that leaves Docuvate always needs your approval.',
           '**The place in the original for every value:** page and position are stored so that the mark is always right.',
         ],
         callout: {

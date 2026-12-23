@@ -133,7 +133,7 @@ export const enContent: SiteContent = {
     timeline: {
       heading: 'What is coming your way?',
       lead: 'Which contract is still running? Which invoice is due in January? When is the last day to cancel? One look is enough.',
-      caption: 'The new overview in Docuvate, with sample data. The app is in German for now.',
+      caption: 'The overview in Docuvate, with sample data. The app is in German for now.',
       alt: 'Overview in Docuvate: a timeline with invoices, two contracts and the last day to cancel, with upcoming dates below.',
     },
     flow: {
@@ -225,19 +225,19 @@ export const enContent: SiteContent = {
       ],
     },
     vision: {
-      kicker: 'What comes next',
-      heading: 'Soon Docuvate will take even more off your hands',
-      lead: 'Docuvate should not only read but prepare tasks for you. The decisions remain yours.',
+      kicker: 'Automations and assistants',
+      heading: 'Docuvate takes care of what keeps coming back',
+      lead: 'You decide once what should happen. When there is something to decide, Docuvate asks you.',
       cards: [
         {
           icon: 'schema',
-          tag: 'In the next update',
+          tag: 'New',
           title: 'Rules that keep watch for you',
           body: 'Docuvate can ask you, for example, when an invoice is over 500 euros. Use ready-made rules or build your own.',
         },
         {
           icon: 'users',
-          tag: 'In the next update',
+          tag: 'New',
           title: 'Your AI assistant lends a hand',
           body: 'You decide which folder it may see. What it suggests only counts once you agree.',
         },
@@ -378,8 +378,8 @@ export const enContent: SiteContent = {
           body: 'Upload them or connect your mailbox. Docuvate reads the text. [Import](/docs/importing)',
         },
         {
-          title: 'Settle open values',
-          body: 'Docuvate looks for the details you need and asks when it is not sure. [Review](/docs/reviewing)',
+          title: 'Answer questions',
+          body: 'Docuvate looks for the details you need and asks when it is not sure. [Tasks](/docs/tasks)',
         },
         {
           title: 'Use the data',

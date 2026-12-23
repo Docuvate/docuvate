@@ -24,9 +24,10 @@ export const docsExtendedEn: DocsExtendedContent = {
           items: [
             { path: '/docs/importing', label: 'Import documents' },
             { path: '/docs/organizing', label: 'Organize and find' },
-            { path: '/docs/reviewing', label: 'Review values' },
+            { path: '/docs/tasks', label: 'Work through tasks' },
             { path: '/docs/deadlines', label: 'Deadlines and reminders' },
             { path: '/docs/data', label: 'Use your data' },
+            { path: '/docs/automations', label: 'Automations and agents' },
           ],
         },
         {
@@ -224,7 +225,7 @@ export const docsExtendedEn: DocsExtendedContent = {
         steps: [
           {
             title: 'Connect',
-            body: 'Under **Einrichten → Konnektoren**, choose Paperless-ngx and enter the address and an API token. A user name and password work too.',
+            body: 'Under **Struktur → Konnektoren**, choose Paperless-ngx and enter the address and an API token. A user name and password work too.',
           },
           {
             title: 'Look at the preview',
@@ -388,7 +389,7 @@ export const docsExtendedEn: DocsExtendedContent = {
         ],
         bullets: [
           'Read: `search_documents`, `list_documents`, `get_document`, `list_labels`, `list_schemas`, `get_schema_data`.',
-          'Write (only with write access): `add_label`, `remove_label`, `confirm_field`, `upload_document`.',
+          'Write (only with write access): `add_label`, `remove_label`, `confirm_field`, `upload_document`, `move_document`.',
           '`get_schema_data` with `published` returns the published state. `current` also contains unconfirmed values.',
           'The API and MCP do not return the place of a value (page and position) yet.',
         ],
@@ -396,6 +397,14 @@ export const docsExtendedEn: DocsExtendedContent = {
           variant: 'warning',
           text: '`confirm_field` currently stores a value as if a person had confirmed it. Give assistants read access only. In future, tokens will only be able to suggest values; scripts that use `confirm_field` will then need to change.',
         },
+      },
+      {
+        id: 'agents',
+        heading: 'Agents',
+        paragraphs: [
+          'Under **Agenten → Agent verbinden**, an agent gets its own key, which only works for MCP. It asks for orders with `list_orders` and delivers with `submit_result`. Docuvate never calls the agent itself.',
+          'You set rights and access per agent, see [automations and agents](/docs/automations#agents). It cannot confirm values, publish or delete.',
+        ],
       },
       {
         id: 'rest',

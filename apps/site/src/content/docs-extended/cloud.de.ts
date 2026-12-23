@@ -26,38 +26,39 @@ export const cloudGuidesDe: CloudGuides = {
         paragraphs: [],
         steps: [
           {
-            title: 'Schema übernehmen',
-            body: 'Ein Schema sagt Docuvate, welche Werte es lesen soll. Öffnen Sie **Einrichten → Marktplatz** und übernehmen Sie eines, zum Beispiel für Rechnungen. Sie erhalten eine eigene Kopie, die Sie anpassen können.',
+            title: 'Bestand einrichten',
+            body: 'Beim ersten Start fragt Docuvate: „Wessen Dokumente sind das?“ Wählen Sie, was passt. Docuvate legt dann Schemas, Ordner und Labels für Sie an. Lieber selbst aussuchen? Dafür gibt es den [Marktplatz](/marktplatz).',
           },
           {
             title: 'Dokumente importieren',
             body: 'Klicken Sie auf **Importieren** und ziehen Sie Dateien hinein. Fünf bis zehn typische Dokumente reichen für den Anfang.',
           },
           {
-            title: 'Label vergeben',
-            body: 'Gehört zum Schema ein Label, etwa „Rechnung“, geben Sie es den ersten Dokumenten selbst. Nach einigen Beispielen schlägt Docuvate Labels vor.',
+            title: 'Aufgaben erledigen',
+            body: 'Was Docuvate nicht sicher weiß, steht unter **Aufgaben**. Am Anfang sind das mehr Fragen. Mit jeder Antwort kennt Docuvate ein Beispiel mehr.',
           },
           {
-            title: 'Werte prüfen',
-            body: 'Im **Eingang** fragt Docuvate nach allem, was es nicht sicher weiß. Bestätigen oder korrigieren Sie die Werte. Je mehr Beispiele es kennt, desto weniger fragt es.',
+            title: 'Überblick ansehen',
+            body: 'Die **Übersicht** zeigt danach Zahlungen und Vertragslaufzeiten auf einem Zeitstrahl.',
           },
         ],
       },
       {
         id: 'menue',
         heading: 'Wo Sie was finden',
-        paragraphs: ['Links steht das Menü: oben die tägliche Arbeit, darunter das Einrichten.'],
+        paragraphs: [
+          'Links steht das Menü. Oben ist, was Sie täglich brauchen. Darunter richten Sie ein, was von selbst laufen soll.',
+        ],
         bullets: [
-          '**Übersicht:** was als Nächstes ansteht.',
-          '**Eingang:** alles, was Sie [entscheiden müssen](/docs/pruefen).',
-          '**Dokumente:** Ihre [Ablage](/docs/ordnen) mit Ordnern, Labels und Suche.',
-          '**Fristen:** [Fälligkeiten und Kündigungstermine](/docs/fristen) als Kalender und Liste.',
-          '**Datenansichten:** die gelesenen Werte [als Tabelle](/docs/daten).',
-          '**Einrichten:** Schemas, Labels, Marktplatz und Konnektoren.',
+          '**Übersicht:** Zeitstrahl, offene Aufgaben und die nächsten Termine.',
+          '**Dokumente:** Ihre [Ablage](/docs/ordnen) als Liste, Ordner, [Daten](/docs/daten) oder [Kalender](/docs/fristen).',
+          '**Aufgaben:** alles, was Sie [entscheiden müssen](/docs/aufgaben).',
+          '**Automationen und Agenten:** [Abläufe, die Docuvate für Sie erledigt](/docs/automationen).',
+          '**Struktur:** Schemas, Labels, Konnektoren und der Marktplatz.',
         ],
         callout: {
           variant: 'info',
-          text: 'Mit `Strg K` suchen Sie von überall, auf dem Mac mit `Cmd K`. `I` öffnet den Import.',
+          text: 'Das Maskottchen unten rechts erklärt jede Seite und startet eine Tour. Mit `Strg K` suchen Sie von überall, auf dem Mac mit `Cmd K`.',
         },
       },
     ],
@@ -65,7 +66,7 @@ export const cloudGuidesDe: CloudGuides = {
   concepts: {
     meta: {
       title: 'Grundbegriffe | Docuvate Dokumentation',
-      description: 'Dokumente, Schemas, Labels, Vorschläge und Revisionen einfach erklärt.',
+      description: 'Dokumente, Schemas, Labels, Aufgaben und Fassungen einfach erklärt.',
     },
     title: 'Grundbegriffe',
     lead: 'Docuvate macht aus Dokumenten geprüfte Daten. Diese Begriffe begegnen Ihnen dabei.',
@@ -105,16 +106,16 @@ export const cloudGuidesDe: CloudGuides = {
         heading: 'Vorgeschlagen, bestätigt, veröffentlicht',
         paragraphs: ['Jeder Wert hat einen Stand. So sehen Sie, worauf Sie sich verlassen können.'],
         bullets: [
-          '**Vorgeschlagen:** Docuvate hat den Wert gelesen. Unsichere Vorschläge landen im Eingang.',
+          '**Vorgeschlagen:** Docuvate hat den Wert gelesen. Unsichere Vorschläge werden zu Aufgaben.',
           '**Bestätigt:** Sie haben den Wert geprüft oder korrigiert. Liest Docuvate das Dokument erneut, bleibt Ihr Wert stehen.',
-          '**Veröffentlicht:** Sie haben den Stand eines Dokuments festgeschrieben. Er ändert sich nicht mehr; spätere Änderungen ergeben eine neue Revision.',
+          '**Veröffentlicht:** Sie haben den Stand eines Dokuments festgeschrieben. Diese Fassung ändert sich nicht mehr. Spätere Änderungen ergeben eine neue.',
         ],
       },
       {
-        id: 'konfidenz',
-        heading: 'Konfidenz',
+        id: 'sicherheit',
+        heading: 'Sicher oder unsicher',
         paragraphs: [
-          'Die Prozentzahl neben einem Vorschlag zeigt, wie sicher sich Docuvate ist. Liegt sie unter der Schwelle, fragt Docuvate lieber nach. Findet es nichts Passendes, bleibt das Feld leer.',
+          'Docuvate schätzt bei jedem Wert, wie sicher es ist. Reicht das nicht, wird eine Aufgabe daraus. Fehlt eine Pflichtangabe, fragt Docuvate ebenfalls. Es rät nicht einfach.',
         ],
       },
       {
@@ -193,7 +194,7 @@ export const cloudGuidesDe: CloudGuides = {
       {
         id: 'verbinden',
         heading: 'Quellen verbinden',
-        paragraphs: ['Verbindungen legen Sie unter **Einrichten → Konnektoren** an.'],
+        paragraphs: ['Verbindungen legen Sie unter **Struktur → Konnektoren** an.'],
         bullets: [
           '**Gmail:** mit Ihrer Gmail-Adresse und einem App-Passwort. Das erstellen Sie in Ihrem Google-Konto.',
           '**Andere Postfächer:** über IMAP, zum Beispiel bei GMX, iCloud oder Ihrem Anbieter. Mit Zwei-Faktor-Anmeldung brauchen Sie meist ein App-Passwort.',
@@ -210,7 +211,7 @@ export const cloudGuidesDe: CloudGuides = {
         id: 'probleme',
         heading: 'Wenn ein Dokument fehlschlägt',
         paragraphs: [
-          'Unter **Dokumente** hilft der Filter **Fehlgeschlagen**. Kreuzen Sie das Dokument an und wählen Sie **Neu analysieren**. Klappt es wieder nicht, prüfen Sie, ob die Datei geschützt oder beschädigt ist.',
+          'Dateien, die sich nicht lesen lassen, stehen unter **Aufgaben**. Wählen Sie **Noch einmal versuchen**. Klappt es wieder nicht, prüfen Sie, ob die Datei geschützt oder beschädigt ist.',
         ],
       },
     ],
@@ -234,15 +235,15 @@ export const cloudGuidesDe: CloudGuides = {
         id: 'ordner',
         heading: 'Ordner und Labels',
         paragraphs: [
-          'Kreuzen Sie Dokumente an, um sie gemeinsam zu verschieben oder zu labeln. Fertige Label-Sets finden Sie im [Marktplatz](/marktplatz/labels).',
-          'Vorgeschlagene Labels bestätigen Sie im Eingang. Daraus lernt Docuvate, was zu Ihren Dokumenten passt.',
+          'Kreuzen Sie in der Liste Dokumente an, um sie gemeinsam zu verschieben oder zu labeln. In der Ordneransicht ziehen Sie Dokumente einfach in einen Ordner. Fertige Label-Sets finden Sie im [Marktplatz](/marktplatz/labels).',
+          'Weiß Docuvate nicht, was für ein Dokument es vor sich hat, fragt es unter **Aufgaben** nach. Aus Ihren Antworten lernt es.',
         ],
       },
       {
         id: 'duplikate',
         heading: 'Duplikate',
         paragraphs: [
-          'Findet Docuvate gleiche oder fast gleiche Dokumente, erscheint **Duplikate** im Menü. Sie entscheiden: das neueste behalten und die anderen archivieren, oder „Kein Duplikat“. Gelöscht wird dabei nichts.',
+          'Findet Docuvate gleiche oder fast gleiche Dokumente, fragt es unter **Aufgaben**: „Ist das dasselbe Dokument?“ Behalten Sie nur das neueste, werden ältere Exemplare archiviert. Gelöscht wird dabei nichts.',
         ],
       },
       {
@@ -251,54 +252,54 @@ export const cloudGuidesDe: CloudGuides = {
         paragraphs: [],
         callout: {
           variant: 'warning',
-          text: 'Es gibt keinen Papierkorb. Nach dem Löschen haben Sie nur wenige Sekunden für **Rückgängig**, danach ist das Dokument endgültig weg.',
+          text: 'Docuvate fragt vor jedem Löschen nach. Einen Papierkorb gibt es nicht. Nach dem Löschen haben Sie nur wenige Sekunden für **Rückgängig**, danach ist das Dokument endgültig weg.',
         },
       },
     ],
   },
   reviewing: {
     meta: {
-      title: 'Werte prüfen | Docuvate Dokumentation',
-      description: 'Offene Werte im Eingang bestätigen, korrigieren und veröffentlichen.',
+      title: 'Aufgaben erledigen | Docuvate Dokumentation',
+      description: 'Fragen von Docuvate beantworten: Werte bestätigen, ändern und veröffentlichen.',
     },
-    title: 'Werte prüfen',
-    lead: 'Was Docuvate sicher liest, müssen Sie nicht ansehen. Alles andere wartet im Eingang auf Ihre Entscheidung.',
+    title: 'Aufgaben erledigen',
+    lead: 'Was Docuvate sicher liest, müssen Sie nicht ansehen. Alles andere wird eine Aufgabe, die Sie mit einem Klick beantworten.',
     sections: [
       {
-        id: 'eingang',
-        heading: 'Was im Eingang liegt',
+        id: 'fragen',
+        heading: 'Was Docuvate fragt',
         paragraphs: [],
         bullets: [
-          '**Unsichere Werte:** Docuvate hat etwas gefunden, ist sich aber nicht sicher.',
-          '**Fehlende Pflichtangaben:** Das Schema verlangt eine Angabe, die Docuvate nicht gefunden hat.',
-          '**Nicht klassifiziert:** Die Dokumentart ist noch offen.',
-          '**Zur Veröffentlichung:** Alles ist geprüft, Sie können den Stand festschreiben.',
+          '**Stimmt dieser Wert?** Docuvate hat etwas gefunden, ist sich aber nicht sicher.',
+          '**Wo steht diese Angabe?** Das Schema verlangt sie, Docuvate hat sie nicht gefunden.',
+          '**Welche Dokumentart ist das?** Docuvate hat kein passendes Schema erkannt.',
+          '**Ist das dasselbe Dokument?** Der Inhalt gleicht einem vorhandenen.',
+          'Dazu kommen Fragen Ihrer [Automationen](/docs/automationen) und Ergebnisse von Agenten.',
         ],
       },
       {
         id: 'entscheiden',
-        heading: 'Entscheiden',
+        heading: 'Antworten',
         paragraphs: [
-          '**Werte prüfen** zeigt die offenen Werte nacheinander, direkt neben dem Dokument. Mit der Tastatur geht es am schnellsten:',
+          'Das Dokument steht direkt neben der Frage. Mit der Tastatur geht es am schnellsten:',
         ],
         bullets: [
-          '`Enter` oder `A`: bestätigen',
-          '`E`: korrigieren',
-          '`X`: Vorschlag verwerfen',
-          '`N`: Angabe steht nicht im Dokument',
-          '`J` und `K`: vor und zurück',
+          '`Enter`: Ja, stimmt',
+          '`E`: ändern',
+          '`N`: steht nicht drin',
           '`S`: überspringen',
+          'Pfeiltasten: vorige oder nächste Aufgabe',
         ],
         callout: {
           variant: 'warning',
-          text: 'Vergleichen Sie Beträge und Fristen mit dem Original, auch bei hoher Konfidenz. Welche Fehler wir kennen, steht unter [Stand und Ausblick](/docs/ausblick#grenzen).',
+          text: 'Vergleichen Sie Beträge und Fristen mit dem Original, auch wenn Docuvate sicher ist. Welche Fehler wir kennen, steht unter [Stand und Ausblick](/docs/ausblick#grenzen).',
         },
       },
       {
         id: 'behalten',
         heading: 'Was mit Ihren Korrekturen passiert',
         paragraphs: [
-          'Bestätigte und korrigierte Werte bleiben, auch wenn Sie ein Dokument neu analysieren. Docuvate nutzt sie als Beispiele für ähnliche Dokumente in Ihrem Arbeitsbereich.',
+          'Bestätigte und korrigierte Werte bleiben, auch wenn Docuvate ein Dokument neu liest. Docuvate nutzt sie als Beispiele für ähnliche Dokumente in Ihrem Arbeitsbereich.',
           'Einzige Ausnahme ist ein wiederholter [Abgleich mit Paperless-ngx](/docs/umstieg-von-paperless#abgleich).',
         ],
       },
@@ -306,7 +307,7 @@ export const cloudGuidesDe: CloudGuides = {
         id: 'veroeffentlichen',
         heading: 'Veröffentlichen',
         paragraphs: [
-          'Mit **Veröffentlichen** schreiben Sie den Stand eines Dokuments fest. „Veröffentlicht“ heißt nicht öffentlich: Die Daten bleiben in Ihrem Arbeitsbereich.',
+          'Mit **Veröffentlichen** halten Sie eine Fassung eines Dokuments fest, zum Beispiel für die Steuer. Spätere Korrekturen ändern sie nicht. „Veröffentlicht“ heißt nicht öffentlich: Die Daten bleiben in Ihrem Arbeitsbereich.',
         ],
       },
     ],
@@ -323,7 +324,7 @@ export const cloudGuidesDe: CloudGuides = {
         id: 'kalender',
         heading: 'Welche Termine erscheinen',
         paragraphs: [
-          'Unter **Fristen** stehen Datumsfelder, die im Schema eine Rolle haben, zum Beispiel „Fälligkeit“ oder „Kündbar bis“. Fehlt die Rolle, weist die Seite darauf hin.',
+          'Der Kalender ist eine Ansicht unter **Dokumente**. Er zeigt Datumsfelder, die im Schema eine Rolle haben, zum Beispiel „Fälligkeit“ oder „Kündbar bis“. Fertige Schemas aus dem Marktplatz bringen die Rollen mit.',
           'Unbestätigte Termine erscheinen auch, mit dem Hinweis „unsicher“.',
         ],
         callout: {
@@ -335,7 +336,7 @@ export const cloudGuidesDe: CloudGuides = {
         id: 'erinnern',
         heading: 'Per E-Mail erinnern lassen',
         paragraphs: [
-          'Schalten Sie auf der Seite **Fristen** die Erinnerung per E-Mail ein. Wie früh sie kommt, hängt von der Rolle ab:',
+          'Schalten Sie im Kalender **Per E-Mail erinnern** ein. Wie früh sie kommt, hängt von der Rolle ab:',
         ],
         bullets: [
           'Termin: 1 Tag vorher',
@@ -348,7 +349,7 @@ export const cloudGuidesDe: CloudGuides = {
         id: 'abonnieren',
         heading: 'Im eigenen Kalender sehen',
         paragraphs: [
-          '**Im Kalender abonnieren** erzeugt einen privaten Link für Google Kalender, Outlook oder Apple Kalender. Er wird nur einmal angezeigt.',
+          'Öffnen Sie im Kalender **Weitere Aktionen → Im eigenen Kalender abonnieren**. Das erzeugt einen privaten Link für Google Kalender, Outlook oder Apple Kalender. Er wird nur einmal angezeigt.',
         ],
         callout: {
           variant: 'info',
@@ -367,10 +368,12 @@ export const cloudGuidesDe: CloudGuides = {
     sections: [
       {
         id: 'ansichten',
-        heading: 'Datenansichten',
-        paragraphs: ['Unter **Datenansichten** wählen Sie ein Schema und dann den Stand:'],
+        heading: 'Werte als Tabelle',
+        paragraphs: [
+          'Die Tabelle ist eine Ansicht unter **Dokumente → Daten**. Wählen Sie ein Schema und dann den Stand:',
+        ],
         bullets: [
-          '**Aktuell:** alles, was jetzt da ist, auch unbestätigte Werte. **Nur bestätigt** blendet sie aus.',
+          '**Aktuell:** alles, was jetzt da ist, auch unbestätigte Werte. **Nur bestätigte** blendet sie aus.',
           '**Veröffentlicht:** festgeschriebene Stände, die sich nicht mehr ändern. Nehmen Sie diese für Auswertungen und Weitergabe.',
           'Summen bildet Docuvate nur innerhalb einer Währung.',
         ],
@@ -386,11 +389,72 @@ export const cloudGuidesDe: CloudGuides = {
         id: 'assistenten',
         heading: 'KI-Assistenten und eigene Programme',
         paragraphs: [
-          'Assistenten wie Claude können mit einem Zugriffsschlüssel in Ihren Dokumenten suchen. Der Schlüssel entsteht unter **Einstellungen → API und KI-Assistenten**. Die Einrichtung ist technischer und steht unter [Zugriffsschlüssel und MCP](/docs/service-schluessel).',
+          'KI-Assistenten verbinden Sie als [Agenten](/docs/automationen#agenten). Für eigene Programme gibt es Zugriffsschlüssel unter **Einstellungen → API und KI-Assistenten**. Das ist technischer und steht unter [Zugriffsschlüssel und MCP](/docs/service-schluessel).',
         ],
         callout: {
           variant: 'warning',
-          text: 'Was ein Assistent liest, verarbeitet auch dessen Anbieter. Geben Sie nur Schlüssel mit „Nur lesen“ weiter und widerrufen Sie, was Sie nicht mehr brauchen.',
+          text: 'Was ein Assistent liest, verarbeitet auch dessen Anbieter. Geben Sie jedem nur die Rechte, die er braucht, und entfernen Sie, was Sie nicht mehr nutzen.',
+        },
+      },
+    ],
+  },
+  automations: {
+    meta: {
+      title: 'Automationen und Agenten | Docuvate Dokumentation',
+      description:
+        'Wiederkehrende Arbeit abgeben: fertige Automationen, eigene Abläufe und KI-Assistenten.',
+    },
+    title: 'Automationen und Agenten',
+    lead: 'Eine Automation wartet auf ein Ereignis, erledigt etwas und fragt Sie, wenn sie eine Entscheidung braucht.',
+    sections: [
+      {
+        id: 'uebernehmen',
+        heading: 'Fertige Automation übernehmen',
+        paragraphs: [
+          'Im [Marktplatz](/marktplatz/automationen) gibt es fertige Automationen, zum Beispiel für Kündigungsfristen oder hohe Beträge.',
+        ],
+        steps: [
+          {
+            title: 'Aussuchen',
+            body: 'Öffnen Sie **Struktur → Marktplatz → Automationen** und wählen Sie **Übernehmen**.',
+          },
+          {
+            title: 'Einstellen',
+            body: 'Legen Sie die Werte fest, etwa ab welchem Betrag Docuvate nachfragen soll.',
+          },
+          {
+            title: 'Einschalten',
+            body: 'Sie gilt ab dann für neue Dokumente. Ältere holen Sie mit **Auf vorhandene Dokumente anwenden** nach.',
+          },
+        ],
+      },
+      {
+        id: 'bauen',
+        heading: 'Eigene Automation bauen',
+        paragraphs: [
+          'Unter **Automationen → Neue Automation** legen Sie fest, wann sie startet und was dann passiert. Eine Änderung am Ablauf ist zuerst ein Entwurf und gilt erst, wenn Sie sie übernehmen.',
+        ],
+        bullets: [
+          '**Wenn:** Ein Dokument ist gelesen, alle Angaben sind geklärt oder ein Datum rückt näher.',
+          '**Dann:** ablegen, Label vergeben, E-Mail schicken, an einen Konnektor übergeben oder einen Agenten beauftragen.',
+          '**Frage:** Docuvate legt Ihnen eine Aufgabe mit Ihren eigenen Antworten hin.',
+        ],
+      },
+      {
+        id: 'agenten',
+        heading: 'Agenten verbinden',
+        paragraphs: [
+          'Ein Agent ist ein eigenes Programm, zum Beispiel ein KI-Assistent auf Ihrem Rechner. Er holt sich Aufträge bei Docuvate ab. Unter **Agenten → Agent verbinden** bestimmen Sie, was er sehen und tun darf:',
+        ],
+        bullets: [
+          '**Nur lesen:** sucht und beantwortet Fragen.',
+          '**Vorschlagen:** Ergebnisse warten unter „Aufgaben“, bis Sie sie übernehmen.',
+          '**Selbst ablegen:** darf zusätzlich Dokumente verschieben und Labels vergeben.',
+          'Den Zugriff können Sie auf einen Ordner oder ein Label begrenzen.',
+        ],
+        callout: {
+          variant: 'info',
+          text: 'Werte bestätigen, Löschen und Veröffentlichen bleibt bei Ihnen. Die Einrichtung braucht etwas Technikwissen und steht unter [Zugriffsschlüssel und MCP](/docs/service-schluessel#agenten).',
         },
       },
     ],
@@ -451,9 +515,11 @@ export const cloudGuidesDe: CloudGuides = {
         paragraphs: [],
         bullets: [
           'Dokumente importieren, durchsuchen, in Ordner legen und labeln',
-          'Felder nach eigenem Schema lesen, prüfen und veröffentlichen',
+          'Angaben nach eigenem Schema lesen und unklare als Aufgabe erhalten',
           'Fristen als Kalender, mit Erinnerung per E-Mail',
           'Daten als Tabelle und CSV',
+          'Automationen aus dem Marktplatz oder selbst gebaut',
+          'Eigene KI-Assistenten als Agenten, mit Freigabe durch Sie',
         ],
       },
       {
@@ -473,9 +539,7 @@ export const cloudGuidesDe: CloudGuides = {
         heading: 'Woran wir arbeiten',
         paragraphs: ['Ohne Termine, denn die Reihenfolge kann sich ändern.'],
         bullets: [
-          '**Einfacheres Menü:** Aus „Eingang“ wird „Aufgaben“. Kalender und Datenansichten ziehen zu „Dokumente“, Schemas, Labels und Konnektoren unter „Struktur“.',
-          '**Automationen:** Einordnen, Lücken schließen und Duplikate erkennen als Abläufe, die Sie einsehen und anpassen können. Eigene Abläufe sollen folgen.',
-          '**Agenten:** Ein Agent bereitet Aufgaben vor, zum Beispiel eine Kündigung. Löschen, Veröffentlichen und alles, was nach außen geht, bleibt bei Ihnen.',
+          '**Agenten von Docuvate:** Heute verbinden Sie eigene. Künftig soll Docuvate selbst Aufgaben vorbereiten, zum Beispiel eine Kündigung. Was nach außen geht, geben immer Sie frei.',
           '**Fundstelle an jedem Wert:** Seite und Position werden mitgespeichert, damit die Markierung immer stimmt.',
         ],
         callout: {

@@ -133,7 +133,7 @@ export const deContent: SiteContent = {
     timeline: {
       heading: 'Was kommt als Nächstes auf Sie zu?',
       lead: 'Welcher Vertrag läuft noch? Welche Rechnung ist im Januar fällig? Wann ist der letzte Tag zum Kündigen? Ein Blick genügt.',
-      caption: 'Die neue Übersicht in Docuvate, hier mit Beispieldaten',
+      caption: 'Die Übersicht in Docuvate, hier mit Beispieldaten',
       alt: 'Übersicht in Docuvate: ein Zeitstrahl mit Rechnungen, zwei Verträgen und dem letzten Kündigungstag, darunter die nächsten Termine.',
     },
     flow: {
@@ -225,19 +225,19 @@ export const deContent: SiteContent = {
       ],
     },
     vision: {
-      kicker: 'Was als Nächstes kommt',
-      heading: 'Bald nimmt Ihnen Docuvate noch mehr ab',
-      lead: 'Docuvate soll nicht nur lesen, sondern Aufgaben für Sie vorbereiten. Entscheiden werden weiterhin Sie.',
+      kicker: 'Automationen und Assistenten',
+      heading: 'Was sich wiederholt, erledigt Docuvate',
+      lead: 'Sie legen einmal fest, was passieren soll. Wenn etwas zu entscheiden ist, fragt Docuvate Sie.',
       cards: [
         {
           icon: 'schema',
-          tag: 'Im nächsten Update',
+          tag: 'Neu',
           title: 'Regeln, die für Sie aufpassen',
           body: 'Docuvate fragt zum Beispiel nach, wenn eine Rechnung über 500 Euro liegt. Nehmen Sie fertige Regeln oder bauen Sie eigene.',
         },
         {
           icon: 'users',
-          tag: 'Im nächsten Update',
+          tag: 'Neu',
           title: 'Ihr KI-Assistent hilft mit',
           body: 'Sie bestimmen, welchen Ordner er sehen darf. Was er vorschlägt, gilt erst, wenn Sie zustimmen.',
         },
@@ -381,8 +381,8 @@ export const deContent: SiteContent = {
           body: 'Hochladen oder das Postfach verbinden. Docuvate liest den Text. [Importieren](/docs/importieren)',
         },
         {
-          title: 'Offene Werte klären',
-          body: 'Docuvate sucht die Angaben, die Sie brauchen, und fragt nach, wenn es unsicher ist. [Prüfen](/docs/pruefen)',
+          title: 'Fragen beantworten',
+          body: 'Docuvate sucht die Angaben, die Sie brauchen, und fragt nach, wenn es unsicher ist. [Aufgaben](/docs/aufgaben)',
         },
         {
           title: 'Daten nutzen',
