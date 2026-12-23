@@ -3,10 +3,19 @@
 /* Texts the API refers to by key (connector descriptors, error keys). German only for now. */
 import de from './i18n/de.json';
 
+const added = new Map();
+
+/** Texts of an extension for the keys its API sends: { 'area.errors.name': 'Text' }. */
+export function addTexts(texts) {
+  for (const [key, text] of Object.entries(texts ?? {})) added.set(key, text);
+}
+
 export function t(key, vars = {}) {
-  const value = String(key ?? '')
-    .split('.')
-    .reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), de);
+  const value =
+    added.get(key) ??
+    String(key ?? '')
+      .split('.')
+      .reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), de);
   if (typeof value !== 'string') return null;
   return value.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? ''));
 }

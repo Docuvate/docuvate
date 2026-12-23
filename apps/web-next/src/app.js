@@ -9,6 +9,7 @@ import { loadWorkspace } from './api/workspace.js';
 import { Help } from './components/help.js';
 import { Ask } from './components/kit.js';
 import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.js';
+import { StartPage } from './components/startPage.js';
 import { NotFound } from './components/ui.js';
 import { reportError } from './error-reporting.js';
 import { BASE, html } from './lib/html.js';
@@ -67,12 +68,16 @@ export function Root() {
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
   if (!session) return html`<${SignIn} onSignedIn=${setSession} />`;
   if (loadError)
-    return html`<div class="boot">Arbeitsbereich konnte nicht geladen werden: ${loadError} <button class="btn sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</button></div>`;
+    return html`<div class="boot">
+      Arbeitsbereich konnte nicht geladen werden: ${loadError}
+      <button class="btn sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</button>
+    </div>`;
   if (!ws) return html`<div class="boot">Arbeitsbereich wird geladen …</div>`;
-  return html`<${App} session=${session} workspace=${ws} onSignedOut=${() => {
+  const signedOut = () => {
     setSession(null);
     setWs(null);
-  }} />`;
+  };
+  return html`<${StartPage} user=${session.user} onSignedOut=${signedOut}><${App} session=${session} workspace=${ws} onSignedOut=${signedOut} /></${StartPage}>`;
 }
 
 /** The list leaves out some documents (or is older than the link): ask the server before giving up. */
@@ -214,6 +219,13 @@ export class CrashBoundary extends React.Component {
   }
   render() {
     if (!this.state.error) return this.props.children;
-    return html`<div class="empty" style=${{ marginTop: '18vh' }}><h3>Hier ist etwas schiefgelaufen</h3><p>Der Fehler wurde gemeldet. Ihre gespeicherten Daten sind nicht betroffen.</p><div style=${{ display: 'flex', gap: 8, justifyContent: 'center' }}><button class="btn primary" onClick=${() => location.reload()}>Neu laden</button><a class="btn" href=${BASE}>Zur Startseite</a></div></div>`;
+    return html`<div class="empty" style=${{ marginTop: '18vh' }}>
+      <h3>Hier ist etwas schiefgelaufen</h3>
+      <p>Der Fehler wurde gemeldet. Ihre gespeicherten Daten sind nicht betroffen.</p>
+      <div style=${{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+        <button class="btn primary" onClick=${() => location.reload()}>Neu laden</button
+        ><a class="btn" href=${BASE}>Zur Startseite</a>
+      </div>
+    </div>`;
   }
 }

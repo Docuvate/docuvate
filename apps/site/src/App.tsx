@@ -14,8 +14,6 @@ import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { DocsGuidePage } from './pages/DocsGuidePage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { NoticeToolPage } from './pages/NoticeToolPage';
-import { NOTICE_TOOL_PATHS, PREVIEW_TOOLS } from './lib/previewTools';
 import { DOCS_GUIDES } from './lib/docsGuides';
 import { localeFromPathname } from './lib/routes';
 import {
@@ -94,11 +92,6 @@ function SiteRoutes() {
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />
           <Route path="/en/license" element={<LicensePage />} />
-          {PREVIEW_TOOLS
-            ? Object.values(NOTICE_TOOL_PATHS).map((path) => (
-                <Route key={path} path={path} element={<NoticeToolPage />} />
-              ))
-            : null}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </SiteShell>

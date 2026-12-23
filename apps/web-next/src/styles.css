@@ -1999,3 +1999,11 @@ a.btn {
 .dl-list .dl-when {
   margin-left: 16px;
 }
+
+/* Page of an extension in front of the app (components/startPage.js) */
+.ext-start {
+  height: 100dvh;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--text);
+}

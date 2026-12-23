@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { availableSections } from '../src/extensions.js';
+import { addTexts, errorText } from '../src/i18n.js';
 
 test('extension sections stay out of the menu while they are not available', async () => {
   const sections = [
@@ -21,4 +22,11 @@ test('extension sections stay out of the menu while they are not available', asy
     (await availableSections(sections, {})).map((s) => s.id),
     ['plain', 'on']
   );
+});
+
+test('an extension brings the texts for its own error keys', () => {
+  assert.equal(errorText({ key: 'sample.errors.nope' }, null), null);
+  addTexts({ 'sample.errors.nope': 'Das geht hier nicht.' });
+  addTexts(undefined);
+  assert.equal(errorText({ key: 'sample.errors.nope' }, null), 'Das geht hier nicht.');
 });
