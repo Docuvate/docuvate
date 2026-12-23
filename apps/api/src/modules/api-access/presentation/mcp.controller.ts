@@ -11,7 +11,9 @@ import {
   ApiDocuvateController,
   ApiDocuvateRoute,
 } from '../../../shared/presentation/swagger/openapi-decorators.js';
+import { AgentsService } from '../../automations/application/agents.service.js';
 import { handleMcpPayload } from '../application/mcp-server.js';
+import type { AgentToolAccess } from '../application/mcp-tools.js';
 import { InProcessApi } from '../infrastructure/in-process-api.js';
 
 const SERVER_VERSION = process.env['DOCUVATE_VERSION'] ?? '0.1.0';
@@ -28,7 +30,10 @@ function webOrigin(): string {
 @Controller('mcp')
 @UseGuards(AuthGuard)
 export class McpController {
-  constructor(private readonly api: InProcessApi) {}
+  constructor(
+    private readonly api: InProcessApi,
+    private readonly agents: AgentsService
+  ) {}
 
   @Post()
   @ApiDocuvateRoute({
@@ -51,7 +56,17 @@ export class McpController {
       });
       return;
     }
+    const agent = req.isAgentToken ? await this.agentAccess(req) : null;
+    if (req.isAgentToken && !agent) {
+      await reply.status(403).send({
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32001, message: 'This agent is switched off in Docuvate.' },
+      });
+      return;
+    }
     const result = await handleMcpPayload(req.body, {
+      agent,
       api: this.api.callerFor(authorization, req.id),
       webOrigin: webOrigin(),
       canWrite: req.tokenScope === 'write',
@@ -62,6 +77,19 @@ export class McpController {
       return;
     }
     await reply.status(200).header('content-type', 'application/json').send(result);
+  }
+
+  private async agentAccess(req: AuthenticatedRequest): Promise<AgentToolAccess | null> {
+    const tokenId = req.authSession?.session.id.replace(/^pat:/, '') ?? '';
+    const agent = await this.agents.byToken(tokenId);
+    // The key only counts for the data its owner still works with.
+    if (!agent?.enabled || agent.userId !== req.authSession?.user.id) return null;
+    return {
+      rights: agent.rights,
+      visible: (ids) => this.agents.visible(agent, ids),
+      openOrders: () => this.agents.openOrders(agent),
+      submit: (orderId, result, failed) => this.agents.submit(agent, orderId, result, failed),
+    };
   }
 
   /** No server-initiated stream: clients fall back to plain request/response. */

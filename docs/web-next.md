@@ -6,23 +6,37 @@ app is rebuilt; API, worker/ML, database, auth and tenant isolation stay. app.do
 when the prototype is implemented; then `apps/web` is deleted and `apps/web-next` takes its place
 (image, nginx config, homelab manifests).
 
-## State (16.12.2026): web-next serves app.docuvate.de
-web-next owns `/` with path routes (`/documents`, `/doc/<id>`, `/settings/<area>`; old `#` links are converted on load). The classic app is built under `/classic/` and still serves the
-paths web-next has not rebuilt yet; nginx routing lives in `apps/web/nginx-routes.conf`, included by
-every server config (image, Helm, Kustomize, homelab ConfigMap). Old deep links (`/documents/:id`,
-`/settings/connectors`, `/settings/account-security`) redirect to their new paths.
+## State (22.12.2026): second beta phase
 
-| Screen | Backed by | Status |
-|---|---|---|
-| Sign-in | Better Auth client: password, TOTP / recovery code, passkey, forgotten password | done |
-| Reset password, invitation | `/reset-password`, `/invite` (no session) | done |
-| Übersicht, Eingang, Dokumente, Import, Editor, Prüfen, Duplikate | see below | done |
-| Schemas | create, draft autosave, labels, publish/versions, JSON import/export, from examples, **Qualität** (`GET /extraction-schemas/:id/quality`) | done; schema test runs need a worker API |
-| Datenansichten | schema data, publish, revisions, CSV | done |
-| Connectoren | setup from plugin descriptors (OAuth start, SFTP host-key probe, folder/label pickers), rename, disconnect; SFTP scanner inbox accounts | done; source selection and Paperless import runs still classic (`/settings/connectors/:plugin/:id`) |
-| Einstellungen | general, analysis, **account security** (password, passkeys, two-factor), members | done; member administration still classic |
-| Automationen | — | removed until a rules backend exists |
-| Suche | hybrid search API | done; question answering needs a QA API |
+web-next owns `/` with path routes (`/documents`, `/doc/<id>`, `/settings/<area>`; old `#` links are
+converted on load, `/inbox`, `/review` and `/duplicates` lead to `/tasks`). The classic app is built
+under `/classic/`; nginx routing lives in `apps/web/nginx-routes.conf`, included by every server
+config (image, Helm, Kustomize, homelab ConfigMap).
+
+Two goals decide what the app shows first: a person's documents are represented correctly, and
+automations and agents take over recurring work.
+
+| Area | What it does |
+|---|---|
+| Übersicht | all schemas on one time axis, tasks, next dates, spending; first set-up of an empty archive |
+| Dokumente | the same documents as list, folder columns, data table (with revisions) and calendar |
+| Aufgaben | one queue: questions of automations, results of agents, unreadable files, duplicates, unknown kinds, single values |
+| Automationen | list, page with parameters and history, builder with preview, ready-made ones; rules shared with the API (`@docuvate/contracts`, ADR 015) |
+| Agenten | the person's own programs over MCP, each with key, rights and scope (`docs/mcp.md`) |
+| Struktur | schemas, labels, connectors, marketplace (a rejected submission shows its reason and can be sent again) |
+| Editor | unchanged ribbon and geometry tools; typed values are checked before they are saved |
+
+Code: `state/model.js` derives everything shown (pure, tested), `state/useWorkspace.js` holds the
+workspace and its actions, `components/kit.js` has the shared building blocks, `ui.css` their styles.
+`styles.css` still serves the editor, the schema editor, connectors and settings.
+
+### Open
+
+- The document editor and the schema editor use the older building blocks; move them to `kit.js`.
+- Ready-made automations ship with the web app; publishing own ones in the marketplace needs an API.
+- Docuvate's own agents need a language model and therefore belong to the hosted edition, not here.
+- Recognition quality after this change was only tried with a stand-in for the embedding model;
+  repeat the check on a machine that can download the real one.
 
 Before deleting `apps/web`: connector source selection and Paperless import runs, the
 e2e suite against web-next (including the contrast screenshots, which are skipped
@@ -45,6 +59,6 @@ sample constant. Same-origin `/api/v1`, Better Auth session cookie.
 7. Schemas: extraction-schemas API (draft, publish, activate), templates, test run.
 8. Datenansichten: data views, layers, publish, revisions, CSV.
 9. Labels, Connectoren (installations + catalog), Einstellungen.
-10. Automationen: needs a rules backend first; until then the screen is not shipped.
+10. Automationen: done (22.12.2026).
 11. Switch: Dockerfile/nginx for web-next, e2e suite against web-next, homelab image swap,
     delete `apps/web`.

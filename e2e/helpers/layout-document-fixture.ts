@@ -6,6 +6,8 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { deliveryNoteTablePdf } from './layout-table-pdf';
 import { waitForDocumentLayoutIrReady, waitForSmokeApiReady } from './wait-for-layout-ir';
 
+const webBase = process.env['E2E_WEB_URL'] ?? 'http://localhost:5173';
+
 function readUploadedDocumentId(body: unknown): string {
   if (typeof body === 'object' && body !== null && 'id' in body && typeof body.id === 'string') {
     return body.id;
@@ -65,7 +67,7 @@ export async function uploadLayoutTableDocument(
 }
 
 export async function openLayoutDocumentPage(page: Page, docId: string): Promise<void> {
-  await page.goto(`/documents/${docId}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webBase}/documents/${docId}`, { waitUntil: 'domcontentloaded' });
   await page.locator('.layout-workspace').waitFor({ state: 'visible', timeout: 300_000 });
   await page.locator('.pdf-page-canvas').first().waitFor({ state: 'visible', timeout: 180_000 });
   await page.locator('.layout-side-tabs').waitFor({ state: 'visible', timeout: 120_000 });

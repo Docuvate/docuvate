@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Client-side CSV download of what a list currently shows. */
 const cell = (v) => {
-  const s = v == null ? '' : String(v);
+  const raw = v == null ? '' : String(v);
+  // A leading = + - @ would be run as a formula by spreadsheet programs.
+  const s = /^[=+@\t\r]/.test(raw) || (/^-/.test(raw) && !/^-[\d.,]/.test(raw)) ? "'" + raw : raw;
   return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

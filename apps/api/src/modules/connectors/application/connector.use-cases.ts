@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { type ConnectorSourceScopeDto,isSourceConnectorPluginId } from '@docuvate/contracts';
+import { type ConnectorSourceScopeDto, isSourceConnectorPluginId } from '@docuvate/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
@@ -71,6 +71,27 @@ export class ListConnectorInstallationsUseCase {
 
   execute(userId: string) {
     return this.installations.listForUser(userId);
+  }
+}
+
+/** Connected services that can receive documents. */
+@Injectable()
+export class ListConnectorSinksUseCase {
+  constructor(
+    @Inject(CONNECTOR_REGISTRY) private readonly registry: ConnectorRegistryPort,
+    @Inject(CONNECTOR_INSTALLATION_REPOSITORY)
+    private readonly installations: ConnectorInstallationRepository
+  ) {}
+
+  async execute(userId: string): Promise<{ id: string; name: string }[]> {
+    const rows = await this.installations.listForUser(userId);
+    return rows
+      .filter(
+        (row) =>
+          row.enabled &&
+          this.registry.getPlugin(row.pluginId)?.descriptor.capabilities.includes('sink')
+      )
+      .map((row) => ({ id: row.id, name: row.displayName }));
   }
 }
 

@@ -116,6 +116,9 @@ import { ReviewQueueController } from './presentation/review-queue.controller.js
     GetDocumentLayoutComparePageUseCase,
   ],
   exports: [
+    MoveDocumentsUseCase,
+    DeleteDocumentUseCase,
+    RequeueDocumentExtractionUseCase,
     UploadDocumentUseCase,
     GetDocumentContentUseCase,
     QueueExtractionUseCase,

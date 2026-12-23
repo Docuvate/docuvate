@@ -68,16 +68,19 @@ export class ExportToConnectorUseCase {
     installationId: string,
     documentId: string,
     subject: AuthorizationSubject,
-    destinationRef?: string
+    destinationRef?: string,
+    /** Sent instead of the original file, for example the document's values as CSV. */
+    replacement?: { filename: string; mimeType: string; buffer: Buffer }
   ): Promise<{ ref: string }> {
     const resolved = await this.runtime.resolve(userId, installationId);
     if (!resolved.ports.sink) {
       throw new ValidationError('connectors.errors.sinkNotSupported');
     }
-    const content = await this.getDocumentContent.execute(documentId, userId, subject);
-    if (!content.buffer.length) {
+    const original = await this.getDocumentContent.execute(documentId, userId, subject);
+    if (!original.buffer.length) {
       throw new NotFoundError('Document');
     }
+    const content = replacement ?? original;
     const result = await resolved.ports.sink.exportDocument({
       documentId,
       filename: content.filename,

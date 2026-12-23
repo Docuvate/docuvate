@@ -164,9 +164,12 @@ describe('extraction schemas (Postgres)', () => {
 
     const other = await service.create(userA, {
       name: 'Gutschrift',
-      draft: { fields: [field('rechnungsnummer', 'Nummer')], labelIds: [] },
+      draft: {
+        fields: [{ ...field('rechnungsnummer', 'Nummer'), fieldType: 'number' }],
+        labelIds: [],
+      },
     });
-    await expect(service.publish(userA, other.id, undefined)).rejects.toThrow(/anderen aktiven/);
+    await expect(service.publish(userA, other.id, undefined)).rejects.toThrow(/anderen Typ/);
 
     expect(await service.list(userB)).toEqual([]);
     const leaked = await withTenantPgClient(pool, userB, async (client) => {
@@ -482,7 +485,7 @@ describe('extraction schemas (Postgres)', () => {
     // 2027-06-16 08:00 Berlin: the notice deadline of 2027-06-30 is 14 days away.
     const morning = new Date('2027-06-16T06:00:00Z');
     expect(await reminders.runOnce(morning, mailer)).toBe(0);
-    await reminderRepo.setEnabled(userA, true);
+    await reminderRepo.save(userA, { enabled: true, timeZone: null });
     expect(await reminders.runOnce(new Date('2027-06-16T04:00:00Z'), mailer)).toBe(0);
     await expect(reminders.runOnce(morning, failing)).resolves.toBe(0);
     expect(await reminders.runOnce(morning, mailer)).toBe(1);
@@ -496,7 +499,16 @@ describe('extraction schemas (Postgres)', () => {
     ]);
     expect(await reminders.runOnce(morning, mailer)).toBe(0);
     suspendedUser = '';
-    await reminderRepo.setEnabled(userA, false);
+    await reminders.update(userA, { timeZone: 'America/New_York' });
+    await expect(reminders.update(userA, { timeZone: 'Mond/Krater' })).rejects.toThrow();
+    // Eight in Berlin is two in the morning in New York; the mail leaves at seven there.
+    await reminderRepo.release(userA, [
+      { documentId: docId, fieldKey: 'kuendbar_bis', date: '2027-06-30' },
+    ]);
+    await reminderRepo.save(userA, { enabled: true, timeZone: 'America/New_York' });
+    expect(await reminders.runOnce(morning, mailer)).toBe(0);
+    expect(await reminders.runOnce(new Date('2027-06-16T11:00:00Z'), mailer)).toBe(1);
+    await reminderRepo.save(userA, { enabled: false, timeZone: null });
     await service.delete(userA, schema.id);
   });
 });

@@ -8,6 +8,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { smokeFixtureStoragePath } from '../../helpers/smoke-fixture-auth.js';
 
+const webOrigin = process.env['E2E_WEB_URL'] ?? 'http://localhost:5173';
+
 const artifactRoot = path.join(process.cwd(), 'test-results', 'workstream-a3-perf');
 const MAX_DOM_NODES = 4000;
 
@@ -104,7 +106,7 @@ async function measureRoute(page: Page, probe: RouteProbe): Promise<{
 
   page.on('request', onRequest);
   const started = Date.now();
-  await page.goto(probe.route);
+  await page.goto(`${webOrigin}${probe.route}`);
   await page.locator(probe.readySelector).first().waitFor({ state: 'visible', timeout: 60_000 });
   const firstContentMs = Date.now() - started;
   const domNodeCount = await page.evaluate((domRootSelector) => {

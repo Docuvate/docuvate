@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 
+import { inProcessHeader } from '../../../shared/infrastructure/auth/in-process-call.js';
 import type { ApiCall, ApiCaller, ApiResult } from '../application/mcp-tools.js';
 
 const API_PREFIX = '/v1';
@@ -20,7 +21,7 @@ export class InProcessApi {
   callerFor(authorization: string, requestId?: string): ApiCaller {
     return async (call: ApiCall): Promise<ApiResult> => {
       const fastify = this.adapterHost.httpAdapter.getInstance<FastifyInstance>();
-      const headers: Record<string, string> = { authorization };
+      const headers: Record<string, string> = { authorization, ...inProcessHeader() };
       if (requestId) headers['x-request-id'] = requestId;
       const options: InjectOptions = {
         method: call.method,

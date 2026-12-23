@@ -114,6 +114,8 @@ async function countDocuments(
   record: ExtractionSchemaRecord
 ): Promise<number> {
   const active = record.versions.find((v) => v.version === record.activeVersion)?.definition;
+  // A draft without fields reads nothing yet, so it applies to no document.
+  if (!active && record.draft.fields.length === 0) return 0;
   const labelIds = (active ?? record.draft).labelIds;
   const result =
     labelIds.length === 0

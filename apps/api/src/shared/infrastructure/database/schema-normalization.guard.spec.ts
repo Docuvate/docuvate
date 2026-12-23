@@ -83,6 +83,7 @@ const FORWARD_SQL_ORDER = [
   'calendar-feeds-up.sql',
   'deadline-reminders-up.sql',
   'ml-pipeline-profiles-up.sql',
+  'automations-agents-up.sql',
 ];
 
 function loadForwardMigrationSql(): string {

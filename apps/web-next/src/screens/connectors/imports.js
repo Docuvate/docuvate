@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
+import { Dialog } from '../../components/kit.js';
 import { errorText, t } from '../../i18n.js';
 import { Icon, html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
@@ -79,8 +80,8 @@ export function ConnectorSources({ inst, onClose, onSaved }) {
     inst.pluginId === 'amazon_s3'
       ? t('connectors.sources.rootBucket', { name: inst.displayName })
       : t('connectors.sources.rootServer');
-  return html`<div class="drawer" role="dialog" aria-label=${'Quellen: ' + inst.displayName}><div class="dh"><${Icon} n="folder-tree" />Quellen · ${inst.displayName}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
-    <div class="db">
+  return html`<${Dialog} drawer title=${'Quellen: ' + inst.displayName} onClose=${onClose}>
+    <div class="cs-form">
       <label style=${{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}><input type="checkbox" checked=${scope.mode === 'all'} onChange=${(e) => setScope(e.target.checked ? { mode: 'all', paths: [] } : { mode: 'selected', paths: [] })} />${root}</label>
       <p class="muted" style=${{ fontSize: 12 }}>${scope.mode === 'all' ? t('connectors.sources.summaryAll') : t('connectors.sources.summarySelected', { count: scope.paths.length })} ${t('connectors.sources.subfoldersHint')}</p>
       ${
@@ -96,7 +97,7 @@ export function ConnectorSources({ inst, onClose, onSaved }) {
                 )
       }
       <div style=${{ marginTop: 12 }}><button class="btn primary" disabled=${busy || !dirty || (scope.mode === 'selected' && !scope.paths.length)} onClick=${save}>${busy ? 'Wird gespeichert …' : 'Speichern'}</button></div>
-    </div></div>`;
+    </div></${Dialog}>`;
 }
 
 /* Paperless-ngx: processing options, preview and import runs. */
@@ -186,8 +187,8 @@ export function PaperlessImport({ inst, onClose }) {
           : PL('runProgressNoTotal', { status, processed: r.progressProcessed });
   const count = (k, n) =>
     PL(k + (PL(k + '_one') ? (n === 1 ? '_one' : '_other') : ''), { count: n });
-  return html`<div class="drawer" role="dialog" aria-label=${PL('setupTitle')}><div class="dh"><${Icon} n="archive" />${inst.displayName}<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${onClose}><${Icon} n="x" /></button></div>
-    <div class="db">
+  return html`<${Dialog} drawer title=${inst.displayName} onClose=${onClose}>
+    <div class="cs-form">
       <p class="muted" style=${{ marginTop: 0 }}>${PL('setupLead')}</p>
       ${
         !cfg
@@ -216,5 +217,5 @@ export function PaperlessImport({ inst, onClose }) {
           : null
       }`
       }
-    </div></div>`;
+    </div></${Dialog}>`;
 }

@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { describe, expect, it } from 'vitest';
 
-import { normalizeSchemaDefinition, planRecognizedFields } from './extraction-schema.js';
+import {
+  conflictingKeys,
+  normalizeSchemaDefinition,
+  planRecognizedFields,
+} from './extraction-schema.js';
 
 const base = {
   fieldType: 'text' as const,
@@ -71,5 +75,26 @@ describe('extraction schema domain', () => {
       confidenceGateEnabled: true,
     });
     expect(planRecognizedFields(current, previous, null).map((f) => f.key)).toEqual(['own']);
+  });
+
+  it('shares a key between active schemas and follows the labels of all of them', () => {
+    const contract = {
+      fields: [{ ...base, key: 'beginn', label: 'Beginn' }],
+      labelIds: ['vertrag'],
+    };
+    const policy = { fields: [{ ...base, key: 'beginn', label: 'Start' }], labelIds: ['police'] };
+    expect(conflictingKeys(policy, [contract])).toEqual([]);
+    expect(
+      conflictingKeys({ ...policy, fields: [{ ...policy.fields[0], fieldType: 'date' }] }, [
+        contract,
+      ])
+    ).toEqual(['beginn']);
+    const plan = planRecognizedFields([], null, policy, [contract]);
+    expect(plan).toHaveLength(1);
+    expect(plan[0].gateLabelIds.sort()).toEqual(['police', 'vertrag']);
+    // Switching one schema off keeps the field for the other one.
+    const current = plan.map((f, sortOrder) => ({ ...f, sortOrder }));
+    const after = planRecognizedFields(current, policy, null, [contract]);
+    expect(after).toMatchObject([{ key: 'beginn', label: 'Beginn', gateLabelIds: ['vertrag'] }]);
   });
 });

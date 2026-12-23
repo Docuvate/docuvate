@@ -508,6 +508,7 @@
    "noLabels": "Bitte mindestens ein Label auswählen.",
    "notPending": "Dieser Eintrag wurde bereits geprüft.",
    "notYourEntry": "Dieser Eintrag gehört nicht zu Ihrem Arbeitsbereich.",
+   "reasonRequired": "Bitte einen Grund mit mindestens 10 Zeichen angeben. Die einreichende Person sieht ihn.",
    "schemaNotFound": "Dieses Schema gibt es nicht mehr.",
    "tooManyLabels": "Zu viele Labels in einem Set.",
    "tooManyPending": "Es warten schon zu viele Ihrer Einträge auf Prüfung.",

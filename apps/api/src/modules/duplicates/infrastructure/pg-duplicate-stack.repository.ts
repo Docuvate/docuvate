@@ -321,9 +321,12 @@ export class PgDuplicateStackRepository implements DuplicateStackRepository {
 
     await this.pool.query(
       `INSERT INTO document_stack_members (stack_id, document_id, role)
-       SELECT $1, $2, $3
+       SELECT s.id, d.id, $3
        FROM document_duplicate_stacks s
+       -- The document may be deleted while its duplicates are compared.
+       INNER JOIN documents d ON d.id = $2
        WHERE s.id = $1 AND s.user_id = $4
+       FOR KEY SHARE OF d
        ON CONFLICT (document_id) DO NOTHING`,
       [stackId, documentId, role, userId]
     );

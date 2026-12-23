@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* Sidebar, top bar, command palette, import drawer. */
+/* Sidebar, top bar, search and import. */
 import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { api } from '../api/client.js';
@@ -10,263 +10,271 @@ import { errorText } from '../i18n.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { usePersisted } from '../lib/store.js';
+import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { FOLDERS } from '../state/workspace.js';
+import { STAGES } from '../state/fieldTypes.js';
+import { folderPath, folderTree, isBusy } from '../state/model.js';
+import { Btn, Dialog, IconBtn, Menu } from './kit.js';
 
-/* ---------- sidebar ---------- */
-/* Daily work first; what is set up once is folded away. "Prüfen" is a mode of the inbox, and
- * duplicates only show up while there are any. */
-const NAV = [
-  {
-    id: 'work',
-    items: [
-      ['overview', 'Übersicht', 'layout-dashboard'],
-      ['inbox', 'Eingang', 'inbox', 'open'],
-      ['documents', 'Dokumente', 'files'],
-      ['deadlines', 'Fristen', 'calendar-clock'],
-      ['data', 'Datenansichten', 'table-2'],
-      ['duplicates', 'Duplikate', 'copy', 'dup'],
-    ],
-  },
-  {
-    id: 'setup',
-    h: 'Einrichten',
-    icon: 'sliders-horizontal',
-    items: [
-      ['schemas', 'Schemas', 'blocks'],
-      ['labels', 'Labels', 'tags'],
-      ['marketplace', 'Marktplatz', 'store'],
-      ['connectors', 'Konnektoren', 'plug'],
-    ],
-  },
-  { id: 'system', items: [['settings', 'Einstellungen', 'settings']] },
+const STRUCTURE = [
+  ['schemas', 'Schemas', 'blocks'],
+  ['labels', 'Labels', 'tags'],
+  ['connectors', 'Konnektoren', 'plug'],
+  ['marketplace', 'Marktplatz', 'store'],
 ];
+/** The menu stays short however many automations or agents there are. */
+const MAX_SUB = 7;
+const AREA_OF = {
+  doc: 'documents',
+  folders: 'documents',
+  data: 'documents',
+  deadlines: 'documents',
+  schema: 'schemas',
+  automation: 'automations',
+  agent: 'agents',
+};
 
-const NAV_OF = { doc: 'documents', schema: 'schemas', review: 'inbox' };
+const NavLink = ({ to, icon, on, n, sub, off, children }) =>
+  html`<a
+    class=${'nav' + (sub ? ' sub' : '') + (off ? ' off' : '')}
+    href=${BASE + to}
+    aria-current=${on ? 'page' : undefined}
+    ><${Icon} n=${icon} s=${sub ? 16 : 18} /><span>${children}</span
+    >${off ? html`<b>Aus</b>` : n ? html`<b class="num">${n}</b>` : null}</a
+  >`;
 
 export function Sidebar() {
   const { S, A, route } = useApp();
-  const counts = { open: S.open.length, dup: S.dupSets.length };
-  const active = NAV_OF[route[0]] ?? route[0];
-  const [setupOpen, setSetupOpen] = usePersisted('nav.setup', false);
-  const [wsOpen, setWsOpen] = useState(false);
-  const [wsLabel, setWsLabel] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [area, arg] = [AREA_OF[route[0]] ?? route[0], route[1]];
+  const section = ['automations', 'agents'].includes(area)
+    ? area
+    : STRUCTURE.some(([id]) => id === area)
+      ? 'structure'
+      : null;
+  const [fold, setFold] = usePersisted('nav.open', 'automations');
+  const [label, setLabel] = useState(null);
+  // One section is open at a time; the one you are in opens by itself.
   useEffect(() => {
-    api('/admin/access')
-      .then((a) => setIsAdmin(!!a.isAdministrator))
-      .catch(() => {});
-  }, []);
-  const groups = isAdmin
-    ? NAV.map((g) =>
-        g.id === 'system' ? { ...g, items: [...g.items, ['admin', 'Administration', 'shield']] } : g
-      )
-    : NAV;
+    if (section) setFold(section);
+  }, [section]);
+  useEffect(() => {
+    if (S.openSection) setFold(S.openSection);
+  }, [S.openSection]);
   useEffect(() => {
     loadWebExtension()
       .then((m) => (m?.workspaceLabel ? m.workspaceLabel({ api, user: S.user, errorText }) : null))
-      .then(setWsLabel)
+      .then(setLabel)
       .catch(() => {});
   }, []);
-  return html`<aside class=${'side' + (S.collapsed ? ' collapsed' : '')} aria-label="Hauptnavigation">
-    <div class="ws" style=${{ position: 'relative' }}>
-      <img class="logo logo-img" src=${BASE + 'favicon.svg'} alt="" aria-hidden="true" />
-      <button class="ws-btn" aria-expanded=${wsOpen} onClick=${() => setWsOpen(!wsOpen)}><span><div class="ws-name">${wsLabel || S.user?.name || 'Docuvate'}</div><div class="ws-sub">${S.docs.length} ${S.docs.length === 1 ? 'Dokument' : 'Dokumente'}</div></span><${Icon} n="chevrons-up-down" s=${14} /></button>
-      ${
-        wsOpen &&
-        html`<div class="menu" style=${{ top: '44px', left: '8px', right: '8px' }} onMouseLeave=${() => setWsOpen(false)}>
-        <button onClick=${() => {
-          setWsOpen(false);
-          nav('settings');
-        }}><${Icon} n="user" s=${14} />Konto und Sicherheit</button>
-        <button onClick=${() => {
-          setWsOpen(false);
-          A.signOut();
-        }}><${Icon} n="log-out" s=${14} />Abmelden</button></div>`
-      }
-    </div>
-    <div class="side-import"><button class="btn primary" style=${{ width: '100%', justifyContent: 'center' }} onClick=${() => A.setImportOpen(true)} title="Importieren (I)"><${Icon} n="upload" s=${15} /><span class="lbl">Importieren</span></button></div>
-    <nav class="nav">
-      ${groups.map((g) => {
-        const inside = g.items.some(([id]) => id === active);
-        const shown = !g.h || setupOpen || inside;
-        return html`<${Fragment} key=${g.id}>
-        ${g.h ? html`<button class="nav-fold" aria-expanded=${shown} disabled=${inside} title=${S.collapsed ? g.h : undefined} onClick=${() => setSetupOpen(!setupOpen)}><${Icon} n=${g.icon} /><span class="lbl">${g.h}</span><${Icon} n=${shown ? 'chevron-down' : 'chevron-right'} s=${14} /></button>` : null}
-        ${shown ? g.items.filter(([id]) => id !== 'duplicates' || counts.dup || active === id).map(([id, label, ic, c]) => html`<a key=${id} href=${BASE + id} class=${[active === id ? 'on' : '', g.h ? 'sub' : ''].join(' ').trim()} title=${S.collapsed ? label : undefined}><${Icon} n=${ic} /><span class="lbl">${label}</span>${c && counts[c] ? html`<span class="cnt num">${counts[c]}</span>` : null}</a>`) : null}</${Fragment}>`;
-      })}
+  const waiting = (id) => S.serverTasks.filter((t) => t.sourceId === id).length;
+  const sumOf = (kind) => S.serverTasks.filter((t) => t.kind === kind).length;
+  const Fold = (id, icon, title, n) =>
+    html`<button
+      type="button"
+      class=${'nav fold-n' + (section === id && fold !== id ? ' in' : '')}
+      aria-expanded=${fold === id}
+      onClick=${() => setFold(fold === id ? null : id)}
+    >
+      <${Icon} n=${icon} s=${18} /><span>${title}</span
+      >${fold !== id && n ? html`<b class="num">${n}</b>` : null}<${Icon}
+        n=${fold === id ? 'chevron-down' : 'chevron-right'}
+      />
+    </button>`;
+  const List = (items, one, all, title, icon) =>
+    html`${items
+      .slice(0, MAX_SUB)
+      .map(
+        (x) =>
+          html`<${NavLink} key=${x.id} to=${one + '/' + x.id} sub icon=${x.icon || icon} on=${route[0] === one && arg === x.id} n=${waiting(x.id)} off=${!x.enabled}>${x.name}</${NavLink}>`
+      )}<${NavLink} to=${all} sub icon="list" on=${route[0] === all}>${items.length > MAX_SUB ? `Alle ${items.length} zeigen` : title}</${NavLink}>`;
+  return html`<${Fragment}>${S.navOpen ? html`<div class="nav-scrim" onClick=${() => A.setNavOpen(false)}></div>` : null}
+  <aside class=${'side ui' + (S.navOpen ? ' open' : '')} aria-label="Hauptnavigation">
+    <a class="brand" href=${BASE + 'overview'}><img src=${BASE + 'favicon.svg'} alt="" width="24" height="24" />Docuvate</a>
+    <div class="trig ws"><span class="tile">${(label || S.user.name || 'D')[0]}</span><span class="ws-n"><b>${label || S.user.name || 'Docuvate'}</b><small>${plural(S.docs.length, 'Dokument', 'Dokumente')}</small></span></div>
+    <${Btn} kind="primary" icon="upload" data-tour="import" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}>
+    <nav class="side-s">
+      <${NavLink} to="overview" icon="layout-dashboard" on=${area === 'overview'}>Übersicht</${NavLink}>
+      <${NavLink} to="documents" icon="files" on=${area === 'documents'} n=${S.docs.length}>Dokumente</${NavLink}>
+      <${NavLink} to="tasks" icon="circle-help" on=${area === 'tasks'} n=${S.open.length}>Aufgaben</${NavLink}>
+      <hr />
+      ${Fold('automations', 'workflow', 'Automationen', sumOf('automation'))}
+      ${fold === 'automations' ? html`<div data-tour="autos">${List(S.automations, 'automation', 'automations', 'Alle Automationen', 'workflow')}</div>` : null}
+      ${Fold('agents', 'sparkles', 'Agenten', sumOf('agent'))}
+      ${fold === 'agents' ? html`<div>${List(S.agents, 'agent', 'agents', 'Alle Agenten', 'sparkles')}</div>` : null}
+      ${Fold('structure', 'layers', 'Struktur', 0)}
+      ${fold === 'structure' ? html`<div>${STRUCTURE.map(([id, l, ic]) => html`<${NavLink} key=${id} to=${id} sub icon=${ic} on=${area === id}>${l}</${NavLink}>`)}</div>` : null}
     </nav>
-    <div class="side-foot">
-      <button class="icon-btn" onClick=${() => A.setCollapsed(!S.collapsed)} aria-label=${S.collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'} title="Seitenleiste ( [ )"><${Icon} n=${S.collapsed ? 'panel-left-open' : 'panel-left-close'} /></button>
-      <button class="icon-btn" onClick=${() => A.setTheme(S.theme === 'dark' ? 'light' : 'dark')} aria-label="Hell/Dunkel wechseln" title="Hell/Dunkel"><${Icon} n=${S.theme === 'dark' ? 'sun' : 'moon'} /></button>
-    </div>
-  </aside>`;
+    <div class="side-f">
+      <${NavLink} to="settings" icon="settings" on=${area === 'settings'}>Einstellungen</${NavLink}>
+      ${S.isAdmin ? html`<${NavLink} to="admin" icon="shield" on=${area === 'admin'}>Administration</${NavLink}>` : null}
+    </div></aside></${Fragment}>`;
 }
+
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function Topbar({ crumbs }) {
   const { S, A } = useApp();
-  const [actOpen, setActOpen] = useState(false);
-  const [accOpen, setAccOpen] = useState(false);
-  return html`<header class="top">
-    <button class="icon-btn mobile-only" aria-label="Navigation öffnen" onClick=${() => A.setCollapsed(false)}><${Icon} n="menu" /></button>
-    <nav class="crumbs" aria-label="Pfad">${crumbs.map((c, i) => html`<${Fragment} key=${i}>${i > 0 && html`<span class="sep">/</span>`}${c.href ? html`<a href=${c.href}>${c.t}</a>` : html`<span>${c.t}</span>`}</${Fragment}>`)}</nav>
-    <button class="search-trigger" onClick=${() => A.setPalette(true)}><${Icon} n="search" s=${15} /><span>Suchen, springen …</span><kbd>Ctrl K</kbd></button>
-    <div style=${{ position: 'relative' }}>
-      <button class="icon-btn" aria-label="Aktivität" aria-expanded=${actOpen} onClick=${() => setActOpen(!actOpen)}><${Icon} n="bell" />${S.jobs.some((j) => j.state === 'failed') && html`<span class="dot"></span>`}</button>
-      ${
-        actOpen &&
-        html`<div class="menu" style=${{ right: 0, top: '36px', width: '320px', padding: 0 }}>
-        <div class="panel-h">Aktivität</div>
-        ${S.jobs.map((j) => html`<div key=${j.id} class="job"><span>${j.title}</span><span class="muted">${j.when}</span></div>`)}</div>`
-      }
-    </div>
-    <div style=${{ position: 'relative' }}>
-      <button class="avatar" style=${{ cursor: 'pointer' }} aria-label=${'Konto: ' + (S.user.name || S.user.email)} aria-expanded=${accOpen} onClick=${() => setAccOpen(!accOpen)}>${initials(S.user.name, S.user.email)}</button>
-      ${
-        accOpen &&
-        html`<div class="menu" style=${{ right: 0, top: '36px', width: '240px' }} onMouseLeave=${() => setAccOpen(false)}>
-        <div class="panel-h" style=${{ display: 'grid' }}><b>${S.user.name || S.user.email}</b><span class="muted" style=${{ fontWeight: 400, fontSize: 12 }}>${S.user.email}</span></div>
-        <button onClick=${() => {
-          setAccOpen(false);
-          nav('settings/account');
-        }}><${Icon} n="user" s=${14} />Konto und Sicherheit</button>
-        <button onClick=${() => {
-          setAccOpen(false);
-          A.signOut();
-        }}><${Icon} n="log-out" s=${14} />Abmelden</button></div>`
-      }
-    </div>
+  const busy = S.docs.filter((d) => isBusy(d) || d.state === 'failed');
+  const failed = busy.some((d) => d.state === 'failed');
+  return html`<header class="top ui">
+    <${IconBtn} n="menu" label="Menü öffnen" class="only-s" data-tour="menu" onClick=${() => A.setNavOpen(true)} />
+    <nav class="crumbs" aria-label="Pfad">${crumbs.map((c, i) => html`<${Fragment} key=${i}>${i ? html`<i>/</i>` : null}${c.href ? html`<a href=${c.href}>${c.t}</a>` : html`<span aria-current=${i === crumbs.length - 1 ? 'page' : undefined}>${c.t}</span>`}</${Fragment}>`)}</nav>
+    <button type="button" class="find" data-tour="find" aria-label="Suchen" onClick=${() => A.setPalette(true)}><${Icon} n="search" /><span>Suchen, springen …</span><kbd>${isMac ? '⌘' : 'Strg'} K</kbd></button>
+    <${Menu} label=${busy.length ? `Aktivität, ${plural(busy.length, 'Eintrag', 'Einträge')}` : 'Aktivität'} icon="bell" width=${320} tcls=${failed ? 'alert' : ''} items=${busy.slice(0, 20).map((d) => ({ k: d.title, t: html`<b>${d.title}</b><small>${d.state === 'failed' ? d.note || 'Konnte nicht gelesen werden' : d.state === 'processing' ? STAGES[d.stage ?? 2] + ' …' : 'Wartet auf die Analyse'}</small>`, icon: d.state === 'failed' ? 'triangle-alert' : 'loader', run: () => nav('doc/' + d.id) }))}>${busy.length ? null : html`<p class="pop-p">Alles gelesen. Hier sehen Sie, was gerade verarbeitet wird.</p>`}</${Menu}>
+    <${Menu} label=${'Konto: ' + (S.user.name || S.user.email)} tcls="avatar" width=${240} trigger=${html`<span class="av">${initials(S.user.name, S.user.email)}</span>`} items=${[
+      { t: 'Konto und Sicherheit', icon: 'user', run: () => nav('settings/account') },
+      { t: 'Abmelden', icon: 'log-out', run: A.signOut },
+    ]}><div class="pop-h"><b>${S.user.name || S.user.email}</b><small>${S.user.email}</small></div></${Menu}>
   </header>`;
 }
 
-/* ---------- command palette & search ---------- */
+/* ---------- search and commands ---------- */
 export function Palette() {
   const { S, A } = useApp();
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
   const [hits, setHits] = useState([]);
-  const ref = useRef(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  const ql = q.trim().toLowerCase();
-  const cmds = [
+  const box = useRef(null);
+  const close = () => A.setPalette(false);
+  const t = q.trim().toLowerCase();
+  const commands = [
     ['Importieren', 'upload', () => A.setImportOpen(true)],
-    ['Werte prüfen', 'list-checks', () => nav('review')],
+    ['Aufgaben erledigen', 'list-checks', () => nav('tasks')],
+    ['Neue Automation', 'workflow', () => nav('automations/new')],
     ['Neues Schema', 'blocks', () => nav('schemas/new')],
-    ['Datenansichten', 'table-2', () => nav('data')],
-    ['Thema wechseln', 'sun-moon', () => A.setTheme(S.theme === 'dark' ? 'light' : 'dark')],
+    ['Ordner', 'columns-3', () => nav('folders')],
+    ['Daten', 'table-2', () => nav('data')],
+    ['Kalender', 'calendar-days', () => nav('deadlines')],
+    ['Agenten', 'sparkles', () => nav('agents')],
+    ['Thema wechseln', 'sun-moon', () => A.setTheme(S.dark ? 'light' : 'dark')],
     ['Einstellungen', 'settings', () => nav('settings')],
+    ['Konto', 'user', () => nav('settings/account')],
   ];
   // Documents, values and labels come from the hybrid search of the API (full text, fields, semantics).
   useEffect(() => {
-    if (ql.length < 2) {
+    if (t.length < 2) {
       setHits([]);
       return undefined;
     }
     let alive = true;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api(`/search?q=${encodeURIComponent(q.trim())}&limit=8`)
         .then((r) => alive && setHits(r.groups ?? []))
         .catch(() => alive && setHits([]));
     }, 180);
     return () => {
       alive = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
-  }, [ql]);
-  const res = [];
-  cmds
-    .filter(([t]) => !ql || t.toLowerCase().includes(ql))
-    .forEach(([t, ic, run]) => res.push({ t, ic, run, why: 'Befehl' }));
-  for (const g of hits)
-    for (const h of g.items) {
-      if (h.type === 'document')
-        res.push({
-          t: h.title || h.filename,
-          ic: 'file-text',
-          run: () => nav('doc/' + h.id),
-          why: h.matchedFieldLabel ? html`${h.matchedFieldLabel}: <b>${h.snippet}</b>` : h.snippet,
-        });
-      else if (h.type === 'label')
-        res.push({
-          t: h.name,
-          ic: 'tag',
-          run: () => nav('documents'),
-          why: `Label · ${h.documentCount} Dokumente`,
-        });
-      else if (h.type === 'folder')
-        res.push({ t: h.name, ic: 'folder', run: () => nav('documents'), why: h.path });
-    }
-  const shown = res.slice(0, 12);
-  function onKey(e) {
-    if (e.key === 'ArrowDown') {
-      setI(Math.min(i + 1, shown.length - 1));
-      e.preventDefault();
-    }
-    if (e.key === 'ArrowUp') {
-      setI(Math.max(i - 1, 0));
-      e.preventDefault();
-    }
-    if (e.key === 'Enter' && shown[i]) {
-      shown[i].run();
-      A.setPalette(false);
-    }
+  }, [t]);
+  const results = commands
+    .filter(([name]) => !t || name.toLowerCase().includes(t))
+    .map(([name, icon, run]) => ({ t: name, icon, run, why: 'Befehl' }));
+  for (const h of hits.flatMap((g) => g.items)) {
+    if (h.type === 'document')
+      results.push({
+        t: S.docs.find((d) => d.id === h.id)?.title ?? h.title ?? h.filename,
+        icon: 'file-text',
+        run: () => nav('doc/' + h.id),
+        why: h.matchedFieldLabel ? html`${h.matchedFieldLabel}: <b>${h.snippet}</b>` : h.snippet,
+      });
+    else if (h.type === 'label')
+      results.push({
+        t: h.name,
+        icon: 'tag',
+        run: () => nav('documents/label/' + h.id),
+        why: `Label · ${plural(h.documentCount, 'Dokument', 'Dokumente')}`,
+      });
+    else if (h.type === 'folder')
+      results.push({
+        t: h.name,
+        icon: 'folder',
+        run: () => nav('folders/' + h.id),
+        why: folderPath(S, h.id) || h.path,
+      });
   }
-  return html`<div class="scrim" onMouseDown=${(e) => e.target === e.currentTarget && A.setPalette(false)}><div class="palette" role="dialog" aria-modal="true" aria-label="Suche und Befehle">
-    <div class="q"><${Icon} n="search" s=${18} /><input ref=${ref} value=${q} placeholder="Dokumente, Werte, Labels, Befehle" onInput=${(
+  const shown = results.slice(0, 15);
+  const run = (r) => {
+    close();
+    r.run();
+  };
+  const key = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const n = Math.max(0, Math.min(shown.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+      setI(n);
+      box.current.children[n]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && shown[i]) {
+      e.preventDefault();
+      run(shown[i]);
+    }
+  };
+  return html`<${Dialog} bare title="Suche und Befehle" onClose=${close}>
+    <div class="pal-q"><${Icon} n="search" s=${18} /><input type="text" autoFocus aria-label="Suchbegriff" placeholder="Dokumente, Werte, Labels, Befehle" value=${q} onChange=${(
       e
     ) => {
       setQ(e.target.value);
       setI(0);
-    }} onKeyDown=${onKey} aria-label="Suchbegriff" /><kbd class="kbd">Esc</kbd></div>
-    <div class="res">${
-      shown.length
-        ? shown.map(
-            (r, k) =>
-              html`<button key=${k} class=${'pr' + (k === i ? ' on' : '')} onMouseEnter=${() => setI(k)} onClick=${() => {
-                r.run();
-                A.setPalette(false);
-              }}><${Icon} n=${r.ic} c="var(--muted)" /><span>${r.t}</span><span></span><span class="why">${r.why}</span></button>`
-          )
-        : html`<div class="empty" style=${{ padding: 18 }}><p>Keine Treffer für „${q}“.</p></div>`
-    }</div>
-    <div class="status" style=${{ borderTop: '1px solid var(--border-soft)' }}><span class="muted">↑↓ wählen · Enter öffnen</span></div>
-  </div></div>`;
+    }} onKeyDown=${key} /><button type="button" class="esc" aria-label="Suche schließen" onClick=${close}><kbd>Esc</kbd></button></div>
+    <div class="pal-r" ref=${box}>${shown.map(
+      (r, k) =>
+        html`<button
+          type="button"
+          key=${k}
+          class=${k === i ? 'on' : ''}
+          onMouseMove=${() => i !== k && setI(k)}
+          onClick=${() => run(r)}
+        >
+          <${Icon} n=${r.icon} /><span><span>${r.t}</span><small>${r.why}</small></span>
+        </button>`
+    )}</div>
+    ${shown.length ? null : html`<p class="soft pal-0">Keine Treffer für „${q}“.</p>`}
+    <div class="pal-f">↑↓ wählen · Enter öffnen</div></${Dialog}>`;
 }
 
+/* ---------- import ---------- */
 export function ImportDrawer() {
-  const { A } = useApp();
+  const { S, A } = useApp();
   const [drag, setDrag] = useState(false);
-  const [folder, setFolder] = useState('all');
+  const [folder, setFolder] = useState(
+    route0(S.route) === 'folders' && S.folders.some((f) => f.id === S.route[1]) ? S.route[1] : ''
+  );
   const [busy, setBusy] = useState(false);
-  const flat = (ns, depth = 0) =>
-    ns.flatMap((n) => [
-      { id: n.id, name: '\u00a0'.repeat(depth * 3) + n.name },
-      ...flat(n.children || [], depth + 1),
-    ]);
+  const [bad, setBad] = useState([]);
+  const pick = useRef(null);
+  const close = () => A.setImportOpen(false);
   const run = async (files) => {
     if (!files.length || busy) return;
     setBusy(true);
-    await A.importFiles(files, folder);
+    const failed = await A.importFiles(files, folder || 'all');
     setBusy(false);
-    A.setImportOpen(false);
+    setBad(failed);
+    if (!failed.length) close();
   };
-  return html`<div class="drawer" role="dialog" aria-label="Importieren"><div class="dh"><${Icon} n="upload" />Importieren<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${() => A.setImportOpen(false)}><${Icon} n="x" /></button></div>
-    <div class="db">
-      <label class="empty" style=${{ border: '1.5px dashed ' + (drag ? 'var(--accent)' : 'var(--border)'), borderRadius: 8, cursor: busy ? 'progress' : 'pointer' }} onDragOver=${(
-        e
-      ) => {
-        e.preventDefault();
-        setDrag(true);
-      }} onDragLeave=${() => setDrag(false)} onDrop=${(e) => {
-        e.preventDefault();
-        setDrag(false);
-        run([...e.dataTransfer.files]);
-      }}>
-        <div class="ico"><${Icon} n=${busy ? 'loader' : 'file-up'} s=${22} /></div><h3>${busy ? 'Wird hochgeladen …' : 'Dateien hierher ziehen'}</h3><p>PDF, Bilder (PNG, JPEG, TIFF), Office · mehrere gleichzeitig</p><span class="btn">Dateien auswählen</span>
-        <input type="file" multiple hidden disabled=${busy} onChange=${(e) => run([...e.target.files])} /></label>
-      <div class="section-t">Ziel</div>
-      <div class="kv"><dt>Ordner</dt><dd><select class="input" value=${folder} onChange=${(e) => setFolder(e.target.value)}>${flat(FOLDERS).map((f) => html`<option key=${f.id} value=${f.id}>${f.id === 'all' ? 'Kein Ordner' : f.name}</option>`)}</select></dd></div>
-      <p class="muted" style=${{ fontSize: 12 }}>Labels und Schema schlägt Docuvate nach der Analyse vor. Laufende Quellen richten Sie unter <a href=${BASE + 'connectors'} onClick=${() => A.setImportOpen(false)}>Konnektoren</a> ein.</p>
-    </div></div>`;
+  return html`<${Dialog} drawer title="Importieren" onClose=${close}>
+    <div class=${'dropz' + (drag ? ' on' : '')} aria-busy=${busy} onDragOver=${(e) => {
+      e.preventDefault();
+      setDrag(true);
+    }} onDragLeave=${() => setDrag(false)} onDrop=${(e) => {
+      e.preventDefault();
+      setDrag(false);
+      run([...e.dataTransfer.files]);
+    }}><${Icon} n=${busy ? 'loader' : 'file-up'} s=${28} /><b>${busy ? 'Wird hochgeladen …' : 'Dateien hierher ziehen'}</b><span>PDF, Bilder, Office und E-Mail, mehrere gleichzeitig</span><${Btn} kind="primary" disabled=${busy} onClick=${() => pick.current.click()}>Dateien auswählen</${Btn}><input ref=${pick} type="file" multiple hidden onChange=${(
+      e
+    ) => {
+      const files = [...e.target.files];
+      e.target.value = '';
+      run(files);
+    }} /></div>
+    ${
+      bad.length
+        ? html`<div class="note err-n" role="alert">
+            <${Icon} n="triangle-alert" />
+            <div><b>Nicht importiert</b>${bad.map((b) => html`<div key=${b}>${b}</div>`)}</div>
+          </div>`
+        : null
+    }
+    <label class="field"><span>Ablegen in</span><select value=${folder} onChange=${(e) => setFolder(e.target.value)}><option value="">Kein Ordner</option>${folderTree(S).map((f) => html`<option key=${f.id} value=${f.id}>${'\u00a0'.repeat(f.depth * 3)}${f.name}</option>`)}</select></label>
+    <p class="soft">Docuvate liest die Dateien im Hintergrund. Regelmäßig aus Postfach oder Scanner holen? Richten Sie einen <a href=${BASE + 'connectors'} onClick=${close}>Konnektor</a> ein.</p></${Dialog}>`;
 }
+const route0 = (route) => route[0];

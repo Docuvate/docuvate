@@ -1,93 +1,100 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* Data views over published schema data. */
+/* Values of all documents of one schema as a table: current state and published revisions. */
+import { FIELD_REVIEW_CONFIDENCE } from '@docuvate/contracts';
 import { Fragment, useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
 import { api } from '../api/client.js';
-import { Topbar } from '../components/shell.js';
-import { Toggle } from '../components/ui.js';
+import { Btn, Dialog, Empty, Head, Page, Seg, Switch } from '../components/kit.js';
 import { downloadCsv } from '../lib-csv.js';
-import { fmtMoney, fmtNum, pct } from '../lib/format.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
+import { currencyOf, plural, showMoney, showNumber } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { VIEWS } from '../state/workspace.js';
+import { activeSchemas } from '../state/model.js';
+import { DOCS_CRUMB, Views } from './documents.js';
 
-const curOf = (text) => {
-  const m = String(text).match(/€|EUR|CHF|USD|\$|£|GBP/);
-  return m ? { '€': 'EUR', $: 'USD', '£': 'GBP' }[m[0]] || m[0] : null;
-};
+const isAmount = (c) => c.fieldType === 'currency' || c.fieldType === 'number';
+const needsLook = (v) => v && !v.confirmed && (v.confidence ?? 0) < FIELD_REVIEW_CONFIDENCE;
+
+/** Sums per currency; plain numbers and amounts without a currency stay apart. */
+function sumText(rows, column) {
+  const sums = {};
+  for (const r of rows) {
+    const v = r.values[column.key];
+    if (v?.numeric == null) continue;
+    const cur = column.fieldType === 'currency' ? (currencyOf(v.text) ?? '') : '';
+    sums[cur] = (sums[cur] ?? 0) + v.numeric;
+  }
+  return Object.entries(sums)
+    .map(([cur, n]) =>
+      cur ? showMoney(n, cur) : showNumber(n, column.fieldType === 'currency' ? 2 : undefined)
+    )
+    .join(' + ');
+}
 
 export function DataViews({ sub }) {
-  const { A } = useApp();
-  const vid = VIEWS[sub] ? sub : Object.keys(VIEWS)[0];
+  const { S, A } = useApp();
+  const schemas = activeSchemas(S);
+  const schema =
+    schemas.find((s) => s.id === sub) ??
+    schemas.find((s) => S.docs.some((d) => d.schema === s.id)) ??
+    schemas[0];
   const [layer, setLayer] = useState('current');
   const [data, setData] = useState(null);
-  const [onlyConf, setOnlyConf] = useState(false);
+  const [sure, setSure] = useState(false);
   const [group, setGroup] = useState('');
   const [sel, setSel] = useState([]);
-  const [revOf, setRevOf] = useState(null);
-  const [revs, setRevs] = useState(null);
+  const [revisionsOf, setRevisionsOf] = useState(null);
   const load = () => {
-    if (!vid) return;
+    if (!schema) return;
     setData(null);
-    api(`/extraction-schemas/${vid}/data?layer=${layer}`)
+    api(`/extraction-schemas/${schema.id}/data?layer=${layer}`)
       .then(setData)
       .catch((e) => setData({ error: e.message }));
   };
   useEffect(() => {
     setSel([]);
+    setGroup('');
     load();
-  }, [vid, layer]);
-  useEffect(() => {
-    if (!revOf) return;
-    setRevs(null);
-    api(`/extraction-schemas/${vid}/data/${revOf}/revisions`)
-      .then((r) => setRevs(r.items))
-      .catch(() => setRevs([]));
-  }, [revOf]);
-  if (!vid)
-    return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten' }]} /><div class="content"><div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>Noch keine Datenansicht</h3><p>Jedes aktive Schema bekommt automatisch eine Datenansicht.</p><a class="btn primary" href=${BASE + 'schemas'}>Schema anlegen</a></div></div></${Fragment}>`;
-  const v = VIEWS[vid];
-  const cols = data?.columns ?? [];
+  }, [schema?.id, layer]);
+  const crumbs = [DOCS_CRUMB, { t: 'Daten' }];
+  if (!schema)
+    return html`<${Page} crumbs=${crumbs}><${Head} title="Daten"><${Views} on="data" /></${Head}><${Empty} icon="table-2" title="Noch kein Schema"><p>Ein Schema legt fest, welche Angaben als Tabelle erscheinen.</p><${Btn} kind="primary" onClick=${() => nav('marketplace')}>Marktplatz öffnen</${Btn}></${Empty}></${Page}>`;
+
+  const columns = data?.columns ?? [];
   const rows = (data?.rows ?? []).filter(
-    (r) => !onlyConf || cols.every((c) => !r.values[c.key] || r.values[c.key].confirmed)
+    (r) => !sure || columns.every((c) => !r.values[c.key] || r.values[c.key].confirmed)
   );
-  const groupCols = cols.filter((c) => c.fieldType === 'text');
-  const groups = group ? [...new Set(rows.map((r) => r.values[group]?.text || '—'))] : [null];
-  const moneyCols = cols.filter((c) => c.fieldType === 'currency' || c.fieldType === 'decimal');
-  const sums = (list, key) => {
-    const m = {};
-    for (const r of list) {
-      const c = r.values[key];
-      if (c?.numeric == null) continue;
-      const u = curOf(c.text) || '?';
-      m[u] = (m[u] || 0) + c.numeric;
-    }
-    return (
-      Object.entries(m)
-        .map(([u, x]) => (u === '?' ? fmtNum(x, 2) : fmtMoney(x, u)))
-        .join(' · ') || '—'
-    );
-  };
-  const exportCsv = () =>
+  const groupOf = (r) => r.values[group]?.text || '–';
+  const groups = group
+    ? [...new Set(rows.map(groupOf))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }))
+    : [null];
+  // The same titles as everywhere else; the table itself only knows the stored one.
+  const titleOf = (r) => S.docs.find((d) => d.id === r.documentId)?.title ?? r.title;
+  const picked = sel.filter((id) => rows.some((r) => r.documentId === id));
+  const current = layer === 'current';
+  const csv = () =>
     downloadCsv(
-      `${v.name}.csv`,
-      ['Dokument', ...cols.map((c) => c.label), 'Revision', 'Beleg'],
+      `${schema.name}.csv`,
+      ['Dokument', ...columns.map((c) => c.label), 'Fassung', 'Beleg'],
       rows.map((r) => [
-        r.title,
-        ...cols.map((c) => r.values[c.key]?.text ?? ''),
+        titleOf(r),
+        ...columns.map((c) => r.values[c.key]?.text ?? ''),
         r.publishedRevision ?? '',
-        location.origin + BASE + '#doc/' + r.documentId,
+        `${location.origin}${BASE}doc/${r.documentId}`,
       ])
     );
   const publish = async () => {
-    const ids = sel.length ? sel : rows.map((r) => r.documentId);
-    if (!ids.length) return;
+    const ids = picked.length ? picked : rows.map((r) => r.documentId);
     try {
-      await Api.publishRows(vid, ids);
-      A.toast(`${ids.length} ${ids.length === 1 ? 'Revision' : 'Revisionen'} veröffentlicht.`);
+      const { published } = await Api.publishRows(schema.id, ids);
+      A.toast(
+        published.length
+          ? plural(published.length, 'Fassung', 'Fassungen') + ' veröffentlicht.'
+          : 'Diese Fassungen sind schon veröffentlicht.'
+      );
       setSel([]);
       load();
     } catch (e) {
@@ -95,54 +102,106 @@ export function DataViews({ sub }) {
     }
   };
   const cell = (r, c) => {
-    const x = r.values[c.key];
-    if (!x) return html`<span class="muted">—</span>`;
-    return html`<span class=${'num' + (x.confirmed ? '' : x.confidence != null && x.confidence < 0.85 ? ' unsure' : '')} title=${x.confirmed ? 'bestätigt' : x.confidence != null ? 'Konfidenz ' + pct(x.confidence) : ''}>${x.text}${x.confirmed ? html` <${Icon} n="check" s=${11} c="var(--ok)" />` : null}</span>`;
+    const v = r.values[c.key];
+    if (!v?.text) return html`<span class="soft">–</span>`;
+    if (current && needsLook(v))
+      return html`<a class="stt warn" href=${`${BASE}tasks/${r.documentId}/${c.key}`}
+        >${v.text} ?</a
+      >`;
+    return html`<span
+      >${v.text}${current && v.confirmed ? html` <${Icon} n="check" s=${12} c="var(--ok)" />` : null}</span
+    >`;
   };
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Datenansichten', href: BASE + 'data' }, { t: v.name }]} />
-  <div class="content" style=${{ overflow: 'hidden' }}><div class="lib">
-    <aside class="tree" aria-label="Ansichten">${Object.entries(VIEWS).map(([k, x]) => html`<button key=${k} class=${'node' + (k === vid ? ' on' : '')} onClick=${() => nav('data/' + k)}><${Icon} n=${x.icon} s=${15} />${x.name}</button>`)}
-      <p class="muted" style=${{ fontSize: 12, padding: '6px 8px' }}>Jedes aktive Schema hat eine Ansicht.</p></aside>
-    <div class="libmain">
-      <div class="cmdbar">
-        <div class="seg" role="group" aria-label="Datenstand">${[
-          ['current', 'Aktuell'],
-          ['published', 'Veröffentlicht'],
-        ].map(
-          ([k, l]) =>
-            html`<button key=${k} class=${layer === k ? 'on' : ''} onClick=${() => setLayer(k)}>${l}</button>`
-        )}</div>
-        <label style=${{ display: 'flex', alignItems: 'center', gap: 6 }}><${Toggle} on=${onlyConf} set=${setOnlyConf} label="Nur vollständig bestätigte" /><span>Nur bestätigt</span></label>
-        <select class="input" style=${{ width: 180 }} value=${group} onChange=${(e) => setGroup(e.target.value)} aria-label="Gruppieren"><option value="">Nicht gruppiert</option>${groupCols.map((c) => html`<option key=${c.key} value=${c.key}>Nach ${c.label}</option>`)}</select>
-        <span class="grow"></span>
-        ${data && !data.error ? html`<span class="muted">Schema ${data.schemaName} v${data.schemaVersion}</span>` : null}
-        ${layer === 'current' ? html`<button class="btn" onClick=${publish} disabled=${!rows.length}><${Icon} n="send" />${sel.length ? `${sel.length} veröffentlichen` : 'Alle veröffentlichen'}</button>` : null}
-        <button class="btn" onClick=${exportCsv} disabled=${!rows.length}><${Icon} n="download" />Export</button>
-      </div>
-      <div class="libbody">
-        ${
-          !data
-            ? html`<p class="muted" style=${{ padding: 16 }}>Wird geladen …</p>`
-            : data.error
-              ? html`<div class="reason" style=${{ margin: 16 }}><${Icon} n="triangle-alert" c="var(--err)" /><span>Daten konnten nicht geladen werden: ${data.error}</span></div>`
-              : !rows.length
-                ? html`<div class="empty"><div class="ico"><${Icon} n="table-2" s=${22} /></div><h3>${layer === 'published' ? 'Noch nichts veröffentlicht' : 'Noch keine Daten'}</h3><p>${layer === 'published' ? 'Veröffentlichte Revisionen sind unveränderlich und erscheinen hier.' : `Dokumente mit dem Schema „${v.name}“ erscheinen hier, sobald sie analysiert sind.`}</p></div>`
-                : html`<table class="grid"><thead><tr>${layer === 'current' ? html`<th style=${{ width: 32 }}><input type="checkbox" aria-label="Alle auswählen" checked=${sel.length === rows.length} onChange=${(e) => setSel(e.target.checked ? rows.map((r) => r.documentId) : [])} /></th>` : null}<th>Dokument</th>${cols.map((c) => html`<th key=${c.key} class=${moneyCols.includes(c) ? 'r' : ''}>${c.label}</th>`)}<th>Revision</th></tr></thead>
-          <tbody>${groups.map((g) => {
-            const list =
-              g == null ? rows : rows.filter((r) => (r.values[group]?.text || '—') === g);
-            return html`<${Fragment} key=${g ?? 'all'}>${g != null ? html`<tr class="grp-h"><td colSpan=${cols.length + 3}><b>${g}</b> <span class="muted">${list.length}</span></td></tr>` : null}
-            ${list.map((r) => html`<tr key=${r.documentId}>${layer === 'current' ? html`<td><input type="checkbox" aria-label=${'Auswählen: ' + r.title} checked=${sel.includes(r.documentId)} onChange=${() => setSel(sel.includes(r.documentId) ? sel.filter((x) => x !== r.documentId) : [...sel, r.documentId])} /></td>` : null}<td><a href=${BASE + 'doc/' + r.documentId}>${r.title}</a></td>${cols.map((c) => html`<td key=${c.key} class=${moneyCols.includes(c) ? 'r' : ''}>${cell(r, c)}</td>`)}<td><button class="btn sm ghost" onClick=${() => setRevOf(r.documentId)}>${r.publishedRevision ? 'v' + r.publishedRevision : '—'}${r.changedSincePublished ? html` <span class="badge b-warn">geändert</span>` : null}</button></td></tr>`)}
-            ${moneyCols.length ? html`<tr class="sum"><td colSpan=${layer === 'current' ? 2 : 1}><span class="muted">Summe${g != null ? ' ' + g : ''}</span></td>${cols.map((c) => html`<td key=${c.key} class="r num">${moneyCols.includes(c) ? sums(list, c.key) : ''}</td>`)}<td></td></tr>` : null}</${Fragment}>`;
-          })}</tbody></table>`
-        }
-      </div>
-    </div>
-  </div></div>
-  ${
-    revOf &&
-    html`<div class="drawer" role="dialog" aria-label="Revisionen"><div class="dh"><${Icon} n="git-commit-horizontal" />Revisionen<button class="icon-btn" style=${{ marginLeft: 'auto' }} aria-label="Schließen" onClick=${() => setRevOf(null)}><${Icon} n="x" /></button></div>
-    <div class="db">${!revs ? html`<p class="muted">Wird geladen …</p>` : !revs.length ? html`<p class="muted">Noch keine veröffentlichte Revision. Veröffentlichen ist ein bewusster Schritt; danach ist die Revision unveränderlich.</p>` : revs.map((x) => html`<div key=${x.revision} class="task" style=${{ padding: '8px 0' }}><div><div class="tt">Revision ${x.revision} · Schema v${x.schemaVersion}</div><div class="td">${x.publishedAt ? new Date(x.publishedAt).toLocaleString('de-DE') : ''}</div></div></div>`)}</div></div>`
-  }
-  </${Fragment}>`;
+  const toggle = (id) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
+  const body = (g) => {
+    const list = g === null ? rows : rows.filter((r) => groupOf(r) === g);
+    return html`<tbody key=${g ?? '*'}>
+      ${
+        g === null
+          ? null
+          : html`<tr class="g">
+              <td colspan=${columns.length + 3}><b>${g}</b> ${list.length}</td>
+            </tr>`
+      }
+      ${list.map(
+        (r) =>
+          html`<tr key=${r.documentId}>
+            ${current ? html`<td class="ck"><input type="checkbox" aria-label=${'Auswählen: ' + titleOf(r)} checked=${picked.includes(r.documentId)} onChange=${() => toggle(r.documentId)} /></td>` : null}
+            <td><a href=${BASE + 'doc/' + r.documentId}>${titleOf(r)}</a></td>
+            ${columns.map((c) => html`<td key=${c.key} class=${isAmount(c) ? 'r num' : 'num'}>${cell(r, c)}</td>`)}
+            <td>
+              ${r.publishedRevision ? html`<button type="button" class="lnk" onClick=${() => setRevisionsOf({ ...r, title: titleOf(r) })}>${r.publishedRevision}${r.changedSincePublished ? ' · geändert' : ''}</button>` : html`<span class="soft">–</span>`}
+            </td>
+          </tr>`
+      )}
+      ${
+        columns.some(isAmount)
+          ? html`<tr class="sum-r">
+              ${current ? html`<td></td>` : null}
+              <td>${g === null ? 'Summe' : 'Summe ' + g}</td>
+              ${columns.map((c) => html`<td key=${c.key} class="r num">${isAmount(c) ? sumText(list, c) : ''}</td>`)}
+              <td></td>
+            </tr>`
+          : null
+      }
+    </tbody>`;
+  };
+  const table = () =>
+    html`<div class="table box0" tabindex="0" role="region" aria-label="Tabelle">
+      <table>
+        <thead>
+          <tr>
+            ${current ? html`<th class="ck"><input type="checkbox" aria-label="Alle auswählen" checked=${picked.length === rows.length} onChange=${() => setSel(picked.length === rows.length ? [] : rows.map((r) => r.documentId))} /></th>` : null}
+            <th>Dokument</th>
+            ${columns.map((c) => html`<th key=${c.key} class=${isAmount(c) ? 'r' : ''}>${c.label}</th>`)}
+            <th>Fassung</th>
+          </tr>
+        </thead>
+        ${groups.map(body)}
+      </table>
+    </div>`;
+  return html`<${Page} crumbs=${crumbs}><${Head} title="Daten" text=${data && !data.error ? `${plural(rows.length, 'Dokument', 'Dokumente')} mit dem Schema „${schema.name}“` : `Schema „${schema.name}“`}><${Views} on="data" /></${Head}>
+    <div class="bar-t"><select aria-label="Schema" value=${schema.id} onChange=${(e) => nav('data/' + e.target.value)}>${schemas.map((s) => html`<option key=${s.id} value=${s.id}>${s.name} (${S.docs.filter((d) => d.schema === s.id).length})</option>`)}</select>
+      <${Seg} label="Stand" value=${layer} set=${setLayer} items=${[
+        ['current', 'Aktuell'],
+        ['published', 'Veröffentlicht'],
+      ]} />
+      <select aria-label="Gruppieren" value=${group} onChange=${(e) => setGroup(e.target.value)}><option value="">Nicht gruppiert</option>${columns.filter((c) => c.fieldType === 'text').map((c) => html`<option key=${c.key} value=${c.key}>Nach ${c.label}</option>`)}</select>
+      ${current ? html`<span class="lab"><${Switch} on=${sure} set=${setSure} label="Nur bestätigte" />Nur bestätigte</span>` : null}<span class="grow"></span>
+      ${current ? html`<${Btn} icon="send" disabled=${!rows.length} onClick=${publish}>${picked.length ? `${picked.length} veröffentlichen` : 'Alle veröffentlichen'}</${Btn}>` : null}<${Btn} icon="download" disabled=${!rows.length} onClick=${csv}>CSV</${Btn}></div>
+    ${data?.truncated ? html`<div class="note"><${Icon} n="info" /><span>Es werden nur die neuesten ${data.rows.length} Dokumente gezeigt und summiert.</span></div>` : null}
+    ${
+      !data
+        ? html`<p class="soft">Wird geladen …</p>`
+        : data.error
+          ? html`<div class="note err-n"><${Icon} n="triangle-alert" /><span>Die Daten konnten nicht geladen werden: ${data.error}</span><${Btn} onClick=${load}>Noch einmal versuchen</${Btn}></div>`
+          : rows.length
+            ? table()
+            : html`<${Empty} icon="table-2" title=${current ? 'Keine passenden Dokumente' : 'Noch nichts veröffentlicht'}><p>${!current ? 'Veröffentlichte Fassungen bleiben unverändert, auch wenn Sie später etwas korrigieren.' : sure ? 'Kein Dokument ist in allen Feldern bestätigt.' : `Dokumente mit dem Schema „${schema.name}“ erscheinen hier, sobald sie gelesen sind.`}</p>${sure ? html`<${Btn} onClick=${() => setSure(false)}>Alle zeigen</${Btn}>` : null}</${Empty}>`
+    }
+    ${revisionsOf ? html`<${Revisions} schemaId=${schema.id} row=${revisionsOf} columns=${columns} onClose=${() => setRevisionsOf(null)} />` : null}</${Page}>`;
+}
+
+function Revisions({ schemaId, row, columns, onClose }) {
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    api(`/extraction-schemas/${schemaId}/data/${row.documentId}/revisions`)
+      .then((r) => setItems(r.items))
+      .catch(() => setItems([]));
+  }, []);
+  const name = (key) => columns.find((c) => c.key === key)?.label ?? key;
+  return html`<${Dialog} drawer title=${'Fassungen von ' + row.title} onClose=${onClose}>${
+    !items
+      ? html`<p class="soft">Wird geladen …</p>`
+      : items.map(
+          (r) =>
+            html`<section key=${r.revision} class="rev">
+              <h3>Fassung ${r.revision}</h3>
+              <small
+                >${r.publishedAt ? `Veröffentlicht am ${new Date(r.publishedAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} ` : ''}mit
+                Schema-Version ${r.schemaVersion}</small
+              >${r.values ? html`<dl>${Object.entries(r.values).map(([k, v]) => html`<${Fragment} key=${k}><dt>${name(k)}</dt><dd>${typeof v === 'object' ? (v?.text ?? '–') : v}</dd></${Fragment}>`)}</dl>` : null}
+            </section>`
+        )
+  }</${Dialog}>`;
 }

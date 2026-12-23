@@ -16,6 +16,7 @@ import {
   GetConnectorInstallationUseCase,
   GetConnectorPluginUseCase,
   ListConnectorInstallationsUseCase,
+  ListConnectorSinksUseCase,
   UpdateConnectorInstallationUseCase,
 } from './application/connector.use-cases.js';
 import { ConnectorRuntimeResolver } from './application/connector-runtime.resolver.js';
@@ -110,6 +111,7 @@ const SCANNER_SFTP_CATEGORY = {
     GetConnectorCatalogUseCase,
     GetConnectorPluginUseCase,
     ListConnectorInstallationsUseCase,
+    ListConnectorSinksUseCase,
     PgConnectorSourceScopeRepository,
     CreateConnectorInstallationUseCase,
     GetConnectorInstallationUseCase,
@@ -159,6 +161,7 @@ const SCANNER_SFTP_CATEGORY = {
       inject: [ConnectorRegistry],
     },
   ],
+  exports: [ExportToConnectorUseCase, ListConnectorSinksUseCase],
 })
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest @Module() host
 export class ConnectorsModule {}

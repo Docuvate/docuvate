@@ -9,6 +9,7 @@ import {
   type LabelCatalogLabel,
   type LabelSetEntry,
   MARKETPLACE_CATEGORIES,
+  MARKETPLACE_REJECTION_MIN_LENGTH,
   type MarketplaceDto,
   type MarketplaceKind,
   type MarketplaceSubmissionDto,
@@ -288,6 +289,9 @@ export class MarketplaceService {
   ): Promise<void> {
     const row = await this.market.find(id);
     if (row?.status !== 'pending') throw new NotFoundError('marketplace.errors.notPending');
+    if (decision === 'reject' && note.length < MARKETPLACE_REJECTION_MIN_LENGTH) {
+      throw new ValidationError('marketplace.errors.reasonRequired');
+    }
     if (decision === 'reject') await this.market.reject(id, reviewer, note);
     else await this.market.publish(id, reviewer, note);
   }

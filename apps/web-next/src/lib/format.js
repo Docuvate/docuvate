@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* German number, money and date formatting. */
+/* German number and date formatting. */
 
 /* ---------- formatting ---------- */
-export const fmtMoney = (v, cur = 'EUR') =>
-  v == null ? '—' : new Intl.NumberFormat('de-DE', { style: 'currency', currency: cur }).format(v);
-
 export const fmtNum = (v, d = 0) =>
   v == null
     ? '—'

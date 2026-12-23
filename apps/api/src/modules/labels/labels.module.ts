@@ -81,8 +81,7 @@ import { DocumentLabelsController } from './presentation/document-labels.control
 import { LabelsOverviewController } from './presentation/labels-overview.controller.js';
 import { TagCustomFieldsController } from './presentation/tag-custom-fields.controller.js';
 
-const skipEmbeddingDensityTypeOrm =
-  isOpenApiHeadlessMode() || isOpenApiContractTestMode();
+const skipEmbeddingDensityTypeOrm = isOpenApiHeadlessMode() || isOpenApiContractTestMode();
 
 const embeddingDensityTypeOrmImports = skipEmbeddingDensityTypeOrm
   ? []
@@ -164,6 +163,8 @@ const embeddingDensityTypeOrmImports = skipEmbeddingDensityTypeOrm
     { provide: LABEL_EMBEDDING_REPOSITORY, useClass: PgLabelEmbeddingRepository },
   ],
   exports: [
+    AssignDocumentTagUseCase,
+    RemoveDocumentTagUseCase,
     ApplyLabelMatchingUseCase,
     ApplyEmbeddingSuggestionsUseCase,
     RefreshEmbeddingSuggestionsUseCase,
