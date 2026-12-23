@@ -104,7 +104,7 @@ export function Connectors() {
                                 · seit
                                 ${fmtDate(c.createdAt.slice(0, 10))}${c.sync?.lastRunAt ? ' · zuletzt abgerufen ' + fmtDate(c.sync.lastRunAt.slice(0, 10)) : ''}
                               </div>
-                              ${c.sync?.lastErrorKey ? html`<div class="signin-error" role="status" style=${{ fontSize: 12, marginTop: 2 }}>${t(c.sync.lastErrorKey) || c.sync.lastErrorKey}</div>` : null}
+                              ${c.sync?.lastErrorKey ? html`<div class="error-t" role="status" style=${{ fontSize: 12, marginTop: 2 }}>${t(c.sync.lastErrorKey) || c.sync.lastErrorKey}</div>` : null}
                             </div>
                             <span style=${{ display: 'flex', gap: 6 }}
                               >${SCOPE_PLUGINS.includes(c.pluginId) ? html`<button class="btn sm" onClick=${() => setSources(c)}>Quellen</button>` : null}${c.pluginId === 'paperless' ? html`<button class="btn sm" onClick=${() => setPaperless(c)}>Import</button>` : null}<button
