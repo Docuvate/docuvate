@@ -10,6 +10,8 @@ import { applyDocuvateLocale } from '../../helpers/docuvate-theme.js';
 import { assertScrollListRowsLayout } from '../../helpers/list-layout-assertions.js';
 import { smokeFixtureCredentials, smokeFixtureStoragePath } from '../../helpers/smoke-fixture-auth.js';
 
+const webOrigin = process.env['E2E_WEB_URL'] ?? 'http://localhost:5173';
+
 const artifactRoot =
   process.env['WORKSTREAM_A3_ARTIFACT_DIR'] ?? '/opt/cursor/artifacts/workstream-a3';
 
@@ -111,12 +113,12 @@ test.describe('Workstream A3 visual artifacts', () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await applyDocuvateLocale(page, 'en');
 
-      await page.goto('/');
+      await page.goto(`${webOrigin}/`);
       await page.getByTestId('overview-page').waitFor({ state: 'visible', timeout: 60_000 });
       await page.locator('.overview-stats').waitFor({ state: 'visible', timeout: 60_000 });
       await shot(page, `overview-${viewport.label}.png`, viewport.width);
 
-      await page.goto('/review');
+      await page.goto(`${webOrigin}/review`);
       await page.locator('.review-queue-page').waitFor({ state: 'visible', timeout: 60_000 });
       // The queue opens the next document in the workbench. The hero is that loaded surface.
       await page.locator('.review-next-hero').waitFor({ state: 'visible', timeout: 120_000 });
@@ -133,7 +135,7 @@ test.describe('Workstream A3 visual artifacts', () => {
         await shot(page, `review-queue-${viewport.label}-loading-more.png`, viewport.width);
       }
 
-      await page.goto('/documents/duplicates');
+      await page.goto(`${webOrigin}/documents/duplicates`);
       await page.getByTestId('duplicates-overview-page').waitFor({ state: 'visible', timeout: 60_000 });
       await shot(page, `duplicates-overview-${viewport.label}-initial.png`, viewport.width);
       const dupScroll = page.getByTestId('duplicates-virtual-scroll');
@@ -153,7 +155,7 @@ test.describe('Workstream A3 visual artifacts', () => {
         }
       }
 
-      await page.goto('/documents/views');
+      await page.goto(`${webOrigin}/documents/views`);
       await page.locator('.saved-views-page').waitFor({ state: 'visible', timeout: 60_000 });
       await shot(page, `saved-views-page-${viewport.label}.png`, viewport.width);
       const sidebarViews = page.locator('.sidebar-saved-views');
@@ -161,7 +163,7 @@ test.describe('Workstream A3 visual artifacts', () => {
         await shot(page, `saved-views-sidebar-${viewport.label}.png`, viewport.width);
       }
 
-      await page.goto('/settings/admin/users');
+      await page.goto(`${webOrigin}/settings/admin/users`);
       await page.locator('.settings-page').waitFor({ state: 'visible', timeout: 60_000 });
       const adminReady = await page
         .locator('.admin-invite-panel, .admin-users-card-list')
@@ -178,7 +180,7 @@ test.describe('Workstream A3 visual artifacts', () => {
         }
       }
 
-      await page.goto('/structure/labels');
+      await page.goto(`${webOrigin}/structure/labels`);
       await page.locator('.labels-todo-panel, .label-rec-panel').first().waitFor({
         state: 'visible',
         timeout: 120_000,
@@ -207,7 +209,7 @@ test.describe('Workstream A3 visual artifacts', () => {
         await shot(page, `labels-vocabulary-table-${viewport.label}.png`, viewport.width);
       }
 
-      await page.goto('/filesystem/unassigned');
+      await page.goto(`${webOrigin}/filesystem/unassigned`);
       await page
         .locator(
           '[data-testid="folder-tree-virtual-scroll"], [data-testid="library-doc-virtual-scroll"], .library-main-card-filesystem'

@@ -52,7 +52,7 @@ async function chooseView(page: Page, view: RegExp): Promise<void> {
 }
 
 async function openTextView(page: Page, docId: string): Promise<Locator> {
-  await page.goto(`/documents/${docId}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webOrigin}/documents/${docId}`, { waitUntil: 'domcontentloaded' });
   await page.locator('.layout-workspace').waitFor({ state: 'visible', timeout: 120_000 });
   await showLayoutPane(page, 'document');
   await chooseView(page, /^(Erkannter Text|Recognised text)$/);

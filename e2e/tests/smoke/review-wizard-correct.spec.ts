@@ -115,7 +115,7 @@ async function openSuggestionInWorkbench(page: Page, docId: string): Promise<voi
   await page.addInitScript(() => {
     window.localStorage.setItem('docuvate.locale', 'de');
   });
-  await page.goto('/review', { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webOrigin}/review`, { waitUntil: 'domcontentloaded' });
   await applyDocuvateLocale(page, 'de');
   await expect(page.getByTestId('review-next-work')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.review-wizard')).toHaveCount(0);

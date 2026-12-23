@@ -29,7 +29,7 @@ import { Overview } from './screens/overview.js';
 import { SchemaEditor, SchemaLibrary, SchemaWizard } from './screens/schemas.js';
 import { Settings } from './screens/settings/Settings.js';
 import { Tasks } from './screens/tasks.js';
-import { Ctx } from './state/context.js';
+import { Ctx, useApp } from './state/context.js';
 import { useWorkspace } from './state/useWorkspace.js';
 import { applyWorkspace } from './state/workspace.js';
 
@@ -91,6 +91,23 @@ function useTheme() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   }, [dark]);
   return { theme, dark, setTheme };
+}
+
+/** The list leaves out some documents (or is older than the link): ask the server before giving up. */
+function LinkedDocument({ id }) {
+  const { A } = useApp();
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    A.openLinked(id).then((found) => setMissing(!found));
+  }, [id]);
+  if (!missing) return html`<div class="boot">Dokument wird geladen …</div>`;
+  return html`<${NotFound}
+    crumbs=${[{ t: 'Dokumente', href: BASE + 'documents' }, { t: 'Nicht gefunden' }]}
+    title="Dokument nicht gefunden"
+    text="Es wurde gelöscht oder gehört zu einem anderen Arbeitsbereich."
+    back="documents"
+    backLabel="Zu den Dokumenten"
+  />`;
 }
 
 /** Addresses of screens that have moved; bookmarks and old mails keep working. */
@@ -171,14 +188,7 @@ function App({ session, workspace, onSignedOut }) {
   if (r0 === 'overview') screen = html`<${Overview} />`;
   else if (r0 === 'doc' && w.S.docs.find((d) => d.id === r1))
     screen = html`<${Editor} key=${r1} docId=${r1} focusKey=${r2} />`;
-  else if (r0 === 'doc')
-    screen = html`<${NotFound}
-      crumbs=${[{ t: 'Dokumente', href: BASE + 'documents' }, { t: 'Nicht gefunden' }]}
-      title="Dokument nicht gefunden"
-      text="Es wurde gelöscht oder gehört zu einem anderen Arbeitsbereich."
-      back="documents"
-      backLabel="Zu den Dokumenten"
-    />`;
+  else if (r0 === 'doc') screen = html`<${LinkedDocument} key=${r1} id=${r1} />`;
   else if (r0 === 'documents') screen = html`<${Library} scope=${r1} id=${r2} />`;
   else if (r0 === 'folders') screen = html`<${Folders} id=${r1} />`;
   else if (r0 === 'data') screen = html`<${DataViews} key=${r1} sub=${r1} />`;

@@ -6,15 +6,13 @@ import path from 'node:path';
 
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 
-import { applyDocuvateLocale } from '../../helpers/docuvate-theme';
-import { assertNoHorizontalOverflow } from '../../helpers/overflow-check';
 import { smokeFixtureStoragePath } from '../../helpers/smoke-fixture-auth';
 import { waitForDocumentExtractionReady } from '../../helpers/wait-for-layout-ir';
 
 const apiBase = process.env['E2E_API_URL'] ?? 'http://localhost:3001';
 const webOrigin = process.env['E2E_WEB_URL'] ?? 'http://localhost:5173';
 const fixturePdf = path.join(process.cwd(), 'fixtures/synthetic-upload.pdf');
-const PALETTE_CONTAINERS = ['.global-search-palette-input-row', '.global-search-results'];
+const PALETTE = { name: 'Suche und Befehle' };
 
 test.use({ storageState: smokeFixtureStoragePath() });
 
@@ -86,16 +84,14 @@ async function searchDocumentIds(request: APIRequestContext, q: string): Promise
 }
 
 async function searchInPalette(page: Page, q: string): Promise<void> {
-  await page.addInitScript(() => {
-    window.localStorage.setItem('docuvate.locale', 'de');
-  });
   await page.goto('/documents', { waitUntil: 'domcontentloaded' });
-  await applyDocuvateLocale(page, 'de');
-  // Wide layouts show the search field trigger, narrow ones the icon button.
-  await page.locator('.global-search-trigger:visible, .global-search-mobile-trigger:visible').click();
-  const input = page.locator('.global-search-palette-input');
-  await expect(input).toBeVisible({ timeout: 15_000 });
-  await input.fill(q);
+  await page.getByRole('button', { name: 'Suchen', exact: true }).click();
+  await page.getByRole('dialog', PALETTE).getByLabel('Suchbegriff').fill(q);
+}
+
+/** Commands match by name only, so for a unique word the first result is the best document. */
+function firstResult(page: Page) {
+  return page.locator('.pal-r > button span > span').first();
 }
 
 test.describe('global search ranking', () => {
@@ -160,12 +156,7 @@ test.describe('global search ranking', () => {
   test('desktop: the palette lists the exact title first', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await searchInPalette(page, query);
-    const firstDocument = page
-      .locator('.global-search-group')
-      .filter({ has: page.locator('.global-search-group-title', { hasText: 'Dokumente' }) })
-      .locator('[data-ux="search-result"] .global-search-result-title')
-      .first();
-    await expect(firstDocument).toHaveText(exactTitle, { timeout: 30_000 });
+    await expect(firstResult(page)).toHaveText(exactTitle, { timeout: 30_000 });
   });
 
   for (const width of [390, 375]) {
@@ -174,13 +165,12 @@ test.describe('global search ranking', () => {
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await searchInPalette(page, query);
-      const firstDocument = page
-        .locator('.global-search-group')
-        .filter({ has: page.locator('.global-search-group-title', { hasText: 'Dokumente' }) })
-        .locator('[data-ux="search-result"] .global-search-result-title')
-        .first();
-      await expect(firstDocument).toHaveText(exactTitle, { timeout: 30_000 });
-      await assertNoHorizontalOverflow(page, PALETTE_CONTAINERS);
+      await expect(firstResult(page)).toHaveText(exactTitle, { timeout: 30_000 });
+      // Long texts end in an ellipsis, so neither the results nor the page scroll sideways.
+      const wider = await page
+        .locator('html, .dlg.pal, .pal-q, .pal-r')
+        .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
+      expect(wider).toBe(0);
     });
   }
 });

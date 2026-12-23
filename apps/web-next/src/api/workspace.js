@@ -206,6 +206,21 @@ export async function loadDocument(id, schemas) {
   };
 }
 
+/** Changes whenever documents were added, removed or edited, or automations and agents did something. */
+export async function changeMark() {
+  const [docs, automations, agents] = await Promise.all([
+    api('/documents?limit=1&sort=updatedAt&order=desc'),
+    api('/automations'),
+    api('/agents'),
+  ]);
+  return JSON.stringify([
+    docs.total,
+    docs.items?.[0]?.updatedAt,
+    automations.items.map((a) => [a.id, a.runs, a.waiting]),
+    agents.map((a) => [a.id, a.lastUsedAt]),
+  ]);
+}
+
 async function allDocuments() {
   const items = [];
   let cursor = null;

@@ -98,7 +98,7 @@ async function applyGermanLocale(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.localStorage.setItem('docuvate.locale', 'de');
   });
-  await page.goto('/');
+  await page.goto(`${webOrigin}/`);
   await applyDocuvateLocale(page, 'de');
 }
 

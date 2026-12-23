@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Api from '../api/actions.js';
 import { signOut } from '../api/session.js';
 import {
+  changeMark,
   loadDocument,
   loadTasks,
   loadWorkspace,
@@ -21,6 +22,19 @@ import { catalogFrom, catalogRef, loadMarketplace } from '../screens/marketplace
 import { automationActions } from './automationActions.js';
 import { isBusy, tasks } from './model.js';
 import { SCHEMA_ICONS, setLabelNames, setSchemaGlobals } from './workspace.js';
+
+const POLL_BATCH = 20;
+
+/** Lists come without the parts that only a single document has; keep what was loaded before. */
+function withDetails(doc, old) {
+  if (!old) return doc;
+  return {
+    ...doc,
+    pages: doc.pages ?? old.pages,
+    suggestions: old.suggestions,
+    api: { ...old.api, ...doc.api, extraction: old.api.extraction },
+  };
+}
 
 export function useWorkspace(workspace, onSignedOut) {
   const [docs, setDocs] = useState(workspace.docs);
@@ -55,8 +69,9 @@ export function useWorkspace(workspace, onSignedOut) {
   const refreshFolders = async () => setFolders((await Api.listFolders()).items ?? []);
   const refreshTags = async () => setTags((await Api.listTags()).items ?? []);
   /** After changes that touch many documents at once. */
-  const refreshAll = async () => {
+  const refreshAll = async (isStale) => {
     const w = await loadWorkspace();
+    if (isStale?.()) return;
     syncSchemas(
       w.schemas.map((s) => {
         const mine = schemasRef.current.find((x) => x.id === s.id);
@@ -64,7 +79,17 @@ export function useWorkspace(workspace, onSignedOut) {
         return mine?.dirty ? { ...s, name: mine.name, desc: mine.desc, fields: mine.fields } : s;
       })
     );
-    setDocs(w.docs);
+    const leaving = new Set([...pendingDeletes].flatMap((p) => p.ids));
+    setDocs((ds) => {
+      const old = new Map(ds.map((d) => [d.id, d]));
+      const listed = new Set(w.docs.map((d) => d.id));
+      const kept = ds.filter((d) => linked.current.has(d.id) && !listed.has(d.id));
+      markDuplicates(kept, w.dupSets);
+      return [
+        ...w.docs.filter((d) => !leaving.has(d.id)).map((d) => withDetails(d, old.get(d.id))),
+        ...kept,
+      ];
+    });
     setFolders(w.folders);
     setTags(w.tags);
     setDupSets(w.dupSets);
@@ -73,6 +98,8 @@ export function useWorkspace(workspace, onSignedOut) {
     setAgents(w.agents);
     setSettings(w.settings);
   };
+  /** Documents opened by link that the list leaves out, such as the other copies of a duplicate. */
+  const linked = useRef(new Set());
   const reload = async (id) => {
     const fresh = await loadDocument(id, schemasRef.current);
     setDocs((ds) => {
@@ -82,13 +109,18 @@ export function useWorkspace(workspace, onSignedOut) {
     });
     return fresh;
   };
+  /** Counts the start and the end of every save, so a slow refresh can tell that it is outdated. */
+  const writes = useRef(0);
   const guard = async (fn) => {
+    writes.current += 1;
     try {
       await fn();
       return true;
     } catch (e) {
       showToast(`Nicht gespeichert: ${e.message || 'Fehler'}`);
       return false;
+    } finally {
+      writes.current += 1;
     }
   };
   // Documents in analysis are refreshed in the background until they settle.
@@ -98,22 +130,36 @@ export function useWorkspace(workspace, onSignedOut) {
     .join(',');
   useEffect(() => {
     if (!busyIds) return undefined;
+    let turn = 0;
     const t = setInterval(() => {
-      busyIds.split(',').forEach((id) => reload(id).catch(() => {}));
+      // A large import can queue thousands: ask for a few at a time, in turns.
+      const ids = busyIds.split(',');
+      const from = (turn * POLL_BATCH) % ids.length;
+      turn += 1;
+      ids.slice(from, from + POLL_BATCH).forEach((id) => reload(id).catch(() => {}));
     }, 4000);
     return () => clearInterval(t);
   }, [busyIds]);
-  // Automations and agents work on the server: look for new questions now and then, and when the
-  // person comes back to this window.
+  // Automations, agents and connectors work on the server: look for their results now and then, and
+  // when the person comes back to this window.
+  const seen = useRef(null);
   useEffect(() => {
-    const look = () => {
-      if (!document.hidden) refreshTasks();
+    const look = async () => {
+      if (document.hidden) return;
+      const before = writes.current;
+      const [mark] = await Promise.all([changeMark(), refreshTasks()]);
+      const changed = seen.current !== null && seen.current !== mark;
+      // A save that happened meanwhile is newer than what was just loaded.
+      if (changed) await refreshAll(() => writes.current !== before);
+      if (writes.current === before) seen.current = mark;
     };
-    const t = setInterval(look, 30000);
-    document.addEventListener('visibilitychange', look);
+    const quietly = () => look().catch(() => {});
+    quietly();
+    const t = setInterval(quietly, 30000);
+    document.addEventListener('visibilitychange', quietly);
     return () => {
       clearInterval(t);
-      document.removeEventListener('visibilitychange', look);
+      document.removeEventListener('visibilitychange', quietly);
     };
   }, []);
   const A = {
@@ -156,6 +202,16 @@ export function useWorkspace(workspace, onSignedOut) {
           then?.();
         },
       });
+    },
+    /** A document that a link points to but the list does not have; false when there is none. */
+    async openLinked(id) {
+      if ([...pendingDeletes].some((p) => p.ids.includes(id))) return false;
+      const fresh = await loadDocument(id, schemasRef.current).catch(() => null);
+      if (!fresh) return false;
+      linked.current.add(id);
+      markDuplicates([fresh], dupSets);
+      setDocs((ds) => (ds.some((d) => d.id === id) ? ds : [...ds, fresh]));
+      return true;
     },
     async retryMany(ids) {
       return guard(async () => {
@@ -381,8 +437,9 @@ export function useWorkspace(workspace, onSignedOut) {
       setDocs((ds) => ds.filter((d) => !ids.includes(d.id)));
       const pending = { ids: removed.map((d) => d.id) };
       pending.timer = setTimeout(async () => {
-        pendingDeletes.delete(pending);
         const results = await Promise.allSettled(pending.ids.map((id) => deleteDocumentNow(id)));
+        pendingDeletes.delete(pending);
+        writes.current += 1;
         const failed = removed.filter((_, i) => results[i].status === 'rejected');
         if (failed.length) {
           restore(failed);
@@ -425,6 +482,7 @@ export function useWorkspace(workspace, onSignedOut) {
         try {
           const dto = await Api.uploadFile(f, folderId);
           ok++;
+          writes.current += 1;
           setDocs((ds) => [
             {
               id: dto.id,

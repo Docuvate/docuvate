@@ -133,7 +133,7 @@ async function openOverview(page: Page, docId: string): Promise<void> {
   await page.addInitScript(() => {
     window.localStorage.setItem('docuvate.locale', 'de');
   });
-  await page.goto(`/documents/${docId}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webOrigin}/documents/${docId}`, { waitUntil: 'domcontentloaded' });
   await applyDocuvateLocale(page, 'de');
   await page.locator('.layout-workspace').waitFor({ state: 'visible', timeout: 300_000 });
   await showFieldOverview(page);
