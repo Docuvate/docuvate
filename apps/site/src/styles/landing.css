@@ -493,8 +493,9 @@
   margin: 0;
 }
 
-.docs-content .lp-shot,
 .docs-main .lp-shot {
+  --lp-radius: 14px;
+
   margin: 1.5rem 0;
 }
 
@@ -503,7 +504,7 @@
   width: 100%;
   height: auto;
   border: 1px solid var(--landing-band-hairline);
-  border-radius: var(--lp-radius, 14px);
+  border-radius: var(--lp-radius);
   box-shadow: 0 30px 60px -24px rgb(20 14 10 / 45%);
 }
 
