@@ -40,3 +40,29 @@ test.describe('question to try in the hero', () => {
     }
   });
 });
+
+test('the light of the waitlist stays behind the mascot on every screen', async ({ page }) => {
+  for (const width of [3440, 1920, 1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const off = await page.evaluate(() => {
+      const band = document.querySelector('#beta');
+      const mascot = document.querySelector('.lp-mascot-cta');
+      if (!band || !mascot) return null;
+      // resolve the position the gradient uses to pixels
+      const probe = document.createElement('i');
+      const [x = '', y = ''] = getComputedStyle(band)
+        .getPropertyValue('--lp-beta-light')
+        .trim()
+        .split(/ (?=\S+$)/);
+      probe.style.cssText = `position:absolute;left:${x};top:${y}`;
+      (band as HTMLElement).style.position = 'relative';
+      band.append(probe);
+      const p = probe.getBoundingClientRect();
+      const m = mascot.getBoundingClientRect();
+      return [p.x - (m.x + m.width / 2), p.y - (m.y + m.height / 2)].map(Math.abs);
+    });
+    expect(off, String(width)).not.toBeNull();
+    for (const distance of off ?? []) expect(distance, String(width)).toBeLessThan(60);
+  }
+});
