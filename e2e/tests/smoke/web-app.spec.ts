@@ -7,7 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 
-import { smokeFixtureStoragePath } from '../../helpers/smoke-fixture-auth';
+import { smokeFixtureCredentials, smokeFixtureStoragePath } from '../../helpers/smoke-fixture-auth';
 import { waitForDocumentExtractionReady } from '../../helpers/wait-for-layout-ir';
 
 const apiBase = process.env['E2E_API_URL'] ?? 'http://localhost:3001';
@@ -88,6 +88,31 @@ for (const view of VIEWS) {
     }
   });
 }
+
+test.describe('without a session', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  for (const view of VIEWS) {
+    test(`sign-in is readable, fits the window and works (${view.name})`, async ({ page }) => {
+      await page.setViewportSize(view.size);
+      await page.emulateMedia({ colorScheme: view.colorScheme, reducedMotion: 'reduce' });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      const button = page.getByRole('button', { name: 'Anmelden', exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect(violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
+
+      const { email, password } = smokeFixtureCredentials();
+      await page.getByLabel('E-Mail').fill(email);
+      await page.getByLabel('Passwort', { exact: true }).fill('falsch');
+      await button.click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await page.getByLabel('Passwort', { exact: true }).fill(password);
+      await button.click();
+      await expect(page.locator('.side')).toBeAttached({ timeout: 30_000 });
+    });
+  }
+});
 
 test('a title and a value entered by a person stay after a reload', async ({ page, request }) => {
   test.setTimeout(420_000);

@@ -14,6 +14,7 @@ import { reportError } from './error-reporting.js';
 import { BASE, html } from './lib/html.js';
 import { nav, useRoute } from './lib/router.js';
 import { usePersisted } from './lib/store.js';
+import { useTheme } from './lib/theme.js';
 import { Agent, Agents } from './screens/agents.js';
 import { Invite, ResetPassword, SignIn } from './screens/auth.js';
 import { Automation, Automations } from './screens/automations.js';
@@ -72,25 +73,6 @@ export function Root() {
     setSession(null);
     setWs(null);
   }} />`;
-}
-
-/** 'light', 'dark' or 'system'; the last one follows the device. */
-function useTheme() {
-  const [theme, setTheme] = usePersisted('theme', 'system');
-  const [deviceDark, setDeviceDark] = useState(
-    () => matchMedia('(prefers-color-scheme: dark)').matches
-  );
-  useEffect(() => {
-    const q = matchMedia('(prefers-color-scheme: dark)');
-    const on = () => setDeviceDark(q.matches);
-    q.addEventListener('change', on);
-    return () => q.removeEventListener('change', on);
-  }, []);
-  const dark = theme === 'system' ? deviceDark : theme === 'dark';
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  }, [dark]);
-  return { theme, dark, setTheme };
 }
 
 /** The list leaves out some documents (or is older than the link): ask the server before giving up. */
