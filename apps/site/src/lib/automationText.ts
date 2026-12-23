@@ -4,6 +4,7 @@ import {
   type AutomationDefinition,
   type AutomationValue,
   SCHEMA_FIELD_ROLE_LABELS,
+  SCHEMA_FIELD_ROLE_LABELS_EN,
   automationParameterOf,
 } from '@docuvate/contracts';
 
@@ -39,10 +40,9 @@ export function automationInWords(def: AutomationDefinition, locale: SiteLocale)
           'All values of a document are settled.'
         );
       if (!e.role) return missing(e.id);
-      const role = SCHEMA_FIELD_ROLE_LABELS[e.role];
       return t(
-        `Das Datum „${role}“ ist in höchstens ${preset(e.days)} Tagen.`,
-        `The date “${role}” is at most ${preset(e.days)} days away.`
+        `Das Datum „${SCHEMA_FIELD_ROLE_LABELS[e.role]}“ ist in höchstens ${preset(e.days)} Tagen.`,
+        `The date “${SCHEMA_FIELD_ROLE_LABELS_EN[e.role]}” is at most ${preset(e.days)} days away.`
       );
     }),
     ...def.conditions.map((c) => {

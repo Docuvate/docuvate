@@ -42,7 +42,8 @@ function headingSize(text) {
 
 /** @param {{ eyebrow: string, heading: string, text: string, chips: string[] }} card */
 export async function renderSocialCard({ eyebrow, heading, text, chips }) {
-  const shown = chips.slice(0, 5);
+  // A heading over two lines leaves room for two rows of chips.
+  const shown = chips.slice(0, heading.length > 18 ? 3 : 5);
   const tree = box(
     {
       width: '100%',

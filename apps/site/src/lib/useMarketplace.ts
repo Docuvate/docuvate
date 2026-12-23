@@ -5,9 +5,14 @@ import {
   BUILTIN_LABEL_SETS,
   BUILTIN_SCHEMA_CATALOG,
   MARKETPLACE_CATEGORIES,
+  localizeAutomation,
+  localizeLabelSet,
+  localizeSchema,
   type PublicMarketplaceDto,
 } from '@docuvate/contracts';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+import { useLocale } from '../context/LocaleContext';
 
 const MARKETPLACE_URL =
   (import.meta.env.VITE_MARKETPLACE_URL as string | undefined) ??
@@ -38,8 +43,16 @@ async function load(): Promise<PublicMarketplaceDto | null> {
   }
 }
 
-/** The marketplace of app.docuvate.de. `settled` tells that no further entries will arrive. */
-export function useMarketplace(): { market: PublicMarketplaceDto; settled: boolean } {
+/**
+ * The marketplace of app.docuvate.de in the language of the page. `original` holds the entries as they
+ * are called in the app; `settled` tells that no further entries will arrive.
+ */
+export function useMarketplace(): {
+  market: PublicMarketplaceDto;
+  original: PublicMarketplaceDto;
+  settled: boolean;
+} {
+  const locale = useLocale().locale === 'en' ? 'en' : 'de';
   const [state, setState] = useState({ market: SHIPPED, settled: false });
   useEffect(() => {
     let on = true;
@@ -52,5 +65,15 @@ export function useMarketplace(): { market: PublicMarketplaceDto; settled: boole
       on = false;
     };
   }, []);
-  return state;
+  const { market: original, settled } = state;
+  const market = useMemo(
+    () => ({
+      ...original,
+      schemas: original.schemas.map((e) => localizeSchema(e, locale)),
+      labelSets: original.labelSets.map((e) => localizeLabelSet(e, locale)),
+      automations: original.automations.map((e) => localizeAutomation(e, locale)),
+    }),
+    [original, locale]
+  );
+  return { market, original, settled };
 }

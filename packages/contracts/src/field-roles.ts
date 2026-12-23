@@ -44,6 +44,18 @@ export const SCHEMA_FIELD_ROLE_LABELS: Record<SchemaFieldRole, string> = {
   reference: 'Vorgang',
 };
 
+export const SCHEMA_FIELD_ROLE_LABELS_EN: Record<SchemaFieldRole, string> = {
+  due: 'Due date',
+  deadline: 'Deadline',
+  notice_deadline: 'Cancel by',
+  term_end: 'End of term',
+  valid_until: 'Valid until',
+  appointment: 'Appointment',
+  payable: 'Payable',
+  receivable: 'Receivable',
+  reference: 'Case',
+};
+
 export function isDateFieldRole(role: string | null | undefined): role is DateFieldRole {
   return (DATE_FIELD_ROLES as readonly string[]).includes(role ?? '');
 }

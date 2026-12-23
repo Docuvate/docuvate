@@ -29,6 +29,19 @@ test.describe('schema gallery showcase', () => {
     expect(await res.text()).toContain('<title>Zählerstand');
   });
 
+  test('the English marketplace is in English and names the German entry in the app', async ({
+    page,
+  }) => {
+    await page.goto('/en/marktplatz');
+    await page.getByRole('searchbox').fill('Eingangsrechnung');
+    await page.getByRole('link', { name: /Supplier invoice/ }).click();
+    await expect(page).toHaveTitle(/^Supplier invoice: Schema with \d+ fields/);
+    await expect(page.locator('.schemas-fields')).toContainText('Invoice number');
+    await expect(page.locator('.schemas-detail-head')).toContainText(
+      'In the app: Eingangsrechnung'
+    );
+  });
+
   test('label sets tab lists sets and links into the app', async ({ page }) => {
     await page.goto('/marktplatz/labels');
     await expect(page.locator('.schemas-card').first()).toBeVisible();
