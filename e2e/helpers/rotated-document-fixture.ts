@@ -8,6 +8,8 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { type PageRotationDeg, rotatedSyntheticPdf } from './rotated-page-fixture';
 import { waitForDocumentLayoutIrReady, waitForSmokeApiReady } from './wait-for-layout-ir';
 
+const webBase = process.env['E2E_WEB_URL'] ?? 'http://localhost:5173';
+
 function readUploadedDocumentId(body: unknown): string {
   if (typeof body === 'object' && body !== null && 'id' in body && typeof body.id === 'string') {
     return body.id;
@@ -125,7 +127,7 @@ export async function assertLayoutIrReadable(
 }
 
 export async function openRotatedDocumentPage(page: Page, docId: string): Promise<void> {
-  await page.goto(`/documents/${docId}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webBase}/documents/${docId}`, { waitUntil: 'domcontentloaded' });
   await page.locator('.pdf-viewer, .layout-workspace').first().waitFor({
     state: 'visible',
     timeout: 300_000,
