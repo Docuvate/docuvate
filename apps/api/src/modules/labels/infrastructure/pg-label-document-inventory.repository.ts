@@ -10,7 +10,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 
 import {
-  parseDate,
   parseEnum,
   parseNumber,
   parseString,
@@ -19,6 +18,7 @@ import {
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import {
   buildDescIdTiebreakerKeyset,
+  cursorTimestampSql,
   decodeIdTiebreakerCursor,
   encodeIdTiebreakerCursor,
 } from '../../../shared/infrastructure/pagination/id-tiebreaker-cursor.js';
@@ -105,7 +105,8 @@ export class PgLabelDocumentInventoryRepository {
     params.push(fetchLimit);
 
     const result = await this.pool.query(
-      `SELECT d.id, d.title, d.filename, d.status, d.created_at,
+      `SELECT d.id, d.title, d.filename, d.status,
+        ${cursorTimestampSql('d.created_at')} AS cursor_ts,
         COALESCE(
           json_agg(
             json_build_object('id', t.id, 'is_inbox', t.is_inbox)
@@ -150,7 +151,7 @@ export class PgLabelDocumentInventoryRepository {
       nextCursor = encodeIdTiebreakerCursor({
         v: 1,
         id: parseString(last.id),
-        sortValue: parseDate(last.created_at).toISOString(),
+        sortValue: parseString(last.cursor_ts),
       });
     }
 

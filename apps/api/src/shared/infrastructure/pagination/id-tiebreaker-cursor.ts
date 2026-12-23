@@ -58,6 +58,14 @@ export function decodeIdTiebreakerCursor(cursor: string): IdTiebreakerCursorPayl
   };
 }
 
+/**
+ * Text of a timestamp for a cursor, in the microseconds Postgres stores. A JS Date only holds
+ * milliseconds: a cursor made from one skips (DESC) or repeats (ASC) rows of the same millisecond.
+ */
+export function cursorTimestampSql(columnSql: string): string {
+  return `to_char(${columnSql} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+}
+
 interface IdTiebreakerKeysetSql {
   conditionSql: string;
   params: unknown[];

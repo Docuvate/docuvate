@@ -238,7 +238,7 @@ export class PgWorkspaceRepository {
     const result = await this.pool.query(
       `SELECT v.*
        FROM saved_document_views v
-       WHERE v.owner_user_id = $1 OR v.visibility = 'shared'
+       WHERE (v.owner_user_id = $1 OR v.visibility = 'shared')
        ${keysetSql}
        ORDER BY v.position ASC, v.id ASC
        LIMIT $${String(params.length)}`,

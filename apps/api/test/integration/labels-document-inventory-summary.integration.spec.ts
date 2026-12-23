@@ -16,7 +16,9 @@ import {
 
 describe('label document inventory summary', () => {
   const pool = getIntegrationPool();
-  const useCase = new GetLabelDocumentInventoryUseCase(new PgLabelDocumentInventoryRepository(pool));
+  const useCase = new GetLabelDocumentInventoryUseCase(
+    new PgLabelDocumentInventoryRepository(pool)
+  );
   let userId: string;
   let tagId: string;
 
@@ -76,5 +78,18 @@ describe('label document inventory summary', () => {
     });
     expect(second.items).toHaveLength(1);
     expect(second.hasMore).toBe(false);
+  });
+
+  it('does not skip documents created in the same moment', async () => {
+    await pool.query(
+      `UPDATE documents SET created_at = '2026-12-01T10:00:00.123456Z' WHERE user_id = $1`,
+      [userId]
+    );
+    const first = await useCase.execute(userId, { limit: 2 });
+    const second = await useCase.execute(userId, {
+      limit: 2,
+      cursor: first.nextCursor ?? undefined,
+    });
+    expect(new Set([...first.items, ...second.items].map((d) => d.id)).size).toBe(3);
   });
 });

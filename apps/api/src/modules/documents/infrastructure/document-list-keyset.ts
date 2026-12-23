@@ -147,10 +147,10 @@ export function cursorPayloadFromDocumentRow(
   order: SortOrder,
   row: {
     id: string;
-    updated_at: Date;
-    created_at: Date;
+    updatedAt: string;
+    createdAt: string;
     title: string;
-    document_date: Date | null;
+    documentDate: string | null;
   }
 ): DocumentListCursorPayload {
   const base = {
@@ -161,16 +161,13 @@ export function cursorPayloadFromDocumentRow(
   };
   switch (sortField) {
     case 'updatedAt':
-      return { ...base, updatedAt: row.updated_at.toISOString() };
+      return { ...base, updatedAt: row.updatedAt };
     case 'createdAt':
-      return { ...base, createdAt: row.created_at.toISOString() };
+      return { ...base, createdAt: row.createdAt };
     case 'title':
       return { ...base, title: row.title };
     case 'documentDate':
-      return {
-        ...base,
-        documentDate: row.document_date ? row.document_date.toISOString().slice(0, 10) : null,
-      };
+      return { ...base, documentDate: row.documentDate };
     default: {
       const _exhaustive: never = sortField;
       throw new Error(`Unsupported sort field: ${String(_exhaustive)}`);

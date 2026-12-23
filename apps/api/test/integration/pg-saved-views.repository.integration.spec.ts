@@ -53,6 +53,26 @@ describe('PgWorkspaceRepository saved views (Testcontainers Postgres)', () => {
     }).toThrow(ForbiddenError);
   });
 
+  it('pages through own views without repeating them', async () => {
+    for (let position = 0; position < 3; position += 1) {
+      await repo.createView(
+        randomUUID(),
+        ownerId,
+        { name: `View ${String(position)}`, searchQuery: '', inbox: true },
+        position
+      );
+    }
+    const mine: string[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 20; page += 1) {
+      const result = await repo.listViewsPageForUser(ownerId, { limit: 1, cursor });
+      mine.push(...result.items.filter((v) => v.ownerUserId === ownerId).map((v) => v.name));
+      if (!result.nextCursor) break;
+      cursor = result.nextCursor;
+    }
+    expect(mine).toEqual(['View 0', 'View 1', 'View 2']);
+  });
+
   it('lists shared views for all users', async () => {
     const id = randomUUID();
     await repo.createView(

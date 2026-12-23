@@ -45,7 +45,11 @@ describe('document list keyset pagination', () => {
   });
 
   it('returns pages with stable ordering and cursor', async () => {
-    const first = await repo.listPageForUser(userId, { limit: 2, sort: 'updatedAt', order: 'desc' });
+    const first = await repo.listPageForUser(userId, {
+      limit: 2,
+      sort: 'updatedAt',
+      order: 'desc',
+    });
     expect(first.entities).toHaveLength(2);
     expect(first.hasMore).toBe(true);
     expect(first.nextCursor).toBeTruthy();
@@ -96,6 +100,33 @@ describe('document list keyset pagination', () => {
       });
       const ids = [...first.entities, ...second.entities].map((doc) => doc.id);
       expect(new Set(ids).size).toBe(4);
+    }
+  });
+
+  it('neither skips nor repeats documents that share a timestamp or differ by microseconds', async () => {
+    await pool.query(
+      `UPDATE documents SET updated_at = '2026-12-01T10:00:00.123456Z', created_at = '2026-12-01T10:00:00.123456Z'
+       WHERE user_id = $1`,
+      [userId]
+    );
+    await pool.query(
+      `UPDATE documents SET updated_at = '2026-12-01T10:00:00.123400Z', created_at = '2026-12-01T10:00:00.123400Z'
+       WHERE user_id = $1 AND title = 'Doc 0'`,
+      [userId]
+    );
+    for (const sort of ['updatedAt', 'createdAt'] as const) {
+      for (const order of ['asc', 'desc'] as const) {
+        const seen: string[] = [];
+        let cursor: string | undefined;
+        for (let page = 0; page < 10; page += 1) {
+          const result = await repo.listPageForUser(userId, { limit: 1, sort, order, cursor });
+          seen.push(...result.entities.map((d) => d.id));
+          if (!result.nextCursor) break;
+          cursor = result.nextCursor;
+        }
+        expect(seen, `${sort} ${order}`).toHaveLength(5);
+        expect(new Set(seen).size, `${sort} ${order}`).toBe(5);
+      }
     }
   });
 });

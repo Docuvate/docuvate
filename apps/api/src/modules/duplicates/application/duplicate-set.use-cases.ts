@@ -60,14 +60,9 @@ export class ListDuplicateSetsUseCase {
       }));
     const grouped = groupDuplicateSetsWithHashSubsets(pairs, hashPairs);
     const filtered =
-      focusDocumentId != null
-        ? grouped.filter((ids) => ids.includes(focusDocumentId))
-        : grouped;
+      focusDocumentId != null ? grouped.filter((ids) => ids.includes(focusDocumentId)) : grouped;
 
-    const pairMeta = new Map<
-      string,
-      { similarity: number; source: DuplicateCandidateSource }
-    >();
+    const pairMeta = new Map<string, { similarity: number; source: DuplicateCandidateSource }>();
     for (const row of rows) {
       const key = pairKey(row.documentId, row.candidateDocumentId);
       const existing = pairMeta.get(key);
@@ -141,7 +136,8 @@ export class ListDuplicateSetsUseCase {
       if (b.maxSimilarity !== a.maxSimilarity) {
         return b.maxSimilarity - a.maxSimilarity;
       }
-      return b.setId.localeCompare(a.setId);
+      // Same order as the page cursor compares in: by code unit, not by locale.
+      return a.setId < b.setId ? 1 : -1;
     });
 
     if (!pagination) {
@@ -154,9 +150,7 @@ export class ListDuplicateSetsUseCase {
     }
 
     const limit = clampCursorListLimit(pagination.limit);
-    const cursorPayload = pagination.cursor
-      ? decodeIdTiebreakerCursor(pagination.cursor)
-      : null;
+    const cursorPayload = pagination.cursor ? decodeIdTiebreakerCursor(pagination.cursor) : null;
 
     return sliceSortedCursorPage({
       sorted,
