@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { AppShot } from '../components/AppShot';
 import { DocsCallout } from '../components/DocsCallout';
 import { DocsCards } from '../components/DocsCards';
 import { DocsPageLayout } from '../components/DocsPageLayout';
@@ -88,6 +89,14 @@ export function DocsGuidePage({ guide }: { guide: DocsGuideKey }) {
           {section.cards ? <DocsCards /> : null}
           {section.figure ? (
             <DocsFigure kind={section.figure.kind} caption={section.figure.caption} />
+          ) : null}
+          {section.shot ? (
+            <AppShot
+              name={section.shot.name}
+              height={section.shot.height}
+              phoneHeight={section.shot.phoneHeight}
+              text={section.shot}
+            />
           ) : null}
           {section.bullets?.length ? (
             <ul>

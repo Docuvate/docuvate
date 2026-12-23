@@ -375,6 +375,14 @@ export const cloudGuidesDe: CloudGuides = {
           'Bei einem Bauvorhaben kommen Angebot, Aufmaß, Abnahmeprotokoll, Mängelanzeige und mehrere Rechnungen zusammen. Tragen sie dieselbe Auftragsnummer, macht Docuvate daraus einen **Vorgang**: einen Balken vom ersten Dokument bis zum letzten Termin.',
           'Klicken Sie auf den Balken, um alle Dokumente der Reihe nach zu sehen.',
         ],
+        shot: {
+          name: 'cases',
+          height: 503,
+          phoneHeight: 815,
+          caption:
+            'Vier Bauvorhaben eines erfundenen Betriebs. Geöffnet ist das Dach im Lindenweg: Die Rechnungen liegen 1.250 € über dem Angebot, und bis 15. Januar sind noch Mängel zu beseitigen.',
+          alt: 'Zeitverlauf in Docuvate mit vier Aufträgen als Balken. Unter dem Auftrag AU-2026-118 stehen Angebot, Aufmaß, zwei Abschläge, Abnahme und Schlussrechnung mit Datum und Betrag.',
+        },
         bullets: [
           '**Nächste Frist:** steht direkt am Balken, zum Beispiel „Mängel beseitigen bis 15.01.“, egal aus welchem Dokument sie kommt.',
           '**Rechnungssumme:** Abschlags- und Schlussrechnungen werden zusammengezählt. Das Angebot steht mit seinem Betrag daneben und zählt nicht mit. So sehen Sie, ob ein Auftrag teurer wird als angeboten.',

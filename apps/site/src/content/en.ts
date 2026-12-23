@@ -138,6 +138,15 @@ export const enContent: SiteContent = {
       caption: 'The overview in Docuvate, with sample data. The app is in German for now.',
       alt: 'Overview in Docuvate: a timeline with invoices, two contracts and the last day to cancel, with upcoming dates below.',
     },
+    trades: {
+      kicker: 'For trades and construction',
+      heading: 'One order. One line.',
+      lead: 'Offer, measurement, part invoices, acceptance, final invoice: Docuvate puts together what carries the same order number. You see the next deadline and whether the invoices still match the offer.',
+      caption:
+        'Four building projects of an invented firm; the app is in German. The roof at Lindenweg is open: its invoices are €1,250 above the offer, and defects have to be fixed by 15 January.',
+      alt: 'Docuvate timeline with four orders as bars. Below order AU-2026-118: offer, measurement, two part invoices, acceptance and final invoice with date and amount.',
+      cta: 'How to follow an order',
+    },
     flow: {
       kicker: 'How it works',
       heading: 'Upload, confirm, stay in the know',

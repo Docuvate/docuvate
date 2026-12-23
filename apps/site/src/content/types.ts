@@ -49,6 +49,15 @@ export type LandingContent = {
   };
   /** Real app pictures with sample documents, see public/app. */
   timeline: { heading: string; lead: string; caption: string; alt: string };
+  /** One order from offer to final invoice, for trades. */
+  trades: {
+    kicker: string;
+    heading: string;
+    lead: string;
+    caption: string;
+    alt: string;
+    cta: string;
+  };
   flow: { kicker: string; heading: string; lead: string; steps: LandingCard[] };
   principles: {
     kicker: string;
