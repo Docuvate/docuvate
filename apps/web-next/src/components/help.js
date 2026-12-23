@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
-import { isRead } from '../state/model.js';
+import { hintAfterTour, tourOffer, tourSteps } from '../state/tour.js';
 import { Btn, IconBtn } from './kit.js';
 
 const MASCOT = '/mascot/mascot-base/mascot-base-480.webp';
@@ -78,66 +78,6 @@ const HELP_OF = {
   marketplace: 'structure',
 };
 
-/** `at`: the places a step points to; the first visible one wins (on phones that is the menu). */
-const TOUR = [
-  {
-    to: 'overview',
-    at: ['data'],
-    docs: true,
-    t: 'Hier sehen Sie, was wann ansteht',
-    b: 'Jede Zeile ist eine Dokumentart. Kästchen sind Zahlungen, Balken sind Laufzeiten. Ein Klick öffnet das Dokument.',
-  },
-  {
-    to: 'overview',
-    at: ['import', 'menu'],
-    t: 'Neue Dokumente kommen über „Importieren“',
-    b: 'Oder Sie ziehen Dateien einfach ins Fenster. Docuvate liest sie im Hintergrund, Sie können weiterarbeiten.',
-  },
-  {
-    to: 'documents',
-    at: ['views'],
-    t: 'Vier Ansichten, dieselben Dokumente',
-    b: 'Als Liste, in Ordnern, als Tabelle mit den gelesenen Daten oder als Kalender mit Zahlungen und Fristen.',
-  },
-  {
-    to: 'folders',
-    at: ['columns'],
-    t: 'Ordner blättern Sie in Spalten durch',
-    b: 'Klicken Sie einen Ordner an, dann öffnet sich rechts sein Inhalt. Dokumente verschieben Sie, indem Sie sie auf einen Ordner ziehen.',
-  },
-  {
-    to: 'tasks',
-    at: ['question'],
-    open: true,
-    t: 'Aufgaben: Hier entscheiden Sie',
-    b: 'Links steht, was zuerst dran ist. In der Mitte sehen Sie die Stelle im Dokument, rechts antworten Sie mit einem Klick.',
-  },
-  {
-    to: 'overview',
-    at: ['autos', 'menu'],
-    section: 'automations',
-    t: 'Automationen nehmen Ihnen Arbeit ab',
-    b: 'Zum Beispiel an Kündigungsfristen denken. Die Zahl daneben zeigt, wo eine Automation eine Antwort von Ihnen braucht.',
-  },
-  {
-    to: 'agents',
-    at: ['agents'],
-    t: 'Agenten erledigen mehrere Schritte',
-    b: 'Verbinden Sie Ihren eigenen KI-Assistenten. Ergebnisse geben Sie unter „Aufgaben“ frei.',
-  },
-  {
-    to: 'marketplace',
-    at: ['market'],
-    t: 'Einrichten müssen Sie nur einmal',
-    b: 'Holen Sie sich fertige Schemas und Label-Sets. Danach brauchen Sie diesen Bereich kaum noch.',
-  },
-  {
-    to: 'overview',
-    at: ['help'],
-    t: 'Und wenn etwas unklar ist',
-    b: 'Beim Maskottchen unten rechts bekommen Sie auf jeder Seite die passende Hilfe. Die Tour können Sie dort jederzeit wiederholen.',
-  },
-];
 const visible = (el) => {
   const r = el?.getBoundingClientRect();
   return (
@@ -209,19 +149,14 @@ export function Help({ toast, onCloseToast }) {
   const start = () => {
     setHelp(false);
     A.setImportOpen(false);
-    setTour({
-      i: 0,
-      steps: TOUR.filter(
-        (s) => (!s.docs || S.docs.some((d) => isRead(d) && d.schema)) && (!s.open || S.open.length)
-      ),
-    });
+    setTour({ i: 0, steps: tourSteps(S) });
   };
   const close = () => {
     setHelp(false);
     setTour(null);
   };
   const finish = () => {
-    A.hideHint();
+    A.setHint(hintAfterTour(S));
     close();
   };
   useEffect(() => {
@@ -234,6 +169,7 @@ export function Help({ toast, onCloseToast }) {
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [!!step, help]);
+  const offer = tourOffer(S);
   const last = step && tour.i === tour.steps.length - 1;
   const move = (d) => setTour({ ...tour, i: tour.i + d });
   return html`<div class="corner ui">
@@ -264,7 +200,7 @@ export function Help({ toast, onCloseToast }) {
             </section>`
           : null
       }
-      ${S.hint && route[0] === 'overview' && !help && !step ? html`<span class="hint">Neu hier? <button type="button" class="lnk" onClick=${start}>Tour starten</button><${IconBtn} n="x" s=${14} label="Hinweis ausblenden" onClick=${A.hideHint} /></span>` : null}
+      ${offer && !toast && route[0] === 'overview' && !help && !step ? html`<span class="hint">${offer} <button type="button" class="lnk" onClick=${start}>Tour starten</button><${IconBtn} n="x" s=${14} label="Hinweis ausblenden" onClick=${() => A.setHint(false)} /></span>` : null}
       <button
         type="button"
         class="masc"

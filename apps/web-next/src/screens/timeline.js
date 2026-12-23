@@ -116,11 +116,15 @@ export function Timeline() {
               (x.start < from ? ' in' : '') +
               (!x.stop || x.stop > end ? ' on' : '') +
               (x.unsure ? ' maybe' : '');
+            // The title starts after a diamond that sits on the beginning of the bar.
+            const mark = x.notice ? X(x.notice) - left : -100;
+            const room =
+              mark > -3 && mark < 12 ? { paddingLeft: `calc(${Math.max(0, mark)}% + 14px)` } : {};
             return html`<div class="tl-l" key=${x.d.id}>
               <button
                 type="button"
                 class=${cls}
-                style=${{ left: left + '%', width: Math.max(1, right - left) + '%' }}
+                style=${{ left: left + '%', width: Math.max(1, right - left) + '%', ...room }}
                 aria-label=${text.join(', ')}
                 title=${text.join(' · ')}
                 onClick=${() => nav('doc/' + x.d.id)}
