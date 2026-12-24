@@ -9,8 +9,8 @@
     "./factories": "./src/factories/index.ts"
   },
   "dependencies": {
-    "@testcontainers/postgresql": "^10.28.0",
-    "testcontainers": "^10.28.0",
+    "@testcontainers/postgresql": "^12.2.3",
+    "testcontainers": "^12.2.3",
     "uuid": "^11.0.0"
   },
   "devDependencies": {
