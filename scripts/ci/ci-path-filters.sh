@@ -23,6 +23,11 @@ diff_names() {
     git diff --name-only "$before" "$after"
     return
   fi
+  # Manual run on a branch: everything the branch changes, not only its last commit.
+  if [[ "${GITHUB_REF:-}" != "refs/heads/main" ]] && base="$(git merge-base origin/main HEAD 2>/dev/null)"; then
+    git diff --name-only "$base" HEAD
+    return
+  fi
   git diff --name-only HEAD~1 HEAD
 }
 
