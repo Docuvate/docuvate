@@ -250,6 +250,9 @@ importers:
       '@docuvate/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@docuvate/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
       '@fontsource-variable/inter':
         specifier: ^5.3.2
         version: 5.3.2

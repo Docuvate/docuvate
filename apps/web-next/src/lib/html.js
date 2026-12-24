@@ -46,4 +46,4 @@ export function Icon({ n, s = 16, c }) {
 }
 
 export const Swatch = ({ c }) =>
-  html`<span class="lbl-dot" style=${{ background: c || 'var(--muted)' }}></span>`;
+  html`<span class="lbl-dot" style=${{ background: c || 'var(--dv-color-text-subtle)' }}></span>`;

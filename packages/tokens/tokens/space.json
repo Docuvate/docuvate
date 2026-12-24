@@ -64,6 +64,14 @@
     }
   },
   "control": {
+    "height-xs": {
+      "value": "{control.icon-btn-sm}",
+      "comment": "Fields in the editor's ribbon and status bar (desktop only)."
+    },
+    "height-md": {
+      "value": "{control.icon-btn-md}",
+      "comment": "Fields and buttons on work surfaces."
+    },
     "height-sm": {
       "value": "2rem",
       "comment": "Compact controls in dense tables and toolbars (desktop only)."

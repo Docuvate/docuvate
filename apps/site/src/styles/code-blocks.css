@@ -23,7 +23,7 @@
   font-family: var(--dv-font-family-mono);
   font-size: 0.88em;
   padding: 0.12em 0.38em;
-  border-radius: 4px;
+  border-radius: var(--dv-radius-sm);
   background: var(--dv-color-bg-overlay);
   border: 1px solid var(--dv-color-border);
   color: var(--dv-color-text);
@@ -39,7 +39,7 @@
   align-items: flex-start;
   margin: var(--dv-space-md) 0 var(--dv-space-lg);
   padding: var(--dv-space-sm) var(--dv-space-md);
-  border-radius: 8px;
+  border-radius: var(--dv-radius-md);
   border: 1px solid var(--dv-color-border);
   background: var(--dv-color-bg-overlay);
   font-size: var(--dv-font-size-sm);
@@ -89,7 +89,7 @@
 .code-panel-shell {
   position: relative;
   border: 1px solid var(--dv-color-border);
-  border-radius: 8px;
+  border-radius: var(--dv-radius-md);
   overflow: hidden;
   background: var(--dv-color-bg-overlay);
 }
@@ -169,7 +169,7 @@
   padding: 0.55rem 0.65rem;
   overflow-x: auto;
   max-width: 100%;
-  font-size: 0.75rem;
+  font-size: var(--dv-font-size-xs);
   line-height: 1.45;
   tab-size: 2;
   -webkit-overflow-scrolling: touch;

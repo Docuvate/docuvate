@@ -109,7 +109,7 @@ export function DataViews({ sub }) {
         >${v.text} ?</a
       >`;
     return html`<span
-      >${v.text}${current && v.confirmed ? html` <${Icon} n="check" s=${12} c="var(--ok)" />` : null}</span
+      >${v.text}${current && v.confirmed ? html` <${Icon} n="check" s=${12} c="var(--dv-color-ok)" />` : null}</span
     >`;
   };
   const toggle = (id) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);

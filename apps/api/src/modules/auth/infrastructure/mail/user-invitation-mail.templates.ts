@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { UserInvitationMailPayload } from '../../domain/invite-mailer.port.js';
 
-/** Light theme colors from @docuvate/tokens (dist/js/tokens.js colorLight). */
+/** Light colours of packages/tokens/tokens/color.json; its governance test keeps them in step. */
 const mailColors = {
-  colorText: '#0f172a',
-  colorTextMuted: '#475569',
-  colorAccent: '#2f3e8c',
+  colorText: '#1f2226',
+  colorTextMuted: '#4c5258',
+  colorAccent: '#a8451c',
   colorAccentContrast: '#ffffff',
 };
 

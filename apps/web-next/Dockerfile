@@ -3,9 +3,11 @@ RUN corepack enable && corepack prepare pnpm@10.34.6 --activate
 WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/tokens/package.json packages/tokens/
 COPY apps/web-next/package.json apps/web-next/
 RUN pnpm install --frozen-lockfile=false --ignore-scripts --filter @docuvate/web-next...
 COPY packages/contracts packages/contracts
+COPY packages/tokens packages/tokens
 COPY apps/web-next apps/web-next
 RUN pnpm --filter "@docuvate/web-next..." build
 

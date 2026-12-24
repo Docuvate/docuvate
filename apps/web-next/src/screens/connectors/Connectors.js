@@ -97,16 +97,16 @@ export function Connectors() {
                                       }}
                                       onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()}
                                     />`
-                                  : html`<div style=${{ fontWeight: 600 }}>${c.displayName}</div>`
+                                  : html`<div style=${{ fontWeight: 'var(--dv-font-weight-semibold)' }}>${c.displayName}</div>`
                               }
-                              <div class="muted" style=${{ fontSize: 12 }}>
+                              <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>
                                 ${plugin(c.pluginId) ? pluginName(plugin(c.pluginId)) : c.pluginId}${c.enabled === false ? ' · pausiert' : ''}
                                 · seit
                                 ${fmtDate(c.createdAt.slice(0, 10))}${c.sync?.lastRunAt ? ' · zuletzt abgerufen ' + fmtDate(c.sync.lastRunAt.slice(0, 10)) : ''}
                               </div>
-                              ${c.sync?.lastErrorKey ? html`<div class="error-t" role="status" style=${{ fontSize: 12, marginTop: 2 }}>${t(c.sync.lastErrorKey) || c.sync.lastErrorKey}</div>` : null}
+                              ${c.sync?.lastErrorKey ? html`<div class="error-t" role="status" style=${{ fontSize: 'var(--dv-font-size-xs)', marginTop: 'var(--dv-space-3xs)' }}>${t(c.sync.lastErrorKey) || c.sync.lastErrorKey}</div>` : null}
                             </div>
-                            <span style=${{ display: 'flex', gap: 6 }}
+                            <span style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}
                               >${SCOPE_PLUGINS.includes(c.pluginId) ? html`<button class="btn sm" onClick=${() => setSources(c)}>Quellen</button>` : null}${c.pluginId === 'paperless' ? html`<button class="btn sm" onClick=${() => setPaperless(c)}>Import</button>` : null}<button
                                 class="btn sm"
                                 onClick=${() => setEdit(side + c.id)}
@@ -122,11 +122,11 @@ export function Connectors() {
                           </div>`;
   const available = (k) =>
     html`<div key=${k.id} class="item">
-                      <div style=${{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
                         <${Icon} n=${PLUGIN_ICON[k.id] ?? 'plug'} /><b>${pluginName(k)}</b
-                        >${k.capabilities.length > 1 ? html`<span class="muted" style=${{ marginLeft: 'auto', fontSize: 12 }}>Eingang und Ausgang</span>` : null}
+                        >${k.capabilities.length > 1 ? html`<span class="muted" style=${{ marginLeft: 'auto', fontSize: 'var(--dv-font-size-xs)' }}>Eingang und Ausgang</span>` : null}
                       </div>
-                      <div class="t2" style=${{ fontSize: 12.5 }}>${t(k.descriptionKey)}</div>
+                      <div class="t2" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${t(k.descriptionKey)}</div>
                       <button
                         class="btn sm"
                         style=${{ justifySelf: 'start' }}
@@ -142,7 +142,7 @@ export function Connectors() {
         ? html`<p class="muted">Wird geladen …</p>`
         : data.error
           ? html`<div class="reason">
-              <${Icon} n="triangle-alert" c="var(--err)" /><span
+              <${Icon} n="triangle-alert" c="var(--dv-color-error-text)" /><span
                 >Konnektoren konnten nicht geladen werden: ${data.error}</span
               >
             </div>`

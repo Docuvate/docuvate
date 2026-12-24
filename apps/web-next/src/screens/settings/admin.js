@@ -70,14 +70,14 @@ export function AuditLog({ users }) {
     ${items.map((e) => {
       const [cls, label] = AUDIT_OUTCOME[e.outcome] || ['b-neutral', e.outcome];
       return html`<tr key=${e.id}>
-      <td class="num" style=${{ whiteSpace: 'nowrap', paddingRight: 12 }}>${new Date(e.occurredAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' })}</td>
-      <td style=${{ paddingRight: 12 }}>${e.actorId ? names[e.actorId] || e.actorId : '—'}${e.actorKind === 'token' ? html`<span class="muted"> · Token</span>` : null}</td>
-      <td style=${{ paddingRight: 12 }} title=${e.action}>${auditLabel(e.action)}${e.targetId ? html`<span class="muted"> · ${names[e.targetId] || e.targetId}</span>` : null}</td>
+      <td class="num" style=${{ whiteSpace: 'nowrap', paddingRight: 'var(--dv-space-sm)' }}>${new Date(e.occurredAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' })}</td>
+      <td style=${{ paddingRight: 'var(--dv-space-sm)' }}>${e.actorId ? names[e.actorId] || e.actorId : '—'}${e.actorKind === 'token' ? html`<span class="muted"> · Token</span>` : null}</td>
+      <td style=${{ paddingRight: 'var(--dv-space-sm)' }} title=${e.action}>${auditLabel(e.action)}${e.targetId ? html`<span class="muted"> · ${names[e.targetId] || e.targetId}</span>` : null}</td>
       <td><span class=${'badge ' + cls}>${label}</span></td>
       <td class="muted num">${e.clientAddress || '—'}</td></tr>`;
     })}
     </tbody></table>
-    ${next ? html`<div style=${{ marginTop: 12 }}><button class="btn" onClick=${() => load(next)}>Ältere laden</button></div>` : null}`;
+    ${next ? html`<div style=${{ marginTop: 'var(--dv-space-sm)' }}><button class="btn" onClick=${() => load(next)}>Ältere laden</button></div>` : null}`;
 }
 
 export function Members({ users, reload }) {
@@ -107,8 +107,8 @@ export function Members({ users, reload }) {
     <div class="srow"><div><div class="n">Mitglieder</div><div class="d">${users?.length ?? 0} Konten. Neue Personen kommen nur per Einladung dazu.</div></div><button class="btn sm" onClick=${() => setForm({ email: '', name: '', role: 'member' })}><${Icon} n="user-plus" s=${14} />Einladen</button></div>
     ${
       form
-        ? html`<form class="srow" onSubmit=${invite}><div style=${{ display: 'grid', gap: 6, flex: 1 }}><input class="input" type="email" required placeholder="E-Mail" aria-label="E-Mail" value=${form.email} onInput=${(e) => setForm({ ...form, email: e.target.value })} /><input class="input" required placeholder="Name" aria-label="Name" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
-      <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}><select class="input" aria-label="Rolle" value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}><option value="member">Mitglied</option><option value="admin">Administration</option></select><button class="btn sm primary">Einladung senden</button><button type="button" class="btn sm" onClick=${() => setForm(null)}>Abbrechen</button></div></form>`
+        ? html`<form class="srow" onSubmit=${invite}><div style=${{ display: 'grid', gap: 'var(--dv-space-xs)', flex: 1 }}><input class="input" type="email" required placeholder="E-Mail" aria-label="E-Mail" value=${form.email} onInput=${(e) => setForm({ ...form, email: e.target.value })} /><input class="input" required placeholder="Name" aria-label="Name" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
+      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}><select class="input" aria-label="Rolle" value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}><option value="member">Mitglied</option><option value="admin">Administration</option></select><button class="btn sm primary">Einladung senden</button><button type="button" class="btn sm" onClick=${() => setForm(null)}>Abbrechen</button></div></form>`
         : null
     }
     ${(users || []).map((u) => {
@@ -121,7 +121,7 @@ export function Members({ users, reload }) {
             ${u.email}${invited ? ' · eingeladen' : u.lastLoginAt ? ' · zuletzt ' + new Date(u.lastLoginAt).toLocaleDateString('de-DE') : ''}${u.banned ? ' · gesperrt' : ''}
           </div>
         </div>
-        <div style=${{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
           <select
             class="input"
             style=${{ width: 150 }}

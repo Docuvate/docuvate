@@ -67,12 +67,12 @@ export function ApiAccess() {
     <div class="field-copy"><label for="mcp-url">MCP-Adresse</label><div><input id="mcp-url" class="input num" readonly value=${mcpUrl} onFocus=${(e) => e.target.select()} /><button class="btn sm" onClick=${() => copy(mcpUrl, 'Adresse')}><${Icon} n="copy" s=${13} />Kopieren</button></div></div>
     ${
       created
-        ? html`<div class="reason" style=${{ margin: '12px 0', alignItems: 'start' }}><${Icon} n="key-round" /><div style=${{ flex: 1, minWidth: 0 }}>
+        ? html`<div class="reason" style=${{ margin: 'var(--dv-space-sm) 0', alignItems: 'start' }}><${Icon} n="key-round" /><div style=${{ flex: 1, minWidth: 0 }}>
         <b>Schlüssel „${created.item.name}“</b> – nur jetzt sichtbar. Bewahren Sie ihn wie ein Passwort auf.
-        <div style=${{ display: 'flex', gap: 6, margin: '6px 0' }}><input class="input num" readonly value=${created.token} aria-label="Zugriffsschlüssel" onFocus=${(e) => e.target.select()} /><button class="btn sm" onClick=${() => copy(created.token, 'Schlüssel')}>Kopieren</button></div>
-        <div class="muted" style=${{ fontSize: 12 }}>Claude Code:</div>
+        <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', margin: 'var(--dv-space-xs) 0' }}><input class="input num" readonly value=${created.token} aria-label="Zugriffsschlüssel" onFocus=${(e) => e.target.select()} /><button class="btn sm" onClick=${() => copy(created.token, 'Schlüssel')}>Kopieren</button></div>
+        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Claude Code:</div>
         <pre class="code">${claudeCmd(created.token)}</pre>
-        <div class="muted" style=${{ fontSize: 12 }}>Andere MCP-Clients (JSON):</div>
+        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Andere MCP-Clients (JSON):</div>
         <pre class="code">${jsonCfg(created.token)}</pre></div>
       <button class="icon-btn" aria-label="Schließen" onClick=${() => setCreated(null)}><${Icon} n="x" /></button></div>`
         : null
@@ -80,7 +80,7 @@ export function ApiAccess() {
     <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Zugriffsschlüssel${form ? null : html`<button class="btn sm" style=${{ marginLeft: 'auto' }} onClick=${() => setForm({ name: '', scope: 'read', days: '90' })}><${Icon} n="plus" s=${14} />Schlüssel anlegen</button>`}</div>
     ${
       form
-        ? html`<form class="panel" style=${{ padding: 12, display: 'grid', gap: 8, marginBottom: 12 }} onSubmit=${create}>
+        ? html`<form class="panel" style=${{ padding: 'var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-xs)', marginBottom: 'var(--dv-space-sm)' }} onSubmit=${create}>
       <div class="form-row"><label for="tk-name">Name</label><input id="tk-name" class="input" required maxLength="80" placeholder="z. B. Claude auf dem Laptop" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
       <div class="form-row"><label>Rechte</label><div class="seg" role="group" aria-label="Rechte">${[
         ['read', 'Nur lesen'],
@@ -90,8 +90,8 @@ export function ApiAccess() {
           html`<button type="button" key=${k} class=${form.scope === k ? 'on' : ''} onClick=${() => setForm({ ...form, scope: k })}>${l}</button>`
       )}</div></div>
       <div class="form-row"><label for="tk-days">Gültig</label><select id="tk-days" class="input" value=${form.days} onChange=${(e) => setForm({ ...form, days: e.target.value })}><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option><option value="">Unbegrenzt</option></select></div>
-      ${form.scope === 'write' ? html`<p class="muted" style=${{ fontSize: 12, margin: 0 }}>Mit diesem Schlüssel kann ein Assistent Dokumente hochladen, Labels vergeben und Werte bestätigen. Löschen kann er nichts.</p>` : null}
-      <div style=${{ display: 'flex', gap: 6 }}><button class="btn primary">Anlegen</button><button type="button" class="btn" onClick=${() => setForm(null)}>Abbrechen</button></div></form>`
+      ${form.scope === 'write' ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Mit diesem Schlüssel kann ein Assistent Dokumente hochladen, Labels vergeben und Werte bestätigen. Löschen kann er nichts.</p>` : null}
+      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}><button class="btn primary">Anlegen</button><button type="button" class="btn" onClick=${() => setForm(null)}>Abbrechen</button></div></form>`
         : null
     }
     ${

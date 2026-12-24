@@ -192,6 +192,6 @@ export function Settings({ sub, area = 'settings' }) {
   const title = (CATS.find((c) => c[0] === cat) || CATS[0])[1];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
     <nav aria-label=${areaTitle}>${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>
-    <div style=${{ overflow: 'auto' }}><div class="pad" style=${{ maxWidth: 820 }}><h1 style=${{ fontSize: 18, margin: '0 0 12px' }}>${title}</h1>${body}</div></div>
+    <div style=${{ overflow: 'auto' }}><div class="pad" style=${{ maxWidth: 820 }}><h1 style=${{ fontSize: 'var(--dv-font-size-lg)', margin: '0 0 var(--dv-space-sm)' }}>${title}</h1>${body}</div></div>
   </div></div></${Fragment}>`;
 }

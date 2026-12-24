@@ -116,7 +116,7 @@ export function AccountSecurity() {
   return html`<${Fragment}>
     <div class="section-t">Passwort</div>
     <form class="srow" onSubmit=${changePassword}><div><div class="n">Passwort ändern</div><div class="d">Danach sind Ihre anderen Sitzungen abgemeldet.</div></div>
-      <div style=${{ display: 'grid', gap: 6, minWidth: 260 }}><input class="input" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort" required value=${pw.current} onInput=${(e) => setPw({ ...pw, current: e.target.value })} /><input class="input" type="password" autocomplete="new-password" placeholder="Neues Passwort" aria-label="Neues Passwort" required value=${pw.next} onInput=${(e) => setPw({ ...pw, next: e.target.value })} /><button class="btn sm">Ändern</button></div></form>
+      <div style=${{ display: 'grid', gap: 'var(--dv-space-xs)', minWidth: 260 }}><input class="input" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort" required value=${pw.current} onInput=${(e) => setPw({ ...pw, current: e.target.value })} /><input class="input" type="password" autocomplete="new-password" placeholder="Neues Passwort" aria-label="Neues Passwort" required value=${pw.next} onInput=${(e) => setPw({ ...pw, next: e.target.value })} /><button class="btn sm">Ändern</button></div></form>
     <div class="section-t">Passkeys</div>
     <div class="srow"><div><div class="n">Anmelden ohne Passwort</div><div class="d">${keys === null ? 'Wird geladen …' : keys.length ? keys.length + ' Passkey' + (keys.length === 1 ? '' : 's') : 'Noch kein Passkey.'}</div></div><button class="btn sm" onClick=${addKey}><${Icon} n="fingerprint" s=${14} />Passkey hinzufügen</button></div>
     ${(keys || []).map(
@@ -146,12 +146,12 @@ export function AccountSecurity() {
               </div>
               <div
                 class="crop num"
-                style=${{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: '2px 16px' }}
+                style=${{ marginTop: 'var(--dv-space-xs)', display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: 'var(--dv-space-3xs) var(--dv-space-md)' }}
               >
                 ${tf.backup.map((c) => html`<span key=${c}>${c}</span>`)}
               </div>
             </div>
-            <div style=${{ display: 'flex', gap: 6 }}>
+            <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
               <button class="btn sm" onClick=${() => A.copy(tf.backup.join('\n'), 'Codes')}>
                 <${Icon} n="copy" s=${14} />Kopieren</button
               ><button
@@ -171,7 +171,7 @@ export function AccountSecurity() {
                   eingeben.
                 </div>
               </div>
-              <div style=${{ display: 'flex', gap: 6 }}>
+              <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
                 <input
                   class="input"
                   type="password"
@@ -204,16 +204,16 @@ export function AccountSecurity() {
                     alt="QR-Code für die Authenticator-App"
                     width="180"
                     height="180"
-                    style=${{ marginTop: 8, background: '#fff', borderRadius: 6 }}
+                    style=${{ marginTop: 'var(--dv-space-xs)', background: 'var(--dv-color-paper)', borderRadius: 'var(--dv-radius-sm)' }}
                   />
                   <div
                     class="crop num"
-                    style=${{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: '2px 16px' }}
+                    style=${{ marginTop: 'var(--dv-space-xs)', display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: 'var(--dv-space-3xs) var(--dv-space-md)' }}
                   >
                     ${tf.backup.map((c) => html`<span key=${c}>${c}</span>`)}
                   </div>
                 </div>
-                <div style=${{ display: 'flex', gap: 6 }}>
+                <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
                   <input
                     class="input"
                     inputmode="numeric"
@@ -240,7 +240,7 @@ export function AccountSecurity() {
                       Mit Passwort bestätigen, dann eine Authenticator-App verbinden.
                     </div>
                   </div>
-                  <div style=${{ display: 'flex', gap: 6 }}>
+                  <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
                     <input
                       class="input"
                       type="password"

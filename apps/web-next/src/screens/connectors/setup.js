@@ -90,7 +90,7 @@ function OAuthAppForm({ plugin, onSaved }) {
       A.toast('Nicht entfernt: ' + e2.message);
     }
   }
-  return html`<form onSubmit=${save} class="cs-form" style=${{ display: 'grid', gap: 10 }}>
+  return html`<form onSubmit=${save} class="cs-form" style=${{ display: 'grid', gap: 'var(--dv-space-xs)' }}>
     <div class="reason">
       <${Icon} n="shield" /><span
         >Einmalig für diesen Server, als Administration. Danach melden sich alle Nutzer nur noch mit
@@ -142,7 +142,7 @@ function OAuthAppForm({ plugin, onSaved }) {
       />
     </div>
     ${error && html`<p class="error-t" role="alert">${error}</p>`}
-    <div style=${{ display: 'flex', gap: 6 }}>
+    <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
       <button class="btn primary" disabled=${busy}>Speichern</button
       >${oauth.source === 'app' ? html`<button type="button" class="btn danger" onClick=${() => A.ask('Zugangsdaten entfernen?', 'Niemand auf diesem Server kann sich danach noch über diesen Anbieter verbinden.', remove, 'Entfernen')}>Entfernen</button>` : null}
     </div>
@@ -241,7 +241,7 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
       <p class="muted" style=${{ marginTop: 0 }}>${preset?.description ?? t(plugin.descriptionKey)}</p>
       ${
         preset
-          ? html`<div class="reason" style=${{ marginBottom: 12 }}>
+          ? html`<div class="reason" style=${{ marginBottom: 'var(--dv-space-sm)' }}>
               <${Icon} n="key-round" /><span
                 >Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die${' '}
                 <a
@@ -284,7 +284,7 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                                 ${folderTree(S).map((x) => html`<option key=${x.id} value=${x.id}>${folderPath(S, x.id)}</option>`)}
                               </select>`
                             : f.key === 'label_ids'
-                              ? html`<div style=${{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                              ? html`<div style=${{ display: 'flex', flexWrap: 'wrap', gap: 'var(--dv-space-xs)' }}>
                                   ${S.tags
                                     .filter((x) => !x.isInbox)
                                     .map((x) => {
@@ -350,8 +350,8 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                                       onInput=${(e) => set(f.key, e.target.value)}
                                     />`
                         }
-                        ${f.key === 'host_key_fingerprint' ? html`<button type="button" class="btn sm" style=${{ marginTop: 6 }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</button>` : null}
-                        ${!preset && (FIELD_HELP[f.key] || f.helpKey) ? html`<div class="muted" style=${{ fontSize: 12, marginTop: 4 }}>${FIELD_HELP[f.key] ?? t(f.helpKey)}</div>` : null}
+                        ${f.key === 'host_key_fingerprint' ? html`<button type="button" class="btn sm" style=${{ marginTop: 'var(--dv-space-xs)' }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</button>` : null}
+                        ${!preset && (FIELD_HELP[f.key] || f.helpKey) ? html`<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', marginTop: 'var(--dv-space-2xs)' }}>${FIELD_HELP[f.key] ?? t(f.helpKey)}</div>` : null}
                       </div>
                     </div>`
                 )}
@@ -364,8 +364,8 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                 </button>
                 ${oauth && admin ? html`<button type="button" class="btn ghost sm" onClick=${() => setEditApp(true)}>Client-Zugangsdaten ändern</button>` : null}
                 ${preset && plugin.oauthAlternative?.auth?.oauth?.configured ? html`<button type="button" class="btn ghost sm" onClick=${() => setPlugin(plugin.oauthAlternative)}>Stattdessen mit Google anmelden</button>` : null}
-                ${plugin.category === 'mail' || ['gmail', 'outlook', 'imap'].includes(plugin.id) ? html`<p class="muted" style=${{ fontSize: 12, margin: 0 }}>Docuvate liest nur neue Mails ab dem Verbindungsdatum und nur deren Anhänge. Nachrichten werden nie verändert oder gelöscht. Sie können beliebig viele Postfächer verbinden.</p>` : null}
-                ${plugin.id === 'sftp_fetch' ? html`<p class="muted" style=${{ fontSize: 12 }}>Docuvate verbindet sich nur mit öffentlich erreichbaren Servern und prüft den Fingerabdruck bei jeder Verbindung.</p>` : null}`
+                ${plugin.category === 'mail' || ['gmail', 'outlook', 'imap'].includes(plugin.id) ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Docuvate liest nur neue Mails ab dem Verbindungsdatum und nur deren Anhänge. Nachrichten werden nie verändert oder gelöscht. Sie können beliebig viele Postfächer verbinden.</p>` : null}
+                ${plugin.id === 'sftp_fetch' ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Docuvate verbindet sich nur mit öffentlich erreichbaren Servern und prüft den Fingerabdruck bei jeder Verbindung.</p>` : null}`
       }
     </form></${Dialog}>`;
 }
@@ -431,9 +431,9 @@ export function SftpInbox() {
       !server
         ? html`<p class="muted">Wird geladen …</p>`
         : !available
-          ? html`<p class="muted" style=${{ marginBottom: 18 }}>Der Scanner-Eingang ist auf diesem Server noch nicht freigeschaltet. Scanner können bis dahin über einen eigenen SFTP-Server angebunden werden („SFTP-Server abholen“).</p>`
-          : html`<section class="panel" style=${{ marginBottom: 18 }}>
-              <div class="srow" style=${{ padding: 12 }}>
+          ? html`<p class="muted" style=${{ marginBottom: 'var(--dv-space-md)' }}>Der Scanner-Eingang ist auf diesem Server noch nicht freigeschaltet. Scanner können bis dahin über einen eigenen SFTP-Server angebunden werden („SFTP-Server abholen“).</p>`
+          : html`<section class="panel" style=${{ marginBottom: 'var(--dv-space-md)' }}>
+              <div class="srow" style=${{ padding: 'var(--dv-space-sm)' }}>
                 <div>
                   <div class="n">Server</div>
                   <div class="d num">
@@ -449,7 +449,7 @@ export function SftpInbox() {
               </div>
               ${
                 created
-                  ? html`<div class="reason" style=${{ margin: 12 }}>
+                  ? html`<div class="reason" style=${{ margin: 'var(--dv-space-sm)' }}>
                       <${Icon} n="key-round" /><span
                         >Zugang „${created.account.displayName}“: Benutzer
                         <b class="num">${created.account.username}</b
@@ -468,7 +468,7 @@ export function SftpInbox() {
               ${
                 form
                   ? html`<form
-                      style=${{ padding: 12, display: 'grid', gap: 6, borderTop: '1px solid var(--border-soft)' }}
+                      style=${{ padding: 'var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-xs)', borderTop: 'var(--dv-border-width-hairline) solid var(--dv-color-border-subtle)' }}
                       onSubmit=${create}
                     >
                       <div class="form-row">
@@ -505,7 +505,7 @@ export function SftpInbox() {
                           ${folderTree(S).map((f) => html`<option key=${f.id} value=${f.id}>${folderPath(S, f.id)}</option>`)}
                         </select>
                       </div>
-                      <div style=${{ display: 'flex', gap: 6 }}>
+                      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
                         <button class="btn primary">Anlegen</button
                         ><button type="button" class="btn" onClick=${() => setForm(null)}>
                           Abbrechen
@@ -516,16 +516,16 @@ export function SftpInbox() {
               }
               ${(accounts || []).map(
                 (a) =>
-                  html`<div key=${a.id} style=${{ borderTop: '1px solid var(--border-soft)' }}>
+                  html`<div key=${a.id} style=${{ borderTop: 'var(--dv-border-width-hairline) solid var(--dv-color-border-subtle)' }}>
                     <div class="conn">
                       <div class="ic"><${Icon} n="scan" /></div>
                       <div>
-                        <div style=${{ fontWeight: 600 }}>${a.displayName}</div>
-                        <div class="muted num" style=${{ fontSize: 12 }}>
+                        <div style=${{ fontWeight: 'var(--dv-font-weight-semibold)' }}>${a.displayName}</div>
+                        <div class="muted num" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>
                           ${a.username}${a.hasSshPublicKey ? ' · SSH-Schlüssel' : ''}
                         </div>
                       </div>
-                      <span style=${{ display: 'flex', gap: 6 }}
+                      <span style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}
                         ><button class="btn sm" onClick=${() => showEvents(a)}>Verlauf</button
                         ><button
                           class="btn sm danger"
@@ -535,10 +535,10 @@ export function SftpInbox() {
                         </button></span
                       >
                     </div>
-                    ${events[a.id] ? html`<div style=${{ padding: '0 12px 10px 52px', fontSize: 12 }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}
+                    ${events[a.id] ? html`<div style=${{ padding: '0 var(--dv-space-sm) var(--dv-space-xs) calc(var(--dv-space-2xl) + var(--dv-space-2xs))', fontSize: 'var(--dv-font-size-xs)' }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}
                   </div>`
               )}
-              ${accounts && !accounts.length && !form ? html`<p class="muted" style=${{ padding: '0 12px 12px' }}>Noch kein Zugang. Jeder Scanner bekommt einen eigenen.</p>` : null}
+              ${accounts && !accounts.length && !form ? html`<p class="muted" style=${{ padding: '0 var(--dv-space-sm) var(--dv-space-sm)' }}>Noch kein Zugang. Jeder Scanner bekommt einen eigenen.</p>` : null}
             </section>`
     }
   </${Fragment}>`;

@@ -8,6 +8,7 @@
   "exports": {
     "./css": "./dist/css/tokens.css",
     "./tokens.css": "./dist/css/tokens.css",
+    "./scale.css": "./dist/css/scale.css",
     ".": {
       "types": "./dist/js/tokens.d.ts",
       "import": "./dist/js/tokens.js"

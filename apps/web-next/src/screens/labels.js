@@ -20,7 +20,7 @@ const COLORS = [
   '#4d7c0f',
   '#475569',
 ];
-const colorOf = (t) => t.color || 'var(--muted)';
+const colorOf = (t) => t.color || 'var(--dv-color-text-subtle)';
 
 export function LabelsScreen() {
   const { S, A } = useApp();

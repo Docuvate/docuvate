@@ -174,12 +174,12 @@
   min-width: 0;
   width: 100%;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--dv-radius-md);
 }
 
 .landing-product-card-frame {
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--dv-radius-md);
   border: 1px solid var(--landing-card-border);
   background: var(--dv-color-bg-overlay);
   line-height: 0;
@@ -309,7 +309,7 @@ html[data-docuvate-theme='dark'] .landing-band-dark {
 .landing-check-icon {
   color: var(--landing-vivid-link, var(--landing-vivid));
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: var(--dv-space-3xs);
 }
 
 .landing-feature-shot img {

@@ -222,7 +222,7 @@ export class CrashBoundary extends React.Component {
     return html`<div class="empty" style=${{ marginTop: '18vh' }}>
       <h3>Hier ist etwas schiefgelaufen</h3>
       <p>Der Fehler wurde gemeldet. Ihre gespeicherten Daten sind nicht betroffen.</p>
-      <div style=${{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', justifyContent: 'center' }}>
         <button class="btn primary" onClick=${() => location.reload()}>Neu laden</button
         ><a class="btn" href=${BASE}>Zur Startseite</a>
       </div>

@@ -44,11 +44,11 @@ export function MlSuggestions({ docId, docState, fieldLabel, toast, onShow, onAc
     <div class="pane-h">Vorschläge zur Prüfung</div>
     ${items.map(
       (s) =>
-        html`<div key=${s.id} style=${{ padding: '6px 12px', display: 'grid', gap: 4 }}>
+        html`<div key=${s.id} style=${{ padding: 'var(--dv-space-xs) var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-2xs)' }}>
           <div>
             <span class="muted">${globalLabels[s.fieldKey] ?? fieldLabel(s.fieldKey)}</span>${' '}<b class="num">${s.value}</b>
           </div>
-          <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap', alignItems: 'center' }}>
             <button class="btn sm ghost" onClick=${() => onShow(s)}>
               Fundstelle · Seite ${s.page}
             </button>

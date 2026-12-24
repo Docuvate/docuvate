@@ -35,8 +35,8 @@ import { DOCS_CRUMB, Views } from './documents.js';
 
 const DRAG = 'text/x-docuvate-date';
 const KINDS = [
-  ['pay', 'Zahlungen', 'var(--accent)'],
-  ['term', 'Fristen', 'var(--info)'],
+  ['pay', 'Zahlungen', 'var(--dv-color-accent-fill)'],
+  ['term', 'Fristen', 'var(--dv-color-inbox)'],
 ];
 const kindOf = (e) => (e.role === 'due' ? 'pay' : 'term');
 const colorOf = (e) => KINDS.find(([k]) => k === kindOf(e))[2];

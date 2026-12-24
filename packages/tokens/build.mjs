@@ -236,6 +236,11 @@ fs.writeFileSync(
   path.join(distCss, 'tokens.css'),
   buildThemedCss(roles) + buildStaticCss(tokens) + REDUCED_MOTION_CSS
 );
+// Everything except the colours, for the marketing site, which has its own palette.
+fs.writeFileSync(
+  path.join(distCss, 'scale.css'),
+  `/** ${HEADER} */\n\n` + buildStaticCss(tokens) + REDUCED_MOTION_CSS
+);
 fs.writeFileSync(path.join(distJs, 'tokens.js'), buildTs(tokens, roles));
 fs.writeFileSync(path.join(distJs, 'tokens.d.ts'), buildTsDecl(tokens, roles));
 fs.writeFileSync(path.join(distDart, 'docuvate_tokens.dart'), buildDart(tokens, roles));

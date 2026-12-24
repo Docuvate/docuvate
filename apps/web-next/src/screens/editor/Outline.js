@@ -56,7 +56,7 @@ function PageGroup({ group, open, sel, onPage, onPick }) {
 
 /** Section headings of every page; the open page also lists its other objects. */
 export const Outline = ({ objs, count, page, sel, onPage, onPick }) =>
-  html`<div class="outline" style=${{ padding: 6 }}>${outline(objs, count, page).map(
+  html`<div class="outline" style=${{ padding: 'var(--dv-space-xs)' }}>${outline(objs, count, page).map(
     (group) =>
       html`<${PageGroup} key=${group.page} group=${group} open=${group.page === page} sel=${sel} onPage=${onPage} onPick=${onPick} />`
   )}</div>`;

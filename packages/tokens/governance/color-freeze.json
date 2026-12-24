@@ -63,7 +63,7 @@
     "label-preset-violet": "#7c3aed",
     "label-preset-cyan": "#06b6d4",
     "label-preset-orange": "#f97316",
-    "scrim": "rgb(15 23 42 / 0.45)",
+    "scrim": "rgb(24 26 29 / 0.45)",
     "overlay-backdrop": "rgb(15 22 40 / 0.45)",
     "danger-hover": "#991b1b",
     "overlay-tint": "rgb(168 69 28 / 0.06)",
@@ -78,7 +78,15 @@
     "chart-4": "#4338ca",
     "tag-unlabeled": "#94a3b8",
     "scene-bg": "#ecede9",
-    "paper": "#ffffff"
+    "paper": "#ffffff",
+    "border-subtle": "#e6e7e3",
+    "paper-ink": "#1e2124",
+    "paper-muted": "#5e646a",
+    "object-field": "#b5521f",
+    "object-table": "#2f6fb0",
+    "object-image": "#7a4fb0",
+    "object-heading": "#1f7a56",
+    "object-text": "#6e747b"
   },
   "dark": {
     "bg": "#181a1d",
@@ -158,6 +166,14 @@
     "chart-4": "#818cf8",
     "tag-unlabeled": "#64748b",
     "scene-bg": "#141618",
-    "paper": "#ffffff"
+    "paper": "#ffffff",
+    "border-subtle": "#2c3035",
+    "paper-ink": "#26292c",
+    "paper-muted": "#6b7177",
+    "object-field": "#d67a50",
+    "object-table": "#6fa8dc",
+    "object-image": "#b48edb",
+    "object-heading": "#72c9a6",
+    "object-text": "#9aa3ad"
   }
 }
