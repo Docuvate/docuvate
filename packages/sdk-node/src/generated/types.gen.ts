@@ -1476,6 +1476,7 @@ export type UpdateUserSettingsRequestDto = {
     advancedFeaturesEnabled?: boolean;
     themePreference?: 'light' | 'dark' | 'system';
     locale?: 'de' | 'en';
+    documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
 };
 
 export type UpdateWorkspaceMlSettingsRequestDto = {
@@ -1494,6 +1495,7 @@ export type UserSettingsResponseDto = {
     fieldExtractionRequiredLabelIds?: Array<string>;
     themePreference?: 'system' | 'light' | 'dark';
     locale?: 'de' | 'en';
+    documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
 };
 
 export type WorkspaceMlSettingsResponseDto = {

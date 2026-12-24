@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_THEME_PREFERENCE, isThemePreference, isUiLocale } from './ui-preferences.js';
+import {
+  DEFAULT_THEME_PREFERENCE,
+  isDocumentsView,
+  isThemePreference,
+  isUiLocale,
+} from './ui-preferences.js';
 
 describe('ui-preferences', () => {
   it('validates theme and locale enums', () => {
@@ -10,6 +15,9 @@ describe('ui-preferences', () => {
     expect(isThemePreference('auto')).toBe(false);
     expect(isUiLocale('de')).toBe(true);
     expect(isUiLocale('fr')).toBe(false);
+    expect(isDocumentsView('deadlines')).toBe(true);
+    expect(isDocumentsView('grid')).toBe(false);
+    expect(isDocumentsView(null)).toBe(false);
     expect(DEFAULT_THEME_PREFERENCE).toBe('system');
   });
 });

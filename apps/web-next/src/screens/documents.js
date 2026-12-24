@@ -4,12 +4,14 @@
 import { Seg } from '../components/kit.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
+import { useApp } from '../state/context.js';
 import { isBusy, isRead } from '../state/model.js';
 
 export const DOCS_CRUMB = { t: 'Dokumente', href: BASE + 'documents' };
 
-/** The chosen folder stays when switching between list and columns. */
+/** The chosen folder stays when switching between list and columns; the choice is kept for next time. */
 export const Views = ({ on, folder }) => {
+  const { A } = useApp();
   const to = {
     list: folder ? 'documents/folder/' + folder : 'documents',
     folders: folder ? 'folders/' + folder : 'folders',
@@ -20,7 +22,10 @@ export const Views = ({ on, folder }) => {
     ><${Seg}
       label="Ansicht"
       value=${on}
-      set=${(v) => nav(to[v])}
+      set=${(v) => {
+        A.keepDocumentsView(v);
+        nav(to[v]);
+      }}
       items=${[
         ['list', 'Liste'],
         ['folders', 'Ordner'],

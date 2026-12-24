@@ -20,8 +20,11 @@ export class GetUserSettingsUseCase {
     @Inject(USER_PREFERENCES_REPOSITORY) private readonly prefs: UserPreferencesRepository
   ) {}
 
-  async execute(userId: string) {
-    const row = await this.prefs.getForUser(userId);
+  /** `personId` is the signed-in person; settings belong to the workspace, the last view to them. */
+  async execute(userId: string, personId: string) {
+    const settings = await this.prefs.getForUser(userId);
+    const own = personId === userId ? settings : await this.prefs.getForUser(personId);
+    const row = { ...settings, documentsView: own.documentsView };
     const effectiveEngine =
       row.useArenaWinnerAsDefault && row.arenaWinnerEngine
         ? row.arenaWinnerEngine
@@ -37,14 +40,22 @@ export class UpdateUserSettingsUseCase {
     private readonly resolveFeatureFlags: ResolveFeatureFlagsUseCase
   ) {}
 
-  async execute(userId: string, patch: UpdateUserSettingsRequestDto) {
+  async execute(userId: string, personId: string, patch: UpdateUserSettingsRequestDto) {
     if (patch.advancedFeaturesEnabled === true) {
       const flags = await this.resolveFeatureFlags.execute(userId);
       if (!flags.experimentalResearchModels) {
         throw new ForbiddenError('Feature disabled: experimentalResearchModels');
       }
     }
-    return this.prefs.upsert(userId, patch);
+    const { documentsView, ...settings } = patch;
+    // Absent properties arrive as undefined, which the type does not say.
+    const given: unknown[] = Object.values(settings);
+    if (given.some((value) => value !== undefined)) {
+      await this.prefs.upsert(userId, settings);
+    }
+    if (documentsView) {
+      await this.prefs.setDocumentsView(personId, documentsView);
+    }
   }
 }
 

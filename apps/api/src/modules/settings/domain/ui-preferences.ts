@@ -6,6 +6,14 @@ type ThemePreference = (typeof THEME_PREFERENCES)[number];
 export const UI_LOCALES = ['de', 'en'] as const;
 type UiLocale = (typeof UI_LOCALES)[number];
 
+/** The views on the documents, as the switch in the web app names them. */
+export const DOCUMENTS_VIEWS = ['list', 'folders', 'data', 'deadlines'] as const;
+export type DocumentsView = (typeof DOCUMENTS_VIEWS)[number];
+
+export function isDocumentsView(value: unknown): value is DocumentsView {
+  return DOCUMENTS_VIEWS.some((item) => item === value);
+}
+
 export function isThemePreference(value: string): value is ThemePreference {
   for (const item of THEME_PREFERENCES) {
     if (item === value) {

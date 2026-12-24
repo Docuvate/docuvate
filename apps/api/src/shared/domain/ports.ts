@@ -8,6 +8,7 @@ import type {
   DocumentRegionDto,
   DocumentRegionRole,
   DocumentRegionTableDto,
+  DocumentsView,
   DuplicateCandidateSource,
   DuplicateDetectionMode,
   DuplicateFeatureVector,
@@ -298,6 +299,8 @@ export interface UserPreferencesEntity {
   advancedFeaturesEnabled: boolean;
   themePreference: 'light' | 'dark' | 'system';
   locale: 'de' | 'en' | null;
+  /** The view on the documents this person chose last; null until they choose one. */
+  documentsView: DocumentsView | null;
   updatedAt: Date;
 }
 
@@ -317,6 +320,7 @@ export interface UserPreferencesRepository {
       locale?: 'de' | 'en' | null;
     }
   ): Promise<UserPreferencesEntity>;
+  setDocumentsView(userId: string, view: DocumentsView): Promise<void>;
   recordArenaRating(input: {
     userId: string;
     documentId: string | null;

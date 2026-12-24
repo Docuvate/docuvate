@@ -22737,6 +22737,15 @@
               "de",
               "en"
             ]
+          },
+          "documentsView": {
+            "type": "string",
+            "enum": [
+              "list",
+              "folders",
+              "data",
+              "deadlines"
+            ]
           }
         }
       },
@@ -22815,6 +22824,16 @@
             "enum": [
               "de",
               "en"
+            ],
+            "type": "string"
+          },
+          "documentsView": {
+            "nullable": true,
+            "enum": [
+              "list",
+              "folders",
+              "data",
+              "deadlines"
             ],
             "type": "string"
           }

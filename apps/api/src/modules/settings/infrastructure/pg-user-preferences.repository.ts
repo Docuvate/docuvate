@@ -9,6 +9,7 @@ import type {
 } from '../../../shared/domain/ports.js';
 import { parseOptionalString, requireRecord } from '../../../shared/domain/row-parse.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
+import { type DocumentsView, isDocumentsView } from '../domain/ui-preferences.js';
 
 function parseRequiredLabelIds(raw: unknown): string[] {
   if (Array.isArray(raw)) {
@@ -41,6 +42,7 @@ function mapRow(row: Record<string, unknown>): UserPreferencesEntity {
         ? row.theme_preference
         : 'system',
     locale: row.locale === 'de' || row.locale === 'en' ? row.locale : null,
+    documentsView: isDocumentsView(row.documents_view) ? row.documents_view : null,
     updatedAt: new Date(String(row.updated_at)),
   };
 }
@@ -55,6 +57,7 @@ const DEFAULTS: Omit<UserPreferencesEntity, 'userId'> = {
   advancedFeaturesEnabled: false,
   themePreference: 'system',
   locale: null,
+  documentsView: null,
   updatedAt: new Date(0),
 };
 
@@ -178,6 +181,17 @@ export class PgUserPreferencesRepository implements UserPreferencesRepository {
       client.release();
     }
     return this.getForUser(userId);
+  }
+
+  /** One column in one statement, so quick switching cannot undo another setting saved meanwhile. */
+  async setDocumentsView(userId: string, view: DocumentsView): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO user_preferences (user_id, documents_view) VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET
+         documents_view = EXCLUDED.documents_view,
+         updated_at = now()`,
+      [userId, view]
+    );
   }
 
   async recordArenaRating(input: {
