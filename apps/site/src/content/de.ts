@@ -421,6 +421,7 @@ export const deContent: SiteContent = {
     contractDownload: 'OpenAPI-Dokument herunterladen',
     contractNote: 'OpenAPI 3.1 als JSON, auch für Codegeneratoren.',
   },
+  designPage: { open: 'Im Storybook öffnen' },
   sdks: {
     meta: {
       title: 'Docuvate SDKs',

@@ -9,6 +9,7 @@
     "./css": "./dist/css/tokens.css",
     "./tokens.css": "./dist/css/tokens.css",
     "./scale.css": "./dist/css/scale.css",
+    "./themes.css": "./dist/css/themes.css",
     ".": {
       "types": "./dist/js/tokens.d.ts",
       "import": "./dist/js/tokens.js"
@@ -19,7 +20,7 @@
   ],
   "scripts": {
     "build": "node ./build.mjs",
-    "test": "node ./contrast.test.mjs && node ./governance.test.mjs",
+    "test": "node ./contrast.test.mjs && node ./governance.test.mjs && node --test ./themes.test.mjs",
     "clean": "rm -rf dist"
   },
   "devDependencies": {

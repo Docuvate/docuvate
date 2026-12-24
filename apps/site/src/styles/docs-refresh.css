@@ -38,6 +38,35 @@
   margin-bottom: var(--dv-space-lg);
 }
 
+.docs-design-frame {
+  display: block;
+  width: 100%;
+  min-height: 60vh;
+  border: 0;
+  opacity: 0;
+}
+
+.docs-design-frame[data-ready='true'] {
+  min-height: 0;
+  opacity: 1;
+}
+
+.docs-design-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  min-height: var(--dv-control-height-lg);
+  margin-top: var(--dv-space-lg);
+  color: var(--dv-color-accent-text);
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 1024px) {
+  .docs-layout.docs-design {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+}
+
 .docs-mobile-nav {
   display: none;
 }

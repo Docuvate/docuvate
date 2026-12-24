@@ -12,6 +12,7 @@ import {
 import { getContent } from '../content';
 import { getDocsExtended } from '../content/docsExtended';
 import { comparePageBySlug } from './compareData';
+import { designPageAt } from './designPages';
 import { DOCS_GUIDES } from './docsGuides';
 import { localeFromPathname, stripLocalePrefix, switchLocalePath } from './routes';
 
@@ -199,6 +200,16 @@ function pageTextForPath(pathname: string): PageText {
   const guide = guideKey ? docsExt[guideKey].meta : undefined;
   if (guide) {
     return { ...base, title: guide.title, description: guide.description };
+  }
+
+  const design = designPageAt(path);
+  if (design) {
+    const { title, lead } = design[locale];
+    return {
+      ...base,
+      title: `${title}${path === '/docs/design' ? '' : ` | ${locale === 'de' ? 'Designsystem' : 'Design system'}`} | Docuvate`,
+      description: `${lead} ${locale === 'de' ? 'Aus dem Designsystem von Docuvate, mit Beispielen zum Ausprobieren.' : 'From the Docuvate design system, with examples to try out.'}`,
+    };
   }
 
   switch (path) {

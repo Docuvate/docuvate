@@ -1,11 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { contrastRatioHex, pickChipForegroundHex } from './contrast-lib.mjs';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const colorJson = JSON.parse(fs.readFileSync(path.join(__dirname, 'tokens/color.json'), 'utf8'));
+import { allThemes } from './lib.mjs';
 
 const MIN_TEXT_RATIO = 4.5;
 const MIN_UI_RATIO = 3;
@@ -54,6 +48,10 @@ const TEXT_PAIRS = [
   ['inbox', 'bg-raised'],
   ['inbox', 'inbox-soft'],
   ['text-subtle', 'bg-overlay'],
+  ['ok', 'bg-muted'],
+  ['warn-strong', 'bg-muted'],
+  ['error-text', 'bg-muted'],
+  ['inbox', 'bg-muted'],
   ['paper-ink', 'paper'],
   ['paper-muted', 'paper'],
   ['progress-label', 'bg-raised'],
@@ -84,15 +82,8 @@ const LABEL_PRESET_KEYS = [
   'label-preset-orange',
 ];
 
-function pair(theme, fgKey, bgKey) {
-  const palette = colorJson.color[theme];
-  return {
-    theme,
-    fgKey,
-    bgKey,
-    fg: palette[fgKey].value,
-    bg: palette[bgKey].value,
-  };
+function pair(colors, fgKey, bgKey) {
+  return { fg: colors[fgKey], bg: colors[bgKey] };
 }
 
 function isHexColor(value) {
@@ -109,9 +100,9 @@ function ratioForPair(fg, bg) {
 const failures = [];
 const report = [];
 
-for (const theme of ['light', 'dark']) {
+for (const { id: theme, colors } of allThemes()) {
   for (const [fgKey, bgKey] of TEXT_PAIRS) {
-    const { fg, bg } = pair(theme, fgKey, bgKey);
+    const { fg, bg } = pair(colors, fgKey, bgKey);
     const ratio = ratioForPair(fg, bg);
     if (ratio === null) {
       failures.push({
@@ -133,7 +124,7 @@ for (const theme of ['light', 'dark']) {
   }
 
   for (const [fgKey, bgKey] of UI_PAIRS) {
-    const { fg, bg } = pair(theme, fgKey, bgKey);
+    const { fg, bg } = pair(colors, fgKey, bgKey);
     const ratio = ratioForPair(fg, bg);
     if (ratio === null) {
       continue;
@@ -144,17 +135,19 @@ for (const theme of ['light', 'dark']) {
     }
   }
 
-  const accentOnBg = ratioForPair(
-    colorJson.color[theme]['accent-text'].value,
-    colorJson.color[theme].bg.value
-  );
-  if (accentOnBg !== null && accentOnBg > MAX_ACCENT_TEXT_RATIO_ON_BG) {
+  const accentOnBg = ratioForPair(colors['accent-text'], colors.bg);
+  // Only our own palette: an alternate theme has its own accent.
+  if (
+    ['light', 'dark'].includes(theme) &&
+    accentOnBg !== null &&
+    accentOnBg > MAX_ACCENT_TEXT_RATIO_ON_BG
+  ) {
     failures.push({
       theme,
       fgKey: 'accent-text',
       bgKey: 'bg',
-      fg: colorJson.color[theme]['accent-text'].value,
-      bg: colorJson.color[theme].bg.value,
+      fg: colors['accent-text'],
+      bg: colors.bg,
       ratio: accentOnBg,
       minRequired: MAX_ACCENT_TEXT_RATIO_ON_BG,
       reason: 'accent-text too dark (contrast above max on bg)',
@@ -162,13 +155,19 @@ for (const theme of ['light', 'dark']) {
   }
 
   for (const presetKey of LABEL_PRESET_KEYS) {
-    const bg = colorJson.color[theme][presetKey].value;
+    const bg = colors[presetKey];
     if (!isHexColor(bg)) {
       continue;
     }
     const fg = pickChipForegroundHex(bg, { light: CHIP_FG_LIGHT, dark: CHIP_FG_DARK });
     const ratio = contrastRatioHex(fg, bg);
-    report.push({ theme, fgKey: `chip-on-${presetKey}`, bgKey: presetKey, ratio, minRequired: MIN_TEXT_RATIO });
+    report.push({
+      theme,
+      fgKey: `chip-on-${presetKey}`,
+      bgKey: presetKey,
+      ratio,
+      minRequired: MIN_TEXT_RATIO,
+    });
     if (Math.round(ratio * 100) / 100 < MIN_TEXT_RATIO) {
       failures.push({
         theme,
