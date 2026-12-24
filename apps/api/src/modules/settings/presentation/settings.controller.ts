@@ -9,11 +9,13 @@ import {
   type AuthSession,
   Session,
 } from '../../../shared/infrastructure/auth/auth.guard.js';
+import { buildInfo } from '../../../shared/infrastructure/build-info.js';
 import { EncoderReindexProgressDto } from '../../../shared/presentation/dtos/encoder-reindex.dto.js';
 import {
   ExtractionEngineListResponseDto,
   UpdateUserSettingsRequestDto,
   UserSettingsResponseDto,
+  VersionResponseDto,
 } from '../../../shared/presentation/dtos/settings.dto.js';
 import {
   UpdateWorkspaceMlSettingsRequestDto,
@@ -102,6 +104,15 @@ export class SettingsController {
   })
   async hardware(): Promise<HardwareCapabilitiesDto> {
     return this.hardwareCapabilities.execute();
+  }
+
+  @Get('version')
+  @ApiDocuvateRoute({
+    operationId: 'getVersion',
+    summary: 'Version and commit this instance runs',
+  })
+  version(): VersionResponseDto {
+    return buildInfo();
   }
 
   @Get('encoder-reindex')

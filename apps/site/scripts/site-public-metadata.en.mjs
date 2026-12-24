@@ -170,6 +170,7 @@ export const sitePublicOpenApiMetadataEn = {
     listRecognizedFields: 'List recognized fields',
     replaceRecognizedFields: 'Replace recognized fields',
     listRecognizedFieldFilterValues: 'List filter values of recognized fields',
+    getVersion: 'Get version and commit of this instance',
     getEncoderReindexProgress: 'Get reindexing progress',
     getMlPipeline: 'Get recognition profiles and status',
     activateMlProfile: 'Activate or roll back a profile version',

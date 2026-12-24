@@ -66,6 +66,7 @@ export const sitePublicDePathSummaries = {
   "getUserSettings": "Benutzereinstellungen abrufen",
   "updateUserSettings": "Benutzereinstellungen speichern",
   "listExtractionEngines": "Extraktions-Engines auflisten",
+  "getVersion": "Version und Commit dieser Instanz abrufen",
   "getHardwareCapabilities": "Worker-Hardware-Fähigkeiten",
   "listTags": "Labels auflisten",
   "createTag": "Label anlegen",
