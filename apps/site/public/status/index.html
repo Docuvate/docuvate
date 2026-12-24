@@ -141,7 +141,13 @@
     const box = document.getElementById('incidents');
     try {
       const res = await fetch(`https://api.github.com/repos/${REPO}/issues?labels=st%C3%B6rung&state=all&per_page=10`);
-      const items = res.ok ? await res.json() : [];
+      if (!res.ok) throw new Error('issues: HTTP ' + res.status);
+      const items = await res.json();
+      if (!items.length) {
+        // With issues turned off, GitHub also returns an empty list. That does not mean there were no incidents.
+        const repo = await fetch(`https://api.github.com/repos/${REPO}`);
+        if (!repo.ok || !(await repo.json()).has_issues) throw new Error('issues unavailable');
+      }
       box.replaceChildren();
       if (!items.length) { box.appendChild(el('div', 'empty', 'Keine Störungen erfasst.')); return; }
       for (const it of items) {
@@ -151,7 +157,7 @@
         row.append(a, el('div', 'meta', span));
         box.appendChild(row);
       }
-    } catch { box.replaceChildren(el('div', 'empty', 'Liste gerade nicht abrufbar.')); }
+    } catch { box.replaceChildren(el('div', 'empty', 'Die Liste der Störungen konnte nicht geladen werden.')); }
   }
 
   render(); incidents();
