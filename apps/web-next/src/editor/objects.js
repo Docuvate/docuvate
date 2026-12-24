@@ -25,8 +25,10 @@ const norm = (t) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Headings: clearly larger or bold-and-larger than the page's body text. */
+/** Headings: what the analysis named one. Older layouts name nothing; there it is text clearly larger,
+ * or bold and larger, than the page's body text. */
 function isHeading(block, bodySize) {
+  if (block.part) return block.part === 'heading';
   const size = block.fontSizePt ?? bodySize;
   return (
     block.text.trim().length > 1 &&
@@ -112,6 +114,34 @@ function withDescent(b) {
   return onBaseline ? { ...b, y: b.y + b.height * DESCENT_EM } : b;
 }
 
+/** A named heading may consist of several runs: its number, its words, a second line. */
+function headingLines(blocks) {
+  const out = [];
+  for (const b of [...blocks].sort((p, q) => p.y - q.y || p.x - q.x)) {
+    const size = b.fontSizePt ?? 0;
+    const last = out.find((q) => {
+      if (!b.part || Math.abs((q.fontSizePt ?? 0) - size) > 0.5) return false;
+      const rowGap = Math.max(b.x - (q.x + q.width), q.x - (b.x + b.width));
+      const sameRow = Math.abs(b.y + b.height / 2 - q.lastMiddle) < b.height * 0.5;
+      if (sameRow) return rowGap < b.height * 3;
+      const gap = b.y - (q.y + q.height);
+      return gap > -b.height * 0.5 && gap < b.height * 0.6 && rowGap < 0;
+    });
+    if (!last) {
+      out.push({ ...b, lastMiddle: b.y + b.height / 2 });
+      continue;
+    }
+    const right = Math.max(last.x + last.width, b.x + b.width);
+    const bottom = Math.max(last.y + last.height, b.y + b.height);
+    last.x = Math.min(last.x, b.x);
+    last.width = right - last.x;
+    last.height = bottom - last.y;
+    last.text = `${last.text.trim()} ${b.text.trim()}`;
+    last.lastMiddle = b.y + b.height / 2;
+  }
+  return out;
+}
+
 /** The part of a box that lies on the page. */
 function onPage(t) {
   const x = Math.max(0, t.x);
@@ -147,7 +177,7 @@ export function buildObjects(ir, doc, dismissed = []) {
       );
     const free = blocks.filter((b) => !inTable(b));
     const headings = free.filter((b) => isHeading(b, body));
-    headings.forEach((b, i) =>
+    headingLines(headings).forEach((b, i) =>
       objs.push({
         id: `h-${p.page}-${i}`,
         type: 'heading',

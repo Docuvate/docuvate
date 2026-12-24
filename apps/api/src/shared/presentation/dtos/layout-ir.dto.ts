@@ -54,6 +54,13 @@ class LayoutIrBlockDto {
 
   @ApiProperty({ required: false })
   textOriginY?: number;
+
+  @ApiProperty({
+    required: false,
+    enum: ['text', 'heading', 'list', 'table', 'running'],
+    description: 'What the block is on its page; missing if the page was not read for it',
+  })
+  part?: string;
 }
 
 class LayoutIrLineDto {

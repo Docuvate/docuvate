@@ -18,6 +18,7 @@ from docuvate_worker.domain.layout_ir import (
     LayoutIrTableCell,
 )
 from docuvate_worker.domain.models import ExtractionBlock
+from docuvate_worker.infrastructure.layout.name_parts import NamedPage
 from docuvate_worker.infrastructure.ml.prism.tables import Table, find_tables, shipped_model
 
 _logger = logging.getLogger(__name__)
@@ -35,8 +36,13 @@ def tables_from_blocks(
     page: int,
     page_width_pt: float,
     page_height_pt: float,
+    named: NamedPage,
 ) -> list[LayoutIrTable]:
-    """Tables read from words and their positions. A table that cannot be read is left out."""
+    """Tables read from words and their positions.
+
+    A table that cannot be read is left out, and so is one whose phrases look like something else,
+    such as justified text or numbered clauses.
+    """
     if sum(len(b.text.split()) for b in blocks) > _MOST_WORDS:
         return []
     try:
@@ -45,7 +51,8 @@ def tables_from_blocks(
         # Tables are an extra; the text of the page must not be lost over them.
         _logger.exception("reading tables without lines failed on page %d", page)
         return []
-    return [_to_ir(table, page, page_width_pt, page_height_pt) for table in found if table.solid]
+    read = [_to_ir(table, page, page_width_pt, page_height_pt) for table in found if table.solid]
+    return [table for table in read if named.looks_like_table(table)]
 
 
 def with_read_tables(
@@ -54,6 +61,7 @@ def with_read_tables(
     page: int,
     page_width_pt: float,
     page_height_pt: float,
+    named: NamedPage,
 ) -> list[LayoutIrTable]:
     """The drawn tables, plus those only reading finds.
 
@@ -61,7 +69,7 @@ def with_read_tables(
     rows and leave several cells in one.
     """
     kept = list(drawn)
-    for table in tables_from_blocks(blocks, page, page_width_pt, page_height_pt):
+    for table in tables_from_blocks(blocks, page, page_width_pt, page_height_pt, named):
         rivals = [t for t in kept if _shared(t, table) > 0]
         if any(_filled(table) < _MORE_CELLS * _filled(t, within=table) for t in rivals):
             continue

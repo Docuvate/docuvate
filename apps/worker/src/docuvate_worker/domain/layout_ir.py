@@ -30,6 +30,16 @@ class LayoutIrCellRole(StrEnum):
     VALUE = "value"
 
 
+class LayoutIrPart(StrEnum):
+    """What a block is on its page."""
+
+    TEXT = "text"
+    HEADING = "heading"
+    LIST = "list"
+    TABLE = "table"
+    RUNNING = "running"
+
+
 class LayoutIrVectorKind(StrEnum):
     LINE = "line"
     RECT = "rect"
@@ -62,6 +72,8 @@ class LayoutIrBlock:
     text_rgb: tuple[float, float, float] | None = None
     text_origin_x: float | None = None
     text_origin_y: float | None = None
+    #: None if the page was not read for it.
+    part: LayoutIrPart | None = None
 
 
 @dataclass(frozen=True)
@@ -189,6 +201,8 @@ def layout_ir_block_to_json(block: LayoutIrBlock) -> dict[str, Any]:
         payload["textOriginX"] = block.text_origin_x
     if block.text_origin_y is not None:
         payload["textOriginY"] = block.text_origin_y
+    if block.part is not None:
+        payload["part"] = block.part.value
     return payload
 
 

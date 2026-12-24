@@ -247,11 +247,20 @@ class TableModel:
         return out
 
 
-def model_to_json(model: TableModel) -> dict[str, Any]:
-    def packed(a: F32) -> dict[str, Any]:
-        half = np.asarray(a, dtype=np.float16)
-        return {"shape": list(a.shape), "float16": base64.b64encode(half.tobytes()).decode()}
+def packed(a: F32) -> dict[str, Any]:
+    half = np.asarray(a, dtype=np.float16)
+    return {"shape": list(a.shape), "float16": base64.b64encode(half.tobytes()).decode()}
 
+
+def unpacked(d: dict[str, Any]) -> F32:
+    raw = np.frombuffer(base64.b64decode(d["float16"], validate=True), dtype=np.float16)
+    out = raw.reshape([int(n) for n in d["shape"]]).astype(np.float32)
+    if not np.isfinite(out).all():
+        raise ValueError("weights must be finite")
+    return out
+
+
+def model_to_json(model: TableModel) -> dict[str, Any]:
     return {
         "roles": list(ROLES),
         "mean": packed(model.mean),
@@ -263,20 +272,15 @@ def model_to_json(model: TableModel) -> dict[str, Any]:
 
 
 def model_from_json(data: dict[str, Any]) -> TableModel:
-    def full(d: dict[str, Any]) -> F32:
-        raw = np.frombuffer(base64.b64decode(d["float16"], validate=True), dtype=np.float16)
-        out = raw.reshape([int(n) for n in d["shape"]]).astype(np.float32)
-        if not np.isfinite(out).all():
-            raise ValueError("tables: weights must be finite")
-        return out
-
     if data.get("roles") != list(ROLES):
         raise ValueError("tables: model names other roles than this worker")
-    layers = [(full(w), full(b)) for w, b in data["layers"]]
+    layers = [(unpacked(w), unpacked(b)) for w, b in data["layers"]]
     if layers[0][0].shape[0] != OWN * (2 * AROUND + 1) + PAIR * 2 * AROUND:
         raise ValueError("tables: model reads other inputs than this worker")
     costs = [float(c) for c in data["costs"]]
-    return TableModel(full(data["mean"]), full(data["std"]), layers, full(data["follow"]), *costs)
+    return TableModel(
+        unpacked(data["mean"]), unpacked(data["std"]), layers, unpacked(data["follow"]), *costs
+    )
 
 
 @lru_cache(maxsize=1)
