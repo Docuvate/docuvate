@@ -154,15 +154,8 @@ test.describe('docs mobile TOC anchor offset', () => {
     await page.goto('/docs/sdks');
     const offenders = await page.evaluate(() => {
       const bad: string[] = [];
-      document.querySelectorAll('.docs-prose pre.shiki').forEach((pre) => {
-        const r = pre.getBoundingClientRect();
-        if (r.width < 1) return;
-        if (pre.scrollWidth > pre.clientWidth + 2) {
-          bad.push(
-            pre.closest('.code-panel-shell')?.querySelector('.code-panel-filename')?.textContent ??
-              'pre'
-          );
-        }
+      document.querySelectorAll('.docs-prose .code-block pre').forEach((pre) => {
+        if (pre.scrollWidth > pre.clientWidth + 2) bad.push(pre.textContent ?? 'pre');
       });
       return bad;
     });

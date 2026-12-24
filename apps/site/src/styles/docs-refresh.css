@@ -525,19 +525,6 @@
   margin: var(--dv-space-2xs) 0 var(--dv-space-xs);
 }
 
-.docs-step-code {
-  margin: 0;
-  padding: var(--dv-space-sm) var(--dv-space-md);
-  border: 1px solid var(--dv-color-border);
-  border-radius: var(--dv-radius-md);
-  background: var(--dv-color-bg-overlay);
-  font-family: var(--dv-font-family-mono);
-  font-size: var(--dv-font-size-sm);
-  line-height: var(--dv-font-line-height-relaxed);
-  overflow-x: auto;
-  white-space: pre;
-}
-
 @media (max-width: 640px) {
   .docs-paths {
     grid-template-columns: minmax(0, 1fr);
@@ -546,11 +533,4 @@
 
 .docs-prose .docs-path strong {
   color: var(--landing-hero-fg);
-}
-
-.docs-prose .docs-step-code code {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: inherit;
 }

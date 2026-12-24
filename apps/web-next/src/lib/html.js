@@ -14,16 +14,15 @@ const pascal = (n) => n.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase(
 
 function iconNodes(name) {
   const set = lucideIcons;
-  let node = set[pascal(name)];
-  if (!node) return null;
-  if (Array.isArray(node) && node[0] === 'svg') node = node[2];
-  return node;
+  return set[pascal(name)];
 }
 
-export function Icon({ n, s = 16, c }) {
-  const nodes = iconNodes(n);
+/** One Lucide symbol by its drawing. For components the website uses too: only what they import ships. */
+export function Glyph({ nodes, s = 16, c }) {
   const kids = nodes
-    ? nodes.map(([tag, attrs], i) => React.createElement(tag, { key: i, ...attrs }))
+    ? (nodes[0] === 'svg' ? nodes[2] : nodes).map(([tag, attrs], i) =>
+        React.createElement(tag, { key: i, ...attrs })
+      )
     : [React.createElement('rect', { key: 0, x: 4, y: 4, width: 16, height: 16, rx: 3 })];
   return React.createElement(
     'svg',
@@ -44,6 +43,9 @@ export function Icon({ n, s = 16, c }) {
     kids
   );
 }
+
+export const Icon = ({ n, ...rest }) =>
+  React.createElement(Glyph, { nodes: iconNodes(n), ...rest });
 
 export const Swatch = ({ c }) =>
   html`<span class="lbl-dot" style=${{ background: c || 'var(--dv-color-text-subtle)' }}></span>`;

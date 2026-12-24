@@ -88,16 +88,8 @@
   border: 0;
   background: none;
 }
-.doc pre {
+.doc-fence {
   margin: 0 0 var(--dv-space-md);
-  padding: var(--dv-space-md);
-  overflow-x: auto;
-  border: var(--dv-border-width-hairline) solid var(--line);
-  border-radius: var(--dv-radius-lg);
-  background: var(--dv-color-bg-overlay);
-  font-family: var(--dv-font-family-mono);
-  font-size: var(--dv-font-size-sm);
-  line-height: 1.6;
 }
 .doc > table,
 .doc-props {
@@ -147,21 +139,8 @@
 .doc-code {
   margin-top: var(--dv-space-xs);
 }
-.doc-code summary {
-  width: fit-content;
-  min-height: var(--dv-control-inline-target);
-  color: var(--fg-muted);
-  font-size: var(--dv-font-size-sm);
-  cursor: pointer;
-}
-.doc-code pre {
-  margin-top: var(--dv-space-xs);
-}
 @media (max-width: 767px) {
   .doc-canvas {
     padding: var(--dv-space-md);
-  }
-  .doc-code summary {
-    line-height: var(--dv-control-touch-target);
   }
 }

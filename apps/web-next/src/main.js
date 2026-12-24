@@ -7,6 +7,7 @@ import '@fontsource-variable/inter/wght.css';
 import '@docuvate/tokens/css';
 import './styles.css';
 import './ui.css';
+import './components/codeBlock.css';
 import './setup.css';
 
 import { createRoot } from 'react-dom/client';

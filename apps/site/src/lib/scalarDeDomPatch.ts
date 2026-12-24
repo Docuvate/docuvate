@@ -44,7 +44,6 @@ const DE_TEXT_REPLACEMENTS: [string, string][] = [
   ['Example', 'Beispiel'],
   ['Examples', 'Beispiele'],
   ['Copy link', 'Link kopieren'],
-  ['Copy content', 'Inhalt kopieren'],
   ['Copy', 'Kopieren'],
   ['Copied', 'Kopiert'],
   ['Operations', 'Operationen'],
@@ -279,14 +278,6 @@ function patchTagSectionPermalinkChrome(root: HTMLElement): void {
         .replaceAll(' (Collapsed)', '')
         .replaceAll(' (Eingeklappt)', '');
     }
-  });
-
-  root.querySelectorAll('.tag-section-container .copy-button').forEach((el) => {
-    el.childNodes.forEach((child) => {
-      if (child.nodeType === Node.TEXT_NODE && child.textContent?.includes('Copy content')) {
-        child.textContent = child.textContent.replaceAll('Copy content', 'Inhalt kopieren');
-      }
-    });
   });
 }
 

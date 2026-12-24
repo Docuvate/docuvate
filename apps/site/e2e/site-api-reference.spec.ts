@@ -135,51 +135,53 @@ async function assertOperationRowsInsideTagCard(
   page: import('@playwright/test').Page,
   tagSlug: string
 ) {
-  const offenders = await page.evaluate((slug) => {
-    const card = [...document.querySelectorAll('.scalar-embed .scalar-card-sticky')].find(
-      (el) =>
-        el.querySelector(`a.endpoint[href*="#tag/${slug}/"]`) &&
-        el.getBoundingClientRect().width > 0
-    );
-    if (!card) {
-      return ['missing-operation-card'];
-    }
-    const cr = card.getBoundingClientRect();
-    const bad: string[] = [];
-    card.querySelectorAll('a.endpoint').forEach((endpoint) => {
-      const r = endpoint.getBoundingClientRect();
-      if (r.width < 1 || r.height < 1) return;
-      const outside =
-        r.bottom > cr.bottom + 2 ||
-        r.top < cr.top - 2 ||
-        r.right > cr.right + 2 ||
-        r.left < cr.left - 2;
-      if (outside) bad.push(`row-outside:${endpoint.getAttribute('href') ?? 'endpoint'}`);
-    });
-    document.querySelectorAll('.scalar-embed a.endpoint').forEach((endpoint) => {
-      if (card.contains(endpoint)) return;
-      if (
-        endpoint.closest(
-          'nav.sidebar-pages, aside.references-navigation, .references-navigation, .references-navigation-list'
-        )
-      ) {
-        return;
+  // Cards move while the page is still loading, so look again until they have settled.
+  const offenders = () =>
+    page.evaluate((slug) => {
+      const card = [...document.querySelectorAll('.scalar-embed .scalar-card-sticky')].find(
+        (el) =>
+          el.querySelector(`a.endpoint[href*="#tag/${slug}/"]`) &&
+          el.getBoundingClientRect().width > 0
+      );
+      if (!card) {
+        return ['missing-operation-card'];
       }
-      const href = endpoint.getAttribute('href') ?? '';
-      if (href.includes('#tag/system/')) return;
-      if (href.includes(`#tag/${slug}/`)) return;
-      const r = endpoint.getBoundingClientRect();
-      if (r.width < 1 || r.height < 1) return;
-      const intersects =
-        r.bottom > cr.top + 4 &&
-        r.top < cr.bottom - 4 &&
-        r.right > cr.left + 4 &&
-        r.left < cr.right - 4;
-      if (intersects) bad.push(`foreign-intersect:${href}`);
-    });
-    return bad.slice(0, 10);
-  }, tagSlug);
-  expect(offenders).toEqual([]);
+      const cr = card.getBoundingClientRect();
+      const bad: string[] = [];
+      card.querySelectorAll('a.endpoint').forEach((endpoint) => {
+        const r = endpoint.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) return;
+        const outside =
+          r.bottom > cr.bottom + 2 ||
+          r.top < cr.top - 2 ||
+          r.right > cr.right + 2 ||
+          r.left < cr.left - 2;
+        if (outside) bad.push(`row-outside:${endpoint.getAttribute('href') ?? 'endpoint'}`);
+      });
+      document.querySelectorAll('.scalar-embed a.endpoint').forEach((endpoint) => {
+        if (card.contains(endpoint)) return;
+        if (
+          endpoint.closest(
+            'nav.sidebar-pages, aside.references-navigation, .references-navigation, .references-navigation-list'
+          )
+        ) {
+          return;
+        }
+        const href = endpoint.getAttribute('href') ?? '';
+        if (href.includes('#tag/system/')) return;
+        if (href.includes(`#tag/${slug}/`)) return;
+        const r = endpoint.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) return;
+        const intersects =
+          r.bottom > cr.top + 4 &&
+          r.top < cr.bottom - 4 &&
+          r.right > cr.left + 4 &&
+          r.left < cr.right - 4;
+        if (intersects) bad.push(`foreign-intersect:${href}`);
+      });
+      return bad.slice(0, 10);
+    }, tagSlug);
+  await expect.poll(offenders).toEqual([]);
 }
 
 async function assertOperationPathsFit(page: import('@playwright/test').Page) {

@@ -521,3 +521,78 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
   height: auto !important;
   background: transparent !important;
 }
+
+/* Code in the look of the design system's code block (codeBlock.css in apps/web-next). */
+.scalar-embed .scalar-app .scalar-code-block {
+  position: relative;
+  background: var(--dv-color-bg-overlay);
+  scrollbar-color: var(--dv-color-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.scalar-embed .scalar-app .scalar-codeblock-pre,
+.scalar-embed .scalar-app .scalar-codeblock-pre code {
+  color: var(--dv-color-text);
+  font-size: var(--dv-font-size-compact);
+  line-height: var(--dv-font-line-height-relaxed);
+}
+
+.scalar-app .hljs {
+  color: var(--dv-color-text);
+}
+
+.scalar-app .hljs :is(.hljs-punctuation, .hljs-operator) {
+  color: var(--code-mark);
+}
+
+.scalar-app .hljs :is(.hljs-attr, .hljs-title, .hljs-name, .hljs-built_in) {
+  color: var(--code-name);
+}
+
+.scalar-app .hljs .hljs-string {
+  color: var(--code-string);
+}
+
+.scalar-app .hljs .hljs-keyword {
+  color: var(--code-keyword);
+}
+
+.scalar-app .hljs :is(.hljs-number, .hljs-literal, .hljs-literal .hljs-keyword) {
+  color: var(--code-value);
+}
+
+.scalar-app .hljs .hljs-comment {
+  color: var(--code-comment);
+}
+
+.scalar-embed .scalar-app .scalar-code-copy .copy-button {
+  gap: var(--dv-space-2xs);
+  min-width: 6.75rem;
+  min-height: var(--dv-control-height);
+  border: 0;
+  background: var(--dv-color-bg-overlay);
+  box-shadow: none;
+  color: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-compact);
+  font-weight: var(--dv-font-weight-medium);
+  opacity: 1;
+}
+
+.scalar-embed .scalar-app .scalar-code-copy .copy-button:hover {
+  background: var(--dv-color-bg-muted);
+  color: var(--dv-color-text);
+}
+
+.scalar-embed .scalar-app .scalar-code-copy .copy-button[data-state='copied'] {
+  color: var(--dv-color-ok);
+}
+
+.scalar-embed .scalar-app .scalar-code-copy .copy-button .sr-only {
+  position: static !important;
+  order: 1;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+}

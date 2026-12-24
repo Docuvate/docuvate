@@ -1250,17 +1250,6 @@ form.srow > :last-child .select {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
-.code {
-  background: var(--dv-color-bg-muted);
-  border: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
-  border-radius: var(--dv-radius-sm);
-  padding: var(--dv-space-xs);
-  font: var(--dv-font-size-xs) / var(--dv-font-line-height-normal) var(--dv-font-family-mono);
-  white-space: pre-wrap;
-  word-break: break-all;
-  margin: var(--dv-space-2xs) 0 var(--dv-space-xs);
-  user-select: all;
-}
 .gal-fields {
   width: 100%;
   border-collapse: collapse;

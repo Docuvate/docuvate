@@ -1,54 +1,21 @@
 import { deContent } from '../src/content/de';
+import { docsExtendedDe } from '../src/content/docs-extended/de';
+import { docsExtendedEn } from '../src/content/docs-extended/en';
 import { enContent } from '../src/content/en';
-import type { SiteContent } from '../src/content/types';
 
-export type CodeSnippetExport = {
-  key: string;
-  lang: string;
-  code: string;
-};
-
-function langForInstall(language: 'typescript' | 'dart' | 'yaml'): string {
-  switch (language) {
-    case 'typescript':
-      return 'typescript';
-    case 'dart':
-      return 'dart';
-    case 'yaml':
-      return 'yaml';
-    default: {
-      const _never: never = language;
-      return _never;
-    }
-  }
-}
-
-function collect(locale: string, content: SiteContent): CodeSnippetExport[] {
-  const out: CodeSnippetExport[] = [];
-
-  for (const pkg of [content.sdks.node, content.sdks.flutter]) {
-    const installLang =
-      pkg.installSnippetLanguage === 'yaml'
-        ? 'yaml'
-        : pkg.installSnippet.trim().startsWith('pnpm')
-          ? 'shell'
-          : langForInstall(pkg.installSnippetLanguage);
-    out.push({
-      key: `${locale}.sdks.${pkg.id}.install`,
-      lang: installLang,
-      code: pkg.installSnippet,
-    });
-    pkg.examples.forEach((ex, index) => {
-      out.push({
-        key: `${locale}.sdks.${pkg.id}.example.${index}`,
-        lang: ex.language === 'dart' ? 'dart' : 'typescript',
-        code: ex.code,
-      });
-    });
-  }
-
-  return out;
-}
-
-const snippets = [...collect('de', deContent), ...collect('en', enContent)];
+/** Every code block of the docs with its language. The guides show nothing but commands. */
+const snippets = [
+  ...[deContent, enContent].flatMap(({ sdks }) =>
+    [sdks.node, sdks.flutter].flatMap((pkg) => [
+      { lang: pkg.installSnippetLanguage, code: pkg.installSnippet },
+      ...pkg.examples.map(({ language, code }) => ({ lang: language, code })),
+    ])
+  ),
+  ...[docsExtendedDe, docsExtendedEn]
+    .flatMap((guides) => Object.values(guides))
+    .flatMap((guide) => ('sections' in guide ? guide.sections : []))
+    .flatMap((section) => [section.code, ...(section.steps ?? []).map((step) => step.code)])
+    .filter((code) => code !== undefined)
+    .map((code) => ({ lang: 'shell', code })),
+];
 process.stdout.write(JSON.stringify(snippets));

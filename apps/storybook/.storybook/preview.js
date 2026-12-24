@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import '@fontsource-variable/inter/wght.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-400-italic.css';
 import '@docuvate/tokens/css';
 import '@docuvate/tokens/themes.css';
 import '@docuvate/web-next/src/styles.css';
 import '@docuvate/web-next/src/ui.css';
+import '@docuvate/web-next/src/components/codeBlock.css';
 import './preview.css';
 import './docs.css';
 import './embed.js';

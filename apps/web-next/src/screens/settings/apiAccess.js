@@ -3,6 +3,7 @@
 /* Personal access tokens and MCP. */
 import { Fragment, useEffect, useState } from 'react';
 
+import { CodeBlock } from '../../components/codeBlock.js';
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
 import { Note } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
@@ -73,10 +74,10 @@ export function ApiAccess() {
         ? html`<${Note} tone="warn" icon="key-round" style=${{ alignItems: 'start' }} acts=${html`<${IconBtn} n="x" label="Schließen" onClick=${() => setCreated(null)} />`}>
         <b>Schlüssel „${created.item.name}“</b> – nur jetzt sichtbar. Bewahren Sie ihn wie ein Passwort auf.
         <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', margin: 'var(--dv-space-xs) 0' }}><input class="input num" readonly value=${created.token} aria-label="Zugriffsschlüssel" onFocus=${(e) => e.target.select()} /><${Btn} kind="sm" onClick=${() => copy(created.token, 'Schlüssel')}>Kopieren</${Btn}></div>
-        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Claude Code:</div>
-        <pre class="code">${claudeCmd(created.token)}</pre>
-        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Andere MCP-Clients (JSON):</div>
-        <pre class="code">${jsonCfg(created.token)}</pre></${Note}>`
+        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 'var(--dv-space-xs) 0 var(--dv-space-3xs)' }}>Claude Code:</div>
+        <${CodeBlock} code=${claudeCmd(created.token)} command />
+        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 'var(--dv-space-xs) 0 var(--dv-space-3xs)' }}>Andere MCP-Clients (JSON):</div>
+        <${CodeBlock} code=${jsonCfg(created.token)} name="JSON" /></${Note}>`
         : null
     }
     <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Zugriffsschlüssel${form ? null : html`<${Btn} kind="sm" icon="plus" style=${{ marginLeft: 'auto' }} onClick=${() => setForm({ name: '', scope: 'read', days: '90' })}>Schlüssel anlegen</${Btn}>`}</div>

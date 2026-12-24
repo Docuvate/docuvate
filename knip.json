@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignore": ["apps/web-next/src/components/*.d.ts"],
   "workspaces": {
     "apps/api": {
       "entry": [

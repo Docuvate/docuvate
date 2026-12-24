@@ -8,31 +8,7 @@ import { useLocale } from '../context/LocaleContext';
 import { RichText } from '../lib/richText';
 import type { SdkPackageContent } from '../content/types';
 
-function SdkSection({
-  pkg,
-  locale,
-  copyCode,
-  copiedCode,
-}: {
-  pkg: SdkPackageContent;
-  locale: 'de' | 'en';
-  copyCode: string;
-  copiedCode: string;
-}) {
-  const baseKey = `${locale}.sdks.${pkg.id}`;
-  const installLanguage =
-    pkg.installSnippetLanguage === 'yaml'
-      ? 'yaml'
-      : pkg.installSnippet.trim().startsWith('pnpm')
-        ? 'shell'
-        : 'typescript';
-  const installFilename =
-    installLanguage === 'yaml'
-      ? 'pubspec.yaml'
-      : installLanguage === 'shell'
-        ? undefined
-        : 'package.json';
-
+function SdkSection({ pkg }: { pkg: SdkPackageContent }) {
   return (
     <>
       <DocsHeading as="h2" id={pkg.id}>
@@ -44,25 +20,17 @@ function SdkSection({
       </p>
       <CodeBlock
         code={pkg.installSnippet}
-        language={installLanguage}
-        highlightKey={`${baseKey}.install`}
-        filename={installFilename}
-        copyLabel={copyCode}
-        copiedLabel={copiedCode}
+        filename={pkg.installSnippetLanguage === 'yaml' ? 'pubspec.yaml' : undefined}
       />
       <p>
         <RichText text={pkg.auth} />
       </p>
-      {pkg.examples.map((ex, index) => (
+      {pkg.examples.map((ex) => (
         <CodeBlock
           key={ex.title}
           title={ex.title}
           code={ex.code}
-          language={ex.language}
-          highlightKey={`${baseKey}.example.${index}`}
           filename={ex.language === 'dart' ? 'lib/docuvate_client.dart' : 'src/docuvate.ts'}
-          copyLabel={copyCode}
-          copiedLabel={copiedCode}
         />
       ))}
     </>
@@ -70,7 +38,7 @@ function SdkSection({
 }
 
 export function DocsSdksPage() {
-  const { content, locale } = useLocale();
+  const { content } = useLocale();
   const { sdks } = content;
 
   return (
@@ -96,18 +64,8 @@ export function DocsSdksPage() {
         ))}
       </ol>
 
-      <SdkSection
-        pkg={sdks.node}
-        locale={locale}
-        copyCode={sdks.copyCode}
-        copiedCode={sdks.copiedCode}
-      />
-      <SdkSection
-        pkg={sdks.flutter}
-        locale={locale}
-        copyCode={sdks.copyCode}
-        copiedCode={sdks.copiedCode}
-      />
+      <SdkSection pkg={sdks.node} />
+      <SdkSection pkg={sdks.flutter} />
     </DocsPageLayout>
   );
 }
