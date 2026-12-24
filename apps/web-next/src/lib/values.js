@@ -3,6 +3,8 @@
 /* Typed values: what a person types or a document says, read as date, number or amount. A value that
  * does not fit its type is refused with a reason. Dates are ISO strings (yyyy-mm-dd). */
 
+import { parseDateValue } from '@docuvate/contracts';
+
 const utc = (iso) => new Date(iso + 'T00:00:00Z');
 const isoOf = (d) => d.toISOString().slice(0, 10);
 /** Today where the person is, not in UTC. */
@@ -46,35 +48,8 @@ export function dueText(iso) {
   return n < 0 ? `vor ${-n} Tagen` : `in ${n} Tagen`;
 }
 
-const MONTHS = [
-  'januar',
-  'februar',
-  'märz',
-  'april',
-  'mai',
-  'juni',
-  'juli',
-  'august',
-  'september',
-  'oktober',
-  'november',
-  'dezember',
-];
-export function parseDate(text) {
-  const s = String(text).trim().toLowerCase();
-  let y, m, d, x;
-  if ((x = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [, y, m, d] = x;
-  else if ((x = s.match(/^(\d{1,2})[./]\s*(\d{1,2})[./]\s*(\d{4}|\d{2})$/))) [, d, m, y] = x;
-  else if ((x = s.match(/^(\d{1,2})\.?\s+([a-zä]+)\s+(\d{4})$/)) && MONTHS.includes(x[2])) {
-    d = x[1];
-    m = MONTHS.indexOf(x[2]) + 1;
-    y = x[3];
-  } else return null;
-  if (String(y).length === 2) y = '20' + y;
-  const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const back = utc(iso);
-  return !Number.isNaN(+back) && isoOf(back) === iso ? iso : null;
-}
+/** The date a person typed or a document says, in any written form; null when there is none. */
+export const parseDate = (text) => parseDateValue(String(text ?? ''));
 
 export const BAD_DATE = 'Das ist kein gültiges Datum. Beispiel: 31.01.2027';
 /** What a person typed into a date field: '' when empty, null when it is no date. "31012027" counts. */

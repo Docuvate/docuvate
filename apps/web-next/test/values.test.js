@@ -18,11 +18,13 @@ import {
   typedDate,
 } from '../src/lib/values.js';
 
-test('dates are read in German and ISO form, impossible ones are refused', () => {
+test('dates are read in German, English and ISO form, impossible ones are refused', () => {
   assert.equal(parseDate('5.1.2027'), '2027-01-05');
   assert.equal(parseDate('05.01.27'), '2027-01-05');
   assert.equal(parseDate('3. März 2026'), '2026-03-03');
   assert.equal(parseDate('2026-02-28'), '2026-02-28');
+  assert.equal(parseDate('December 31, 2026'), '2026-12-31');
+  assert.equal(parseDate('5/1/27'), '2027-01-05');
   assert.equal(parseDate('31.02.2027'), null);
   assert.equal(parseDate('morgen'), null);
 });
@@ -41,6 +43,11 @@ test('an amount without a currency stays without one', () => {
   assert.equal(currencyOf('180,00 CHF'), 'CHF');
   assert.deepEqual(typed('currency', '180,00'), { v: 180, cur: null });
   assert.equal(typed('currency', 'siehe Anlage'), null);
+});
+
+test('a written-out date from a document counts as a date', () => {
+  assert.equal(typed('date', 'December 31, 2026'), '2026-12-31');
+  assert.equal(typed('date', 'February 30, 2026'), null);
 });
 
 test('typed values are checked against the field type', () => {

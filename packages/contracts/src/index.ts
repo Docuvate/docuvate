@@ -1226,7 +1226,7 @@ export interface ConnectorImportableItemDto {
   sizeBytes: number | null;
 }
 
-export { isPlausibleExtractedDateValue } from './extracted-field-date.js';
+export { isPlausibleExtractedDateValue, parseDateValue } from './extracted-field-date.js';
 export {
   dedupeExtractedFields,
   omitInvalidDateExtractedFields,

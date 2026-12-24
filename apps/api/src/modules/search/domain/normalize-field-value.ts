@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { parseDateValue } from '@docuvate/contracts';
+
 import { normalizeSearchText } from './normalize-search-text.js';
 
 export type NormalizedFieldKind = 'text' | 'number' | 'currency' | 'date';
@@ -10,107 +12,6 @@ interface NormalizedFieldValue {
   textNorm: string | null;
   numeric: number | null;
   dateIso: string | null;
-}
-
-const MONTH_DE: Record<string, number> = {
-  januar: 1,
-  februar: 2,
-  maerz: 3,
-  märz: 3,
-  april: 4,
-  mai: 5,
-  juni: 6,
-  juli: 7,
-  august: 8,
-  september: 9,
-  oktober: 10,
-  november: 11,
-  dezember: 12,
-};
-
-const MONTH_EN: Record<string, number> = {
-  january: 1,
-  february: 2,
-  march: 3,
-  april: 4,
-  may: 5,
-  june: 6,
-  july: 7,
-  august: 8,
-  september: 9,
-  october: 10,
-  november: 11,
-  december: 12,
-};
-
-/** ISO date, or null when the day does not exist (31.02.) and the database would reject it. */
-function isoDate(year: number, month: number, day: number): string | null {
-  const d = new Date(Date.UTC(year, month - 1, day));
-  if (year < 1000 || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
-  return d.toISOString().slice(0, 10);
-}
-
-function monthOfWord(word: string): number | null {
-  const w = word.toLowerCase().normalize('NFKC');
-  const exact = MONTH_DE[w] ?? MONTH_EN[w];
-  if (exact) return exact;
-  // Abbreviations: "Dez", "Sept", "Okt".
-  if (w.length < 3) return null;
-  const hit = [...Object.entries(MONTH_DE), ...Object.entries(MONTH_EN)].find(([name]) =>
-    name.startsWith(w)
-  );
-  return hit ? hit[1] : null;
-}
-
-const fullYear = (text: string): number => {
-  const n = Number(text);
-  if (text.length > 2) return n;
-  return n >= 70 ? 1900 + n : 2000 + n;
-};
-
-/** Every way a date is written in German and English documents; day before month. */
-const DATE_PATTERNS: readonly { re: RegExp; read: (m: RegExpMatchArray) => string | null }[] = [
-  {
-    re: /(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/gu,
-    read: (m) => isoDate(Number(m[1]), Number(m[2]), Number(m[3])),
-  },
-  {
-    re: /(?<![\d.])(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2})(?![\d.]*\d)/gu,
-    read: (m) => isoDate(fullYear(m[3]), Number(m[2]), Number(m[1])),
-  },
-  {
-    re: /(?<![\d/])(\d{1,2})\/(\d{1,2})\/(\d{4})(?![\d/])/gu,
-    read: (m) => isoDate(Number(m[3]), Number(m[2]), Number(m[1])),
-  },
-  {
-    re: /(?<!\d)(\d{1,2})\.?\s*(\p{L}{3,})\.?\s+(\d{4})(?!\d)/gu,
-    read: (m) => {
-      const month = monthOfWord(m[2]);
-      return month ? isoDate(Number(m[3]), month, Number(m[1])) : null;
-    },
-  },
-  {
-    re: /(?<!\p{L})(\p{L}{3,})\.?\s+(\d{1,2}),?\s+(\d{4})(?!\d)/gu,
-    read: (m) => {
-      const month = monthOfWord(m[1]);
-      return month ? isoDate(Number(m[3]), month, Number(m[2])) : null;
-    },
-  },
-];
-
-/**
- * The one date named in a value such as "19.12.26", "zum 31. Dez. 2026" or "04.04.2023 14:58:00".
- * Null when there is none, or when several different dates make the value ambiguous.
- */
-export function parseDateValue(text: string): string | null {
-  const found = new Set<string>();
-  for (const { re, read } of DATE_PATTERNS) {
-    for (const m of text.matchAll(re)) {
-      const iso = read(m);
-      if (iso) found.add(iso);
-    }
-  }
-  return found.size === 1 ? [...found][0] : null;
 }
 
 /** A search query counts as a date only when it is nothing but a date. */
