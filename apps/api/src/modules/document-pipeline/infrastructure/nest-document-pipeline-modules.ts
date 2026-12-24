@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { DOCUMENT_REPOSITORY, type DocumentRepository } from '../../../shared/domain/ports.js';
 import { ScheduleDuplicateDetectionUseCase } from '../../duplicates/application/schedule-duplicate-detection.use-case.js';
 import { ApplyEmbeddingSuggestionsUseCase } from '../../labels/application/apply-embedding-suggestions.use-case.js';
 import { ApplyLabelMatchingUseCase } from '../../labels/application/apply-label-matching.use-case.js';
+import { LabelSetOffersService } from '../../marketplace/application/label-set-offers.service.js';
 import { ApplyGlobalRecognizedFieldsUseCase } from '../../recognized-fields/application/apply-global-recognized-fields.use-case.js';
 import type {
   DocumentPipelineContext,
@@ -39,14 +40,25 @@ export class EmbeddingSuggestionsDocumentPipelineStep implements DocumentPipelin
     defaultOrder: 20,
   };
 
-  constructor(private readonly applyEmbeddingSuggestions: ApplyEmbeddingSuggestionsUseCase) {}
+  private readonly logger = new Logger(EmbeddingSuggestionsDocumentPipelineStep.name);
 
-  run(context: DocumentPipelineContext): Promise<void> {
-    return this.applyEmbeddingSuggestions.execute(
+  constructor(
+    private readonly applyEmbeddingSuggestions: ApplyEmbeddingSuggestionsUseCase,
+    private readonly labelSets: LabelSetOffersService
+  ) {}
+
+  async run(context: DocumentPipelineContext): Promise<void> {
+    await this.applyEmbeddingSuggestions.execute(
       context.documentId,
       context.userId,
       context.content
     );
+    try {
+      // What people confirmed comes first; only without it the catalogue's descriptions decide.
+      await this.labelSets.suggestFor(context.userId, context.documentId);
+    } catch (error) {
+      this.logger.warn(`No catalogue labels: ${error instanceof Error ? error.message : ''}`);
+    }
   }
 }
 

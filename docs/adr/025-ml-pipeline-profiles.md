@@ -89,3 +89,20 @@ has no page for it; the hosted edition builds its model arena on it.
   confirmed values (model arena).
 - ARM64 latency and memory are not measured.
 - `/extract` does not receive a plan; all of its slots are locked.
+
+## Label sets offered by content
+
+A workspace without confirmed documents used to get label suggestions from the similarity of E5 vectors, and
+recommendations for new labels with names made up from groups of documents. The web app instead offers a
+**label set of the marketplace** once three documents without a label surely fit it.
+
+- `prism/labels.py` (2 MB, NumPy, no E5) compares name and description of a label with the words, the large print and
+  the shape of a page. Within a set the labels compete with each other and with "none of these". Labels only ever come
+  from the catalogue or from the workspace.
+- Nothing is created before a person accepts. Then the set is adopted and its labels are suggested for the documents
+  they fit, never assigned. A declined set is not offered again.
+- New documents get suggestions for installed sets only if nothing learned from confirmed documents suggested a label.
+- Measured with whole sources left out (`Docuvate/prism-data`, `prism_data/train_labels.py`): right label on the first
+  guess 81 % when the set is known (E5 alone 46 %), offered sets fit in 96 to 99 % of simulated archives of 10 and
+  20 documents. Only seven of the twelve sets occur in that check, and doctors' letters and Portuguese receipts are
+  not told apart from other papers of their set.

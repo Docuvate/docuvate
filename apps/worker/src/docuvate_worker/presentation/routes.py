@@ -59,6 +59,9 @@ from docuvate_worker.infrastructure.ml.prism.catalog import (
     resolve_ranker,
     worker_catalog,
 )
+from docuvate_worker.infrastructure.ml.prism.labels import chances as label_chances
+from docuvate_worker.infrastructure.ml.prism.labels import describe_label, describe_paper
+from docuvate_worker.infrastructure.ml.prism.labels import shipped_model as shipped_label_model
 from docuvate_worker.infrastructure.ml.registry import resolve_active_model
 from docuvate_worker.infrastructure.ml.schema_fields.features import FieldDef
 from docuvate_worker.infrastructure.ml.schema_fields.service import (
@@ -117,6 +120,9 @@ from docuvate_worker.presentation.schemas import (
     HeuristicFieldSuggestionsResponse,
     LabelFieldsExtractRequest,
     LabelFieldsExtractResponse,
+    LabelSetMatch,
+    LabelSetMatchRequest,
+    LabelSetMatchResponse,
     LayoutCompareMetricsRequest,
     LayoutCompareMetricsResponse,
     LayoutComparePageMetricModel,
@@ -698,6 +704,35 @@ def ce_label_propagation(
             for row in scores
         ]
     )
+
+
+@router.post("/ml/label-sets/match", response_model=LabelSetMatchResponse)
+def match_label_sets(
+    body: LabelSetMatchRequest,
+    x_worker_secret: str | None = Header(default=None, alias="X-Worker-Secret"),
+) -> LabelSetMatchResponse:
+    """The best label of each set for each document, where a label is likelier than none."""
+    _require_worker_secret(x_worker_secret)
+    if not body.documents or not body.label_sets:
+        return LabelSetMatchResponse(matches=[])
+    papers = [describe_paper(d.blocks, d.page_ratio, d.page_count) for d in body.documents]
+    model = shipped_label_model()
+    matches = []
+    for label_set in body.label_sets:
+        labels = [describe_label(label.name, label.description) for label in label_set.labels]
+        found = label_chances(model.scores(papers, labels))
+        for document, chance in zip(body.documents, found, strict=True):
+            best = int(chance.argmax())
+            if document.blocks and chance[best] > 1 - chance.sum():
+                matches.append(
+                    LabelSetMatch(
+                        document_id=document.document_id,
+                        set_id=label_set.id,
+                        label=label_set.labels[best].name,
+                        probability=float(chance[best]),
+                    )
+                )
+    return LabelSetMatchResponse(matches=matches)
 
 
 @router.post("/ml/ce/field-discovery", response_model=CeFieldDiscoveryResponse)

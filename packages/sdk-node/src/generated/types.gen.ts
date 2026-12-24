@@ -5439,6 +5439,80 @@ export type GetMarketplaceResponses = {
 
 export type GetMarketplaceResponse = GetMarketplaceResponses[keyof GetMarketplaceResponses];
 
+export type ListLabelSetOffersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/marketplace/label-set-offers';
+};
+
+export type ListLabelSetOffersErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListLabelSetOffersError = ListLabelSetOffersErrors[keyof ListLabelSetOffersErrors];
+
+export type ListLabelSetOffersResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type ListLabelSetOffersResponse = ListLabelSetOffersResponses[keyof ListLabelSetOffersResponses];
+
+export type AcceptLabelSetOfferData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/marketplace/label-set-offers/{id}/accept';
+};
+
+export type AcceptLabelSetOfferErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type AcceptLabelSetOfferError = AcceptLabelSetOfferErrors[keyof AcceptLabelSetOfferErrors];
+
+export type AcceptLabelSetOfferResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type AcceptLabelSetOfferResponse = AcceptLabelSetOfferResponses[keyof AcceptLabelSetOfferResponses];
+
+export type DismissLabelSetOfferData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/marketplace/label-set-offers/{id}/dismiss';
+};
+
+export type DismissLabelSetOfferErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type DismissLabelSetOfferError = DismissLabelSetOfferErrors[keyof DismissLabelSetOfferErrors];
+
+export type DismissLabelSetOfferResponses = {
+    204: void;
+};
+
+export type DismissLabelSetOfferResponse = DismissLabelSetOfferResponses[keyof DismissLabelSetOfferResponses];
+
 export type AdoptLabelSetData = {
     body: AdoptLabelSetRequestDto;
     path: {

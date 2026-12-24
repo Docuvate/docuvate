@@ -12,7 +12,10 @@ export async function uploadFile(file, folderId) {
 }
 
 export function confirmField(docId, apiKey, value) {
-  return api(`/documents/${docId}/field-confirmations`, { method: 'POST', body: { fieldKey: apiKey, value: String(value ?? '') } });
+  return api(`/documents/${docId}/field-confirmations`, {
+    method: 'POST',
+    body: { fieldKey: apiKey, value: String(value ?? '') },
+  });
 }
 
 /**
@@ -40,7 +43,10 @@ export function requeue(docId) {
 }
 
 export function publishRows(schemaId, documentIds) {
-  return api(`/extraction-schemas/${schemaId}/data/publish`, { method: 'POST', body: { documentIds } });
+  return api(`/extraction-schemas/${schemaId}/data/publish`, {
+    method: 'POST',
+    body: { documentIds },
+  });
 }
 
 export function addLabel(docId, tagId) {
@@ -52,11 +58,17 @@ export function removeLabel(docId, tagId) {
 }
 
 export function moveDocuments(documentIds, folderId) {
-  return api('/documents/move', { method: 'POST', body: { documentIds, folderId: folderId === 'all' ? null : folderId } });
+  return api('/documents/move', {
+    method: 'POST',
+    body: { documentIds, folderId: folderId === 'all' ? null : folderId },
+  });
 }
 
 export function createFolder(name, parentId) {
-  return api('/folders', { method: 'POST', body: { name, parentId: parentId && parentId !== 'all' ? parentId : null } });
+  return api('/folders', {
+    method: 'POST',
+    body: { name, parentId: parentId && parentId !== 'all' ? parentId : null },
+  });
 }
 
 export const listFolders = () => api('/folders');
@@ -96,7 +108,9 @@ export const decideAgentJob = (id, accept) =>
   api(`/agents/jobs/${id}/decision`, { method: 'POST', body: { accept } });
 
 export function decideDuplicateSet(setId, action) {
-  return api(`/duplicate-sets/${setId}/${action === 'archive' ? 'archive' : 'dismiss'}`, { method: 'POST' });
+  return api(`/duplicate-sets/${setId}/${action === 'archive' ? 'archive' : 'dismiss'}`, {
+    method: 'POST',
+  });
 }
 
 export function createLabel(name) {
@@ -129,8 +143,23 @@ export function getMarketplace() {
 }
 
 export function adoptLabelSet(id, labels) {
-  return api(`/marketplace/label-sets/${encodeURIComponent(id)}/adopt`, { method: 'POST', body: labels ? { labels } : {} });
+  return api(`/marketplace/label-sets/${encodeURIComponent(id)}/adopt`, {
+    method: 'POST',
+    body: labels ? { labels } : {},
+  });
 }
+
+/** A label set of the marketplace that fits documents without a label: take it, or never again. */
+export const acceptLabelSetOffer = (id) =>
+  api(`/marketplace/label-set-offers/${encodeURIComponent(id)}/accept`, {
+    method: 'POST',
+    body: {},
+  });
+export const dismissLabelSetOffer = (id) =>
+  api(`/marketplace/label-set-offers/${encodeURIComponent(id)}/dismiss`, {
+    method: 'POST',
+    body: {},
+  });
 
 export function submitToMarketplace(body) {
   return api('/marketplace/submissions', { method: 'POST', body });

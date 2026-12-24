@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import type { AcceptLabelSetOfferResultDto, LabelSetOfferDto } from '@docuvate/contracts';
 import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 
 import { ValidationError } from '../../../shared/domain/errors.js';
@@ -18,6 +19,7 @@ import {
   ApiDocuvateController,
   ApiDocuvateRoute,
 } from '../../../shared/presentation/swagger/openapi-decorators.js';
+import { LabelSetOffersService } from '../application/label-set-offers.service.js';
 import { MarketplaceService } from '../application/marketplace.service.js';
 
 const SUBMISSION_ID = /^c-[a-z0-9]{8,32}$/;
@@ -28,7 +30,10 @@ const ENTRY_ID = /^[a-z0-9][a-z0-9_-]{1,40}$/;
 @Controller('marketplace')
 @UseGuards(AuthGuard)
 export class MarketplaceController {
-  constructor(private readonly marketplace: MarketplaceService) {}
+  constructor(
+    private readonly marketplace: MarketplaceService,
+    private readonly offers: LabelSetOffersService
+  ) {}
 
   @Get()
   @ApiDocuvateRoute({
@@ -51,6 +56,42 @@ export class MarketplaceController {
   ) {
     if (!ENTRY_ID.test(id)) throw new ValidationError('marketplace.errors.unknownEntry');
     return this.marketplace.adoptLabelSet(session.user.id, id, body.labels);
+  }
+
+  @Get('label-set-offers')
+  @ApiDocuvateRoute({
+    operationId: 'listLabelSetOffers',
+    summary: 'A label set that fits the unlabelled documents and that the workspace does not have',
+  })
+  labelSetOffers(@Session() session: AuthSession): Promise<LabelSetOfferDto[]> {
+    return this.offers.list(session.user.id);
+  }
+
+  @Post('label-set-offers/:id/accept')
+  @ApiDocuvateRoute({
+    operationId: 'acceptLabelSetOffer',
+    summary: 'Create the labels of an offered set and suggest them for the documents they fit',
+  })
+  acceptLabelSetOffer(
+    @Session() session: AuthSession,
+    @Param('id') id: string
+  ): Promise<AcceptLabelSetOfferResultDto> {
+    if (!ENTRY_ID.test(id)) throw new ValidationError('marketplace.errors.unknownEntry');
+    return this.offers.accept(session.user.id, id);
+  }
+
+  @Post('label-set-offers/:id/dismiss')
+  @HttpCode(204)
+  @ApiDocuvateRoute({
+    operationId: 'dismissLabelSetOffer',
+    summary: 'Do not offer this label set again',
+  })
+  async dismissLabelSetOffer(
+    @Session() session: AuthSession,
+    @Param('id') id: string
+  ): Promise<void> {
+    if (!ENTRY_ID.test(id)) throw new ValidationError('marketplace.errors.unknownEntry');
+    await this.offers.dismiss(session.user.id, id);
   }
 
   @Post('submissions')

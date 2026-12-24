@@ -4,6 +4,7 @@ import { Module } from '@nestjs/common';
 
 import { DuplicatesModule } from '../duplicates/duplicates.module.js';
 import { LabelsModule } from '../labels/labels.module.js';
+import { MarketplaceModule } from '../marketplace/marketplace.module.js';
 import { RecognizedFieldsModule } from '../recognized-fields/recognized-fields.module.js';
 import { DocumentPipelineRegistry } from './application/document-pipeline.registry.js';
 import { RunDocumentPostOcrPipelineUseCase } from './application/run-document-post-ocr-pipeline.use-case.js';
@@ -17,7 +18,7 @@ import {
 import { DocumentPipelineController } from './presentation/document-pipeline.controller.js';
 
 @Module({
-  imports: [LabelsModule, DuplicatesModule, RecognizedFieldsModule],
+  imports: [LabelsModule, DuplicatesModule, MarketplaceModule, RecognizedFieldsModule],
   controllers: [DocumentPipelineController],
   providers: [
     DocumentPipelineRegistry,
