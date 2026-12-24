@@ -11,6 +11,8 @@ import {
 
 import { getContent } from '../content';
 import { getDocsExtended } from '../content/docsExtended';
+import { prismDe } from '../content/prism/de';
+import { prismEn } from '../content/prism/en';
 import { comparePageBySlug } from './compareData';
 import { designPageAt } from './designPages';
 import { DOCS_GUIDES } from './docsGuides';
@@ -63,7 +65,7 @@ export function pageMetaForPath(address: string): PageHelmet {
   const page = pageTextForPath(pathname);
   const path = stripLocalePrefix(pathname);
   const nav = getContent(page.lang).nav;
-  const isDocs = path.startsWith('/docs/');
+  const isDocs = path.startsWith('/docs/') || path === '/prism';
   const isEntry = /^\/(schemas|labels|automationen)\/./.test(path);
 
   // "Vertrag: Schema mit 10 Feldern | Docuvate" → "Vertrag" with "Schema mit 10 Feldern" above it.
@@ -128,6 +130,9 @@ function pageTextForPath(pathname: string): PageText {
     }
   }
 
+  if (path === '/prism') {
+    return { ...base, ...(locale === 'de' ? prismDe : prismEn).meta };
+  }
   if (path === '/vertrauen') {
     return {
       ...base,

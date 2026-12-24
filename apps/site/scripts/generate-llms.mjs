@@ -90,6 +90,7 @@ ${links('technical')}
 ## More
 
 - [Marketplace](${baseUrl}/en/marktplatz): ready-made schemas, label sets and automations
+- [Docuvate Prism](${baseUrl}/en/prism): how the experimental model for reading fields works
 - [Trust and security](${baseUrl}/en/vertrauen): hosting, data protection, known limits
 - [Source code](https://github.com/Docuvate/docuvate)
 

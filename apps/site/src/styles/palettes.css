@@ -1,7 +1,7 @@
 /*
  * Colours of the website. Every role points to a shared colour from @docuvate/tokens, which switches
- * with the theme on <html>. Only what the app does not have is defined here: the method colours of the
- * API reference and the bands that stay dark in both themes.
+ * with the theme on <html>. Only what the app does not have is defined here: the logo, the method
+ * colours of the API reference and the bands that stay dark in both themes.
  */
 
 :root {
@@ -27,6 +27,9 @@
   --landing-btn-secondary-border: var(--dv-color-border-strong);
   --landing-btn-secondary-fg: var(--dv-color-text);
 
+  /* The stroke of the logo files in docs/assets/logo. */
+  --brand-mark: rgb(203 58 0);
+
   /* Always dark: the dark theme's bg, bg-raised, border-strong, text, text-muted and accent-text. */
   --stage-bg: rgb(24 26 29);
   --stage-bg-raised: rgb(31 34 38);
@@ -42,6 +45,7 @@
 }
 
 :root[data-docuvate-theme='dark'] {
+  --brand-mark: rgb(233 111 73);
   --api-method-get: oklch(80% 0.09 245deg);
   --api-method-post: oklch(80% 0.11 155deg);
   --api-method-put: oklch(82% 0.1 80deg);

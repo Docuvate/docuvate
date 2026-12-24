@@ -517,7 +517,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'prism',
         heading: 'Prism (Versuch)',
         paragraphs: [
-          'Prism ist ein möglicher Nachfolger für das Lesen von Feldern. Auch Prism erfindet keinen Text: Es wählt nur Stellen aus, die im Dokument stehen, jeweils mit Seite und Position, und kann ein Feld offen lassen.',
+          'Prism ist ein möglicher Nachfolger für das Lesen von Feldern. Auch Prism erfindet keinen Text: Es wählt nur Stellen aus, die im Dokument stehen, jeweils mit Seite und Position, und kann ein Feld offen lassen. Aufbau, Mathematik und Ergebnisse beschreibt die Seite [Docuvate Prism](/prism).',
         ],
         bullets: [
           '**Noch nicht freigegeben:** Im internen Test mit Dokumenten aus zehn Quellen füllte Prism nach drei bestätigten Beispielen mehr Werte richtig aus als das bisherige Modell und seltener falsche. Echte deutsche Haushaltsdokumente waren nicht dabei, deshalb prüfen wir weiter.',
