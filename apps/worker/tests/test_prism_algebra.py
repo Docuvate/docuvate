@@ -211,3 +211,9 @@ def test_a_slanted_page_is_read_straight_and_answers_keep_their_place() -> None:
     assert abs(level[0].y - level[1].y) < 0.002
     box = (0.1, 0.2, 0.3, 0.21)
     np.testing.assert_allclose(tilt.back(0, tilt.there(0, box)), box)
+
+
+def test_an_amount_without_separators_is_offered_whole() -> None:
+    texts = {o.text for o in options_from_blocks([Block("1644,76 EUR", 0.1, 0.1)], True, True)}
+    assert "1644,76 EUR" in texts
+    assert not any(t.startswith("644,76") for t in texts)
