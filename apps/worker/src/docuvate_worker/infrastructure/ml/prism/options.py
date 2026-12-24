@@ -37,7 +37,7 @@ _MAX_NUMBER_WORDS = 2
 _GAP_IN_CHARS = 1.8
 
 _MONTH = r"[^\W\d_]{3,10}\.?"
-_DATE = re.compile(
+WRITTEN_DATE = re.compile(
     r"(?<![\w.,/-])(?:"
     r"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}"
     r"|\d{1,2}[./-]\s?\d{1,2}[./-]\s?(?:\d{4}|\d{2})"
@@ -192,7 +192,7 @@ class _Collector:
         )
 
     def typed(self) -> None:
-        for kind, pattern in (("date", _DATE), ("text", _IBAN), ("currency", _AMOUNT)):
+        for kind, pattern in (("date", WRITTEN_DATE), ("text", _IBAN), ("currency", _AMOUNT)):
             for m in pattern.finditer(self.text):
                 if not any(a < m.end() and m.start() < b for a, b in self.taken):
                     self.add(kind, m.group(0), *m.span())
