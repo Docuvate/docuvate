@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* eslint-disable @typescript-eslint/consistent-type-assertions -- vitest partial mocks */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import type { AuthorizationSubject } from '../../../shared/domain/authorization.js';
 import { NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
@@ -19,9 +19,9 @@ const subject = {
 } satisfies AuthorizationSubject;
 
 function makeUseCase(overrides?: {
-  findByIdForUser?: ReturnType<typeof vi.fn>;
-  upsertUserTransform?: ReturnType<typeof vi.fn>;
-  assert?: ReturnType<typeof vi.fn>;
+  findByIdForUser?: Mock;
+  upsertUserTransform?: Mock;
+  assert?: Mock;
 }) {
   const documents = {
     findByIdForUser: overrides?.findByIdForUser ?? vi.fn().mockResolvedValue({ id: DOC_ID }),

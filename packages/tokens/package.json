@@ -24,6 +24,6 @@
     "clean": "rm -rf dist"
   },
   "devDependencies": {
-    "style-dictionary": "^4.3.0"
+    "style-dictionary": "^5.4.4"
   }
 }
