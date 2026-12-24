@@ -43,6 +43,7 @@ function mapRow(row: Record<string, unknown>): UserPreferencesEntity {
         : 'system',
     locale: row.locale === 'de' || row.locale === 'en' ? row.locale : null,
     documentsView: isDocumentsView(row.documents_view) ? row.documents_view : null,
+    setupSeen: row.setup_seen === true,
     updatedAt: new Date(String(row.updated_at)),
   };
 }
@@ -58,6 +59,7 @@ const DEFAULTS: Omit<UserPreferencesEntity, 'userId'> = {
   themePreference: 'system',
   locale: null,
   documentsView: null,
+  setupSeen: false,
   updatedAt: new Date(0),
 };
 
@@ -191,6 +193,16 @@ export class PgUserPreferencesRepository implements UserPreferencesRepository {
          documents_view = EXCLUDED.documents_view,
          updated_at = now()`,
       [userId, view]
+    );
+  }
+
+  async setSetupSeen(userId: string, seen: boolean): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO user_preferences (user_id, setup_seen) VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET
+         setup_seen = EXCLUDED.setup_seen,
+         updated_at = now()`,
+      [userId, seen]
     );
   }
 

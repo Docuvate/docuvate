@@ -48,6 +48,10 @@ export class UpdateUserSettingsRequestDto implements UpdateUserSettingsRequest {
   @IsOptional()
   @IsIn(DOCUMENTS_VIEWS)
   documentsView?: DocumentsView;
+
+  @IsOptional()
+  @IsBoolean()
+  setupSeen?: boolean;
 }
 
 export class UserSettingsResponseDto implements UserSettingsDto {
@@ -60,6 +64,7 @@ export class UserSettingsResponseDto implements UserSettingsDto {
   themePreference?: (typeof THEME_PREFERENCES)[number];
   locale?: (typeof UI_LOCALES)[number] | null;
   documentsView?: DocumentsView | null;
+  setupSeen?: boolean;
 }
 
 export class ExtractionEngineListResponseDto {

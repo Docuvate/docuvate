@@ -28,6 +28,10 @@ Field head (logistic regression), F2 stacking head, and link ranker ONNX graphs 
 
 `ner_doc.int8.onnx` uses GermEval 2014 (Shared Task on Named Entity Recognition) under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) plus Docuvate synthetic layout documents for DATE/MONEY types.
 
+### Document kinds of the guided set-up (synthetic documents, CC-BY-4.0)
+
+`apps/api/src/modules/setup/domain/kinds.model.json` is trained by Docuvate on synthetic pages only: own ones, some with job titles of the Bundesagentur für Arbeit from [german-job-postings](https://huggingface.co/datasets/mischeiwiller/german-job-postings), and [synthetic German clinical letters](https://huggingface.co/datasets/LukasKunhardt/synthetic-german-clinical-letters) by Lukas Kunhardt, both under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). The pages were set anew and reduced to average vectors.
+
 ### Qwen2.5 Instruct (Apache-2.0) via Ollama
 
 Copyright Alibaba Cloud. GGUF artifacts are pulled through [Ollama](https://ollama.com/) (MIT) when local chat is enabled.

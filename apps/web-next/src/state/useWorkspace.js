@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import * as Api from '../api/actions.js';
 import { signOut } from '../api/session.js';
+import { applySetup, record } from '../api/setup.js';
 import {
   changeMark,
   loadDocument,
@@ -18,9 +19,10 @@ import {
 import { DELETE_GRACE_MS, deleteDocumentNow, pendingDeletes } from '../lib/deletes.js';
 import { uid } from '../lib/format.js';
 import { freeName } from '../lib/values.js';
-import { catalogFrom, catalogRef, loadMarketplace } from '../screens/marketplace.js';
+import { catalogFrom, loadMarketplace } from '../screens/marketplace.js';
 import { automationActions } from './automationActions.js';
 import { isBusy, tasks } from './model.js';
+import { areaPlan, chosen } from './setup.js';
 import { SCHEMA_ICONS, setLabelNames, setSchemaGlobals } from './workspace.js';
 
 const POLL_BATCH = 20;
@@ -171,6 +173,7 @@ export function useWorkspace(workspace, onSignedOut) {
       onSignedOut();
     },
     reload,
+    refreshAll,
     async saveSettings(patch) {
       return guard(async () => {
         const next = await Api.patchSettings(patch);
@@ -238,27 +241,11 @@ export function useWorkspace(workspace, onSignedOut) {
     async setUp(starter) {
       return guard(async () => {
         const market = await loadMarketplace();
-        for (const name of starter.folders)
-          if (!folders.some((f) => !f.parentId && f.name === name))
-            await Api.createFolder(name, null);
-        await Api.adoptLabelSet(starter.labelSet);
-        const labels = (await Api.listTags()).items ?? [];
-        for (const [entryId, labelName] of Object.entries(starter.schemas)) {
-          const entry = market.schemas.find((x) => x.id === entryId);
-          const label = labels.find((t) => t.name === labelName);
-          if (!entry || !label || schemas.some((s) => s.catalog?.id === entryId)) continue;
-          const made = await Api.createSchema({
-            name: freeName(
-              entry.name,
-              schemas.map((x) => x.name)
-            ),
-            icon: SCHEMA_ICONS.includes(entry.icon) ? entry.icon : 'file-text',
-            description: entry.description,
-            draft: toDraft({ ...catalogFrom(entry), assign: { labelIds: [label.id] } }),
-            catalog: catalogRef(entry),
-          });
-          await Api.publishSchema(made.id);
-        }
+        const set = market.labelSets.find((x) => x.id === starter.labelSet);
+        const nameOf = (id) => market.schemas.find((x) => x.id === id)?.name;
+        const choice = chosen(areaPlan(starter), set, nameOf);
+        const schemas = choice.schemas.filter((x) => nameOf(x.id));
+        await applySetup({ ...choice, schemas }, set, market, record());
         await refreshAll();
         showToast('Eingerichtet. Jetzt können Sie Dokumente importieren.');
       });

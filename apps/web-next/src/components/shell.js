@@ -150,6 +150,7 @@ export function Palette() {
     ['Thema wechseln', 'sun-moon', () => A.setTheme(S.dark ? 'light' : 'dark')],
     ['Einstellungen', 'settings', () => nav('settings')],
     ['Konto', 'user', () => nav('settings/account')],
+    ['Schnelleinrichtung', 'wand-sparkles', () => A.setSetup({})],
   ];
   // Documents, values and labels come from the hybrid search of the API (full text, fields, semantics).
   useEffect(() => {
@@ -245,7 +246,7 @@ export function WindowDrop() {
   const { S, A } = useApp();
   const folder = openFolder(S);
   const over = useFileDrop(
-    S.importOpen
+    S.importOpen || S.setup
       ? null
       : async (files) => {
           A.toast(
