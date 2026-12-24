@@ -170,6 +170,18 @@
           "title": "Field",
           "lead": "A name, an input, and below it a hint or an error."
         }
+      },
+      {
+        "slug": "date-field",
+        "id": "forms-date-field",
+        "de": {
+          "title": "Datumsfeld",
+          "lead": "Ein Datum eintippen oder im Kalender wählen."
+        },
+        "en": {
+          "title": "Date field",
+          "lead": "Type a date or pick it in the calendar."
+        }
       }
     ]
   },

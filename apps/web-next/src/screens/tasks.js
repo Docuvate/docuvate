@@ -4,11 +4,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { loadDocument } from '../api/workspace.js';
+import { DateField } from '../components/dateField.js';
 import { Btn, Empty, IconBtn, useKeydown } from '../components/kit.js';
 import { Topbar } from '../components/shell.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
-import { readValue, showDate, showMoney, showNumber, plural } from '../lib/values.js';
+import { parseDate, readValue, showDate, showMoney, showNumber, plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { FIELD_TYPES } from '../state/fieldTypes.js';
 import { activeSchemas, isRead, schemaOf } from '../state/model.js';
@@ -28,7 +29,7 @@ const shown = (f) =>
         : f.type === 'decimal'
           ? showNumber(f.value)
           : String(f.value ?? '');
-const EXAMPLE = { date: '31.01.2027', currency: '84,20 €', decimal: '1.234,56' };
+const EXAMPLE = { currency: '84,20 €', decimal: '1.234,56' };
 const Key = ({ k }) => html`<kbd>${k}</kbd>`;
 
 export function Tasks({ docId, only }) {
@@ -110,6 +111,15 @@ function ValueTask({ task, settle, busy }) {
   const [text, setText] = useState(missing || f.bad ? '' : null);
   const [error, setError] = useState(null);
   const start = () => setText(f.bad ? '' : shown(f));
+  const edit = (t) => {
+    setText(t);
+    setError(null);
+  };
+  const leave = (e) => {
+    if (e.key !== 'Escape') return;
+    e.target.blur();
+    if (!missing && !f.bad) setText(null);
+  };
   const save = () => {
     const r = readValue(f.type, text, f.cur);
     if (r.error) setError(r.error);
@@ -142,21 +152,18 @@ function ValueTask({ task, settle, busy }) {
           >
             <label class="field"
               ><span>${f.label} (${FIELD_TYPES.find((t) => t.id === f.type)?.label ?? 'Text'})</span
-              ><input
-                autofocus
-                aria-invalid=${!!error}
-                value=${text}
-                placeholder=${EXAMPLE[f.type] ?? ''}
-                onChange=${(e) => {
-                  setText(e.target.value);
-                  setError(null);
-                }}
-                onKeyDown=${(e) => {
-                  if (e.key !== 'Escape') return;
-                  e.target.blur();
-                  if (!missing && !f.bad) setText(null);
-                }}
-              />${error ? html`<small class="err" role="alert">${error}</small>` : null}</label
+              >${
+                f.type === 'date'
+                  ? html`<${DateField} label=${f.label} value=${parseDate(text)} error=${error} set=${(_, t) => edit(t)} autoFocus onKeyDown=${leave} />`
+                  : html`<input
+                        autofocus
+                        aria-invalid=${!!error}
+                        value=${text}
+                        placeholder=${EXAMPLE[f.type] ?? ''}
+                        onChange=${(e) => edit(e.target.value)}
+                        onKeyDown=${leave}
+                      />${error ? html`<small class="err" role="alert">${error}</small>` : null}`
+              }</label
             >
             <div class="btns">
               <${Btn} kind="primary" type="submit" disabled=${busy}>Speichern</${Btn}>${missing || f.bad ? null : html`<${Btn} onClick=${() => setText(null)}>Abbrechen</${Btn}>`}
