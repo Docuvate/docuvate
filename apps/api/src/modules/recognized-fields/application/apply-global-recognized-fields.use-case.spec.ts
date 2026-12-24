@@ -9,7 +9,7 @@ import { FieldAnswersService } from './field-answers.service.js';
 type Deps = ConstructorParameters<typeof ApplyGlobalRecognizedFieldsUseCase>;
 type AnswerDeps = ConstructorParameters<typeof FieldAnswersService>;
 
-const def = (key: string) => ({
+const def = (key: string): Record<string, unknown> => ({
   id: `def-${key}`,
   key,
   label: key,
@@ -21,7 +21,8 @@ const def = (key: string) => ({
   confidenceGateEnabled: false,
 });
 
-async function run(rankerValue: string) {
+async function run(rankerValue: string, eInvoiceNumber?: string) {
+  const rankedKeys: string[][] = [];
   const fields = [
     { key: 'global:total', value: 'confirmed by a person', userConfirmed: true },
     { key: 'global:reference', value: 'old' },
@@ -36,11 +37,21 @@ async function run(rankerValue: string) {
       findByIdForUser: () =>
         Promise.resolve({
           id: 'doc',
+          eInvoiceAvailable: eInvoiceNumber !== undefined,
           extraction: { text: 't', fields, blocks: [{ text: 't', page: 1 }] },
         }),
+      findEInvoiceForUser: () =>
+        Promise.resolve({ number: eInvoiceNumber, totals: { gross: null } }),
       updateForUser,
     } as unknown as Deps[0],
-    { listForUser: () => Promise.resolve([def('total'), def('reference')]) } as unknown as Deps[1],
+    {
+      listForUser: () =>
+        Promise.resolve(
+          eInvoiceNumber === undefined
+            ? [def('total'), def('reference')]
+            : [def('total'), def('reference'), def('rechnungsnummer')]
+        ),
+    } as unknown as Deps[1],
     {
       listTagsForDocument: () => Promise.resolve([]),
       listSuggestions: () => Promise.resolve([]),
@@ -59,8 +70,9 @@ async function run(rankerValue: string) {
       } as unknown as AnswerDeps[2]
     ),
     {
-      rank: () =>
-        Promise.resolve({
+      rank: (request: { fields: { key: string }[] }) => {
+        rankedKeys.push(request.fields.map((f) => f.key));
+        return Promise.resolve({
           revision: 0,
           results: ['total', 'reference'].map((key) => ({
             key,
@@ -68,24 +80,26 @@ async function run(rankerValue: string) {
             confidence: 0.9,
             abstained: rankerValue === '',
           })),
-        }),
+        });
+      },
       suggest: () => Promise.resolve(),
       runCandidate: () => Promise.resolve(),
     } as unknown as Deps[7]
   );
   await useCase.execute('doc', 'user');
-  return updateForUser.mock.calls as unknown as [
+  const calls = updateForUser.mock.calls as unknown as [
     string,
     string,
-    { extractionFields: { key: string; value: string }[] },
+    { extractionFields: { key: string; value: string; confidence?: number }[] },
   ][];
+  return { calls, rankedKeys };
 }
 
 describe('ApplyGlobalRecognizedFieldsUseCase', () => {
   it.each(['recognized again', ''])(
     'never replaces or clears a confirmed value (ranker answers %j)',
     async (answer) => {
-      const calls = await run(answer);
+      const { calls } = await run(answer);
       expect(calls).toHaveLength(1);
       const written = calls[0]?.[2].extractionFields ?? [];
       expect(written).toContainEqual(
@@ -94,4 +108,17 @@ describe('ApplyGlobalRecognizedFieldsUseCase', () => {
       expect(written.find((f) => f.key === 'global:reference')?.value).toBe(answer || undefined);
     }
   );
+
+  it('takes from an e-invoice what it states and recognizes only the rest', async () => {
+    const { calls, rankedKeys } = await run('recognized', 'RE-2026-0815');
+    expect(rankedKeys).toEqual([['total', 'reference']]);
+    const written = calls[0]?.[2].extractionFields ?? [];
+    expect(written).toContainEqual({
+      key: 'global:rechnungsnummer',
+      value: 'RE-2026-0815',
+      confidence: 1,
+    });
+    expect(written.find((f) => f.key === 'global:reference')?.value).toBe('recognized');
+    expect(written.find((f) => f.key === 'global:total')?.value).toBe('confirmed by a person');
+  });
 });

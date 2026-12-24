@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import type { EInvoiceDto } from '@docuvate/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { PgDocumentRepository } from '../../src/modules/documents/infrastructure/pg-document.repository.js';
@@ -104,6 +105,24 @@ describe('extraction persistence in normalized tables (Testcontainers Postgres)'
 
     const listed = await repo.listForUser(userId);
     expect(listed.find((d) => d.id === documentId)?.extraction?.fields).toHaveLength(3);
+  });
+
+  it('keeps the data of an e-invoice for its owner only, until an analysis finds none', async () => {
+    const extraction = { text: 'hello', fields: [], blocks: [] };
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- stored as it is
+    const invoice = { number: 'RE-1' } as unknown as EInvoiceDto;
+    await repo.saveExtraction(documentId, { ...extraction, eInvoice: invoice });
+    expect(await repo.findEInvoiceForUser(documentId, userId)).toEqual(invoice);
+    expect(await repo.findEInvoiceForUser(documentId, newIsolationUserId())).toBeNull();
+    expect((await repo.findByIdForUser(documentId, userId))?.eInvoiceAvailable).toBe(true);
+
+    // A result that says nothing about it changes nothing.
+    await repo.saveExtraction(documentId, extraction);
+    expect(await repo.findEInvoiceForUser(documentId, userId)).toEqual(invoice);
+
+    await repo.saveExtraction(documentId, { ...extraction, eInvoice: null });
+    expect(await repo.findEInvoiceForUser(documentId, userId)).toBeNull();
+    expect((await repo.findByIdForUser(documentId, userId))?.eInvoiceAvailable).toBe(false);
   });
 
   it('replaces fields and blocks on user edits', async () => {

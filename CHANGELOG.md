@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **E-invoices are read, not guessed.** Docuvate takes the data of ZUGFeRD (from version 2), Factur-X and XRechnung (CII and UBL) from the XML, fills the schema fields with it and shows it in the document under „Rechnungsdaten“. XRechnung files can be uploaded as `.xml` and get a page view. The original stays unchanged and can be downloaded from every open document.
+
+### Fixed
+
+- An automatic guess for vendor, date or amount no longer displaces the value a schema field already has.
+
 ### Changed
 
 - **Document chat is not part of Community Edition.** It was removed from the CE code base (#70) and belongs to Docuvate Enterprise and Cloud, which are not yet generally available. This also covers the `localChatModel` flag and the `chat-local` Compose profile mentioned under 0.1.0-beta. README, website, comparison pages, and documentation now say so.

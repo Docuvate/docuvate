@@ -24,5 +24,5 @@ chosen for "as much structure per minute as possible".
 | Automationen | MISSING | — | needs a rules backend; no placeholder UI |
 
 ML (CPU), see project note "docuvate-ml-schema-fields": schema-field ranker live (n-gram encoder;
-e5 measured worse). Open: zero-shot labels, ZUGFeRD/Factur-X XML, DOCX structure without PDF raster,
+e5 measured worse). Open: zero-shot labels, DOCX structure without PDF raster,
 multi-page TIFF check, heading detection for the outline, borderless tables, RTL.

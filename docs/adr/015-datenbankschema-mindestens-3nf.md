@@ -52,6 +52,7 @@ Only junction rows whose tag exists (and belongs to the same user on writes) are
 | `extraction_schemas` | `draft` | Editable working copy of a schema definition; loaded and saved whole by schema id, never filtered or joined by JSON attributes in SQL |
 | `extraction_schema_versions` | `definition` | Immutable published schema snapshot (fields, examples, label ids at publish time); the live label gate stays relational in `recognized_field_definition_gate_labels` |
 | `automations` | `definition` | Events, conditions, actions and question of one automation; loaded and saved whole by automation id, evaluated in the application, never filtered or joined by JSON attributes in SQL |
+| `document_e_invoices` | `invoice` | Data of an e-invoice as its XML states it; loaded only by document id, never filtered or joined by JSON attributes in SQL (searchable values are in `document_field_values`) |
 | `document_layout_ir` | `ir` | Versioned layout render artifact; loaded only by document id for layout endpoints, never filtered or joined by JSON attributes in SQL |
 
 ### Layout IR (`document_layout_ir`)

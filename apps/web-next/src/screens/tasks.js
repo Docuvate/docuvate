@@ -14,7 +14,7 @@ import { parseDate, readValue, showDate, showMoney, showNumber, plural } from '.
 import { useApp } from '../state/context.js';
 import { FIELD_TYPES } from '../state/fieldTypes.js';
 import { activeSchemas, isRead, schemaOf } from '../state/model.js';
-import { PageWait, useDocumentSource } from './editor/Editor.js';
+import { PageWait, useDocumentSource } from './editor/documentSource.js';
 
 /** Address of a task: /tasks/<document>/<field or kind>; tasks without a document use their id. */
 export const taskPath = (t) =>

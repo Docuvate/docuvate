@@ -1,15 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Document editor. */
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '../../api/client.js';
 import { Badge, Btn, IconBtn, Seg, useKeydown } from '../../components/kit.js';
 import { Select } from '../../components/select.js';
 import { StateBadge, ValState, fmtVal } from '../../components/ui.js';
-import { NoPreviewError, loadLayout, loadPages } from '../../editor/documentLayout.js';
 import { boxOf, dragBox, overlap } from '../../editor/geometry.js';
-import { buildObjects, pageText } from '../../editor/objects.js';
+import { pageText } from '../../editor/objects.js';
 import {
   dismissObject,
   editCell,
@@ -30,71 +29,15 @@ import { documentsPath, needsLook } from '../../state/model.js';
 import { SCHEMAS } from '../../state/workspace.js';
 import { LabelChips, LabelField, SchemaField } from './fields.js';
 import { Inspector } from './Inspector.js';
+import { InvoiceData } from './InvoiceData.js';
 import { MlSuggestions } from './MlSuggestions.js';
 import { Outline, Thumbs } from './Outline.js';
+import { PageWait, useDocumentSource } from './documentSource.js';
 import { TYPE_COLOR, TYPE_NAME } from './types.js';
 
 /* ---------- document editor ---------- */
 const PW = 600;
 const CORNERS = ['nw', 'ne', 'sw', 'se'];
-
-/* The real original and its structure: pages rendered from the stored file, objects from the
- * layout IR plus located field values. One geometry (page-relative 0..1) for render, hit test and
- * editing. */
-export function useDocumentSource(doc, page, dismissed) {
-  const [src, setSrc] = useState({ status: 'loading', count: doc.pages || 1 });
-  const [ir, setIr] = useState(null);
-  const [img, setImg] = useState(null);
-  const pagesRef = useRef(null);
-  // Office files get their page view during the analysis, so a new preview loads the pages again.
-  const preview = !!doc.api?.previewAvailable;
-  useEffect(() => {
-    let alive = true;
-    pagesRef.current = null;
-    setSrc((s) => ({ ...s, status: 'loading' }));
-    loadPages(doc)
-      .then((pages) => {
-        if (!alive) return;
-        pagesRef.current = pages;
-        setSrc({ status: 'ready', count: pages.count });
-      })
-      .catch(
-        (e) =>
-          alive &&
-          setSrc((s) => ({ ...s, status: e instanceof NoPreviewError ? 'no-preview' : 'error' }))
-      );
-    return () => {
-      alive = false;
-    };
-  }, [doc.id, preview]);
-  // The recognized layout arrives with the analysis; the pages stay on screen.
-  const analysed = !['uploaded', 'queued', 'processing'].includes(doc.state);
-  useEffect(() => {
-    let alive = true;
-    loadLayout(doc.id).then((next) => alive && setIr(next));
-    return () => {
-      alive = false;
-    };
-  }, [doc.id, analysed]);
-  const objs = useMemo(() => buildObjects(ir, doc, dismissed), [ir, doc.fields, dismissed]);
-  useEffect(() => {
-    let alive = true;
-    const pages = pagesRef.current;
-    if (!pages) return undefined;
-    pages
-      .page(page)
-      .then((p) => alive && setImg(p))
-      .catch(() => alive && setImg(null));
-    return () => {
-      alive = false;
-    };
-  }, [src.status, page, doc.id]);
-  const thumb = useCallback((n) => pagesRef.current.thumb(n), [src.status, doc.id]);
-  return { ...src, ir, objs, img, thumb };
-}
-
-export const PageWait = ({ doc, status }) =>
-  html`<div class="pg-wait">${status === 'loading' || status === 'ready' ? 'Seite wird geladen …' : html`<div style=${{ textAlign: 'center' }}><p style=${{ margin: '0 0 var(--dv-space-xs)' }}>${status === 'no-preview' ? 'Für diese Datei gibt es noch keine Seitenansicht.' : 'Das Original konnte nicht geladen werden.'}</p><a class="btn sm" href=${`/api/v1/documents/${doc.id}/content`} download=${doc.file}><${Icon} n="download" s=${14} />Original herunterladen</a></div>`}</div>`;
 
 export function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
@@ -229,7 +172,9 @@ export function Editor({ docId, focusKey }) {
   const [fitted, setFitted] = useState(100);
   const zoom = chosen ?? fitted;
   const setZoom = (z) => setChosen(typeof z === 'function' ? z(zoom) : z);
-  const [rep, setRep] = useState('original');
+  const [chosenRep, setRep] = useState('original');
+  const eInvoice = !!doc.api?.eInvoiceAvailable;
+  const rep = chosenRep === 'invoice' && !eInvoice ? 'original' : chosenRep;
   const [tool, setTool] = useState('select');
   const [drawType, setDrawType] = useState('table');
   const [showAnn, setShowAnn] = usePersisted('ed.ann', true);
@@ -690,7 +635,9 @@ export function Editor({ docId, focusKey }) {
     html`<div class="grp"><div class="items">${children}</div><div class="cap">${cap}</div></div>`;
   const tools = html`<${G} cap="Werkzeug"><${RB} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${() => setTool('select')} /><${RB} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => setTool('pan')} /><${RB} ic="square-dashed" l="Bereich" k="B" on=${tool === 'draw'} run=${() => setTool('draw')} /></${G}>`;
   const history = html`<${G} cap="Verlauf"><div class="rcol"><${RS} ic="undo-2" l="Rückgängig" dis=${!hist.past.length} why="Nichts rückgängig zu machen" run=${undo} /><${RS} ic="redo-2" l="Wiederholen" dis=${!hist.future.length} why="Nichts zu wiederholen" run=${redo} /></div></${G}>`;
-  const drawAs = html`<${G} cap="Neuer Bereich als"><${Seg} label="Neuer Bereich als" value=${drawType} set=${(t) => {
+  const drawAs = html`<${G} cap="Neuer Bereich als"><${Seg} label="Neuer Bereich als" value=${drawType} set=${(
+    t
+  ) => {
     setDrawType(t);
     setTool('draw');
   }} items=${['heading', 'text', 'field', 'table', 'image'].map((t) => [
@@ -805,12 +752,14 @@ export function Editor({ docId, focusKey }) {
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
         ${firstOpen ? html`<a class="btn sm" href=${`${BASE}tasks/${doc.id}/${firstOpen.key}`}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
         ${doc.state === 'ready' && docSchema ? html`<${Btn} kind="sm primary" icon="send" onClick=${() => A.publish(doc.id)}>Veröffentlichen</${Btn}>` : null}
+        ${eInvoice ? html`<${Btn} kind="sm" icon="receipt-text" aria-pressed=${rep === 'invoice'} title="Was in der XML-Datei der E-Rechnung steht" onClick=${() => setRep(rep === 'invoice' ? 'original' : 'invoice')}>Rechnungsdaten</${Btn}>` : null}
         <${Btn} kind="sm" icon=${expert ? 'check' : 'pencil-ruler'} aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
           setExpert(!expert);
           setTool('select');
           if (expert && selObj && selObj.type !== 'field') setSel(null);
         }}>${expert ? 'Fertig' : 'Bearbeiten'}</${Btn}>
         ${expert ? null : html`<${IconBtn} n="panel-right" label="Werte ein/aus" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} title="Werte ( ] )" />`}
+        <a class="icon" href=${`/api/v1/documents/${doc.id}/content`} download=${doc.file} aria-label="Original herunterladen" title="Original herunterladen"><${Icon} n="download" s=${18} /></a>
         <${IconBtn} n="trash-2" label="Dokument löschen" onClick=${() => {
           A.askDeleteDocs([doc.id], () => nav(documentsPath(S.settings)));
         }} />
@@ -899,14 +848,16 @@ export function Editor({ docId, focusKey }) {
       }
       <div class="viewer" ref=${viewerRef} style=${{ cursor: tool === 'draw' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default' }}>
         ${
-          rep === 'text'
-            ? html`<div
+          rep === 'invoice'
+            ? html`<${InvoiceData} docId=${doc.id} docState=${doc.state} />`
+            : rep === 'text'
+              ? html`<div
                 class="sheet"
                 style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'var(--dv-font-family-sans)', minHeight: PH * scale }}
               >
                 ${items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 var(--dv-space-xs)', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}
               </div>`
-            : html`<div
+              : html`<div
                 class="sheet"
                 ref=${sheetRef}
                 style=${{ width: PW * scale, height: PH * scale, '--gap': Math.min(3, 3 * scale) + 'px' }}
@@ -1029,12 +980,17 @@ export function Editor({ docId, focusKey }) {
       <${Select} class="rsel" aria-label="Darstellung" value=${rep} set=${setRep} options=${[
         ['original', 'Original'],
         ['text', 'Erkannter Text'],
+        ...(eInvoice ? [['invoice', 'Rechnungsdaten']] : []),
       ]} />
-      <span class="sep"></span>
+      ${
+        rep === 'invoice'
+          ? null
+          : html`<span class="sep"></span>
       <${IconBtn} n="chevron-left" s=${14} label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)} /><span class="num">Seite ${pg} von ${source.count}</span><${IconBtn} n="chevron-right" s=${14} label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)} />
       <span class="sep"></span>
       <${IconBtn} n="minus" s=${14} label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))} /><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><${IconBtn} n="plus" s=${14} label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))} />
-      <${Btn} kind="sm ghost" onClick=${() => fit('page')}>Ganze Seite</${Btn}><${Btn} kind="sm ghost" onClick=${() => fit('width')}>Seitenbreite</${Btn}>
+      <${Btn} kind="sm ghost" onClick=${() => fit('page')}>Ganze Seite</${Btn}><${Btn} kind="sm ghost" onClick=${() => fit('width')}>Seitenbreite</${Btn}>`
+      }
       <span class="r muted">${saving ? 'Speichert … · ' : ''}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : expert ? 'V Auswahl · B Bereich · [ ] Bereiche' : ''}</span>
     </footer>
   </div></${Fragment}>`;

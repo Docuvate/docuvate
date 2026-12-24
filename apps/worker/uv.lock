@@ -629,6 +629,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
+    { name = "defusedxml" },
     { name = "extract-msg" },
     { name = "fastapi" },
     { name = "fastembed" },
@@ -693,6 +694,7 @@ tesseract = [
 requires-dist = [
     { name = "accelerate", marker = "extra == 'donut'", specifier = ">=0.33.0" },
     { name = "beautifulsoup4", specifier = ">=4.12.0" },
+    { name = "defusedxml", specifier = ">=0.7.1" },
     { name = "docling", marker = "extra == 'docling'", specifier = ">=2.134.0" },
     { name = "extract-msg", specifier = ">=0.48.0" },
     { name = "fastapi", specifier = ">=0.115.0" },
