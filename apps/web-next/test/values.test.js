@@ -7,12 +7,15 @@ import {
   addMonths,
   currencyOf,
   freeName,
+  monthGrid,
   parseDate,
   parseNumber,
   readValue,
   today,
   typed,
   weekStart,
+  shiftMonth,
+  typedDate,
 } from '../src/lib/values.js';
 
 test('dates are read in German and ISO form, impossible ones are refused', () => {
@@ -57,4 +60,22 @@ test('calendar arithmetic', () => {
 test('a free name gets the first unused number', () => {
   assert.equal(freeName('Vertrag', ['Rechnung']), 'Vertrag');
   assert.equal(freeName('Vertrag', ['vertrag', 'Vertrag 2']), 'Vertrag 3');
+});
+
+test('a date field reads eight digits, an empty entry and nothing else', () => {
+  assert.equal(typedDate('31012027'), '2027-01-31');
+  assert.equal(typedDate(' 1.2.2027 '), '2027-02-01');
+  assert.equal(typedDate(''), '');
+  assert.equal(typedDate('31022027'), null);
+  assert.equal(typedDate('1.2'), null);
+});
+
+test('the calendar moves by months and always shows six weeks', () => {
+  assert.equal(shiftMonth('2027-01-31', 1), '2027-02-28');
+  assert.equal(shiftMonth('2028-02-29', -12), '2027-02-28');
+  assert.equal(shiftMonth('2026-12-24', 1), '2027-01-24');
+  const days = monthGrid('2027-02-14');
+  assert.equal(days.length, 42);
+  assert.equal(days[0], '2027-02-01');
+  assert.equal(monthGrid('2026-12-24')[0], '2026-11-30');
 });

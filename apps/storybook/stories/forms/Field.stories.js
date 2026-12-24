@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { DateField } from '@docuvate/web-next/src/components/dateField.js';
 import { Field, InlineName } from '@docuvate/web-next/src/components/kit.js';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 import { expect } from 'storybook/test';
@@ -67,7 +68,7 @@ export const AllKinds = {
     const t = words(context);
     return html`<div class="sb-stack" style=${{ maxWidth: '360px' }}>
       <${Field} label=${t('Titel', 'Title')}><input placeholder=${t('Rechnung', 'Invoice')} /></${Field}>
-      <${Field} label=${t('Datum', 'Date')}><input type="date" defaultValue="2026-03-14" /></${Field}>
+      <${Field} label=${t('Datum', 'Date')}><${DateField} label=${t('Datum', 'Date')} value="2026-03-14" /></${Field}>
       <${Field} label=${t('Ordner', 'Folder')}><select><option>${t('Haus und Garten', 'House and garden')}</option><option>${t('Steuer', 'Tax')}</option></select></${Field}>
       <${Field} label=${t('Suche', 'Search')}><input type="search" defaultValue=${t('Strom', 'Electricity')} /></${Field}>
       <${Field} label=${t('Notiz', 'Note')}><textarea rows="3" defaultValue=${t('Zahlung per Lastschrift.', 'Paid by direct debit.')}></textarea></${Field}>
