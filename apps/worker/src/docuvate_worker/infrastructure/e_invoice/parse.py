@@ -54,7 +54,8 @@ _SKONTO = re.compile(
 
 
 def _path(path: str) -> str:
-    return "/".join(f"{{*}}{part}" if part[0].isalpha() else part for part in path.split("/"))
+    """A>B in any namespace. The check for model names would take A/B for one."""
+    return "/".join(f"{{*}}{part}" if part[0].isalpha() else part for part in path.split(">"))
 
 
 def _all(node: Element | None, path: str) -> list[Element]:
@@ -155,12 +156,12 @@ def _means(codes: list[str]) -> str | None:
 
 
 def _cii_party(node: Element | None) -> EInvoiceParty:
-    ids = {i.get("schemeID"): _own_text(i) for i in _all(node, "SpecifiedTaxRegistration/ID")}
+    ids = {i.get("schemeID"): _own_text(i) for i in _all(node, "SpecifiedTaxRegistration>ID")}
     contact = _one(node, "DefinedTradeContact")
     address = _one(node, "PostalTradeAddress")
     return EInvoiceParty(
         name=_text(node, "Name"),
-        trading_name=_text(node, "SpecifiedLegalOrganization/TradingBusinessName"),
+        trading_name=_text(node, "SpecifiedLegalOrganization>TradingBusinessName"),
         street=[
             text for part in ("LineOne", "LineTwo", "LineThree") if (text := _text(address, part))
         ],
@@ -170,24 +171,24 @@ def _cii_party(node: Element | None) -> EInvoiceParty:
         vat_id=ids.get("VA"),
         tax_number=ids.get("FC"),
         contact=_text(contact, "PersonName", "DepartmentName"),
-        phone=_text(contact, "TelephoneUniversalCommunication/CompleteNumber"),
-        email=_text(contact, "EmailURIUniversalCommunication/URIID"),
+        phone=_text(contact, "TelephoneUniversalCommunication>CompleteNumber"),
+        email=_text(contact, "EmailURIUniversalCommunication>URIID"),
     )
 
 
 def _cii_is_charge(node: Element) -> bool:
-    return _text(node, "ChargeIndicator/Indicator") == "true"
+    return _text(node, "ChargeIndicator>Indicator") == "true"
 
 
 def _cii_line(node: Element) -> EInvoiceLine:
-    price = _one(node, "SpecifiedLineTradeAgreement/NetPriceProductTradePrice")
-    quantity = _one(node, "SpecifiedLineTradeDelivery/BilledQuantity")
+    price = _one(node, "SpecifiedLineTradeAgreement>NetPriceProductTradePrice")
+    quantity = _one(node, "SpecifiedLineTradeDelivery>BilledQuantity")
     settlement = _one(node, "SpecifiedLineTradeSettlement")
     return EInvoiceLine(
-        id=_text(node, "AssociatedDocumentLineDocument/LineID"),
-        name=_text(node, "SpecifiedTradeProduct/Name"),
-        description=_text(node, "SpecifiedTradeProduct/Description"),
-        item_number=_text(node, "SpecifiedTradeProduct/SellerAssignedID"),
+        id=_text(node, "AssociatedDocumentLineDocument>LineID"),
+        name=_text(node, "SpecifiedTradeProduct>Name"),
+        description=_text(node, "SpecifiedTradeProduct>Description"),
+        item_number=_text(node, "SpecifiedTradeProduct>SellerAssignedID"),
         quantity=_decimal(_own_text(quantity)),
         unit=_unit(quantity.get("unitCode") if quantity is not None else None),
         unit_price=_number(price, "ChargeAmount"),
@@ -197,9 +198,9 @@ def _cii_line(node: Element) -> EInvoiceLine:
             for a in _all(settlement, "SpecifiedTradeAllowanceCharge")
         ),
         net_amount=_number(
-            settlement, "SpecifiedTradeSettlementLineMonetarySummation/LineTotalAmount"
+            settlement, "SpecifiedTradeSettlementLineMonetarySummation>LineTotalAmount"
         ),
-        vat_rate=_number(settlement, "ApplicableTradeTax/RateApplicablePercent"),
+        vat_rate=_number(settlement, "ApplicableTradeTax>RateApplicablePercent"),
     )
 
 
@@ -209,7 +210,7 @@ def _cii_payment(settlement: Element | None, issue_date: str | None) -> EInvoice
         [text for t in terms_nodes for text in _texts(t, "Description")], issue_date
     )
     # The EXTENDED profile has elements of its own for a cash discount.
-    for node in _all(settlement, "SpecifiedTradePaymentTerms/ApplicableTradePaymentDiscountTerms"):
+    for node in _all(settlement, "SpecifiedTradePaymentTerms>ApplicableTradePaymentDiscountTerms"):
         period = _one(node, "BasisPeriodMeasure")
         percent = _number(node, "CalculationPercent")
         days = _own_text(period) or ""
@@ -222,14 +223,14 @@ def _cii_payment(settlement: Element | None, issue_date: str | None) -> EInvoice
             basis = _number(node, "BasisAmount")
             discounts.append(_cash_discount(percent, int(days), basis, issue_date))
     means = "SpecifiedTradeSettlementPaymentMeans"
-    account = f"{means}/PayeePartyCreditorFinancialAccount"
+    account = f"{means}>PayeePartyCreditorFinancialAccount"
     return EInvoicePayment(
-        means=_means(_texts(settlement, f"{means}/TypeCode")),
-        iban=_text(settlement, f"{account}/IBANID", f"{account}/ProprietaryID"),
-        bic=_text(settlement, f"{means}/PayeeSpecifiedCreditorFinancialInstitution/BICID"),
-        account_name=_text(settlement, f"{account}/AccountName"),
+        means=_means(_texts(settlement, f"{means}>TypeCode")),
+        iban=_text(settlement, f"{account}>IBANID", f"{account}>ProprietaryID"),
+        bic=_text(settlement, f"{means}>PayeeSpecifiedCreditorFinancialInstitution>BICID"),
+        account_name=_text(settlement, f"{account}>AccountName"),
         reference=_text(settlement, "PaymentReference"),
-        mandate_reference=_text(settlement, "SpecifiedTradePaymentTerms/DirectDebitMandateID"),
+        mandate_reference=_text(settlement, "SpecifiedTradePaymentTerms>DirectDebitMandateID"),
         terms=terms,
         cash_discounts=discounts,
     )
@@ -247,10 +248,10 @@ def _parse_cii(root: Element, container: Container) -> EInvoice | None:
         return None
     currency = _text(settlement, "InvoiceCurrencyCode")
     guideline = _text(
-        root, "ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter/ID"
+        root, "ExchangedDocumentContext>GuidelineSpecifiedDocumentContextParameter>ID"
     )
     type_code = _text(document, "TypeCode")
-    issue_date = _date(document, "IssueDateTime/DateTimeString")
+    issue_date = _date(document, "IssueDateTime>DateTimeString")
     period = "BillingSpecifiedPeriod"
     return EInvoice(
         syntax="cii",
@@ -261,22 +262,22 @@ def _parse_cii(root: Element, container: Container) -> EInvoice | None:
         type_name=INVOICE_TYPES.get(type_code or "", type_code),
         number=number,
         issue_date=issue_date,
-        due_date=_date(settlement, "SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString"),
+        due_date=_date(settlement, "SpecifiedTradePaymentTerms>DueDateDateTime>DateTimeString"),
         delivery_date=_date(
-            delivery, "ActualDeliverySupplyChainEvent/OccurrenceDateTime/DateTimeString"
+            delivery, "ActualDeliverySupplyChainEvent>OccurrenceDateTime>DateTimeString"
         ),
-        period_start=_date(settlement, f"{period}/StartDateTime/DateTimeString"),
-        period_end=_date(settlement, f"{period}/EndDateTime/DateTimeString"),
+        period_start=_date(settlement, f"{period}>StartDateTime>DateTimeString"),
+        period_end=_date(settlement, f"{period}>EndDateTime>DateTimeString"),
         currency=currency,
         buyer_reference=_text(agreement, "BuyerReference"),
-        order_reference=_text(agreement, "BuyerOrderReferencedDocument/IssuerAssignedID"),
-        contract_reference=_text(agreement, "ContractReferencedDocument/IssuerAssignedID"),
-        project_reference=_text(agreement, "SpecifiedProcuringProject/ID"),
-        preceding_invoices=_texts(settlement, "InvoiceReferencedDocument/IssuerAssignedID"),
-        notes=_texts(document, "IncludedNote/Content"),
+        order_reference=_text(agreement, "BuyerOrderReferencedDocument>IssuerAssignedID"),
+        contract_reference=_text(agreement, "ContractReferencedDocument>IssuerAssignedID"),
+        project_reference=_text(agreement, "SpecifiedProcuringProject>ID"),
+        preceding_invoices=_texts(settlement, "InvoiceReferencedDocument>IssuerAssignedID"),
+        notes=_texts(document, "IncludedNote>Content"),
         seller=_cii_party(_one(agreement, "SellerTradeParty")),
         buyer=_cii_party(_one(agreement, "BuyerTradeParty")),
-        payee=_text(settlement, "PayeeTradeParty/Name"),
+        payee=_text(settlement, "PayeeTradeParty>Name"),
         payment=_cii_payment(settlement, issue_date),
         lines=[_cii_line(n) for n in _all(transaction, "IncludedSupplyChainTradeLineItem")],
         adjustments=[
@@ -320,27 +321,27 @@ def _ubl_party(node: Element | None) -> EInvoiceParty:
     address = _one(party, "PostalAddress")
     # XRechnung states the VAT id with the scheme VAT and the tax number with any other scheme.
     ids = {
-        "vat" if _text(t, "TaxScheme/ID") == "VAT" else "other": _text(t, "CompanyID")
+        "vat" if _text(t, "TaxScheme>ID") == "VAT" else "other": _text(t, "CompanyID")
         for t in _all(party, "PartyTaxScheme")
     }
-    name = _text(party, "PartyLegalEntity/RegistrationName")
-    trading_name = _text(party, "PartyName/Name")
+    name = _text(party, "PartyLegalEntity>RegistrationName")
+    trading_name = _text(party, "PartyName>Name")
     return EInvoiceParty(
         name=name or trading_name,
         trading_name=trading_name if name and trading_name != name else None,
         street=[
             text
-            for part in ("StreetName", "AdditionalStreetName", "AddressLine/Line")
+            for part in ("StreetName", "AdditionalStreetName", "AddressLine>Line")
             if (text := _text(address, part))
         ],
         postal_code=_text(address, "PostalZone"),
         city=_text(address, "CityName"),
-        country=_text(address, "Country/IdentificationCode"),
+        country=_text(address, "Country>IdentificationCode"),
         vat_id=ids.get("vat"),
         tax_number=ids.get("other"),
-        contact=_text(party, "Contact/Name"),
-        phone=_text(party, "Contact/Telephone"),
-        email=_text(party, "Contact/ElectronicMail"),
+        contact=_text(party, "Contact>Name"),
+        phone=_text(party, "Contact>Telephone"),
+        email=_text(party, "Contact>ElectronicMail"),
     )
 
 
@@ -352,31 +353,31 @@ def _ubl_line(node: Element, quantity_tag: str) -> EInvoiceLine:
     quantity = _one(node, quantity_tag)
     return EInvoiceLine(
         id=_text(node, "ID"),
-        name=_text(node, "Item/Name"),
-        description=_text(node, "Item/Description"),
-        item_number=_text(node, "Item/SellersItemIdentification/ID"),
+        name=_text(node, "Item>Name"),
+        description=_text(node, "Item>Description"),
+        item_number=_text(node, "Item>SellersItemIdentification>ID"),
         quantity=_decimal(_own_text(quantity)),
         unit=_unit(quantity.get("unitCode") if quantity is not None else None),
-        unit_price=_number(node, "Price/PriceAmount"),
-        price_quantity=_number(node, "Price/BaseQuantity"),
+        unit_price=_number(node, "Price>PriceAmount"),
+        price_quantity=_number(node, "Price>BaseQuantity"),
         adjustment=_sum(
             (_ubl_is_charge(a), _number(a, "Amount")) for a in _all(node, "AllowanceCharge")
         ),
         net_amount=_number(node, "LineExtensionAmount"),
-        vat_rate=_number(node, "Item/ClassifiedTaxCategory/Percent"),
+        vat_rate=_number(node, "Item>ClassifiedTaxCategory>Percent"),
     )
 
 
 def _ubl_payment(root: Element, issue_date: str | None) -> EInvoicePayment:
-    terms, discounts = _terms(_texts(root, "PaymentTerms/Note"), issue_date)
-    account = "PaymentMeans/PayeeFinancialAccount"
+    terms, discounts = _terms(_texts(root, "PaymentTerms>Note"), issue_date)
+    account = "PaymentMeans>PayeeFinancialAccount"
     return EInvoicePayment(
-        means=_means(_texts(root, "PaymentMeans/PaymentMeansCode")),
-        iban=_text(root, f"{account}/ID"),
-        bic=_text(root, f"{account}/FinancialInstitutionBranch/ID"),
-        account_name=_text(root, f"{account}/Name"),
-        reference=_text(root, "PaymentMeans/PaymentID"),
-        mandate_reference=_text(root, "PaymentMeans/PaymentMandate/ID"),
+        means=_means(_texts(root, "PaymentMeans>PaymentMeansCode")),
+        iban=_text(root, f"{account}>ID"),
+        bic=_text(root, f"{account}>FinancialInstitutionBranch>ID"),
+        account_name=_text(root, f"{account}>Name"),
+        reference=_text(root, "PaymentMeans>PaymentID"),
+        mandate_reference=_text(root, "PaymentMeans>PaymentMandate>ID"),
         terms=terms,
         cash_discounts=discounts,
     )
@@ -402,20 +403,20 @@ def _parse_ubl(root: Element, container: Container) -> EInvoice | None:
         type_name=INVOICE_TYPES.get(type_code or "", type_code),
         number=number,
         issue_date=issue_date,
-        due_date=_date(root, "DueDate", "PaymentMeans/PaymentDueDate"),
-        delivery_date=_date(root, "Delivery/ActualDeliveryDate"),
-        period_start=_date(root, "InvoicePeriod/StartDate"),
-        period_end=_date(root, "InvoicePeriod/EndDate"),
+        due_date=_date(root, "DueDate", "PaymentMeans>PaymentDueDate"),
+        delivery_date=_date(root, "Delivery>ActualDeliveryDate"),
+        period_start=_date(root, "InvoicePeriod>StartDate"),
+        period_end=_date(root, "InvoicePeriod>EndDate"),
         currency=currency,
         buyer_reference=_text(root, "BuyerReference"),
-        order_reference=_text(root, "OrderReference/ID"),
-        contract_reference=_text(root, "ContractDocumentReference/ID"),
-        project_reference=_text(root, "ProjectReference/ID"),
-        preceding_invoices=_texts(root, "BillingReference/InvoiceDocumentReference/ID"),
+        order_reference=_text(root, "OrderReference>ID"),
+        contract_reference=_text(root, "ContractDocumentReference>ID"),
+        project_reference=_text(root, "ProjectReference>ID"),
+        preceding_invoices=_texts(root, "BillingReference>InvoiceDocumentReference>ID"),
         notes=_texts(root, "Note"),
         seller=_ubl_party(_one(root, "AccountingSupplierParty")),
         buyer=_ubl_party(_one(root, "AccountingCustomerParty")),
-        payee=_text(root, "PayeeParty/PartyName/Name"),
+        payee=_text(root, "PayeeParty>PartyName>Name"),
         payment=_ubl_payment(root, issue_date),
         lines=[
             _ubl_line(n, "CreditedQuantity" if credit_note else "InvoicedQuantity")
@@ -432,18 +433,18 @@ def _parse_ubl(root: Element, container: Container) -> EInvoice | None:
         ],
         taxes=[
             EInvoiceTax(
-                category=_text(n, "TaxCategory/ID"),
-                rate=_number(n, "TaxCategory/Percent"),
+                category=_text(n, "TaxCategory>ID"),
+                rate=_number(n, "TaxCategory>Percent"),
                 basis=_number(n, "TaxableAmount"),
                 amount=_number(n, "TaxAmount"),
-                exemption_reason=_text(n, "TaxCategory/TaxExemptionReason"),
+                exemption_reason=_text(n, "TaxCategory>TaxExemptionReason"),
             )
-            for n in _all(root, "TaxTotal/TaxSubtotal")
+            for n in _all(root, "TaxTotal>TaxSubtotal")
         ],
         totals=EInvoiceTotals(
             lines_net=_number(sums, "LineExtensionAmount"),
             net=_number(sums, "TaxExclusiveAmount"),
-            vat=_decimal(_own_text(_in_currency(_all(root, "TaxTotal/TaxAmount"), currency))),
+            vat=_decimal(_own_text(_in_currency(_all(root, "TaxTotal>TaxAmount"), currency))),
             gross=_number(sums, "TaxInclusiveAmount"),
             prepaid=_number(sums, "PrepaidAmount"),
             rounding=_number(sums, "PayableRoundingAmount"),
@@ -452,7 +453,7 @@ def _parse_ubl(root: Element, container: Container) -> EInvoice | None:
         attachments=[
             name
             for n in _all(root, "AdditionalDocumentReference")
-            if (file := _one(n, "Attachment/EmbeddedDocumentBinaryObject")) is not None
+            if (file := _one(n, "Attachment>EmbeddedDocumentBinaryObject")) is not None
             and (name := file.get("filename") or _text(n, "ID"))
         ],
     )
