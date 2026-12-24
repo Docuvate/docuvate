@@ -50,10 +50,7 @@ const FIXTURE_COPY = [
   'scripts/ci/lib-ephemeral-postgres.sh',
   'tools/docs/check-mermaid.mjs',
   ...serviceImageScanPaths(TOOL_VERSIONS_ROOT).filter(
-    (p) =>
-      p.startsWith('deploy/') ||
-      p.startsWith('docker-compose') ||
-      p.startsWith('scripts/ci/')
+    (p) => p.startsWith('deploy/') || p.startsWith('docker-compose') || p.startsWith('scripts/ci/')
   ),
 ];
 

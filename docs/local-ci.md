@@ -44,12 +44,12 @@ Mac / local Docker Desktop: use normal Docker; skip the agent script unless you 
 
 ## Jobs
 
-| Workflow job | Local command (summary) |
-|--------------|-------------------------|
-| **lint-test** | `pnpm install`, Flutter, steps in `.github/workflows/ci.yml` |
-| **db-migrate-fresh** | `postgres:18.6-alpine` + migration roundtrip check |
-| **integration-test** | API integration tests + worker integration pytest |
-| **docker-build** | `docker compose -f docker-compose.yml build web api` |
-| **compose-smoke** | `docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build …` |
+| Workflow job         | Local command (summary)                                                         |
+| -------------------- | ------------------------------------------------------------------------------- |
+| **lint-test**        | `pnpm install`, Flutter, steps in `.github/workflows/ci.yml`                    |
+| **db-migrate-fresh** | `postgres:18.6-alpine` + migration roundtrip check                              |
+| **integration-test** | API integration tests + worker integration pytest                               |
+| **docker-build**     | `docker compose -f docker-compose.yml build web api`                            |
+| **compose-smoke**    | `docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build …` |
 
 Use **`docker compose --progress plain`** (Compose v5) when you want full build logs.
