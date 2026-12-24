@@ -139,8 +139,12 @@ development evidence and no test. Mean over sources, right / wrong:
 | prism-fusion-6 |  7.6 / 0.0 | 82.3 / 2.0 |              74.1 / 4.0 |
 
 It fills in less without an example: its limit there is stricter, and at the same small share of mistakes it is behind
-`prism-fusion-4`. Its first suggestion is as good. Letters misread by OCR go straight into wrong values (3 % of them: 11 % wrong),
+`prism-fusion-4`. Its first suggestion is as good. Letters misread by OCR go straight into wrong values (3 % of them: 9 % wrong),
 because blocks carry no OCR confidence. It is not approved.
+
+A second training run with another seed gives 82.9 / 2.1 and 75.1 / 4.0 with three examples. Cost on two x86 cores after the
+text has been read, on 216 papers: median 30 ms without examples and about 110 to 140 ms with three (`prism-fusion-4`: 25 and 54 ms),
+95th percentile 0.15 and 0.9 s. ARM is not measured.
 
 ### Synthetic (`prism-synthetic-1`)
 
