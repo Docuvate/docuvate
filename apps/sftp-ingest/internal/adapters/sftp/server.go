@@ -9,10 +9,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	gliderssh "github.com/gliderlabs/ssh"
@@ -28,6 +30,19 @@ type ctxKey string
 const (
 	ctxAccountID ctxKey = "accountID"
 	ctxUserNorm  ctxKey = "usernameNorm"
+	// Closes the connection unless the login finishes in time.
+	ctxLoginTimer ctxKey = "loginTimer"
+)
+
+const (
+	// A connection that has not opened its SFTP session by then is closed.
+	loginTimeout = time.Minute
+	// Files and folders one account may have waiting.
+	maxPendingEntries = 10_000
+	// Finished files read into memory at the same time, over all accounts.
+	maxConcurrentIngests = 3
+	// Refused connections and locked logins recorded per address and minute.
+	refusalAuditsPerMinute = 10
 )
 
 type Config struct {
@@ -50,6 +65,10 @@ type Server struct {
 	logger *slog.Logger
 	signer gossh.Signer
 	conns  *connTracker
+	usage  *accountUsage
+	slots  *ingestSlots
+	// Bounds audit records an unauthenticated peer can cause.
+	refusals *security.Limiter
 }
 
 func NewServer(cfg Config, creds ports.CredentialStorePort, ingest ports.IngestPort, audit ports.AuditPort, logger *slog.Logger) (*Server, error) {
@@ -80,7 +99,10 @@ func NewServer(cfg Config, creds ports.CredentialStorePort, ingest ports.IngestP
 	}
 	return &Server{
 		cfg: cfg, creds: creds, ingest: ingest, audit: audit, logger: logger, signer: signer,
-		conns: newConnTracker(cfg.MaxConnections, cfg.MaxConnectionsPerIP, cfg.MaxSessionsPerAccount),
+		conns:    newConnTracker(cfg.MaxConnections, cfg.MaxConnectionsPerIP, cfg.MaxSessionsPerAccount),
+		usage:    newAccountUsage(),
+		slots:    newIngestSlots(maxConcurrentIngests),
+		refusals: security.NewLimiter(security.Config{IPAttemptsPerMinute: refusalAuditsPerMinute}),
 	}, nil
 }
 
@@ -98,12 +120,13 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 		IdleTimeout:      5 * time.Minute,
 		// Bounded connections overall and per source address, checked before authentication, so
 		// one tenant or attacker cannot exhaust the server for every other tenant's scanners.
-		ConnCallback: func(_ gliderssh.Context, conn net.Conn) net.Conn {
+		ConnCallback: func(ctx gliderssh.Context, conn net.Conn) net.Conn {
 			tracked, ok := s.conns.admit(conn)
 			if !ok {
 				s.recordAudit("sftp.connection_refused", "", hostOnly(conn.RemoteAddr()), "")
 				return nil
 			}
+			ctx.SetValue(ctxLoginTimer, time.AfterFunc(loginTimeout, func() { _ = tracked.Close() }))
 			return tracked
 		},
 		RequestHandlers: map[string]gliderssh.RequestHandler{
@@ -152,6 +175,9 @@ func (s *Server) handleSftp(sess gliderssh.Session) {
 		return
 	}
 	defer release()
+	if timer, ok := sess.Context().Value(ctxLoginTimer).(*time.Timer); ok {
+		timer.Stop()
+	}
 	s.recordAudit("sftp.login_ok", sess.User(), remoteAddr(sess), accountID)
 	root := filepath.Join(s.cfg.DataDir, accountID)
 	_ = os.MkdirAll(root, 0o700)
@@ -230,6 +256,10 @@ func (s *Server) recordAudit(kind, username, ip, accountID string) {
 	if s.audit == nil {
 		return
 	}
+	if (kind == "sftp.connection_refused" || kind == "sftp.login_locked") &&
+		!s.refusals.CheckIP(kind+"@"+ip, time.Now()) {
+		return
+	}
 	_ = s.audit.Record(context.Background(), ports.AuditEvent{
 		Kind: kind, Username: username, ClientIP: ip, AccountID: accountID,
 	})
@@ -258,7 +288,7 @@ func (w writeRoot) Filewrite(req *sftp.Request) (io.WriterAt, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := w.server.ensureQuota(w.root); err != nil {
+	if err := w.server.ensureQuota(w.accountID, w.root); err != nil {
 		return nil, os.ErrPermission
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -286,37 +316,37 @@ type closeTrackWriter struct {
 	remotePath string
 	server     *Server
 	accountID  string
+	mu         sync.Mutex // the SFTP server writes one file from several goroutines
 	written    int64
 }
 
+// reserve accepts a write that ends at end, within the file and the account limit.
+func (w *closeTrackWriter) reserve(end int64) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if max := w.server.cfg.MaxFileBytes; max > 0 && end > max {
+		return false
+	}
+	if end <= w.written {
+		return true
+	}
+	if !w.server.usage.grow(w.accountID, end-w.written, w.server.cfg.MaxPendingBytesPerAccount) {
+		return false
+	}
+	w.written = end
+	return true
+}
+
 func (w *closeTrackWriter) WriteAt(p []byte, off int64) (int, error) {
-	max := w.server.cfg.MaxFileBytes
-	if max > 0 {
-		end := off + int64(len(p))
-		if end > max {
-			return 0, os.ErrPermission
-		}
-		if end > w.written {
-			w.written = end
-		}
+	if off < 0 || off > math.MaxInt64-int64(len(p)) || !w.reserve(off+int64(len(p))) {
+		return 0, os.ErrPermission
 	}
-	n, err := w.File.WriteAt(p, off)
-	if err == nil && max > 0 {
-		end := off + int64(n)
-		if end > w.written {
-			w.written = end
-		}
-	}
-	return n, err
+	return w.File.WriteAt(p, off)
 }
 
 func (w *closeTrackWriter) Close() error {
 	if err := w.File.Close(); err != nil {
 		return err
-	}
-	if w.server.cfg.MaxFileBytes > 0 && w.written > w.server.cfg.MaxFileBytes {
-		_ = w.server.moveFailed(w.path)
-		return nil
 	}
 	go w.server.finalizeUpload(w.accountID, w.path, w.remotePath)
 	return nil
@@ -351,14 +381,18 @@ func (c cmdRoot) Filecmd(req *sftp.Request) error {
 	}
 }
 
-func (s *Server) ensureQuota(root string) error {
-	if s.cfg.MaxPendingBytesPerAccount <= 0 {
-		return nil
-	}
+func (s *Server) ensureQuota(accountID, root string) error {
 	s.cleanupFailedOlderThan(root, 7*24*time.Hour)
 	var total int64
+	entries := 0
 	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil {
+			return nil
+		}
+		if entries++; entries >= maxPendingEntries {
+			return filepath.SkipAll
+		}
+		if d.IsDir() {
 			return nil
 		}
 		info, err := d.Info()
@@ -368,9 +402,13 @@ func (s *Server) ensureQuota(root string) error {
 		total += info.Size()
 		return nil
 	})
-	if total >= s.cfg.MaxPendingBytesPerAccount {
+	if entries >= maxPendingEntries {
 		return os.ErrPermission
 	}
+	if max := s.cfg.MaxPendingBytesPerAccount; max > 0 && total >= max {
+		return os.ErrPermission
+	}
+	s.usage.set(accountID, total)
 	return nil
 }
 
@@ -413,22 +451,17 @@ func (s *Server) finalizeUpload(accountID, path, remotePath string) {
 	}
 	max := s.cfg.MaxFileBytes
 	if max > 0 && size1 > max {
-		_ = s.moveFailed(path)
+		_ = s.moveFailed(accountID, path)
 		return
 	}
-	f, err := os.Open(path)
+	release := s.slots.acquire(accountID)
+	defer release()
+	content, err := os.ReadFile(path)
 	if err != nil {
 		return
 	}
-	defer f.Close()
-	limited := io.LimitReader(f, max+1)
-	content, err := io.ReadAll(limited)
-	if err != nil {
-		return
-	}
-	if max > 0 && int64(len(content)) > max {
-		_ = s.moveFailed(path)
-		return
+	if int64(len(content)) != size1 {
+		return // written again while waiting for a slot; that upload finalizes itself
 	}
 	result, err := s.ingest.Ingest(context.Background(), ports.IngestRequest{
 		AccountID:  accountID,
@@ -437,14 +470,16 @@ func (s *Server) finalizeUpload(accountID, path, remotePath string) {
 		Content:    content,
 	})
 	if err != nil || result.Rejected {
-		_ = s.moveFailed(path)
+		_ = s.moveFailed(accountID, path)
 		return
 	}
 	_ = os.Remove(path)
 }
 
-func (s *Server) moveFailed(path string) error {
-	failedDir := filepath.Join(filepath.Dir(path), "failed")
+// moveFailed collects files that were not taken over in one folder per account, whatever folder
+// they were uploaded to, so that cleanupFailedOlderThan finds them.
+func (s *Server) moveFailed(accountID, path string) error {
+	failedDir := filepath.Join(s.cfg.DataDir, accountID, "failed")
 	_ = os.MkdirAll(failedDir, 0o700)
 	base := filepath.Base(path)
 	dest := filepath.Join(failedDir, base)

@@ -19,3 +19,11 @@ entries:
   - profiles: [dev]
     resource: NetworkPolicy/docuvate-sftp-ingest
     reason: Dev allows optional SFTP port 2222 ingress when scanners connect via NodePort.
+
+  - profiles: [homelab]
+    resource: StatefulSet/docuvate-minio
+    reason: The homelab overlay runs SeaweedFS under the MinIO names (components/seaweedfs); Helm keeps MinIO.
+
+  - profiles: [homelab]
+    resource: Service/docuvate-minio
+    reason: SeaweedFS has no console port.
