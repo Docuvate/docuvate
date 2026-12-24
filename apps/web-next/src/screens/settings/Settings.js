@@ -7,7 +7,7 @@ import { Seg, Switch } from '../../components/kit.js';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
 import { NotFound } from '../../components/ui.js';
-import { availableSections, loadWebExtension } from '../../extensions.js';
+import { availableSections, loadVersions, loadWebExtension } from '../../extensions.js';
 import { errorText } from '../../i18n.js';
 import { utcOffset } from '../../lib/format.js';
 import { BASE, Icon, html } from '../../lib/html.js';
@@ -61,6 +61,26 @@ function TimeZoneRow({ Row }) {
   };
   const zones = [...new Set([device, zone, ...Intl.supportedValuesOf('timeZone')])];
   return html`<${Row} n="Zeitzone" d="Erinnerungen kommen morgens nach dieser Uhr." scope="me"><select class="input" aria-label="Zeitzone" value=${zone} onChange=${(e) => save(e.target.value)}>${zones.map((z) => html`<option key=${z} value=${z}>${z.replace(/_/g, ' ')} (${utcOffset(z)}${z === device ? ', dieses Gerät' : ''})</option>`)}</select></${Row}>`;
+}
+
+/** What this server runs, for support and after an update; an extension adds its own line. */
+function VersionRow({ Row }) {
+  const { S } = useApp();
+  const [versions, setVersions] = useState([]);
+  useEffect(() => {
+    loadVersions({ api, user: S.user }).then(setVersions);
+  }, []);
+  if (!versions.length) return null;
+  return html`<${Row} n="Version" d="Installierte Version und ihr Git-Commit.">${versions.map(
+    (v) =>
+      html`<div key=${v.label}>
+        ${v.label} <span class="num">${v.version}</span>${
+          v.revision
+            ? html` · <span class="num" title=${v.revision}>${v.revision.slice(0, 7)}</span>`
+            : null
+        }
+      </div>`
+  )}</${Row}>`;
 }
 
 /* Addresses of the previous app that people may have bookmarked. */
@@ -139,9 +159,12 @@ export function Settings({ sub, area = 'settings' }) {
     html`<div class="srow">
       <div>
         <div class="n">
-          ${n}<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}
-            >${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span
-          >
+          ${n}${
+            scope &&
+            html`<span class=${'scope ' + { me: 'sc-me', ws: 'sc-ws', admin: 'sc-admin' }[scope]}
+              >${{ me: 'Nur für mich', ws: 'Arbeitsbereich', admin: 'Administration' }[scope]}</span
+            >`
+          }
         </div>
         <div class="d">${d}</div>
       </div>
@@ -154,7 +177,7 @@ export function Settings({ sub, area = 'settings' }) {
         ['light', 'Hell'],
         ['dark', 'Dunkel'],
         ['system', 'System'],
-      ]} /></${Row}><${TimeZoneRow} Row=${Row} />`,
+      ]} /></${Row}><${TimeZoneRow} Row=${Row} /><${VersionRow} Row=${Row} />`,
       analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle werden zu Aufgaben, statt direkt in die Daten zu gehen." scope="ws"><${Switch} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
       <${Row} n="Hardware" d="Docuvate rechnet lokal; eine GPU ist nicht nötig." scope="ws"><span class="num">${hw ? (hw.gpuAvailable ? 'GPU verfügbar' : 'CPU') : '—'}</span></${Row}>`,
       account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>

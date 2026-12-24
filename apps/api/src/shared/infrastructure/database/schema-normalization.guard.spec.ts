@@ -85,6 +85,7 @@ const FORWARD_SQL_ORDER = [
   'ml-pipeline-profiles-up.sql',
   'automations-agents-up.sql',
   'user-preferences-documents-view-up.sql',
+  'user-preferences-setup-seen-up.sql',
 ];
 
 function loadForwardMigrationSql(): string {

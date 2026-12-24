@@ -42,10 +42,10 @@
     "@fastify/compress": "^8.3.1",
     "@fastify/multipart": "^9.0.0",
     "@fastify/proxy-addr": "^5.1.1",
-    "@nestjs/common": "^11.0.10",
-    "@nestjs/core": "^11.0.10",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
     "@nestjs/platform-fastify": "^11.2.15",
-    "@nestjs/swagger": "^11.0.0",
+    "@nestjs/swagger": "^11.4.8",
     "@nestjs/typeorm": "11.0.0",
     "@node-rs/argon2": "^2.2.2",
     "@sentry/node": "^10.78.2",
@@ -70,15 +70,15 @@
     "@apidevtools/swagger-parser": "^10.1.1",
     "@docuvate/eslint-config": "workspace:*",
     "@nestjs/cli": "^11.0.0",
-    "@nestjs/testing": "^11.0.0",
+    "@nestjs/testing": "^11.2.12",
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^6.4.17",
     "@types/pg": "^8.11.0",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "9.39.5",
     "fastify": "^5.12.10",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

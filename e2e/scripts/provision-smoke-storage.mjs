@@ -22,6 +22,14 @@ const login = await ctx.post(`${apiBase}/api/auth/sign-in/email`, {
 if (!login.ok()) {
   throw new Error(`smoke sign-in failed: ${login.status()} ${await login.text()}`);
 }
+// The set-up would stand in front of every page; web-app.spec.ts opens it on purpose.
+const seen = await ctx.patch(`${apiBase}/v1/settings`, {
+  headers: { origin: webOrigin },
+  data: { setupSeen: true },
+});
+if (!seen.ok()) {
+  throw new Error(`settings failed: ${seen.status()} ${await seen.text()}`);
+}
 await ctx.storageState({ path: storagePath });
 await ctx.dispose();
 console.log(`Wrote ${storagePath} for ${email}`);

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { availableSections } from '../src/extensions.js';
+import { availableSections, loadVersions } from '../src/extensions.js';
 import { addTexts, errorText } from '../src/i18n.js';
 
 test('extension sections stay out of the menu while they are not available', async () => {
@@ -22,6 +22,21 @@ test('extension sections stay out of the menu while they are not available', asy
     (await availableSections(sections, {})).map((s) => s.id),
     ['plain', 'on']
   );
+});
+
+test('the settings show the version of the core and of an extension', async () => {
+  const core = { version: '0.1.0', revision: 'abc' };
+  const own = { label: 'Enterprise Edition', version: '0.2.0', revision: 'def' };
+  const ctx = { api: async () => core };
+  const shown = [{ label: 'Community Edition', ...core }];
+  assert.deepEqual(await loadVersions(ctx, null), shown);
+  assert.deepEqual(await loadVersions(ctx, { versions: async () => [own] }), [...shown, own]);
+  const broken = {
+    versions: async () => {
+      throw new Error('no answer');
+    },
+  };
+  assert.deepEqual(await loadVersions(ctx, broken), shown);
 });
 
 test('an extension brings the texts for its own error keys', () => {

@@ -125,7 +125,7 @@ export function collectToolVersionErrors(root = TOOL_VERSIONS_ROOT, read = defau
   const golangBuild =
     'golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff';
     const alpineImg =
-      'alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc';
+      'alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf';
     if (!sftpDf.includes(golangBuild)) {
       fail(`apps/sftp-ingest/Dockerfile must use pinned golang build image ${golangBuild}`);
     }

@@ -19,6 +19,11 @@ export interface AuthorizationSubject {
   id: string;
   /** Installation tenant id; required - missing scope must deny. */
   tenantId: string;
+  /**
+   * Owner key of the data the request works on, set when an extension scopes the person to a
+   * shared workspace. Without it a person works on their own data, a service on its tenant's.
+   */
+  dataOwnerId?: string;
   roles: readonly string[];
   claims: readonly string[];
 }

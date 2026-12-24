@@ -65,6 +65,9 @@ export class UserPreferencesEntity {
   @Column('text', { name: 'documents_view', nullable: true })
   documentsView: string | null;
 
+  @Column('boolean', { name: 'setup_seen', default: false })
+  setupSeen: boolean;
+
   @Column('text', { name: 'document_chat_cloud_base_url', nullable: true })
   documentChatCloudBaseUrl: string | null;
 

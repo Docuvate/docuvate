@@ -9,6 +9,7 @@ export * from './label-catalog.js';
 export * from './audit.js';
 export * from './field-roles.js';
 export * from './marketplace.js';
+export * from './setup.js';
 import type { CursorListResponse } from './cursor-list.js';
 import type { ConnectorSourceScopeDto } from './connector-source-scope.js';
 export type { SavedDocumentViewFieldFilterDto } from './saved-view-field-filter.js';
@@ -1037,6 +1038,8 @@ export interface UserSettingsDto {
   themePreference?: ThemePreference;
   locale?: UiLocale | null;
   documentsView?: DocumentsView | null;
+  /** Whether this person has finished or skipped the guided set-up. */
+  setupSeen?: boolean;
 }
 
 export interface UpdateUserSettingsRequest {
@@ -1048,6 +1051,7 @@ export interface UpdateUserSettingsRequest {
   themePreference?: ThemePreference;
   locale?: UiLocale | null;
   documentsView?: DocumentsView;
+  setupSeen?: boolean;
 }
 
 export type LabelAutoAssignPreset = 'off' | 'cautious' | 'normal';

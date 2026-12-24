@@ -148,7 +148,8 @@ export class PgRecognizedFieldExtractionAttemptRepository {
                AND a.field_definition_id = $3
                AND a.tenant_id = $1
                AND a.outcome IN ('not_found', 'below_threshold', 'found')
-               AND coalesce(a.extractor_version, 0) < $6
+               -- A fingerprint has no order: any other version is an outdated one.
+               AND coalesce(a.extractor_version, 0) <> $6
            )
          )`,
         [userId, ids, field.id, globalKey, field.key, RECOGNIZED_FIELD_EXTRACTOR_VERSION]

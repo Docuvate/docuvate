@@ -4,14 +4,16 @@
 import React, { useEffect, useState } from 'react';
 
 import { api, onUnauthorized } from './api/client.js';
+import { patchSettings } from './api/actions.js';
 import { getSession } from './api/session.js';
 import { loadWorkspace } from './api/workspace.js';
 import { Help } from './components/help.js';
 import { Ask, Btn } from './components/kit.js';
 import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.js';
-import { StartPage } from './components/startPage.js';
+import { Front, StartPage } from './components/startPage.js';
 import { NotFound } from './components/ui.js';
 import { reportError } from './error-reporting.js';
+import { loadWebExtension } from './extensions.js';
 import { BASE, html } from './lib/html.js';
 import { nav, useRoute } from './lib/router.js';
 import { usePersisted } from './lib/store.js';
@@ -30,6 +32,7 @@ import { Marketplace } from './screens/marketplace.js';
 import { Overview } from './screens/overview.js';
 import { SchemaEditor, SchemaLibrary, SchemaWizard } from './screens/schemas.js';
 import { Settings } from './screens/settings/Settings.js';
+import { Setup, SetupDialog } from './screens/setup.js';
 import { Tasks } from './screens/tasks.js';
 import { Ctx, useApp } from './state/context.js';
 import { useWorkspace } from './state/useWorkspace.js';
@@ -52,15 +55,17 @@ export function Root() {
       }),
     []
   );
+  const load = async () => {
+    const w = await loadWorkspace();
+    applyWorkspace(w);
+    setWs(w);
+  };
   useEffect(() => {
     if (!session) return;
     setLoadError(null);
-    loadWorkspace()
-      .then((w) => {
-        applyWorkspace(w);
-        setWs(w);
-      })
-      .catch((e) => setLoadError(e.message || 'Laden fehlgeschlagen'));
+    // Looked up meanwhile, because the start page waits for it.
+    loadWebExtension();
+    load().catch((e) => setLoadError(e.message || 'Laden fehlgeschlagen'));
   }, [session]);
   const first = useRoute()[0];
   if (first === 'reset-password') return html`<${ResetPassword} />`;
@@ -77,7 +82,19 @@ export function Root() {
     setSession(null);
     setWs(null);
   };
-  return html`<${StartPage} user=${session.user} onSignedOut=${signedOut}><${App} session=${session} workspace=${ws} onSignedOut=${signedOut} /></${StartPage}>`;
+  return html`<${StartPage} user=${session.user} onSignedOut=${signedOut}><${FirstStart} settings=${ws.settings} reload=${load}><${App} session=${session} workspace=${ws} onSignedOut=${signedOut} /></${FirstStart}></${StartPage}>`;
+}
+
+/** The guided set-up in front of the app, once for each person. */
+function FirstStart({ settings, reload, children }) {
+  const [open, setOpen] = useState(!settings.setupSeen);
+  if (!open) return children;
+  const leave = async (changed) => {
+    // Failing to remember it, or to load the changes yet, must not keep anyone out.
+    await Promise.allSettled([patchSettings({ setupSeen: true }), changed && reload()]);
+    setOpen(false);
+  };
+  return html`<${Front} themePreference=${settings.themePreference}><${Setup} onLeave=${leave} /></${Front}>`;
 }
 
 /** The list leaves out some documents (or is older than the link): ask the server before giving up. */
@@ -106,6 +123,8 @@ function App({ session, workspace, onSignedOut }) {
   const w = useWorkspace(workspace, onSignedOut);
   const [palette, setPalette] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // null, or what the set-up opened over the app begins with.
+  const [setup, setSetup] = useState(null);
   const [navOpen, setNavOpen] = useState(false);
   const [openSection, setOpenSection] = useState(null);
   const [hint, setHint] = usePersisted('hint', true);
@@ -134,6 +153,7 @@ function App({ session, workspace, onSignedOut }) {
     ...w.A,
     setPalette,
     setImportOpen,
+    setSetup,
     setNavOpen,
     setHint,
     openSection: setOpenSection,
@@ -149,6 +169,7 @@ function App({ session, workspace, onSignedOut }) {
     dark,
     navOpen,
     importOpen,
+    setup,
     openSection,
     hint,
     isAdmin,
@@ -156,6 +177,7 @@ function App({ session, workspace, onSignedOut }) {
   };
   useEffect(() => {
     function onKey(e) {
+      if (setup) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPalette((p) => !p);
@@ -171,7 +193,11 @@ function App({ session, workspace, onSignedOut }) {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [r0]);
+  }, [r0, setup]);
+  const leaveSetup = (changed) => {
+    setSetup(null);
+    if (changed) w.A.refreshAll().catch((e) => w.A.toast(e.message));
+  };
   let screen;
   if (r0 === 'overview') screen = html`<${Overview} />`;
   else if (r0 === 'doc' && w.S.docs.find((d) => d.id === r1))
@@ -201,6 +227,7 @@ function App({ session, workspace, onSignedOut }) {
   else screen = html`<${NotFound} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}<${Help} toast=${w.toast} onCloseToast=${() => w.setToast(null)} /></main></div>
     ${palette ? html`<${Palette} />` : null}${importOpen ? html`<${ImportDrawer} />` : null}<${WindowDrop} />
+    ${setup ? html`<${SetupDialog} offer=${setup.offer} onLeave=${leaveSetup} />` : null}
     ${w.question ? html`<${Ask} o=${w.question} onClose=${() => w.setQuestion(null)} />` : null}
   </${Ctx.Provider}>`;
 }
