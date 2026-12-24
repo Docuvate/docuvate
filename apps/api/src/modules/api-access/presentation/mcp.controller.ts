@@ -7,6 +7,7 @@ import {
   type AuthenticatedRequest,
   AuthGuard,
 } from '../../../shared/infrastructure/auth/auth.guard.js';
+import { buildInfo } from '../../../shared/infrastructure/build-info.js';
 import {
   ApiDocuvateController,
   ApiDocuvateRoute,
@@ -16,7 +17,7 @@ import { handleMcpPayload } from '../application/mcp-server.js';
 import type { AgentToolAccess } from '../application/mcp-tools.js';
 import { InProcessApi } from '../infrastructure/in-process-api.js';
 
-const SERVER_VERSION = process.env['DOCUVATE_VERSION'] ?? '0.1.0';
+const SERVER_VERSION = buildInfo().version;
 
 function webOrigin(): string {
   return (process.env['WEB_ORIGIN'] ?? 'http://localhost:5173').replace(/\/$/, '');

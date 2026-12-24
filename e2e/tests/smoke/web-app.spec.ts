@@ -117,6 +117,25 @@ test.describe('without a session', () => {
   }
 });
 
+test('the set-up opens on the first start, once', async ({ page, request }) => {
+  const res = await request.patch(`${apiBase}/v1/settings`, {
+    headers: { origin: webOrigin },
+    data: { setupSeen: false },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const skip = page.getByRole('button', { name: 'Überspringen' });
+  await expect(skip).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+  expect(violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
+  await skip.click();
+  await expect(page.locator('.main')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.main')).toBeVisible();
+  await expect(skip).toHaveCount(0);
+});
+
 test('a title and a value entered by a person stay after a reload', async ({ page, request }) => {
   test.setTimeout(420_000);
   const mark = randomUUID().slice(0, 8);

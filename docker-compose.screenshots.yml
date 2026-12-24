@@ -1,7 +1,7 @@
 # Local-only override for screenshot runs. Not used in CI.
 services:
   minio-init:
-    image: alpine:3.20
+    image: alpine:3.24
     entrypoint: ['sh', '-c', 'exit 0']
     command: []
     depends_on: {}

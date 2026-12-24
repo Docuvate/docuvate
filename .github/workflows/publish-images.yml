@@ -65,6 +65,9 @@ jobs:
           target: ${{ matrix.target }}
           platforms: ${{ matrix.platforms }}
           push: true
+          build-args: |
+            DOCUVATE_VERSION=${{ github.ref_type == 'tag' && github.ref_name || '' }}
+            DOCUVATE_REVISION=${{ github.sha }}
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}

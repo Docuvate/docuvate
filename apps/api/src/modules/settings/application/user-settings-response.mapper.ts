@@ -16,5 +16,6 @@ export function toUserSettingsResponseDto(
     themePreference: row.themePreference,
     locale: row.locale,
     documentsView: row.documentsView,
+    setupSeen: row.setupSeen,
   };
 }

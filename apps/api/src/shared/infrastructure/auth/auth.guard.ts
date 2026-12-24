@@ -122,7 +122,7 @@ export class AuthGuard implements CanActivate {
         user: inScope(service.sessionUser, await this.hooks.resolveScope(service.subject.tenantId)),
         session: { id: `service:${service.subject.id}`, token: 'service' },
       };
-      req.authSubject = service.subject;
+      req.authSubject = { ...service.subject, dataOwnerId: req.authSession.user.id };
       return true;
     }
 
@@ -149,6 +149,7 @@ export class AuthGuard implements CanActivate {
       };
       req.authSubject = buildUserAuthorizationSubject({
         id: token.user.id,
+        dataOwnerId: req.authSession.user.id,
         installationRole: this.installationMembership.instanceRoleFor(membership),
       });
       req.tokenScope = token.scope;
@@ -171,6 +172,7 @@ export class AuthGuard implements CanActivate {
     };
     req.authSubject = buildUserAuthorizationSubject({
       id: session.user.id,
+      dataOwnerId: req.authSession.user.id,
       installationRole: this.installationMembership.instanceRoleFor(membership),
     });
     return true;
