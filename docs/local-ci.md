@@ -4,6 +4,8 @@ Run the same jobs as GitHub Actions locally before opening a pull request.
 
 **Prerequisites:** Runtimes from `.tool-versions` (asdf: `asdf install`), and Docker.
 
+`.tool-versions` is the source for all runtime versions. To raise Node.js or Python, change the image in one Dockerfile and run `node scripts/ci/sync-tool-versions.mjs`. On Dependabot pull requests, `.github/workflows/dependabot-runtime-pins.yml` does this. A new Python minor version also needs `apps/worker/pyproject.toml` and its lock file changed by hand.
+
 ## Runner
 
 ```bash

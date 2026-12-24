@@ -1,0 +1,44 @@
+name: Dependabot runtime pins
+
+# Dependabot raises the Node and Python images but cannot edit .tool-versions, so its pull requests
+# fail the "Runtime pins match .tool-versions" check. This commits the matching pins to its branch.
+on:
+  pull_request:
+    paths:
+      - 'apps/*/Dockerfile'
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      BRANCH: ${{ github.head_ref }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version-file: .tool-versions
+      - run: node scripts/ci/sync-tool-versions.mjs
+      - name: Commit the pins and run CI on them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # "[dependabot skip]" lets Dependabot keep rebasing the branch over this commit.
+          git commit -am 'chore(deps): match the runtime pins to the new image [dependabot skip]'
+          git push origin "HEAD:$BRANCH"
+          # A push with GITHUB_TOKEN starts no CI by itself; a dispatch does.
+          gh workflow run ci.yml --ref "$BRANCH"

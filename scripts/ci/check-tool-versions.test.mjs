@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { syncToolVersions } from './sync-tool-versions.mjs';
 import {
   assertEveryUvPinMatches,
   collectToolVersionErrors,
@@ -33,6 +34,7 @@ function bumpedPatchUv(pin) {
 const FIXTURE_COPY = [
   '.tool-versions',
   'package.json',
+  'README.md',
   'apps/worker/pyproject.toml',
   'apps/api/Dockerfile',
   'apps/web-next/Dockerfile',
@@ -196,4 +198,39 @@ test('assertEveryUvPinMatches catches one wrong literal', () => {
   const text = `pip install '${uvNeedle}'\npip install '${wrongUv}'\n`;
   assertEveryUvPinMatches(text, 'fixture', uvPin, fail);
   assert.equal(errors.length, 1);
+});
+
+test('sync carries a Dependabot image bump into every pin', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tv-sync-'));
+  copyRepoFixture(root, (files) => {
+    const [, minor] = versions.asdf.python.split('.');
+    files['apps/site/Dockerfile'] = files['apps/site/Dockerfile'].replace(
+      `node:${nodeTag}`,
+      'node:24.100.0-alpine'
+    );
+    files['apps/worker/Dockerfile'] = files['apps/worker/Dockerfile'].replace(
+      `python:${versions.asdf.python}-slim`,
+      `python:3.${minor}.100-slim`
+    );
+    return files;
+  });
+  assert.notEqual(collectToolVersionErrors(root).length, 0);
+  assert.equal(syncToolVersions(root).length, 2);
+  assert.deepEqual(collectToolVersionErrors(root), []);
+  assert.equal(loadToolVersions(root).asdf.nodejs, '24.100.0');
+  assert.match(readFileSync(join(root, 'README.md'), 'utf8'), /badge\/node-24\.100\.0-/);
+  assert.deepEqual(syncToolVersions(root), []);
+});
+
+test('sync leaves the pin alone when an image is older', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tv-sync-old-'));
+  copyRepoFixture(root, (files) => {
+    files['apps/site/Dockerfile'] = files['apps/site/Dockerfile'].replace(
+      `node:${nodeTag}`,
+      'node:24.1.0-alpine'
+    );
+    return files;
+  });
+  assert.deepEqual(syncToolVersions(root), []);
+  assert.notEqual(collectToolVersionErrors(root).length, 0);
 });
