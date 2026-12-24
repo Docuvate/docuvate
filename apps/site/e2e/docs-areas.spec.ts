@@ -63,6 +63,29 @@ test.describe('docs areas', () => {
     });
   }
 
+  test('comparison sources on docuvate.de lead to an existing page and section', async ({
+    page,
+  }) => {
+    const targets = new Set<string>();
+    for (const root of ['/docs/vergleiche', '/en/docs/comparisons']) {
+      for (const slug of ['paperless-ngx', 'papra', 'docspell', 'mayan-edms', 'docuware']) {
+        await page.goto(`${root}/${slug}`);
+        const hrefs = await page
+          .locator('.compare-references a[href^="https://docuvate.de/"]')
+          .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
+        expect(hrefs.length, `${root}/${slug}`).toBeGreaterThan(0);
+        hrefs.forEach((href) => targets.add(href.replace('https://docuvate.de', '')));
+      }
+    }
+    for (const href of targets) {
+      await page.goto(href);
+      await expect(page.locator('h1').first(), href).not.toHaveText('Diese Seite gibt es nicht');
+      await expect(page).toHaveURL(new RegExp(`${href}$`));
+      const hash = href.split('#')[1];
+      if (hash) await expect(page.locator(`[id="${hash}"]`), href).toHaveCount(1);
+    }
+  });
+
   test('old section links on the overview lead to the new pages', async ({ page }) => {
     await page.goto('/docs#quickstart');
     await expect(page).toHaveURL(/\/docs\/self-hosting#quickstart$/);

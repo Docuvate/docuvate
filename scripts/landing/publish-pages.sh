@@ -10,7 +10,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SITE_DIST="$ROOT/apps/site/dist"
 STAGING="${STAGING_DIR:-$(mktemp -d)}"
-INCLUDE_CNAME="${INCLUDE_CNAME:-0}"
+# Publishing replaces the whole tree, so leaving CNAME out takes the custom domain offline.
+INCLUDE_CNAME="${INCLUDE_CNAME:-1}"
 PUBLISH="${PUBLISH:-0}"
 GITHUB_PAGES_REMOTE="${GITHUB_PAGES_REMOTE:-git@github.com:Docuvate/docuvate.github.io.git}"
 CLONE_DIR="${GITHUB_PAGES_CLONE_DIR:-$ROOT/.cache/docuvate.github.io}"
@@ -46,7 +47,7 @@ if [[ "$INCLUDE_CNAME" == "1" ]]; then
   printf '%s\n' 'docuvate.de' > "$STAGING/CNAME"
   echo "Wrote CNAME docuvate.de"
 else
-  echo "Skipping CNAME (set INCLUDE_CNAME=1 for custom domain)"
+  echo "WARNING: no CNAME (INCLUDE_CNAME=$INCLUDE_CNAME); publishing this removes the custom domain docuvate.de" >&2
 fi
 
 echo "== Staging safety (paths, stacks, no client/) =="
@@ -64,7 +65,8 @@ fi
 TREE_SHA="$(cd "$STAGING" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
 echo "Tree hash: $TREE_SHA"
 echo "== Staging ready: $STAGING =="
-find "$STAGING" -maxdepth 2 -type f | head -30
+# sed reads to the end; head would close the pipe early and abort the script (pipefail).
+find "$STAGING" -maxdepth 2 -type f | sed -n 1,30p
 
 if [[ "$PUBLISH" == "1" ]]; then
   echo "== Legal config (impressum required fields) =="
@@ -73,9 +75,8 @@ fi
 
 if [[ "$PUBLISH" != "1" ]]; then
   echo "Dry run complete (PUBLISH=0). Review staging dir, then:"
-  echo "  INCLUDE_CNAME=0 PUBLISH=1 $0"
-  echo "  INCLUDE_CNAME=1 PUBLISH=1 $0   # docuvate.de (fill apps/site/legal.config.json first)"
-  if [[ "$INCLUDE_CNAME" == "1" && -f "$STAGING/CNAME" ]]; then
+  echo "  PUBLISH=1 $0   # docuvate.de (fill apps/site/legal.config.json first)"
+  if [[ -f "$STAGING/CNAME" ]]; then
     echo "CNAME in staging: $(cat "$STAGING/CNAME")"
   fi
   echo "Local ruleset simulation: scripts/landing/test-publish-pages-local.sh"

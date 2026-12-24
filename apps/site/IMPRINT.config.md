@@ -11,11 +11,11 @@ Required for `PUBLISH=1` (`scripts/check-legal-for-publish.mjs`):
 Publish (after DNS + filled config):
 
 ```bash
-INCLUDE_CNAME=1 PUBLISH=1 scripts/landing/publish-pages.sh
+PUBLISH=1 scripts/landing/publish-pages.sh
 ```
 
-Dry-run staging with CNAME (no push):
+Dry run (no push):
 
 ```bash
-INCLUDE_CNAME=1 PUBLISH=0 scripts/landing/publish-pages.sh
+scripts/landing/publish-pages.sh
 ```
