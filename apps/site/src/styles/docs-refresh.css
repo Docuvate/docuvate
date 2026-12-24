@@ -188,7 +188,8 @@
   letter-spacing: var(--dv-font-tracking-tighter);
 }
 
-.docs-prose h3 {
+.docs-prose h3,
+.docs-prose h3.docs-heading {
   margin-top: var(--dv-space-lg);
   font-size: var(--dv-font-size-md);
 }

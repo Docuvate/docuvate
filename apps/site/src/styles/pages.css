@@ -942,11 +942,6 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
   font-size: var(--dv-font-size-sm);
 }
 
-.sdk-install-heading {
-  font-size: var(--dv-font-size-md);
-  margin: var(--dv-space-md) 0 var(--dv-space-xs);
-}
-
 .docs-prose ol,
 .docs-prose ul {
   padding-left: var(--dv-space-lg);
