@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Settings and administration pages. */
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
 
 import { Seg, Switch } from '../../components/kit.js';
+import { Select } from '../../components/select.js';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
 import { NotFound } from '../../components/ui.js';
@@ -26,15 +28,24 @@ function ExtSection({ section }) {
   const box = useRef(null);
   useEffect(() => {
     if (!box.current) return undefined;
+    const roots = [];
     const cleanup = section.mount(box.current, {
       api,
       toast: A.toast,
       ask: A.ask,
       user: S.user,
       errorText,
+      select: (props) => {
+        const node = document.createElement('span');
+        node.style.display = 'contents';
+        roots.push(createRoot(node));
+        roots.at(-1).render(html`<${Select} ...${props} />`);
+        return node;
+      },
     });
     return () => {
       if (typeof cleanup === 'function') cleanup();
+      roots.forEach((x) => x.unmount());
     };
   }, [section]);
   return html`<div ref=${box}></div>`;
@@ -60,7 +71,7 @@ function TimeZoneRow({ Row }) {
     }
   };
   const zones = [...new Set([device, zone, ...Intl.supportedValuesOf('timeZone')])];
-  return html`<${Row} n="Zeitzone" d="Erinnerungen kommen morgens nach dieser Uhr." scope="me"><select class="input" aria-label="Zeitzone" value=${zone} onChange=${(e) => save(e.target.value)}>${zones.map((z) => html`<option key=${z} value=${z}>${z.replace(/_/g, ' ')} (${utcOffset(z)}${z === device ? ', dieses Gerät' : ''})</option>`)}</select></${Row}>`;
+  return html`<${Row} n="Zeitzone" d="Erinnerungen kommen morgens nach dieser Uhr." scope="me"><${Select} aria-label="Zeitzone" value=${zone} set=${save} options=${zones.map((z) => [z, `${z.replace(/_/g, ' ')} (${utcOffset(z)}${z === device ? ', dieses Gerät' : ''})`])} /></${Row}>`;
 }
 
 /** What this server runs, for support and after an update; an extension adds its own line. */
@@ -172,7 +183,10 @@ export function Settings({ sub, area = 'settings' }) {
     </div>`;
   const body =
     {
-      general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
+      general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><${Select} aria-label="Sprache" value=${cfg.locale || 'de'} set=${(locale) => save({ locale })} options=${[
+        ['de', 'Deutsch'],
+        ['en', 'English'],
+      ]} /></${Row}>
       <${Row} n="Darstellung" d="„System“ folgt der Einstellung Ihres Geräts." scope="me"><${Seg} label="Darstellung" value=${S.theme} set=${A.setTheme} items=${[
         ['light', 'Hell'],
         ['dark', 'Dunkel'],

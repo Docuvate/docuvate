@@ -250,7 +250,7 @@ export function Dialog({ title, onClose, children, foot, drawer, wide, bare }) {
     const seen = (q) =>
       [...box.current.querySelectorAll(q)].find((x) => x.getClientRects().length && !x.disabled);
     (
-      seen('.dlg-b input,.dlg-b select,.dlg-b textarea') ||
+      seen('.dlg-b input,.dlg-b .select,.dlg-b textarea') ||
       seen('.dlg-f .primary') ||
       seen('.dlg-f .danger') ||
       seen('.dlg-b button') ||
@@ -282,7 +282,7 @@ export function Dialog({ title, onClose, children, foot, drawer, wide, bare }) {
     if (e.key !== 'Tab') return;
     const all = [
       ...box.current.querySelectorAll(
-        'button:not(:disabled),input:not(:disabled),select,textarea,a[href]'
+        'button:not(:disabled),input:not(:disabled),textarea,a[href]'
       ),
     ].filter((x) => x.offsetParent);
     const first = all[0],

@@ -4,7 +4,6 @@
 /* Frame, menus, dialogs and the main screens. Element rules only apply inside .ui. */
 :where(.ui) button,
 :where(.ui) input,
-:where(.ui) select,
 :where(.ui) textarea {
   font: inherit;
   color: inherit;
@@ -137,9 +136,8 @@
 /* ---------- fields ----------
    One look for text, date, list and long text, on the pages (.ui) and in the editors (.input). */
 :where(.ui) input,
-:where(.ui) select,
 :where(.ui) textarea,
-:where(.input, .status select) {
+:where(.input) {
   min-height: var(--dv-control-height-md);
   width: 100%;
   padding: 0 var(--dv-space-sm);
@@ -159,7 +157,7 @@ textarea:where(.input) {
   color: var(--dv-color-text-subtle);
   opacity: 1;
 }
-:where(.ui, .ed, .se) :is(input, select, textarea):focus-visible,
+:where(.ui, .ed, .se) :is(input, textarea):focus-visible,
 .input:focus-visible {
   border-color: var(--dv-color-focus);
   outline-offset: calc(-1 * var(--dv-border-width-hairline));
@@ -168,19 +166,42 @@ textarea:where(.input) {
 .input[aria-invalid='true'] {
   border-color: var(--dv-color-error-text);
 }
-:where(.ui) select,
-select:where(.input, .status select) {
-  appearance: none;
-  padding-right: var(--dv-control-height-md);
+/* Dropdown (components/select.js): a field with an arrow, as wide as its longest entry. */
+.select {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--dv-space-xs);
+  min-height: var(--dv-control-height-md);
+  width: 100%;
+  padding: 0 var(--dv-space-sm);
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  color: var(--dv-color-text);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.select:hover:not(:disabled) {
+  border-color: var(--dv-color-border-strong);
+}
+.select[aria-expanded='true'] {
+  border-color: var(--dv-color-focus);
+}
+.select > span {
+  grid-area: 1 / 1;
+  overflow: hidden;
   text-overflow: ellipsis;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--dv-color-text-muted) 50%),
-    linear-gradient(135deg, var(--dv-color-text-muted) 50%, transparent 50%);
-  background-size: 5px 5px;
-  background-position:
-    calc(100% - 19px) 55%,
-    calc(100% - 14px) 55%;
-  background-repeat: no-repeat;
+}
+.select > .none {
+  color: var(--dv-color-text-subtle);
+}
+.select > .size {
+  height: 0;
+  visibility: hidden;
+}
+.select > svg {
+  grid-area: 1 / 2;
+  color: var(--dv-color-text-muted);
 }
 /* Date field (components/dateField.js): the calendar button sits inside the field. */
 .date {
@@ -201,9 +222,9 @@ select:where(.input, .status select) {
   margin-top: var(--dv-space-2xs);
 }
 /* Dense bars of the editor. */
-:where(.rsel, .status select) {
+.rsel {
   min-height: var(--dv-control-height-xs);
-  padding: 0 calc(var(--dv-space-lg) + var(--dv-space-2xs)) 0 var(--dv-space-xs);
+  padding: 0 var(--dv-space-xs);
   font-size: var(--dv-font-size-xs);
 }
 :where(.ui) td input[type='checkbox'],
@@ -497,7 +518,7 @@ label.row:hover {
 label.row {
   cursor: pointer;
 }
-.row select {
+.row .select {
   width: auto;
 }
 .row a:hover b {
@@ -643,6 +664,56 @@ label.row {
   background: none !important;
 }
 
+.select-pop {
+  display: flex;
+  flex-direction: column;
+  max-width: min(420px, calc(100vw - 2 * var(--dv-space-xs)));
+  max-height: min(60dvh, 380px);
+  overflow: hidden;
+  border-radius: var(--dv-radius-control);
+}
+.select-pop > [role='listbox'] {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.select-pop > input {
+  flex: none;
+}
+.select-pop b {
+  display: block;
+  padding: var(--dv-space-xs) var(--dv-space-xs) var(--dv-space-2xs);
+  color: var(--dv-color-text-subtle);
+  font-size: var(--dv-font-size-xs);
+  font-weight: var(--dv-font-weight-medium);
+}
+.select-pop [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  min-height: var(--dv-control-height-md);
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border-radius: var(--dv-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+@media (pointer: coarse) {
+  .select-pop [role='option'] {
+    min-height: var(--dv-control-height);
+  }
+}
+.select-pop [role='option'] > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.select-pop [role='option'] > svg {
+  color: var(--dv-color-accent-text);
+}
+.select-pop [aria-selected='true'] {
+  font-weight: var(--dv-font-weight-semibold);
+}
+.select-pop .at {
+  background: var(--dv-color-bg-muted);
+}
 .date-pop {
   width: min(320px, calc(100vw - 2 * var(--dv-space-xs)));
   max-height: calc(100dvh - 2 * var(--dv-space-xs));
@@ -655,11 +726,11 @@ label.row {
   align-items: center;
   margin-bottom: var(--dv-space-2xs);
 }
-.date-h select {
+.date-h .select {
   flex: 1;
   padding-left: var(--dv-space-xs);
 }
-.date-h select + select {
+.date-h .select + .select {
   flex: none;
   width: auto;
 }
@@ -1418,7 +1489,7 @@ label.row {
   margin-bottom: var(--dv-space-sm);
   min-height: var(--dv-control-height-md);
 }
-.bar-t select {
+.bar-t .select {
   width: auto;
   max-width: 220px;
 }
@@ -2106,7 +2177,7 @@ td.r {
 .row > .seg {
   flex: none;
 }
-.row > select {
+.row > .select {
   flex: none;
   max-width: 320px;
 }
@@ -2514,7 +2585,7 @@ figcaption small {
   border-radius: var(--dv-radius-control);
   background: var(--dv-color-bg-overlay);
 }
-.bl > select,
+.bl > .select,
 .bl > input,
 .bl > .val {
   flex: 1 1 170px;
@@ -2526,7 +2597,7 @@ figcaption small {
   gap: var(--dv-space-xs);
   width: 100%;
 }
-.val > select,
+.val > .select,
 .val > input {
   flex: 1 1 110px;
   width: auto;
@@ -2946,9 +3017,8 @@ body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
     }
   }
   :where(.ui) input,
-  :where(.ui) select,
   :where(.ui) textarea,
-  .input {
+  .input:not(.rsel) {
     font-size: var(--dv-font-size-md);
   }
   .btn,

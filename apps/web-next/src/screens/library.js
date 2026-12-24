@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 
 import { Btn, Dot, Empty, Head, Menu, Page, useNarrow } from '../components/kit.js';
+import { Select } from '../components/select.js';
 import { NotFound } from '../components/ui.js';
 import { downloadCsv } from '../lib-csv.js';
 import { BASE, Icon, html } from '../lib/html.js';
@@ -164,44 +165,34 @@ export function Library({ scope, id }) {
     ${
       !narrow || filterOpen
         ? html`<${ScopeMenus} folder=${folder} label=${label} labels=${labels} />
-            <select
-              aria-label="Status"
-              value=${status}
-              onChange=${(e) => setStatus(e.target.value)}
-            >
-              ${STATUS.map(([v, l]) => html`<option key=${v} value=${v}>${l}</option>`)}
-            </select>
-            <select
+            <${Select} aria-label="Status" value=${status} set=${setStatus} options=${STATUS} />
+            <${Select}
               aria-label="Schema"
               value=${schema}
-              onChange=${(e) => setSchema(e.target.value)}
-            >
-              <option value="">Jedes Schema</option>
-              ${S.schemas.filter((s) => s.active).map((s) => html`<option key=${s.id} value=${s.id}>${s.name}</option>`)}
-              <option value="-">Ohne Schema</option>
-            </select>
+              set=${setSchema}
+              options=${[['', 'Jedes Schema'], ...S.schemas.filter((s) => s.active).map((s) => [s.id, s.name]), ['-', 'Ohne Schema']]}
+            />
             ${facets.map(
               ({ f, options }) =>
-                html`<select
+                html`<${Select}
                   key=${f.key}
                   aria-label=${f.name}
-                  value=${values[f.key] || ''}
-                  onChange=${(e) => setValues({ ...values, [f.key]: e.target.value })}
-                >
-                  <option value="">${f.name}: alle</option>
-                  ${options.map((v) => html`<option key=${v}>${v}</option>`)}
-                </select>`
+                  value=${values[f.key]}
+                  set=${(v) => setValues({ ...values, [f.key]: v })}
+                  options=${[['', f.name + ': alle'], ...options.map((v) => [v, v])]}
+                />`
             )}
-            <select
+            <${Select}
               aria-label="Sortierung"
               value=${sort}
-              onChange=${(e) => setSort(e.target.value)}
-            >
-              <option value="date">Neueste zuerst</option>
-              <option value="old">Älteste zuerst</option>
-              <option value="name">Titel A–Z</option>
-              <option value="sum">Betrag absteigend</option>
-            </select>`
+              set=${setSort}
+              options=${[
+                ['date', 'Neueste zuerst'],
+                ['old', 'Älteste zuerst'],
+                ['name', 'Titel A–Z'],
+                ['sum', 'Betrag absteigend'],
+              ]}
+            />`
         : null
     }
     <${Btn} icon="download" disabled=${!list.length} onClick=${() => csv(list)}>CSV</${Btn}>`;

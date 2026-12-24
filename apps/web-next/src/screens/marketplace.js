@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
 import { Badge, Btn, Dialog, Dot, Empty, Field, Head, Page, Seg } from '../components/kit.js';
+import { Select } from '../components/select.js';
 import { fmtNum } from '../lib/format.js';
 import { BASE, Icon, Swatch, html } from '../lib/html.js';
 import { nav, queryParam } from '../lib/router.js';
@@ -173,14 +174,12 @@ export function SubmitDialog({
         kind === 'schema'
           ? html` <div class="form-row">
                 <label for="sub-schema">Schema</label
-                ><select
+                ><${Select}
                   id="sub-schema"
-                  class="input"
                   value=${schemaId}
-                  onChange=${(e) => setSchemaId(e.target.value)}
-                >
-                  ${S.schemas.filter((x) => x.fields.length).map((x) => html`<option key=${x.id} value=${x.id}>${x.name} · ${x.fields.length} Felder</option>`)}
-                </select>
+                  set=${setSchemaId}
+                  options=${S.schemas.filter((x) => x.fields.length).map((x) => [x.id, `${x.name} · ${x.fields.length} Felder`])}
+                />
               </div>
               ${replaces ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Dieses Schema stammt aus dem Marktplatz. Wenn Sie es selbst eingereicht haben, wird daraus eine neue Version.</p>` : null}`
           : html` <div class="form-row">
@@ -211,7 +210,7 @@ export function SubmitDialog({
                 </div>
               </div>`
       }
-      <div class="form-row"><label for="sub-cat">Kategorie</label><select id="sub-cat" class="input" value=${category} onChange=${(e) => setCategory(e.target.value)}>${categories.map((c) => html`<option key=${c.id} value=${c.id}>${c.label}</option>`)}</select></div>
+      <div class="form-row"><label for="sub-cat">Kategorie</label><${Select} id="sub-cat" value=${category} set=${setCategory} options=${categories.map((c) => [c.id, c.label])} /></div>
       <div class="form-row"><label for="sub-tags">Stichwörter</label><input id="sub-tags" class="input" placeholder="z. B. Steuer, Hund" value=${tags} onInput=${(e) => setTags(e.target.value)} /></div>
       <div class="form-row"><label for="sub-author">Angezeigt als</label><input id="sub-author" class="input" maxlength="80" value=${author} onInput=${(e) => setAuthor(e.target.value)} /></div>
       <div class="form-row"><label for="sub-note">Hinweis für die Prüfung</label><textarea id="sub-note" class="input" rows="3" maxlength="1000" placeholder="Für welche Dokumente ist es gedacht?" value=${note} onInput=${(e) => setNote(e.target.value)}></textarea></div>
