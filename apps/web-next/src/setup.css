@@ -186,6 +186,11 @@
   right: 8px;
   bottom: 8px;
 }
+.gs-details {
+  display: grid;
+  gap: var(--dv-space-md);
+  width: 100%;
+}
 .gs-plan {
   width: 100%;
   text-align: left;

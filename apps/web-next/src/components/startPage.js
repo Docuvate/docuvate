@@ -9,9 +9,19 @@ import { signOut } from '../api/session.js';
 import { loadWebExtension } from '../extensions.js';
 import { addTexts, errorText } from '../i18n.js';
 import { html } from '../lib/html.js';
+import { useTheme } from '../lib/theme.js';
 
 /** The longest the app waits for the page. A page that comes later still opens. */
 const PATIENCE_MS = 3000;
+
+/** A page in front of the app, which is not there yet to set the appearance. */
+export function Front({ pageRef, themePreference, children }) {
+  const { setTheme } = useTheme();
+  useEffect(() => {
+    if (themePreference) setTheme(themePreference);
+  }, []);
+  return html`<main class="ext-start" ref=${pageRef}>${children}</main>`;
+}
 
 export function StartPage({ user, onSignedOut, children }) {
   // undefined: not known yet
@@ -45,5 +55,5 @@ export function StartPage({ user, onSignedOut, children }) {
     });
   }, [mount]);
   if (mount === undefined) return html`<div class="boot">Arbeitsbereich wird geladen …</div>`;
-  return mount ? html`<main class="ext-start" ref=${box}></main>` : children;
+  return mount ? html`<${Front} pageRef=${box} />` : children;
 }

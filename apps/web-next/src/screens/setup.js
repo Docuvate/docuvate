@@ -145,6 +145,10 @@ function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
       .map((d) => `„${title(d.filename)}“`);
     return names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} weiteren`] : names;
   };
+  const captures = (id) => {
+    const names = highlights(entryOf(id)).map((x) => `„${x}“`);
+    return `Erfasst unter anderem ${list(names)}.`;
+  };
   const go = async () => {
     setState({ busy: true });
     try {
@@ -161,7 +165,7 @@ function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
     }</${Say}>
     ${
       open
-        ? html`<div ref=${body}>
+        ? html`<div class="gs-details" ref=${body}>
             <p class="gs-why"><b>Warum dieser Schritt?</b> Docuvate weiß dadurch, welche Angaben für Sie wichtig sind. So kann es Dokumente zuordnen und an Fristen erinnern.</p>
             <div class="gs-plan"><h2>Dokumentarten</h2>
               <ul>${plan.schemas.map(
@@ -175,9 +179,7 @@ function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
                       /><span
                         ><b>${nameOf(s.id)}</b
                         ><small
-                          >${s.documentIds.length ? `Erkannt in ${list(namesOf(s))}. ` : ''}Erfasst
-                          unter anderem
-                          ${list(highlights(entryOf(s.id)).map((x) => `„${x}“`))}.</small
+                          >${s.documentIds.length ? `Erkannt in ${list(namesOf(s))}. ` : ''}${captures(s.id)}</small
                         ></span
                       ></label
                     >

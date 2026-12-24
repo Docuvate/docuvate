@@ -10,7 +10,7 @@ import { loadWorkspace } from './api/workspace.js';
 import { Help } from './components/help.js';
 import { Ask, Btn } from './components/kit.js';
 import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.js';
-import { StartPage } from './components/startPage.js';
+import { Front, StartPage } from './components/startPage.js';
 import { NotFound } from './components/ui.js';
 import { reportError } from './error-reporting.js';
 import { loadWebExtension } from './extensions.js';
@@ -94,7 +94,7 @@ function FirstStart({ settings, reload, children }) {
     await Promise.allSettled([patchSettings({ setupSeen: true }), changed && reload()]);
     setOpen(false);
   };
-  return html`<main class="ext-start"><${Setup} onLeave=${leave} /></main>`;
+  return html`<${Front} themePreference=${settings.themePreference}><${Setup} onLeave=${leave} /></${Front}>`;
 }
 
 /** The list leaves out some documents (or is older than the link): ask the server before giving up. */
