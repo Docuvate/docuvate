@@ -48,3 +48,17 @@ export function namesAreNearDuplicate(a: string, b: string): boolean {
   const maxLen = Math.max(na.length, nb.length);
   return maxLen > 0 && dist / maxLen <= 0.22;
 }
+
+/**
+ * True for the same name in another spelling: case, umlauts, a plural or a typo. Compounds are names of
+ * their own ("Rechnung" and "Eingangsrechnung"), and so are words that begin differently
+ * ("Eingangsrechnung" and "Ausgangsrechnung").
+ */
+export function namesAreSpellingVariants(a: string, b: string): boolean {
+  const na = normalizeLabelKey(a);
+  const nb = normalizeLabelKey(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  const longest = Math.max(na.length, nb.length);
+  return na.startsWith(nb.slice(0, 1)) && levenshtein(na, nb) <= Math.min(2, longest * 0.22);
+}
