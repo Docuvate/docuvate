@@ -5,6 +5,7 @@ import { Fragment, useEffect, useState } from 'react';
 
 import { CodeBlock } from '../../components/codeBlock.js';
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
+import { Select } from '../../components/select.js';
 import { api } from '../../api/client.js';
 import { errorText } from '../../i18n.js';
 import { fmtDate } from '../../lib/format.js';
@@ -88,7 +89,12 @@ export function ApiAccess() {
         ['read', 'Nur lesen'],
         ['write', 'Lesen und ändern'],
       ]} /></div>
-      <div class="form-row"><label for="tk-days">Gültig</label><select id="tk-days" class="input" value=${form.days} onChange=${(e) => setForm({ ...form, days: e.target.value })}><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option><option value="">Unbegrenzt</option></select></div>
+      <div class="form-row"><label for="tk-days">Gültig</label><${Select} id="tk-days" value=${form.days} set=${(days) => setForm({ ...form, days })} options=${[
+        ['30', '30 Tage'],
+        ['90', '90 Tage'],
+        ['365', '1 Jahr'],
+        ['', 'Unbegrenzt'],
+      ]} /></div>
       ${form.scope === 'write' ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Mit diesem Schlüssel kann ein Assistent Dokumente hochladen, Labels vergeben und Werte bestätigen. Löschen kann er nichts.</p>` : null}
       <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}><${Btn} kind="primary" type="submit">Anlegen</${Btn}><${Btn} onClick=${() => setForm(null)}>Abbrechen</${Btn}></div></form>`
         : null

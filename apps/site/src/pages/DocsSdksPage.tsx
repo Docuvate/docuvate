@@ -14,7 +14,7 @@ function SdkSection({ pkg }: { pkg: SdkPackageContent }) {
       <DocsHeading as="h2" id={pkg.id}>
         {pkg.heading}
       </DocsHeading>
-      <h3 className="sdk-install-heading">{pkg.installHeading}</h3>
+      <DocsHeading as="h3">{pkg.installHeading}</DocsHeading>
       <p>
         <RichText text={pkg.installBody} />
       </p>

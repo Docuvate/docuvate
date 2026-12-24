@@ -27,7 +27,6 @@ body {
 }
 button,
 input,
-select,
 textarea {
   font: inherit;
   color: inherit;
@@ -671,7 +670,7 @@ button.chip:hover {
   width: var(--dv-control-inline-target);
   height: var(--dv-control-inline-target);
 }
-.status select {
+.status .select {
   width: auto;
 }
 .status .r {
@@ -958,7 +957,7 @@ form.srow > :last-child {
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-form.srow > :last-child select {
+form.srow > :last-child .select {
   width: auto;
   flex: none;
 }

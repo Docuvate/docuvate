@@ -172,6 +172,18 @@
         }
       },
       {
+        "slug": "dropdown",
+        "id": "forms-dropdown",
+        "de": {
+          "title": "Dropdown",
+          "lead": "Einen Wert aus einer Liste wählen."
+        },
+        "en": {
+          "title": "Dropdown",
+          "lead": "Choose one value from a list."
+        }
+      },
+      {
         "slug": "date-field",
         "id": "forms-date-field",
         "de": {

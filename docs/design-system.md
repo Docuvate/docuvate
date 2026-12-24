@@ -86,6 +86,7 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 - One field per line, name on the left (`dl.kv.props`) or above (`Field` in `kit.js`).
 - What belongs to a field stands below it: chosen labels as chips, hints and links as small text.
 - Every date uses `DateField` (`components/dateField.js`): typed or picked in its calendar, never `type="date"`.
+- Every list to choose from uses `Select` (`components/select.js`), never the browser's `<select>`, which looks different on every device. `Popover` (`components/popover.js`) places its list and the calendar.
 - A list whose job is to add something names it („Label hinzufügen …“), never just "+".
 - Do not set height, border or arrow on a single field. Dense bars use `.rsel`.
 
@@ -93,7 +94,7 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 
 - **Colour is frozen.** Changing a colour requires updating `color-freeze.json` in the same PR with design sign-off.
 - **New tokens need a reason.** Add the value to `packages/tokens/tokens/*.json` with a `comment`; the build rejects duplicate names and the tests reject duplicate primitive values, off-grid spacing, radii above 12px and touch targets below 44px.
-- **No raw values.** `apps/web-next/test/tokens.test.js` fails on hard-coded colours, font sizes, weights, spacing, radii, borders, shadows and layers in the app, on variables that do not exist, and on buttons, badges, segments, switches or date fields a page builds by hand.
+- **No raw values.** `apps/web-next/test/tokens.test.js` fails on hard-coded colours, font sizes, weights, spacing, radii, borders, shadows and layers in the app, on variables that do not exist, and on buttons, badges, segments, switches, lists or date fields a page builds by hand.
 - **Storybook coverage.** `pnpm --filter @docuvate/storybook test:browser` opens every story in every theme, runs its interactions and checks accessibility (axe).
 - **Regression coverage.** `e2e/tests/smoke/web-app.spec.ts` opens every page in both themes, on a desktop and a phone, and checks contrast (axe) and side scrolling.
 
