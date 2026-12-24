@@ -4,10 +4,6 @@
  * to the app; without it nothing changes. The script is an ES module that exports
  *   settingsSections: [{ id, label, icon, scope: 'all' | 'admin', mount(container, ctx) -> cleanup }]
  *     available?(ctx) -> Promise<boolean>: leave the section out while its feature is not set up
- *   helpActions?: [{ id, label, text, icon, run(ctx) }]: choices next to the tour in the page help,
- *     also found by the search
- *   helpHint?: (ctx) => Promise<{ text, label, run(ctx), dismiss() } | null>: one sentence with a button
- *     next to the page help on the overview
  *   workspaceLabel?: (ctx) => Promise<string | null>
  *   errorTexts?: { key: text } for the error keys of its API
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets

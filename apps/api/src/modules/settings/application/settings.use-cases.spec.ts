@@ -14,7 +14,8 @@ import { GetUserSettingsUseCase, UpdateUserSettingsUseCase } from './settings.us
 async function update() {
   const upsert = vi.fn();
   const setDocumentsView = vi.fn();
-  const prefs = createUserPreferencesRepositoryStub({ upsert, setDocumentsView });
+  const setSetupSeen = vi.fn();
+  const prefs = createUserPreferencesRepositoryStub({ upsert, setDocumentsView, setSetupSeen });
   const moduleRef = await Test.createTestingModule({
     providers: [
       UpdateUserSettingsUseCase,
@@ -22,7 +23,7 @@ async function update() {
       { provide: ResolveFeatureFlagsUseCase, useValue: { execute: vi.fn() } },
     ],
   }).compile();
-  return { upsert, setDocumentsView, useCase: moduleRef.get(UpdateUserSettingsUseCase) };
+  return { upsert, setDocumentsView, setSetupSeen, useCase: moduleRef.get(UpdateUserSettingsUseCase) };
 }
 
 describe('last view on the documents', () => {
@@ -57,5 +58,16 @@ describe('last view on the documents', () => {
     });
     expect(upsert).toHaveBeenCalledWith('team', { themePreference: 'dark' });
     expect(setDocumentsView).not.toHaveBeenCalled();
+  });
+
+  it('keeps the set-up for the person, also when it is to show again', async () => {
+    const { upsert, setSetupSeen, useCase } = await update();
+    await useCase.execute('team', 'person', { setupSeen: true });
+    await useCase.execute('team', 'person', { setupSeen: false });
+    expect(setSetupSeen.mock.calls).toEqual([
+      ['person', true],
+      ['person', false],
+    ]);
+    expect(upsert).not.toHaveBeenCalled();
   });
 });

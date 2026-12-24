@@ -19,6 +19,7 @@ export function createUserPreferencesEntity(
     themePreference: 'system',
     locale: null,
     documentsView: null,
+    setupSeen: false,
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
     ...overrides,
   };
@@ -31,6 +32,7 @@ export function createUserPreferencesRepositoryStub(
     getForUser: vi.fn().mockResolvedValue(createUserPreferencesEntity()),
     upsert: vi.fn(),
     setDocumentsView: vi.fn(),
+    setSetupSeen: vi.fn(),
     recordArenaRating: vi.fn(),
     ...overrides,
   };

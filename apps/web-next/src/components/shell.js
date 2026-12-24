@@ -13,7 +13,6 @@ import { usePersisted } from '../lib/store.js';
 import { useFileDrop } from '../lib/useFileDrop.js';
 import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { useExtension } from '../state/extension.js';
 import { STAGES } from '../state/fieldTypes.js';
 import { documentsPath, folderPath, folderTree, isBusy } from '../state/model.js';
 import { Btn, Dialog, IconBtn, Menu } from './kit.js';
@@ -136,7 +135,6 @@ export function Palette() {
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
   const [hits, setHits] = useState([]);
-  const [extension, ctx] = useExtension();
   const box = useRef(null);
   const close = () => A.setPalette(false);
   const t = q.trim().toLowerCase();
@@ -152,7 +150,7 @@ export function Palette() {
     ['Thema wechseln', 'sun-moon', () => A.setTheme(S.dark ? 'light' : 'dark')],
     ['Einstellungen', 'settings', () => nav('settings')],
     ['Konto', 'user', () => nav('settings/account')],
-    ...(extension?.helpActions ?? []).map((x) => [x.label, x.icon, () => x.run(ctx)]),
+    ['Schnelleinrichtung', 'wand-sparkles', () => A.setSetup({})],
   ];
   // Documents, values and labels come from the hybrid search of the API (full text, fields, semantics).
   useEffect(() => {
@@ -248,7 +246,7 @@ export function WindowDrop() {
   const { S, A } = useApp();
   const folder = openFolder(S);
   const over = useFileDrop(
-    S.importOpen
+    S.importOpen || S.setup
       ? null
       : async (files) => {
           A.toast(

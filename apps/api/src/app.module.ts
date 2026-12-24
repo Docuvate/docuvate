@@ -26,6 +26,7 @@ import { FieldModelTrialModule } from './modules/recognized-fields/field-model-t
 import { RecognizedFieldsModule } from './modules/recognized-fields/recognized-fields.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
+import { SetupModule } from './modules/setup/setup.module.js';
 import { SftpIngressModule } from './modules/sftp-ingress/sftp-ingress.module.js';
 import { TaxonomyModule } from './modules/taxonomy/taxonomy.module.js';
 import { WorkspaceModule } from './modules/workspace/workspace.module.js';
@@ -67,6 +68,7 @@ import { TenantContextInterceptor } from './shared/infrastructure/tenant-context
     AdminModule,
     AuthInvitationsModule,
     WorkspaceModule,
+    SetupModule,
     SftpIngressModule,
     AutomationsModule,
     ApiAccessModule,
