@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Schema and labels of the open document, the same in the ribbon and in the inspector. */
+import { Tag } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
 import { html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
@@ -34,18 +35,10 @@ export function LabelChips({ doc }) {
   const { A } = useApp();
   return doc.labels.map(
     (l) =>
-      html`<span key=${l} class="chip"
-        >${l}<button
-          type="button"
-          aria-label=${'Label entfernen: ' + l}
-          onClick=${() =>
-            A.setLabels(
-              doc.id,
-              doc.labels.filter((x) => x !== l)
-            )}
-        >
-          ×
-        </button></span
-      >`
+      html`<${Tag} key=${l} removeLabel=${'Label entfernen: ' + l} remove=${() =>
+        A.setLabels(
+          doc.id,
+          doc.labels.filter((x) => x !== l)
+        )}>${l}</${Tag}>`
   );
 }

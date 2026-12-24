@@ -3,8 +3,9 @@
 /* Labels: name, colour, meaning, and which schema they assign. */
 import { Fragment, useState } from 'react';
 
-import { Btn, Dialog, Dot, Empty, Field, Head, Menu, Page } from '../components/kit.js';
-import { BASE, Icon, html } from '../lib/html.js';
+import { Btn, Dialog, Empty, Field, Head, Menu, Page } from '../components/kit.js';
+import { Search, Tag } from '../components/parts.js';
+import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
@@ -49,7 +50,7 @@ export function LabelsScreen() {
     const s = S.schemas.find((x) => x.assign.labelIds.includes(t.id));
     return html`<tr key=${t.id}>
       <td>
-        <span class="tagc"><${Dot} c=${colorOf(t)} />${t.name}</span>
+        <${Tag} c=${colorOf(t)}>${t.name}</${Tag}>
       </td>
       <td class="lb-d">
         <input
@@ -82,14 +83,12 @@ export function LabelsScreen() {
     ${
       labels.length > 8
         ? html`<div class="bar-t">
-            <label class="search"
-              ><${Icon} n="search" /><input
-                type="search"
-                aria-label="Labels durchsuchen"
-                placeholder="Labels durchsuchen"
-                value=${q}
-                onChange=${(e) => setQ(e.target.value)}
-            /></label>
+            <${Search}
+              label="Labels durchsuchen"
+              placeholder="Labels durchsuchen"
+              value=${q}
+              set=${setQ}
+            />
           </div>`
         : null
     }

@@ -5,6 +5,7 @@ import { Fragment, useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
 import { Btn, Dialog, IconBtn } from '../../components/kit.js';
+import { Filter, Note } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
 import { errorText, t } from '../../i18n.js';
 import { BASE, Icon, html } from '../../lib/html.js';
@@ -12,6 +13,7 @@ import { useApp } from '../../state/context.js';
 import { folderPath, folderTree } from '../../state/model.js';
 import { pluginName } from './Connectors.js';
 
+const ids = (list) => String(list || '').split(',').filter(Boolean);
 const OPTION_FIELDS = {
   security: [
     ['tls', 'connectors.plugins.imap.securityTls'],
@@ -92,12 +94,8 @@ function OAuthAppForm({ plugin, onSaved }) {
     }
   }
   return html`<form onSubmit=${save} class="cs-form" style=${{ display: 'grid', gap: 'var(--dv-space-xs)' }}>
-    <div class="reason">
-      <${Icon} n="shield" /><span
-        >Einmalig für diesen Server, als Administration. Danach melden sich alle Nutzer nur noch mit
-        ihrem ${provider === 'gmail' ? 'Google' : 'Microsoft'}-Konto an.</span
-      >
-    </div>
+    <${Note} icon="shield">Einmalig für diesen Server, als Administration. Danach melden sich alle Nutzer nur noch mit
+        ihrem ${provider === 'gmail' ? 'Google' : 'Microsoft'}-Konto an.</${Note}>
     <ol class="steps">
       ${steps.map((x, i) => html`<li key=${i}>${x}</li>`)}
     </ol>
@@ -236,9 +234,7 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
       <p class="muted" style=${{ marginTop: 0 }}>${preset?.description ?? t(plugin.descriptionKey)}</p>
       ${
         preset
-          ? html`<div class="reason" style=${{ marginBottom: 'var(--dv-space-sm)' }}>
-              <${Icon} n="key-round" /><span
-                >Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die${' '}
+          ? html`<${Note} icon="key-round">Google erlaubt fremden Programmen kein normales Passwort mehr. Schalten Sie die${' '}
                 <a
                   href="https://myaccount.google.com/signinoptions/twosv"
                   target="_blank"
@@ -249,16 +245,14 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                 <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer"
                   >App-Passwörter</a
                 >
-                eines für Docuvate. Es hat 16 Zeichen.</span
-              >
-            </div>`
+                eines für Docuvate. Es hat 16 Zeichen.</${Note}>`
           : null
       }
       ${
         notConfigured
           ? admin
             ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />`
-            : html`<div class="reason"><${Icon} n="info" /><span>Diese Anmeldung ist auf diesem Server noch nicht freigeschaltet. Bitten Sie die Administration, die Zugangsdaten von ${plugin.id === 'gmail' ? 'Google' : 'Microsoft'} unter Konnektoren zu hinterlegen.${plugin.id === 'outlook' ? ' Microsoft lässt fremde Programme seit September 2024 nur noch über diese Anmeldung zu, nicht mit Passwort.' : ''}</span></div>`
+            : html`<${Note}>Diese Anmeldung ist auf diesem Server noch nicht freigeschaltet. Bitten Sie die Administration, die Zugangsdaten von ${plugin.id === 'gmail' ? 'Google' : 'Microsoft'} unter Konnektoren zu hinterlegen.${plugin.id === 'outlook' ? ' Microsoft lässt fremde Programme seit September 2024 nur noch über diese Anmeldung zu, nicht mit Passwort.' : ''}</${Note}>`
           : oauth && editApp
             ? html`<${OAuthAppForm} plugin=${plugin} onSaved=${reloadPlugin} />`
             : html`${preset ? null : html`<div class="form-row"><label for="cs-name">Name</label><input id="cs-name" class="input" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>`}
@@ -276,35 +270,10 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                                 options=${[['', 'Kein Ordner'], ...folderTree(S).map((x) => [x.id, folderPath(S, x.id)])]}
                               />`
                             : f.key === 'label_ids'
-                              ? html`<div style=${{ display: 'flex', flexWrap: 'wrap', gap: 'var(--dv-space-xs)' }}>
-                                  ${S.tags
-                                    .filter((x) => !x.isInbox)
-                                    .map((x) => {
-                                      const on = String(vals[f.key] || '')
-                                        .split(',')
-                                        .includes(x.id);
-                                      return html`<button
-                                        type="button"
-                                        key=${x.id}
-                                        class=${'chip' + (on ? ' on' : '')}
-                                        aria-pressed=${on}
-                                        onClick=${() => {
-                                          const ids = String(vals[f.key] || '')
-                                            .split(',')
-                                            .filter(Boolean);
-                                          set(
-                                            f.key,
-                                            (on
-                                              ? ids.filter((i) => i !== x.id)
-                                              : [...ids, x.id]
-                                            ).join(',')
-                                          );
-                                        }}
-                                      >
-                                        ${x.name}
-                                      </button>`;
-                                    })}
-                                </div>`
+                              ? html`<${Filter} label=${fieldLabel(f)} value=${ids(vals[f.key])} set=${(id) => {
+  const on = ids(vals[f.key]);
+  set(f.key, (on.includes(id) ? on.filter((i) => i !== id) : [...on, id]).join(','));
+}} items=${S.tags.filter((x) => !x.isInbox).map((x) => [x.id, x.name])} />`
                               : OPTION_FIELDS[f.key]
                                 ? html`<${Select}
                                     id=${'cs-' + f.key}
@@ -432,9 +401,7 @@ export function SftpInbox() {
               </div>
               ${
                 created
-                  ? html`<div class="reason" style=${{ margin: 'var(--dv-space-sm)' }}>
-                      <${Icon} n="key-round" /><span
-                        >Zugang „${created.account.displayName}“: Benutzer
+                  ? html`<${Note} tone="warn" icon="key-round">Zugang „${created.account.displayName}“: Benutzer
                         <b class="num">${created.account.username}</b
                         >${created.passwordPlain ? html`, Passwort <b class="num">${created.passwordPlain}</b> <${Btn} kind="sm" onClick=${() => A.copy(created.passwordPlain, 'Passwort')}>Kopieren</${Btn}>` : null}.
                         Das Passwort wird nur jetzt angezeigt.</span
@@ -501,9 +468,7 @@ export function SftpInbox() {
                       <span style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}
                         ><${Btn} kind="sm" onClick=${() => showEvents(a)}>Verlauf</${Btn}><${Btn} kind="sm danger" onClick=${() => A.ask(`Zugang „${a.displayName}“ sperren?`, 'Der Scanner kann danach nichts mehr senden. Importierte Dokumente bleiben.', () => revoke(a), 'Sperren')}>
                           Sperren
-                        </${Btn}></span
-                      >
-                    </div>
+                        </${Btn}></${Note}>
                     ${events[a.id] ? html`<div style=${{ padding: '0 var(--dv-space-sm) var(--dv-space-xs) calc(var(--dv-space-2xl) + var(--dv-space-2xs))', fontSize: 'var(--dv-font-size-xs)' }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}
                   </div>`
               )}

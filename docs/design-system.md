@@ -68,6 +68,8 @@ The web app's building blocks live in `apps/web-next/src/components/kit.js`, the
 
 - **Actions:** `Btn` (`kind`: primary, ghost, danger, or sm for a low one) and `IconBtn` for a symbol alone.
 - **Choices:** `Switch` for on and off, `Seg` for one of a few options.
+- **Lists:** `Search` narrows a list while typing, `Filter` by kind, `Tabs` lead to the parts of a page. All in `components/parts.js`, like the next line.
+- **Information:** `Note` for something to know at this place, `Toast` after an action, `Tag` for a label, `Bar` for a share, `DropZone` for files. `Commands` (`components/commands.js`) is the search over the page.
 - **State:** `Badge` with a `tone`: ok, warn, err, info, acc, or none for neutral.
 - **Code:** `CodeBlock` (`components/codeBlock.js`) for every example, command and response, with a copy
   button and an optional line wrap. `highlight()` in `apps/storybook/highlight.js` prepares the colours
@@ -94,7 +96,7 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 
 - **Colour is frozen.** Changing a colour requires updating `color-freeze.json` in the same PR with design sign-off.
 - **New tokens need a reason.** Add the value to `packages/tokens/tokens/*.json` with a `comment`; the build rejects duplicate names and the tests reject duplicate primitive values, off-grid spacing, radii above 12px and touch targets below 44px.
-- **No raw values.** `apps/web-next/test/tokens.test.js` fails on hard-coded colours, font sizes, weights, spacing, radii, borders, shadows and layers in the app, on variables that do not exist, and on buttons, badges, segments, switches, lists or date fields a page builds by hand.
+- **No raw values.** `apps/web-next/test/tokens.test.js` fails on hard-coded colours, font sizes, weights, spacing, radii, borders, shadows and layers in the app, on variables that do not exist, and on components a page builds by hand (buttons, badges, notices, labels, tabs, lists, date fields and more).
 - **Storybook coverage.** `pnpm --filter @docuvate/storybook test:browser` opens every story in every theme, runs its interactions and checks accessibility (axe).
 - **Regression coverage.** `e2e/tests/smoke/web-app.spec.ts` opens every page in both themes, on a desktop and a phone, and checks contrast (axe) and side scrolling.
 

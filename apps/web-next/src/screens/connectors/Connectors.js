@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { Btn } from '../../components/kit.js';
+import { Note } from '../../components/parts.js';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
 import { t } from '../../i18n.js';
@@ -131,11 +132,7 @@ export function Connectors() {
       !data
         ? html`<p class="muted">Wird geladen …</p>`
         : data.error
-          ? html`<div class="reason">
-              <${Icon} n="triangle-alert" c="var(--dv-color-error-text)" /><span
-                >Konnektoren konnten nicht geladen werden: ${data.error}</span
-              >
-            </div>`
+          ? html`<${Note} tone="err">Konnektoren konnten nicht geladen werden: ${data.error}</${Note}>`
           : SIDES.map(([side, title, text]) => {
               const plugins = data.plugins.filter((k) => k.capabilities.includes(side));
               const installs = data.installs.filter((c) =>

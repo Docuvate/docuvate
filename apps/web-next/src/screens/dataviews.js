@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState } from 'react';
 import * as Api from '../api/actions.js';
 import { api } from '../api/client.js';
 import { Btn, Dialog, Empty, Head, Page, Seg, Switch } from '../components/kit.js';
+import { Note } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { downloadCsv } from '../lib-csv.js';
 import { BASE, Icon, html } from '../lib/html.js';
@@ -170,12 +171,12 @@ export function DataViews({ sub }) {
       <${Select} aria-label="Gruppieren" value=${group} set=${setGroup} options=${[['', 'Nicht gruppiert'], ...columns.filter((c) => c.fieldType === 'text').map((c) => [c.key, 'Nach ' + c.label])]} />
       ${current ? html`<span class="lab"><${Switch} on=${sure} set=${setSure} label="Nur bestätigte" />Nur bestätigte</span>` : null}<span class="grow"></span>
       ${current ? html`<${Btn} icon="send" disabled=${!rows.length} onClick=${publish}>${picked.length ? `${picked.length} veröffentlichen` : 'Alle veröffentlichen'}</${Btn}>` : null}<${Btn} icon="download" disabled=${!rows.length} onClick=${csv}>CSV</${Btn}></div>
-    ${data?.truncated ? html`<div class="note"><${Icon} n="info" /><span>Es werden nur die neuesten ${data.rows.length} Dokumente gezeigt und summiert.</span></div>` : null}
+    ${data?.truncated ? html`<${Note}>Es werden nur die neuesten ${data.rows.length} Dokumente gezeigt und summiert.</${Note}>` : null}
     ${
       !data
         ? html`<p class="soft">Wird geladen …</p>`
         : data.error
-          ? html`<div class="note err-n"><${Icon} n="triangle-alert" /><span>Die Daten konnten nicht geladen werden: ${data.error}</span><${Btn} onClick=${load}>Noch einmal versuchen</${Btn}></div>`
+          ? html`<${Note} tone="err" acts=${html`<${Btn} onClick=${load}>Noch einmal versuchen</${Btn}>`}>Die Daten konnten nicht geladen werden: ${data.error}</${Note}>`
           : rows.length
             ? table()
             : html`<${Empty} icon="table-2" title=${current ? 'Keine passenden Dokumente' : 'Noch nichts veröffentlicht'}><p>${!current ? 'Veröffentlichte Fassungen bleiben unverändert, auch wenn Sie später etwas korrigieren.' : sure ? 'Kein Dokument ist in allen Feldern bestätigt.' : `Dokumente mit dem Schema „${schema.name}“ erscheinen hier, sobald sie gelesen sind.`}</p>${sure ? html`<${Btn} onClick=${() => setSure(false)}>Alle zeigen</${Btn}>` : null}</${Empty}>`

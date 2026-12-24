@@ -11,6 +11,7 @@ import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
 import { hintAfterTour, tourOffer, tourSteps } from '../state/tour.js';
 import { Btn, IconBtn } from './kit.js';
+import { Toast } from './parts.js';
 
 const MASCOT = '/mascot/mascot-base/mascot-base-480.webp';
 
@@ -253,16 +254,12 @@ export function Help({ toast, onCloseToast }) {
       <div class="msg" role="status" aria-live="polite">
         ${
           toast
-            ? html`<div class="toast" key=${toast.id}>
-                <span>${toast.text}</span>${
-                  toast.undo
-                    ? html`<${Btn} onClick=${() => {
-                        toast.undo();
-                        onCloseToast();
-                      }}>Rückgängig</${Btn}>`
-                    : null
-                }<${IconBtn} n="x" s=${16} label="Meldung schließen" onClick=${onCloseToast} />
-              </div>`
+            ? html`<${Toast}
+                key=${toast.id}
+                text=${toast.text}
+                undo=${toast.undo}
+                close=${onCloseToast}
+              />`
             : null
         }
       </div>

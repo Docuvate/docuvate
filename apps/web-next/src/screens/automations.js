@@ -17,6 +17,7 @@ import {
   Page,
   Switch,
 } from '../components/kit.js';
+import { Note, Tabs, Tag } from '../components/parts.js';
 import { NotFound } from '../components/ui.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
@@ -62,7 +63,7 @@ function Flow({ def, refs }) {
             <b>Fragt</b>
             <div>
               <div>${q.text.de}</div>
-              ${q.answers.map((x, i) => html`<div key=${i} class="cond"><span class="tagc">${x.label.de || '…'}</span> ${describeAction(def, x, refs)}</div>`)}
+              ${q.answers.map((x, i) => html`<div key=${i} class="cond"><${Tag}>${x.label.de || '…'}</${Tag}> ${describeAction(def, x, refs)}</div>`)}
             </div>
           </li>`
         : null
@@ -126,7 +127,7 @@ function NewAutomation({ onClose }) {
       S.automations.length
         ? html`<h3 class="sec">Vorhandene kopieren</h3>
             <div class="chips">
-              ${S.automations.map((a) => html`<button type="button" class="fchip" key=${a.id} onClick=${() => make(free(a.name), a.icon, a.definition)}>${a.name}</button>`)}
+              ${S.automations.map((a) => html`<${Btn} key=${a.id} onClick=${() => make(free(a.name), a.icon, a.definition)}>${a.name}</${Btn}>`)}
             </div>`
         : null
     }</${Dialog}>`;
@@ -280,31 +281,22 @@ export function Automation({ id, tab }) {
         { t: 'Duplizieren', icon: 'copy', run: copy },
         { t: 'Löschen …', icon: 'trash-2', red: true, run: remove },
       ]} /></div></header>
-    <div class="tabs" role="tablist">${[
-      ['', 'Übersicht'],
-      ['/edit', 'Ablauf bearbeiten'],
-    ].map(
-      ([k, l]) =>
-        html`<a
-          key=${k}
-          role="tab"
-          aria-selected=${building === !!k}
-          href=${BASE + 'automation/' + id + k}
-          >${l}</a
-        >`
-    )}</div>
+    <${Tabs} label="Teile der Automation" value=${building} items=${[
+      [false, 'Übersicht', BASE + 'automation/' + id],
+      [true, 'Ablauf bearbeiten', BASE + 'automation/' + id + '/edit'],
+    ]} />
     ${
       draft
-        ? html`<div class="note warn-n"><${Icon} n=${blocker ? 'triangle-alert' : 'pencil'} /><span>${blocker ?? (fresh ? 'Der Ablauf ist fertig. Schalten Sie ihn ein, dann läuft die Automation.' : 'Ihre Änderungen sind ein Entwurf. Bis Sie ihn übernehmen, gilt der bisherige Ablauf.')}</span><${Btn} onClick=${() => A.ask('Entwurf verwerfen?', 'Alle Änderungen am Ablauf gehen verloren.', () => setDraft(null), 'Verwerfen')}>Verwerfen</${Btn}><${Btn} kind="primary" disabled=${!!blocker} onClick=${apply}>${fresh ? 'Einschalten' : 'Übernehmen'}</${Btn}></div>`
+        ? html`<${Note} tone="warn" icon=${blocker ? 'triangle-alert' : 'pencil'} acts=${html`<${Fragment}><${Btn} onClick=${() => A.ask('Entwurf verwerfen?', 'Alle Änderungen am Ablauf gehen verloren.', () => setDraft(null), 'Verwerfen')}>Verwerfen</${Btn}><${Btn} kind="primary" disabled=${!!blocker} onClick=${apply}>${fresh ? 'Einschalten' : 'Übernehmen'}</${Btn}></${Fragment}>`}>${blocker ?? (fresh ? 'Der Ablauf ist fertig. Schalten Sie ihn ein, dann läuft die Automation.' : 'Ihre Änderungen sind ein Entwurf. Bis Sie ihn übernehmen, gilt der bisherige Ablauf.')}</${Note}>`
         : null
     }
     ${
       building
         ? html`<${Builder} def=${def} set=${setDraft} />`
         : html`<${Fragment}>
-      ${!draft && a.problem ? html`<div class="note warn-n"><${Icon} n="triangle-alert" /><span>${a.problem}</span>${fresh ? html`<${Btn} kind="primary" onClick=${() => nav(`automation/${id}/edit`)}>Ablauf bauen</${Btn}>` : null}</div>` : null}
-      ${!draft && !fresh && !a.problem && !a.enabled ? html`<div class="note"><${Icon} n="info" /><span>Die Automation ist fertig eingestellt, aber noch ausgeschaltet.</span><${Btn} kind="primary" onClick=${() => A.saveAutomation(id, { enabled: true }, `„${a.name}“ läuft jetzt.`)}>Einschalten</${Btn}></div>` : null}
-      ${waiting.length ? html`<div class="note warn-n"><${Icon} n="circle-help" /><span><b>${plural(waiting.length, 'Aufgabe wartet', 'Aufgaben warten')} auf Sie.</b> ${waiting[0].sub}</span><${Btn} kind="primary" onClick=${() => nav(taskPath(waiting[0]))}>Erledigen</${Btn}></div>` : null}
+      ${!draft && a.problem ? html`<${Note} tone="warn" acts=${fresh && html`<${Btn} kind="primary" onClick=${() => nav(`automation/${id}/edit`)}>Ablauf bauen</${Btn}>`}>${a.problem}</${Note}>` : null}
+      ${!draft && !fresh && !a.problem && !a.enabled ? html`<${Note} acts=${html`<${Btn} kind="primary" onClick=${() => A.saveAutomation(id, { enabled: true }, `„${a.name}“ läuft jetzt.`)}>Einschalten</${Btn}>`}>Die Automation ist fertig eingestellt, aber noch ausgeschaltet.</${Note}>` : null}
+      ${waiting.length ? html`<${Note} tone="warn" icon="circle-help" acts=${html`<${Btn} kind="primary" onClick=${() => nav(taskPath(waiting[0]))}>Erledigen</${Btn}>`}><b>${plural(waiting.length, 'Aufgabe wartet', 'Aufgaben warten')} auf Sie.</b> ${waiting[0].sub}</${Note}>` : null}
       ${
         a.definition.parameters.length
           ? html`<h2 class="sec">Parameter</h2>
@@ -344,7 +336,7 @@ export function TemplateDialog({ t, onClose }) {
     t.definition.parameters.length
       ? html`<h3 class="sec">Parameter</h3>
           <div class="chips">
-            ${t.definition.parameters.map((p) => html`<span class="tagc" key=${p.id}>${p.name}</span>`)}
+            ${t.definition.parameters.map((p) => html`<${Tag} key=${p.id}>${p.name}</${Tag}>`)}
           </div>
           <p class="soft">
             Die Werte legen Sie nach dem Übernehmen fest. Den Ablauf können Sie danach frei ändern.
