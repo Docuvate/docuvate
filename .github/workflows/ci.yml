@@ -514,6 +514,7 @@ jobs:
           node-version-file: .tool-versions
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @docuvate/contracts build
       - run: pnpm --filter @docuvate/storybook build
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium --with-deps
