@@ -28,9 +28,6 @@
   "engines": {
     "node": ">=24.0.0"
   },
-  "dependencies": {
-    "@hey-api/client-fetch": "^0.8.1"
-  },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.97.3",
     "@types/node": "^24.0.0",

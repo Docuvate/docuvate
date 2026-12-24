@@ -364,10 +364,6 @@ importers:
   packages/sdk-flutter: {}
 
   packages/sdk-node:
-    dependencies:
-      '@hey-api/client-fetch':
-        specifier: ^0.8.1
-        version: 0.8.4
     devDependencies:
       '@hey-api/openapi-ts':
         specifier: ^0.97.3
@@ -1410,10 +1406,6 @@ packages:
 
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
-
-  '@hey-api/client-fetch@0.8.4':
-    resolution: {integrity: sha512-SWtUjVEFIUdiJGR2NiuF0njsSrSdTe7WHWkp3BLH3DEl2bRhiflOnBo29NSDdrY90hjtTQiTQkBxUgGOF29Xzg==}
-    deprecated: Starting with v0.73.0, this package is bundled directly inside @hey-api/openapi-ts.
 
   '@hey-api/codegen-core@0.8.2':
     resolution: {integrity: sha512-R2NMf3wq97rh1mjz33WJQU8svz3F0RYUjvx/QzXucjpSqQ3O5huTdDjErG4fMxSr1X+X56NuDrqtGfHmo1TRUQ==}
@@ -9550,8 +9542,6 @@ snapshots:
       vue: 3.5.43(typescript@5.9.3)
 
   '@hexagon/base64@1.1.28': {}
-
-  '@hey-api/client-fetch@0.8.4': {}
 
   '@hey-api/codegen-core@0.8.2(magicast@0.3.5)':
     dependencies:

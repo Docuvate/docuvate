@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Test } from '@nestjs/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { stubPgPool } from '../../../shared/infrastructure/database/pg-pool.spec-util.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { VerifyPasswordResetTokenUseCase } from './verify-password-reset-token.use-case.js';
 
-async function buildUseCase(query: ReturnType<typeof vi.fn>) {
+async function buildUseCase(query: Mock) {
   const moduleRef = await Test.createTestingModule({
     providers: [
       VerifyPasswordResetTokenUseCase,

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import type { ObjectStorage } from '../../../shared/domain/ports.js';
 import { deleteDocumentObjectKeys } from './delete-document-storage.js';
 
-function makeStorage(deleteObject: ReturnType<typeof vi.fn>): ObjectStorage {
+function makeStorage(deleteObject: Mock): ObjectStorage {
   return {
     putObject: vi.fn(() => Promise.resolve()),
     getObject: vi.fn(() => Promise.resolve(Buffer.alloc(0))),
