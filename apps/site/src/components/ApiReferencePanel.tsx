@@ -3,7 +3,8 @@
 import { ApiReferenceReact } from '@scalar/api-reference-react';
 import '@scalar/api-reference-react/style.css';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { localizeApiHash } from '../lib/apiHashLocale';
 import { scheduleApiPageScrollSync } from '../lib/apiPageScroll';
 import '../styles/scalar-site-overrides.css';
 import { useLocale } from '../context/LocaleContext';
@@ -22,6 +23,7 @@ import {
 
 export function ApiReferencePanel() {
   const { hash } = useLocation();
+  const navigate = useNavigate();
   const { locale } = useLocale();
   const { theme } = useDocuvateTheme();
   const embedRef = useRef<HTMLDivElement>(null);
@@ -32,6 +34,11 @@ export function ApiReferencePanel() {
       ? `${import.meta.env.BASE_URL}openapi.en.json`
       : `${import.meta.env.BASE_URL}openapi.json`;
   const tagSlug = hash.match(/^#tag\/([^/]+)/i)?.[1] ?? '';
+
+  useLayoutEffect(() => {
+    const localized = localizeApiHash(hash, locale);
+    if (localized !== hash) navigate({ hash: localized }, { replace: true });
+  }, [hash, locale, navigate]);
 
   // Scalar starts from its own stored value or the system setting, not from the configuration.
   // Layout effects run before it mounts, so it starts in the theme chosen on the site.

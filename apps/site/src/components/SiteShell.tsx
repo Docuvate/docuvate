@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, type Location } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { observeSiteHeaderHeight } from '../lib/siteHeaderHeight';
+import { isScalarApiHash } from '../lib/apiPageScroll';
 import { useLocale } from '../context/LocaleContext';
 import { switchLocalePath, type SiteLocale } from '../lib/routes';
 import { resolvePrimaryNavKey, type PrimaryNavKey } from '../lib/sitePrimaryNav';
@@ -13,10 +14,16 @@ import { SiteLogo } from './SiteLogo';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
 
+/** The API reference keeps its place; section names of other pages differ between the languages. */
+function localeSwitchHref(target: SiteLocale, { pathname, hash }: Location): string {
+  const path = switchLocalePath(target, pathname);
+  return isScalarApiHash(hash) ? `${path}${hash}` : path;
+}
+
 function LocaleSwitcher({ locale, onDarkHero }: { locale: SiteLocale; onDarkHero: boolean }) {
   const location = useLocation();
   const targetLocale: SiteLocale = locale === 'de' ? 'en' : 'de';
-  const href = switchLocalePath(targetLocale, location.pathname);
+  const href = localeSwitchHref(targetLocale, location);
   return (
     <Link
       className={`btn btn-ghost locale-switch${onDarkHero ? ' locale-switch-on-hero' : ''}`}
@@ -168,7 +175,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <div className="site-container site-footer-bottom footer-locale-links">
           <span>{content.footer.copyrightLine}</span>
           <Link
-            to={switchLocalePath(locale === 'de' ? 'en' : 'de', location.pathname)}
+            to={localeSwitchHref(locale === 'de' ? 'en' : 'de', location)}
             hrefLang={locale === 'de' ? 'en' : 'de'}
             lang={locale === 'de' ? 'en' : 'de'}
           >

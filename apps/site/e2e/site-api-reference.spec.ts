@@ -1064,4 +1064,33 @@ test.describe('API reference operations', () => {
     await expect(page.locator('.references-navigation')).toBeHidden();
     expect(decodeURIComponent(new URL(page.url()).hash)).toBe('#tag/dokumente/POST/documents');
   });
+
+  test('switching the language keeps the endpoint', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/docs/api#tag/dokumente/POST/documents');
+    await waitForScalarDeepLinkSettled(page, '#tag/dokumente/POST/documents');
+    await page.locator('.locale-switch').click();
+    await page.waitForURL(/\/en\/docs\/api.*#tag\/documents\/POST\/documents$/);
+    await waitForScalarDeepLinkSettled(page, '#tag/documents/POST/documents');
+    await expect(page.locator('[id="tag/documents/POST/documents"] h3')).toHaveText(
+      'Upload a document'
+    );
+  });
+
+  test('a link with a former group name still opens the group', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/docs/api#tag/access-tokens');
+    await expect
+      .poll(() => decodeURIComponent(new URL(page.url()).hash))
+      .toBe('#tag/zugriffsschlüssel');
+  });
+
+  test('English operation names are short and free of internal terms', () => {
+    for (const pathItem of Object.values(loadEnOpenApiSpec().paths)) {
+      for (const { summary } of Object.values(pathItem)) {
+        expect(summary!.length, summary).toBeLessThanOrEqual(50);
+        expect(summary).not.toMatch(/\b(ABAC|ADR|SPARK|FTS|SSIM)\b/);
+      }
+    }
+  });
 });

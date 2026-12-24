@@ -277,6 +277,15 @@ const deSpec = enhanceSpec(baseSpec, metaDe, 'de');
 const enSpec = enhanceSpec(baseSpec, metaEn, 'en');
 
 mkdirSync(destDir, { recursive: true });
+
+// the address part of each group in every form, so a link keeps its place in the other language
+const slug = (name) => name.toLowerCase().replaceAll(' ', '-');
+const tagSlugs = Object.entries(metaDe.tagRenames).map(([id, name]) => ({
+  id: slug(id),
+  de: slug(name),
+  en: slug(metaEn.tagRenames[id]),
+}));
+writeFileSync(join(destDir, 'api-tags.json'), JSON.stringify(tagSlugs, null, 2));
 writeFileSync(join(destDir, 'openapi.v1.json'), JSON.stringify(deSpec, null, 2));
 writeFileSync(join(destDir, 'openapi.v1.en.json'), JSON.stringify(enSpec, null, 2));
 

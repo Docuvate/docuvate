@@ -102,7 +102,7 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 .scalar-embed .scalar-app .sidebar-heading {
   align-items: center;
   gap: 0;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   padding-right: var(--dv-space-xs);
   font-size: var(--dv-font-size-sm);
   line-height: var(--dv-font-line-height-snug);
@@ -275,7 +275,7 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
   grid-template-columns: 4.5rem minmax(0, 1fr);
   align-items: center;
   gap: var(--dv-space-sm);
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   padding: var(--dv-space-2xs) var(--dv-space-xs);
   border-radius: var(--dv-radius-md);
   white-space: normal;
@@ -296,7 +296,7 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 .scalar-embed .scalar-app .request-method {
   flex: none;
   min-width: 4.5rem;
-  padding: 0.2rem 0;
+  padding: var(--dv-space-2xs) 0;
   border-radius: var(--dv-radius-sm);
   background: color-mix(in srgb, currentcolor 11%, transparent);
   font-size: var(--dv-font-size-2xs);
