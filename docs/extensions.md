@@ -83,7 +83,7 @@ available stays out of the menu) and optionally `versions(ctx) -> Promise<[{ lab
 for the error keys of its API) and `startPage(ctx) -> Promise<mount | null>`, a
 page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx` is
 `{ api, toast, ask, user, errorText, select }`; `select({ 'aria-label', value, set, options })` returns
-an element with the app's dropdown. Sections draw into their own container, so the extension does not need the
+an element with the app's dropdown, which shows the choice itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
 app's React.
 
 ## Database migrations

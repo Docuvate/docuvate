@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Settings and administration pages. */
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
 
 import { Seg, Switch } from '../../components/kit.js';
+import { sectionSelects } from '../../components/sectionSelects.js';
 import { Select } from '../../components/select.js';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
@@ -28,24 +28,18 @@ function ExtSection({ section }) {
   const box = useRef(null);
   useEffect(() => {
     if (!box.current) return undefined;
-    const roots = [];
+    const selects = sectionSelects(box.current);
     const cleanup = section.mount(box.current, {
       api,
       toast: A.toast,
       ask: A.ask,
       user: S.user,
       errorText,
-      select: (props) => {
-        const node = document.createElement('span');
-        node.style.display = 'contents';
-        roots.push(createRoot(node));
-        roots.at(-1).render(html`<${Select} ...${props} />`);
-        return node;
-      },
+      select: selects.select,
     });
     return () => {
       if (typeof cleanup === 'function') cleanup();
-      roots.forEach((x) => x.unmount());
+      selects.stop();
     };
   }, [section]);
   return html`<div ref=${box}></div>`;
