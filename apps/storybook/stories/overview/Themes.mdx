@@ -1,0 +1,41 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Overview/Themes" />
+
+# Themes
+
+A theme is a set of values for the existing token names. Components only know the names, so they
+work in every theme without a change.
+
+Light and dark live in `packages/tokens/tokens/color.json`. Every other theme is one file in
+`packages/tokens/themes/`, named after its id:
+
+```json
+{
+  "label": "Example",
+  "scheme": "light",
+  "color": { "accent-fill": "#1d5fa8" },
+  "tokens": { "radius.control": "{radius.sm}" }
+}
+```
+
+- `scheme` is `light` or `dark`. The theme takes every colour it does not set from there, and the
+  browser draws its own controls and scroll bars to match.
+- `color` changes colour roles, `tokens` changes any other token: radii, type, spacing, shadows.
+- A theme cannot add names. An unknown role or token stops the build.
+
+## Adding one
+
+1. Add the file and run `pnpm --filter @docuvate/tokens build`. The theme is now in the toolbar.
+2. Run `pnpm --filter @docuvate/tokens test`. Contrast and shape rules apply to every theme.
+3. Go through the stories, then run the browser check.
+
+## Offering it in the app
+
+The app loads only light and dark today. To offer more, import `@docuvate/tokens/themes.css` in
+`apps/web-next/src/main.js`, let `src/lib/theme.js` set the theme's id as `data-docuvate-theme`, and
+accept the id where the account stores the choice (`themePreference`). `themeCatalog` from
+`@docuvate/tokens` lists all themes with label and scheme.
+
+In styles, use tokens instead of asking for `[data-docuvate-theme='dark']`: that rule misses every
+other dark theme.

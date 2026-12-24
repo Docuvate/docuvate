@@ -10,7 +10,6 @@
 /* Colours, sizes and layers come from @docuvate/tokens (docs/design-system.md).
    The short names below are only for extensions of the hosted edition; the app itself uses --dv-*. */
 :root {
-  color-scheme: light;
   --bg: var(--dv-color-bg);
   --surface: var(--dv-color-bg-raised);
   --raised: var(--dv-color-bg-overlay);
@@ -27,9 +26,6 @@
   --warn-soft: var(--dv-color-warn-soft);
   --err: var(--dv-color-error-text);
   --info: var(--dv-color-inbox);
-}
-:root[data-docuvate-theme='dark'] {
-  color-scheme: dark;
 }
 * {
   box-sizing: border-box;

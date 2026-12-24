@@ -1,0 +1,28 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Overview/Accessibility" />
+
+# Accessibility
+
+The target is WCAG 2.2 AA in every theme. Much of it is checked by machines, some of it only by you.
+
+## Checked automatically
+
+- **Contrast** of the token pairs, in every theme: `pnpm --filter @docuvate/tokens test`.
+- **Every story in every theme** with axe, and its keyboard interactions:
+  `pnpm --filter @docuvate/storybook test:browser`.
+- **Every page of the app** in light and dark, on a desktop and a phone, in the smoke tests.
+
+## Built into the components
+
+- `Field` connects name, hint and error with the input.
+- `Dialog` and `Menu` hold the keyboard focus and give it back.
+- `IconBtn` cannot be read without a `label`, so always pass one.
+- Every control shows the same 2px focus ring. Reduced motion is respected everywhere.
+
+## Check by hand
+
+- Go through the story with the keyboard only. Is the order right, is the focus always visible?
+- Zoom to 200 % and narrow the window to 320px. Does anything overlap or scroll sideways?
+- Is there a word next to every colour that means something?
+- Use `role="alert"` only for a direct answer to what someone just did.

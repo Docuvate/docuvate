@@ -1,0 +1,23 @@
+{
+  "label": "Example",
+  "comment": "Shows how an alternate theme is written. Only the Storybook offers it.",
+  "scheme": "light",
+  "color": {
+    "accent": "#1d5fa8",
+    "accent-hover": "#123f70",
+    "accent-fill": "#1d5fa8",
+    "accent-fill-hover": "#123f70",
+    "accent-text": "#1a5494",
+    "accent-soft": "#e4edf7",
+    "focus": "#1d5fa8",
+    "header-surface-fg": "#1a5494",
+    "header-control-active-bg": "#1d5fa8",
+    "overlay-tint": "rgb(29 95 168 / 0.06)",
+    "object-field": "#1d5fa8",
+    "object-table": "#a8551c"
+  },
+  "tokens": {
+    "radius.control": "{radius.sm}",
+    "radius.surface": "{radius.md}"
+  }
+}

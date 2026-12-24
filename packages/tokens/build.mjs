@@ -7,10 +7,12 @@ import StyleDictionary from 'style-dictionary';
 
 import {
   THEME_ATTR,
+  allThemes,
   camelName,
   colorRoles,
   cssVarName,
   loadStaticTokens,
+  loadThemes,
   readColorJson,
   tokensDir,
 } from './lib.mjs';
@@ -39,10 +41,23 @@ function assertUnique(items, key, label) {
 
 function buildThemedCss(roles) {
   const lines = [`/** ${HEADER} */`, '', `:root, [${THEME_ATTR}='light'] {`];
+  lines.push('  color-scheme: light;');
   for (const r of roles) lines.push(`  ${r.cssVar}: ${r.light};`);
-  lines.push('}', '', `[${THEME_ATTR}='dark'] {`);
+  lines.push('}', '', `[${THEME_ATTR}='dark'] {`, '  color-scheme: dark;');
   for (const r of roles) lines.push(`  ${r.cssVar}: ${r.dark};`);
   lines.push('}', '');
+  return lines.join('\n');
+}
+
+function buildAlternateThemesCss(themes) {
+  const lines = [`/** ${HEADER.replace('tokens/*.json', 'themes/*.json')} */`, ''];
+  for (const theme of themes) {
+    lines.push(`[${THEME_ATTR}='${theme.id}'] {`, `  color-scheme: ${theme.scheme};`);
+    for (const [role, value] of Object.entries(theme.colors))
+      lines.push(`  ${cssVarName(['color', role])}: ${value};`);
+    for (const t of theme.tokens) lines.push(`  ${t.cssVar}: ${t.cssValue};`);
+    lines.push('}', '');
+  }
   return lines.join('\n');
 }
 
@@ -72,7 +87,7 @@ const REDUCED_MOTION_CSS = `@media (prefers-reduced-motion: reduce) {
 }
 `;
 
-function buildTs(tokens, roles) {
+function buildTs(tokens, roles, themes) {
   const lines = [
     `/** ${HEADER} */`,
     '',
@@ -100,6 +115,11 @@ function buildTs(tokens, roles) {
   }));
   lines.push(`export const tokenCatalog = ${JSON.stringify(catalog, null, 2)};`, '');
   lines.push(`export const colorCatalog = ${JSON.stringify(roles, null, 2)};`, '');
+  const themeCatalog = themes.map(({ tokens: changed, ...theme }) => ({
+    ...theme,
+    tokens: Object.fromEntries(changed.map((t) => [t.id, t.resolved])),
+  }));
+  lines.push(`export const themeCatalog = ${JSON.stringify(themeCatalog, null, 2)};`, '');
   return lines.join('\n');
 }
 
@@ -135,6 +155,15 @@ function buildTsDecl(tokens, roles) {
     '  readonly dark: string | null;',
     '}',
     '',
+    'export interface ThemeCatalogEntry {',
+    '  readonly id: string;',
+    '  readonly label: string;',
+    '  readonly scheme: DocuvateTheme;',
+    '  readonly colors: Readonly<Record<string, string>>;',
+    '  readonly tokens: Readonly<Record<string, string>>;',
+    '}',
+    '',
+    'export declare const themeCatalog: readonly ThemeCatalogEntry[];',
     'export declare const tokenCatalog: readonly TokenCatalogEntry[];',
     'export declare const colorCatalog: readonly ColorCatalogEntry[];',
     ''
@@ -236,12 +265,17 @@ fs.writeFileSync(
   path.join(distCss, 'tokens.css'),
   buildThemedCss(roles) + buildStaticCss(tokens) + REDUCED_MOTION_CSS
 );
+// Separate file: an app loads it once it offers more than light and dark.
+fs.writeFileSync(
+  path.join(distCss, 'themes.css'),
+  buildAlternateThemesCss(loadThemes(roles, tokens))
+);
 // Everything except the colours, for the marketing site, which has its own palette.
 fs.writeFileSync(
   path.join(distCss, 'scale.css'),
   `/** ${HEADER} */\n\n` + buildStaticCss(tokens) + REDUCED_MOTION_CSS
 );
-fs.writeFileSync(path.join(distJs, 'tokens.js'), buildTs(tokens, roles));
+fs.writeFileSync(path.join(distJs, 'tokens.js'), buildTs(tokens, roles, allThemes(roles, tokens)));
 fs.writeFileSync(path.join(distJs, 'tokens.d.ts'), buildTsDecl(tokens, roles));
 fs.writeFileSync(path.join(distDart, 'docuvate_tokens.dart'), buildDart(tokens, roles));
 

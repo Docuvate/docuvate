@@ -13,6 +13,7 @@
     "dev": "nx run-many --target=dev --all --parallel",
     "dev:api": "nx run api:dev",
     "dev:web": "pnpm --filter @docuvate/web-next dev",
+    "storybook": "pnpm --filter @docuvate/storybook storybook",
     "lint": "nx run-many --target=lint --all",
     "lint:deps": "cd apps/api && depcruise src --config ../../.dependency-cruiser.cjs --ts-config tsconfig.json --output-type err",
     "lint:dead-code": "knip --no-progress",

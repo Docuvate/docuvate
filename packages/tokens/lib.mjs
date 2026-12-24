@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const tokensDir = path.join(here, 'tokens');
+export const themesDir = path.join(here, 'themes');
 export const PREFIX = 'dv';
 export const THEME_ATTR = 'data-docuvate-theme';
 
@@ -104,4 +105,85 @@ export function colorRoles(colorJson) {
     light: light[role].value,
     dark: dark[role]?.value ?? null,
   }));
+}
+
+/** Colour schemes a theme can build on; also the two themes the app offers. */
+const SCHEMES = ['light', 'dark'];
+
+/**
+ * One alternate theme: the palette of its scheme plus the values it changes. It can only change
+ * what exists, so every component works in every theme.
+ */
+export function resolveTheme(id, source, roles, tokens) {
+  const wrong = (what) => new Error(`Theme "${id}": ${what}`);
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) throw wrong('the file name must be kebab-case');
+  if (SCHEMES.includes(id)) throw wrong('light and dark live in tokens/color.json');
+  if (!source.label) throw wrong('label is missing');
+  if (!SCHEMES.includes(source.scheme)) throw wrong('scheme must be light or dark');
+
+  const color = source.color ?? {};
+  for (const role of Object.keys(color)) {
+    if (!roles.some((r) => r.role === role)) throw wrong(`unknown colour role ${role}`);
+  }
+  const byId = new Map(tokens.map((t) => [t.id, t]));
+  const changed = source.tokens ?? {};
+  for (const [token, value] of Object.entries(changed)) {
+    if (!byId.has(token)) throw wrong(`unknown token ${token}`);
+    const target = aliasTarget(value);
+    if (target && !byId.has(target)) throw wrong(`unknown token alias {${target}} in ${token}`);
+  }
+
+  const valueOf = (token) => changed[token] ?? byId.get(token).value;
+  const chain = (token, seen = []) => {
+    if (seen.includes(token)) throw wrong(`circular token alias at ${token}`);
+    const target = aliasTarget(valueOf(token));
+    return target ? chain(target, [...seen, token]) : [...seen, token];
+  };
+  return {
+    id,
+    label: source.label,
+    scheme: source.scheme,
+    colors: Object.fromEntries(roles.map((r) => [r.role, color[r.role] ?? r[source.scheme]])),
+    // Aliases of a changed token are repeated: a variable resolves where it is declared, so inside
+    // a themed part of a page they would keep the value from the top of the page.
+    tokens: tokens
+      .filter((t) => chain(t.id).some((x) => x in changed))
+      .map((t) => {
+        const target = aliasTarget(valueOf(t.id));
+        return {
+          id: t.id,
+          cssVar: t.cssVar,
+          cssValue: target ? `var(${cssVarName(target.split('.'))})` : valueOf(t.id),
+          resolved: valueOf(chain(t.id).at(-1)),
+        };
+      }),
+  };
+}
+
+/** Alternate themes: one JSON file each in ./themes. */
+export function loadThemes(roles = colorRoles(readColorJson()), tokens = loadStaticTokens()) {
+  return fs
+    .readdirSync(themesDir)
+    .filter((file) => file.endsWith('.json'))
+    .sort()
+    .map((file) =>
+      resolveTheme(
+        path.basename(file, '.json'),
+        JSON.parse(fs.readFileSync(path.join(themesDir, file), 'utf8')),
+        roles,
+        tokens
+      )
+    );
+}
+
+/** Light, dark and every alternate theme with all their colours. */
+export function allThemes(roles = colorRoles(readColorJson()), tokens = loadStaticTokens()) {
+  const base = SCHEMES.map((id) => ({
+    id,
+    label: id === 'light' ? 'Light' : 'Dark',
+    scheme: id,
+    colors: Object.fromEntries(roles.map((r) => [r.role, r[id]])),
+    tokens: [],
+  }));
+  return [...base, ...loadThemes(roles, tokens)];
 }

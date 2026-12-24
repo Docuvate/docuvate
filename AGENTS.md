@@ -9,6 +9,8 @@ inference service, no LLM in the core.
   actions, `screens/` one module per page, `state/`, `lib/`, `components/`.
 - `apps/api/src/modules/<feature>` – NestJS API (business logic, authorization).
 - `apps/worker/src` – Python OCR, layout and ML pipeline.
+- `apps/storybook` – design system: tokens, themes and the web app's components. New or changed
+  components get a story here.
 - `packages/contracts` – shared types; `packages/sdk-*` and `openapi/` are generated.
 - `docs/adr/` – decisions. `docs/web-next.md`, `docs/next-prototype-parity.md` – web state.
 
@@ -17,6 +19,8 @@ Search first and read only the files you need.
 ## Checks (run the ones for what you touched)
 
 - Web: `pnpm --filter @docuvate/web-next lint`, `... test`, `... build`
+- Design: `pnpm --filter @docuvate/tokens test`, `pnpm --filter @docuvate/storybook build`,
+  `... test:browser`
 - API: in `apps/api`: `npx tsc -p tsconfig.json --noEmit`, `npx vitest run -c vitest.config.ts`,
   `pnpm --filter @docuvate/api lint`
 - Worker: in `apps/worker`: `.venv/bin/ruff check src`, `.venv/bin/mypy src`, `.venv/bin/pytest`

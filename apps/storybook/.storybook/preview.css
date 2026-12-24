@@ -1,0 +1,94 @@
+/* SPDX-FileCopyrightText: 2026 Thomas Faust */
+/* SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0 */
+
+/* The app never scrolls as a whole; stories and documentation pages do. */
+body {
+  overflow: auto;
+}
+html,
+body,
+#storybook-root {
+  height: auto;
+}
+.docs-story {
+  background: var(--dv-color-bg);
+  color: var(--dv-color-text);
+}
+
+/* Layout of the token pages. */
+.sb-stack {
+  display: grid;
+  gap: var(--dv-space-lg);
+}
+.sb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-sm);
+}
+.sb-grid {
+  display: grid;
+  gap: var(--dv-space-md);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+}
+.sb-stack h2 {
+  margin: 0 0 var(--dv-space-sm);
+  font-size: var(--dv-type-section-title-size);
+}
+.sb-token {
+  display: grid;
+  gap: var(--dv-space-2xs);
+  font-size: var(--dv-font-size-xs);
+}
+.sb-token code,
+.sb-table code {
+  font-family: var(--dv-font-family-mono);
+  font-size: var(--dv-font-size-xs);
+  overflow-wrap: anywhere;
+}
+.sb-token span {
+  color: var(--dv-color-text-muted);
+}
+.sb-swatch {
+  height: 56px;
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  border-radius: var(--dv-radius-control);
+}
+.sb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sb-table :is(th, td) {
+  padding: var(--dv-space-xs) var(--dv-space-sm) var(--dv-space-xs) 0;
+  border-bottom: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
+  text-align: left;
+  vertical-align: middle;
+}
+.sb-bar {
+  height: var(--dv-space-sm);
+  max-width: 100%;
+  background: var(--dv-color-accent-fill);
+}
+.sb-box {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 64px;
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  background: var(--dv-color-bg-raised);
+}
+.sb-theme {
+  display: grid;
+  align-content: start;
+  gap: var(--dv-space-md);
+  padding: var(--dv-space-lg);
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  border-radius: var(--dv-radius-surface);
+  background: var(--dv-color-bg);
+  color: var(--dv-color-text);
+}
+.sb-panel {
+  max-width: 360px;
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  background: var(--dv-color-bg-raised);
+}

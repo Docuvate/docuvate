@@ -2,7 +2,7 @@
 
 Docuvate is a dense, calm tool for filing and finding documents. The UI favours scanning speed and trust over decoration: warm stone-grey surfaces, one vermilion accent, Inter type (IBM Plex Sans on the website) and a strict grid.
 
-All values come from the design tokens in [`packages/tokens`](../packages/tokens) (see [Design tokens](design-tokens.md)). Apps consume them as `--dv-*` CSS variables. Do not hard-code colours or sizes, and do not fork a parallel theme system. The living catalog at **`/docs/styles`** (`@docuvate/ui-catalog`) is generated from the same token sources and shows every token, every primitive and its usage rules.
+All values come from the design tokens in [`packages/tokens`](../packages/tokens) (see [Design tokens](design-tokens.md)). Apps consume them as `--dv-*` CSS variables. Do not hard-code colours or sizes, and do not fork a parallel theme system. The **Storybook** (`pnpm storybook`, source in [`apps/storybook`](../apps/storybook)) shows every token, component and theme from the same sources, with usage rules. Change it together with the design.
 
 ## Principles
 
@@ -34,7 +34,7 @@ The palette is **frozen** (`packages/tokens/governance/color-freeze.json`); the 
 | Warning             | `--dv-color-warn`          | `#b45309` | `#e0b56a` |
 | Danger              | `--dv-color-danger`        | `#b91c1c` | `#e18c89` |
 
-Inbox, suggestion and label-preset colours have their own tokens (see the catalog). Use `--dv-color-accent-fill` with `--dv-color-on-accent` for fills and `--dv-color-accent-text` for accent-coloured text and links. Themes switch with `data-docuvate-theme` (`light` | `dark`) on `<html>`.
+Inbox, suggestion and label-preset colours have their own tokens (see the Storybook). Use `--dv-color-accent-fill` with `--dv-color-on-accent` for fills and `--dv-color-accent-text` for accent-coloured text and links. Themes switch with `data-docuvate-theme` on `<html>`: `light`, `dark`, or an alternate theme (see [Themes](design-tokens.md#themes)).
 
 ## Type
 
@@ -81,6 +81,7 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 - **Colour is frozen.** Changing a colour requires updating `color-freeze.json` in the same PR with design sign-off.
 - **New tokens need a reason.** Add the value to `packages/tokens/tokens/*.json` with a `comment`; the build rejects duplicate names and the tests reject duplicate primitive values, off-grid spacing, radii above 12px and touch targets below 44px.
 - **No raw values.** `apps/web-next/test/tokens.test.js` fails on hard-coded colours, font sizes, weights, spacing, radii and layers in the app, and on tokens that do not exist.
+- **Storybook coverage.** `pnpm --filter @docuvate/storybook test:browser` opens every story in every theme, runs its interactions and checks accessibility (axe).
 - **Regression coverage.** `e2e/tests/smoke/web-app.spec.ts` opens every page in both themes, on a desktop and a phone, and checks contrast (axe) and side scrolling.
 
 ## Anti-patterns
@@ -93,4 +94,5 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 ## Open
 
 - The website keeps its own colours (`apps/site/src/styles/palettes.css`) and still has spacing and type sizes between the steps of the scale.
-- The hosted edition's pages still use the short variable names (`--accent`, `--surface`, …), which `styles.css` maps to the tokens. Move them to `--dv-*`, then remove the mapping and `data-theme`.
+- No page needs the short variable names (`--accent`, `--surface`, …) in `styles.css` or `data-theme` any more. Remove both.
+- The app offers only light and dark. The Storybook's page „Themes“ lists what is needed to offer more.

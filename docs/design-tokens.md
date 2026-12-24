@@ -8,8 +8,9 @@ Docuvate design tokens live in **`packages/tokens`**. They are built with [Style
 | ------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------- |
 | CSS variables (`--dv-*`) | `packages/tokens/dist/css/tokens.css`            | `@import '@docuvate/tokens/css'` in apps                                         |
 | CSS without colours      | `packages/tokens/dist/css/scale.css`             | `@import '@docuvate/tokens/scale.css'` on the website, which has its own palette |
+| Alternate themes         | `packages/tokens/dist/css/themes.css`            | `@import '@docuvate/tokens/themes.css'` once an app offers more than two themes  |
 | TypeScript constants     | `packages/tokens/dist/js/tokens.js`              | `import { tokens, labelDefaultColor } from '@docuvate/tokens'`                   |
-| Token catalog            | `tokenCatalog`, `colorCatalog` exports           | Generated catalog (`/docs/styles`), tests                                        |
+| Token catalog            | `tokenCatalog`, `colorCatalog`, `themeCatalog`   | Storybook, tests                                                                 |
 | Flutter / Dart           | `packages/tokens/dist/dart/docuvate_tokens.dart` | Future Flutter SDK                                                               |
 
 ## Sources
@@ -46,6 +47,8 @@ Groups inside a panel are separated by a hairline divider, not by nesting more c
 ## Themes
 
 Light and dark themes use the **`data-docuvate-theme`** attribute on `<html>` (`light` | `dark`). Color tokens are theme-specific; spacing, radius, typography, shadow, and motion are shared.
+
+An **alternate theme** is one JSON file in `packages/tokens/themes/`, named after its id. It builds on the light or dark `scheme` and lists only what it changes: colour roles under `color`, any other token under `tokens`. It cannot add names, so components work in every theme without a change. The contrast test covers every theme. `example.json` is a sample for the Storybook; the app does not load alternate themes yet.
 
 The web app stores the choice with the account and in the browser. Toggle: Einstellungen → Allgemein → Darstellung.
 

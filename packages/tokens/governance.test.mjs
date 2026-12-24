@@ -8,7 +8,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { colorRoles, loadStaticTokens, readColorJson, STATIC_FILES, tokensDir } from './lib.mjs';
+import {
+  colorRoles,
+  loadStaticTokens,
+  loadThemes,
+  readColorJson,
+  STATIC_FILES,
+  tokensDir,
+} from './lib.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const failures = [];
@@ -75,6 +82,18 @@ for (const t of tokens.filter((x) => x.id.startsWith('density.'))) {
 }
 const touch = tokens.find((t) => t.id === 'control.touch-target');
 if (!touch || remPx(touch.resolved) < 44) fail('control.touch-target must be >= 44px');
+
+// Alternate themes follow the same shape rules (loadThemes throws on unknown roles and tokens).
+for (const theme of loadThemes(colorRoles(colorJson), tokens)) {
+  for (const t of theme.tokens) {
+    if (/#[0-9a-f]{3,8}\b/i.test(t.resolved))
+      fail(`theme ${theme.id}: ${t.id} hard-codes a hex colour; colours belong in "color"`);
+    if (t.id.startsWith('radius.') && remPx(t.resolved) > 12)
+      fail(`theme ${theme.id}: ${t.id} = ${t.resolved} exceeds the 12px radius cap`);
+    if (t.id === 'control.touch-target' && remPx(t.resolved) < 44)
+      fail(`theme ${theme.id}: control.touch-target must be >= 44px`);
+  }
+}
 
 // 6. Every static file is wired into the build.
 for (const file of fs.readdirSync(tokensDir)) {

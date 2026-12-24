@@ -204,30 +204,34 @@ export function Menu({
         html`<div
           ref=${pop}
           class=${'pop ui' + (box.up ? ' up' : '') + (row ? ' wide' : '') + (align === 'left' ? ' left' : '')}
-          role="menu"
-          aria-label=${label}
           style=${{ left: box.left, width: box.width, top: box.top, bottom: box.bottom, maxHeight: Math.min(box.room, innerHeight * 0.6) }}
           onKeyDown=${key}
           onClick=${(e) => e.stopPropagation()}
         >
-          ${children}${long && html`<input type="search" aria-label="Liste durchsuchen" placeholder="Suchen" value=${q} onChange=${(e) => setQ(e.target.value)} />`}${long && !list.length && html`<p class="menu-p">Nichts gefunden.</p>`}${list.map(
-            (it, i) =>
-              html`<button
-                type="button"
-                key=${i}
-                role=${'on' in it ? 'menuitemcheckbox' : 'menuitem'}
-                aria-checked=${'on' in it ? it.on : undefined}
-                disabled=${it.off}
-                title=${it.off || undefined}
-                class=${it.red ? 'red' : ''}
-                onClick=${() => {
-                  if (!it.stay) close();
-                  it.run();
-                }}
-              >
-                ${it.icon && html`<${Icon} n=${it.icon} />`}${it.dot && html`<${Dot} c=${it.dot} />`}<span>${it.t}</span>${it.on && html`<${Icon} n="check" />`}
-              </button>`
-          )}
+          ${children}${long && html`<input type="search" aria-label="Liste durchsuchen" placeholder="Suchen" value=${q} onChange=${(e) => setQ(e.target.value)} />`}${long && !list.length && html`<p class="menu-p">Nichts gefunden.</p>`}
+          ${
+            list.length > 0 &&
+            html`<div role="menu" aria-label=${label}>
+              ${list.map(
+                (it, i) =>
+                  html`<button
+                    type="button"
+                    key=${i}
+                    role=${'on' in it ? 'menuitemcheckbox' : 'menuitem'}
+                    aria-checked=${'on' in it ? it.on : undefined}
+                    disabled=${it.off}
+                    title=${it.off || undefined}
+                    class=${it.red ? 'red' : ''}
+                    onClick=${() => {
+                      if (!it.stay) close();
+                      it.run();
+                    }}
+                  >
+                    ${it.icon && html`<${Icon} n=${it.icon} />`}${it.dot && html`<${Dot} c=${it.dot} />`}<span>${it.t}</span>${it.on && html`<${Icon} n="check" />`}
+                  </button>`
+              )}
+            </div>`
+          }
         </div>`,
         document.body
       )
