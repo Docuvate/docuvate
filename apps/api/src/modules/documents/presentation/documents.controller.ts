@@ -99,6 +99,7 @@ import { UploadDocumentUseCase } from '../application/upload-document.use-case.j
 import { PgInstallationUserCountReader } from '../infrastructure/pg-installation-user-count.reader.js';
 import { toDocumentBulkRequest, toDocumentDto, toDocumentListResponse } from './document.mapper.js';
 import { parseDocumentListQuery } from './document-list-query.js';
+import { originalFileHeaders } from './original-file-headers.js';
 import { throwTagSuggestionsGetNotAllowed } from './tag-suggestions-get-not-allowed.js';
 
 @ApiDocuvateController('documents')
@@ -445,10 +446,10 @@ export class DocumentsController {
       session.user.id,
       subject
     );
-    const disposition = download === '1' || download === 'true' ? 'attachment' : 'inline';
     void reply
-      .header('Content-Type', mimeType)
-      .header('Content-Disposition', `${disposition}; filename="${encodeURIComponent(filename)}"`)
+      .headers(
+        originalFileHeaders(mimeType, filename, download === '1' || download === 'true')
+      )
       .send(buffer);
   }
 

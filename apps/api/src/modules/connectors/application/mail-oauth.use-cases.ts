@@ -34,6 +34,7 @@ export class StartMailOAuthUseCase {
   execute(input: {
     pluginId: MailPluginId;
     userId: string;
+    actorId: string;
     displayName: string;
     accountHint?: string;
     settings?: Record<string, string>;
@@ -50,6 +51,7 @@ export class StartMailOAuthUseCase {
     const state = encodeMailOAuthState({
       pluginId: input.pluginId,
       userId: input.userId,
+      actorId: input.actorId,
       displayName,
       accountHint: input.accountHint?.trim() ?? undefined,
       settings: pickAccountSettings(input.settings),
@@ -140,9 +142,14 @@ export class CompleteMailOAuthUseCase {
   async execute(input: {
     code: string;
     state: string;
+    /** The person signed in to the browser that returns from the provider. */
+    actorId: string | null;
   }): Promise<{ installationId: string; pluginId: MailPluginId }> {
     const payload = decodeMailOAuthState(input.state);
-    if (!payload) {
+    if (payload === null) {
+      throw new ValidationError('connectors.errors.oauthStateInvalid');
+    }
+    if (payload.actorId !== input.actorId) {
       throw new ValidationError('connectors.errors.oauthStateInvalid');
     }
     const config = mailOAuthConfig(payload.pluginId);

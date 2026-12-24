@@ -10,10 +10,12 @@ import {
   Post,
   Put,
   Query,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type { FastifyReply } from 'fastify';
+import { fromNodeHeaders } from 'better-auth/node';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { AdminGuard } from '../../../shared/infrastructure/auth/admin.guard.js';
 import {
@@ -22,6 +24,7 @@ import {
   type AuthSession,
   Session,
 } from '../../../shared/infrastructure/auth/auth.guard.js';
+import { getAuth } from '../../../shared/infrastructure/auth/better-auth-runtime.js';
 import { Public } from '../../../shared/infrastructure/auth/public.decorator.js';
 import {
   MailOAuthAppProviderParamDto,
@@ -115,6 +118,7 @@ export class ConnectorsOAuthController {
     return this.startOAuth.execute({
       pluginId,
       userId: session.user.id,
+      actorId: actorIdOf(session),
       displayName: body.displayName,
       accountHint: body.accountHint,
       settings: body.settings,
@@ -132,6 +136,7 @@ export class ConnectorsOAuthController {
     @Query('code') code: string | undefined,
     @Query('state') state: string | undefined,
     @Query('error') error: string | undefined,
+    @Req() req: FastifyRequest,
     @Res() reply: FastifyReply
   ): Promise<void> {
     if (error || !code || !state) {
@@ -139,7 +144,12 @@ export class ConnectorsOAuthController {
       return;
     }
     try {
-      const result = await this.completeOAuth.execute({ code, state });
+      const session = await getAuth().api.getSession({ headers: fromNodeHeaders(req.headers) });
+      const result = await this.completeOAuth.execute({
+        code,
+        state,
+        actorId: session?.user.id ?? null,
+      });
       await reply.redirect(
         webConnectorsUrl({
           oauth: 'success',

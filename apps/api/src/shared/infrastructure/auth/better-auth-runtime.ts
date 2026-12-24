@@ -75,6 +75,7 @@ async function buildAuthInstance() {
       enabled: true,
       minPasswordLength: AUTH_MIN_PASSWORD_LENGTH,
       maxPasswordLength: AUTH_MAX_PASSWORD_LENGTH,
+      revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({ user, url }) => {
         void passwordResetMailer.sendPasswordReset({
           to: user.email,

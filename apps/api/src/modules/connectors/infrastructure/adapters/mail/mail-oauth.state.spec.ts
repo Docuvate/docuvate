@@ -9,6 +9,7 @@ describe('mail oauth state', () => {
     const encoded = encodeMailOAuthState({
       pluginId: 'gmail',
       userId: 'user-1',
+      actorId: 'person-1',
       displayName: 'Gmail',
       nonce: 'abc',
       codeVerifier: 'verifier-123',
@@ -16,6 +17,7 @@ describe('mail oauth state', () => {
     });
     const decoded = decodeMailOAuthState(encoded);
     expect(decoded?.userId).toBe('user-1');
+    expect(decoded?.actorId).toBe('person-1');
     expect(decoded?.pluginId).toBe('gmail');
   });
 
@@ -23,6 +25,7 @@ describe('mail oauth state', () => {
     const encoded = encodeMailOAuthState({
       pluginId: 'outlook',
       userId: 'user-1',
+      actorId: 'person-1',
       displayName: 'Outlook',
       nonce: 'abc',
       codeVerifier: 'verifier-456',

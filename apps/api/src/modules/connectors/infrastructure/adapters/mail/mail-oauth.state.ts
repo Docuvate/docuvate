@@ -14,6 +14,8 @@ import type { ConnectorPluginId } from '../../../domain/connector.types.js';
 interface MailOAuthStatePayload {
   pluginId: Extract<ConnectorPluginId, 'gmail' | 'outlook'>;
   userId: string;
+  /** The signed-in person who started the flow; only they may complete it. */
+  actorId: string;
   displayName: string;
   accountHint?: string;
   /** Settings chosen before sign-in (folder, target folder, labels, start date); stored with the account. */
@@ -75,11 +77,19 @@ function parseMailOAuthStatePayload(value: unknown): MailOAuthStatePayload | nul
     return null;
   }
   const userId = parseString(row.userId);
+  const actorId = parseString(row.actorId);
   const displayName = parseString(row.displayName);
   const nonce = parseString(row.nonce);
   const codeVerifier = parseString(row.codeVerifier);
   const issuedAtMs = parseNumber(row.issuedAtMs, Number.NaN);
-  if (!userId || !displayName || !nonce || !codeVerifier || !Number.isFinite(issuedAtMs)) {
+  if (
+    !userId ||
+    !actorId ||
+    !displayName ||
+    !nonce ||
+    !codeVerifier ||
+    !Number.isFinite(issuedAtMs)
+  ) {
     return null;
   }
   const accountHint = parseOptionalString(row.accountHint);
@@ -91,6 +101,7 @@ function parseMailOAuthStatePayload(value: unknown): MailOAuthStatePayload | nul
     settings,
     pluginId,
     userId,
+    actorId,
     displayName,
     accountHint: accountHint ?? undefined,
     nonce,

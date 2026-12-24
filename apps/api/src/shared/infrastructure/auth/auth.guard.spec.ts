@@ -118,9 +118,10 @@ describe('AuthGuard', () => {
       }).compile();
       return moduleRef.get(AuthGuard);
     }
-    const request = (method: string, url: string) => ({
+    const request = (method: string, url: string, route = url) => ({
       method,
       url,
+      routeOptions: { url: route },
       headers: { authorization: 'Bearer dvt_abcdefghijklmnopqrstuvwxyz' },
     });
 
@@ -164,6 +165,15 @@ describe('AuthGuard', () => {
       await expect(
         guard.canActivate(httpExecutionContext(request('POST', '/v1/mcp')))
       ).resolves.toBe(true);
+    });
+
+    it('goes by the matched route, not by how the URL ends', async () => {
+      const guard = await guardWith(readToken);
+      await expect(
+        guard.canActivate(
+          httpExecutionContext(request('DELETE', '/v1/documents/x#/mcp', '/v1/documents/:id'))
+        )
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it('rejects unknown, revoked or expired tokens', async () => {
