@@ -606,6 +606,10 @@ test.describe('API reference operations', () => {
     await expect(
       page.locator('.scalar-embed nav.sidebar-pages button[aria-expanded="true"]')
     ).toContainText(/Labels/i);
+    // The long group above has closed; the one just opened must not have moved out of view.
+    await expect(
+      page.locator('.scalar-embed nav.sidebar-pages button[aria-expanded="true"]')
+    ).toBeInViewport({ ratio: 1 });
   });
 
   for (const height of [800, 720] as const) {
@@ -708,35 +712,43 @@ test.describe('API reference operations', () => {
       .toEqual([]);
   });
 
-  test('Scalar sidebar has no nested scroll region', async ({ page }) => {
-    test.setTimeout(90_000);
+  test('the endpoint list scrolls on its own', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/docs/api');
-    await page.waitForSelector('.scalar-embed nav.sidebar-pages', {
-      state: 'attached',
-      timeout: 60_000,
-    });
-    await page.evaluate(() => window.scrollTo(0, 800));
-    await page.waitForTimeout(300);
-    const nested = await page.evaluate(() => {
-      const scrollRoots = [
-        ...document.querySelectorAll(
-          '.scalar-embed .references-navigation-list, .scalar-embed aside.references-navigation, .scalar-embed nav.sidebar-pages'
-        ),
-      ];
-      for (const el of scrollRoots) {
-        const style = getComputedStyle(el);
-        const scrollable = el.scrollHeight > el.clientHeight + 2;
-        const overflowScroll =
-          style.overflowY === 'auto' ||
-          style.overflowY === 'scroll' ||
-          style.overflow === 'auto' ||
-          style.overflow === 'scroll';
-        if (scrollable && overflowScroll) return true;
-      }
-      return false;
-    });
-    expect(nested).toBe(false);
+    const list = page.locator('.scalar-embed nav.sidebar-pages');
+    await expect(list.getByRole('link', { name: 'Dokument hochladen' })).toBeVisible();
+    await page.mouse.move(900, 500);
+    await page.mouse.wheel(0, 1500);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), { timeout: 10_000 })
+      .toBeGreaterThan(1000);
+    const pageY = await page.evaluate(() => window.scrollY);
+
+    await list.hover();
+    await page.mouse.wheel(0, 5000);
+
+    await expect(list.getByText('System', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.scalar-embed .sidebar-search')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageY);
+  });
+
+  test('the endpoint list follows the content', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/docs/api');
+    const list = page.locator('.scalar-embed nav.sidebar-pages');
+    await expect(list.getByRole('link', { name: 'Dokument hochladen' })).toBeVisible();
+    const active = list.locator('.active_page');
+    const seen = new Set<string>();
+    await page.mouse.move(900, 500);
+    for (let step = 0; step < 4; step += 1) {
+      await expect(async () => {
+        await page.mouse.wheel(0, 8000);
+        const text = await active.innerText({ timeout: 1000 });
+        expect(seen.has(text)).toBe(false);
+        await expect(active).toBeInViewport({ ratio: 1, timeout: 2000 });
+        seen.add(text);
+      }).toPass({ timeout: 20_000 });
+    }
   });
 
   test('Scalar chips are not pill-shaped', async ({ page }) => {
