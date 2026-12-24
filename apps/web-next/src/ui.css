@@ -931,6 +931,11 @@ label.row {
   flex: 1;
   max-width: 70ch;
 }
+.tour .num {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .talk h2,
 .tour h2 {
   font-size: 16px;
@@ -2548,6 +2553,20 @@ figcaption small {
   inset: 0;
   z-index: 70;
   overflow: hidden;
+  pointer-events: none;
+}
+.tour-b[hidden] {
+  display: none;
+}
+/* Messages stay readable above the dimmed page; dialogs and menus opened from a step come first. */
+.main:has(> .tour) > .corner {
+  z-index: auto;
+}
+.main:has(> .tour) > .corner .msg {
+  z-index: 71;
+}
+body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
+  z-index: 40 !important;
 }
 .tour-b:empty {
   background: rgba(0, 0, 0, 0.62);

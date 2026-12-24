@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* The mascot sits in the lower right corner; pages end above it, so it covers nothing. It opens the
  * help for the page. The tour is docked at the bottom and pushes the page up. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { html } from '../lib/html.js';
+import { Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
 import { hintAfterTour, tourOffer, tourSteps } from '../state/tour.js';
@@ -88,7 +88,23 @@ const visible = (el) => {
     getComputedStyle(el).visibility !== 'hidden'
   );
 };
-const INERT = '.app > .side, .main > :not(.tour, .tour-b)';
+/** Stays usable next to the explained place: the tour, messages with "undo", and closing the menu. */
+const FREE = '.tour, .corner .msg, .nav-scrim';
+
+/** Locks everything in the app but the given places. */
+function lockAllBut(places) {
+  const locked = new Set();
+  const walk = (node) => {
+    for (const x of node.children) {
+      if (places.includes(x)) continue;
+      if (places.some((p) => x.contains(p))) walk(x);
+      else locked.add(x);
+    }
+  };
+  if (places.length) document.querySelectorAll('.app').forEach(walk);
+  document.querySelectorAll('.app [inert]').forEach((x) => locked.has(x) || (x.inert = false));
+  locked.forEach((x) => x.inert || (x.inert = true));
+}
 
 /** Everything but the explained place is dimmed and cannot be clicked or focused. */
 function useSpotlight(step) {
@@ -103,41 +119,37 @@ function useSpotlight(step) {
     nav(step.to);
     if (step.section) A.openSection(step.section);
     let el = null;
-    let tries = 0;
-    let timer;
     let frame;
-    const lock = (on) => document.querySelectorAll(INERT).forEach((x) => (x.inert = on));
     const track = () => {
-      if (el?.isConnected) {
-        const r = el.getBoundingClientRect();
-        const next = [
-          Math.max(4, r.left - 6),
-          Math.max(4, r.top - 6),
-          Math.min(innerWidth - 4, r.right + 6),
-          Math.min(innerHeight - 4, r.bottom + 6),
-        ];
-        setSpot((o) => (o?.every((x, i) => Math.abs(x - next[i]) < 0.5) ? o : next));
-      }
-      // The page behind can still load and redraw: what appears later is locked too.
-      lock(true);
+      // Looked up every time: the page can still load and redraw, and on phones the menu opens.
+      const now = step.at.map((x) => document.querySelector(`[data-tour="${x}"]`)).find(visible);
+      if (now && now !== el) now.scrollIntoView({ block: 'nearest' });
+      el = now;
+      const r = el?.getBoundingClientRect();
+      const next = r
+        ? [
+            Math.max(4, r.left - 6),
+            Math.max(4, r.top - 6),
+            Math.min(innerWidth - 4, r.right + 6),
+            Math.min(innerHeight - 4, r.bottom + 6),
+          ]
+        : null;
+      setSpot((o) => (o && next?.every((x, i) => Math.abs(x - o[i]) < 0.5) ? o : next));
+      lockAllBut([...document.querySelectorAll(FREE), ...(el ? [el] : [])]);
       frame = requestAnimationFrame(track);
     };
-    const find = () => {
-      el = step.at.map((x) => document.querySelector(`[data-tour="${x}"]`)).find(visible);
-      if (el) el.scrollIntoView({ block: 'nearest' });
-      else if (tries++ < 40) timer = setTimeout(find, 50);
-    };
-    timer = setTimeout(find, 60);
     frame = requestAnimationFrame(track);
     document.querySelector('.tour .primary')?.focus({ preventScroll: true });
     return () => {
-      clearTimeout(timer);
       cancelAnimationFrame(frame);
-      lock(false);
+      lockAllBut([]);
     };
   }, [step]);
   return spot;
 }
+
+/** How long the result of a finished step stays in view before the tour goes on. */
+const DONE_MS = 1200;
 
 export function Help({ toast, onCloseToast }) {
   const { S, A, route } = useApp();
@@ -159,10 +171,36 @@ export function Help({ toast, onCloseToast }) {
     A.setHint(hintAfterTour(S));
     close();
   };
+  const last = step && tour.i === tour.steps.length - 1;
+  const move = (d) => setTour({ steps: tour.steps, i: tour.i + d });
+  // Doing what a step explains finishes it, just like "Weiter".
+  const begun = useRef(null);
+  useEffect(() => {
+    if (!step || tour.done) return;
+    if (begun.current?.tour !== tour) {
+      if (route.join('/') === step.to) begun.current = { tour, S };
+    } else if (step.done?.(begun.current.S, S)) setTour({ ...tour, done: true });
+    // Someone who goes elsewhere is not brought back.
+    else if (route[0] !== step.to) close();
+  });
+  useEffect(() => {
+    if (!tour?.done) return undefined;
+    let timer;
+    const next = () => {
+      // An open dialog may still show something that is needed, such as the key of a new agent.
+      if (document.querySelector('.veil')) timer = setTimeout(next, 300);
+      else if (last) finish();
+      else move(1);
+    };
+    timer = setTimeout(next, DONE_MS);
+    return () => clearTimeout(timer);
+  }, [tour]);
   useEffect(() => {
     if (!step && !help) return undefined;
     const esc = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
+      // In a field, Escape belongs to the field.
+      if (e.target.closest?.('input,textarea,select')) return;
       e.preventDefault();
       close();
     };
@@ -170,8 +208,12 @@ export function Help({ toast, onCloseToast }) {
     return () => window.removeEventListener('keydown', esc);
   }, [!!step, help]);
   const offer = tourOffer(S);
-  const last = step && tour.i === tour.steps.length - 1;
-  const move = (d) => setTour({ ...tour, i: tour.i + d });
+  const mascot = () => {
+    // The last step points here: opening the help ends the tour.
+    if (step) finish();
+    if (help) close();
+    else setHelp(true);
+  };
   return html`<div class="corner ui">
       <div class="msg" role="status" aria-live="polite">
         ${
@@ -204,20 +246,19 @@ export function Help({ toast, onCloseToast }) {
       <button
         type="button"
         class="masc"
-        disabled=${!!step}
         data-tour="help"
         title=${help ? 'Hilfe schließen' : 'Hilfe zu dieser Seite'}
         aria-expanded=${help}
         aria-controls="page-help"
         aria-label=${help ? 'Hilfe schließen' : 'Hilfe zu dieser Seite'}
-        onClick=${() => (help ? close() : setHelp(true))}
+        onClick=${mascot}
       >
         <img src=${MASCOT} alt="" />
       </button>
     </div>
     ${
       step
-        ? html`<div class="tour-b" aria-hidden="true">${spot ? html`<i style=${{ left: spot[0], top: spot[1], width: spot[2] - spot[0], height: spot[3] - spot[1] }}></i>` : null}</div>
+        ? html`<div class="tour-b" aria-hidden="true" hidden=${!!tour.done}>${spot ? html`<i style=${{ left: spot[0], top: spot[1], width: spot[2] - spot[0], height: spot[3] - spot[1] }}></i>` : null}</div>
             <section class="tour ui" aria-live="polite" aria-label="Tour">
               <img src=${MASCOT} alt="" />
               <div>
@@ -225,7 +266,7 @@ export function Help({ toast, onCloseToast }) {
                 <p>${step.b}</p>
               </div>
               <div class="talk-b">
-                <span class="soft num">${tour.i + 1} von ${tour.steps.length}</span>${tour.i > 0 ? html`<${Btn} onClick=${() => move(-1)}>Zurück</${Btn}>` : null}${last ? null : html`<${Btn} onClick=${close}>Beenden</${Btn}>`}<${Btn} kind="primary" onClick=${last ? finish : () => move(1)}>${last ? 'Fertig' : 'Weiter'}</${Btn}>
+                <span class="soft num">${tour.done ? html`<${Icon} n="circle-check" c="var(--ok)" />Erledigt` : `${tour.i + 1} von ${tour.steps.length}`}</span>${tour.i > 0 ? html`<${Btn} onClick=${() => move(-1)}>Zurück</${Btn}>` : null}${last ? null : html`<${Btn} onClick=${close}>Beenden</${Btn}>`}<${Btn} kind="primary" onClick=${last ? finish : () => move(1)}>${last ? 'Fertig' : 'Weiter'}</${Btn}>
               </div>
             </section>`
         : null
