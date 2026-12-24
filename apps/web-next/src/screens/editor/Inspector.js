@@ -3,11 +3,12 @@
 /* Editor inspector panel. */
 import { useEffect, useState } from 'react';
 
+import { DateField } from '../../components/dateField.js';
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
 import { ValState, confTone, fmtVal } from '../../components/ui.js';
 import { pct } from '../../lib/format.js';
 import { BASE, html } from '../../lib/html.js';
-import { readValue, fieldText } from '../../lib/values.js';
+import { fieldText, parseDate, readValue } from '../../lib/values.js';
 import { useApp } from '../../state/context.js';
 import { folderPath, folderTree, needsLook } from '../../state/model.js';
 import { SCHEMAS } from '../../state/workspace.js';
@@ -22,6 +23,10 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
     setVal(field ? fieldText(field) : '');
     setError(null);
   }, [field?.key, field?.raw]);
+  const edit = (text) => {
+    setVal(text);
+    setError(null);
+  };
   const schema = SCHEMAS.find((x) => x.id === doc.schema);
   if (!o)
     return html`<div class="pane-h">Dokument</div>
@@ -39,13 +44,11 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
           </dd>
           <dt>Datum</dt>
           <dd>
-            <input
-              key=${'d' + doc.date}
-              class="input"
-              type="date"
-              aria-label="Datum"
-              defaultValue=${doc.date}
-              onChange=${(e) => A.updateDoc(doc.id, { documentDate: e.target.value || null })}
+            <${DateField}
+              key=${doc.id}
+              label="Datum"
+              value=${doc.date}
+              commit=${(day) => A.updateDoc(doc.id, { documentDate: day || null })}
             />
           </dd>
           <dt>Ordner</dt>
@@ -113,19 +116,20 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
           }}
         >
           <label class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }} for="insp-value">Wert</label>
-          <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', marginTop: 'var(--dv-space-2xs)' }}>
-            <input
-              id="insp-value"
-              class="input"
-              aria-invalid=${!!error}
-              value=${val}
-              onInput=${(e) => {
-                setVal(e.target.value);
-                setError(null);
-              }}
-            /><${Btn} type="submit">Speichern</${Btn}>
+          <div style=${{ display: 'flex', alignItems: 'start', gap: 'var(--dv-space-xs)', marginTop: 'var(--dv-space-2xs)' }}>
+            ${
+              field.type === 'date'
+                ? html`<${DateField} key=${field.key} id="insp-value" value=${parseDate(val)} error=${error} set=${(_, text) => edit(text)} />`
+                : html`<input
+                    id="insp-value"
+                    class="input"
+                    aria-invalid=${!!error}
+                    value=${val}
+                    onInput=${(e) => edit(e.target.value)}
+                  />`
+            }<${Btn} type="submit">Speichern</${Btn}>
           </div>
-          ${error ? html`<small class="err" role="alert">${error}</small>` : null}
+          ${error && field.type !== 'date' ? html`<small class="err" role="alert">${error}</small>` : null}
         </form>
         <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap' }}>
           <${Btn} kind="primary sm" icon="check" disabled=${done || field.value == null || field.bad} onClick=${() => A.decide(doc.id, field.key, 'confirm')}>Bestätigen</${Btn}><${Btn} kind="sm" onClick=${() => A.decide(doc.id, field.key, 'absent')}>

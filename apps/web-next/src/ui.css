@@ -182,9 +182,23 @@ select:where(.input, .status select) {
     calc(100% - 14px) 55%;
   background-repeat: no-repeat;
 }
-::-webkit-calendar-picker-indicator {
-  opacity: 0.7;
-  cursor: pointer;
+/* Date field (components/dateField.js): the calendar button sits inside the field. */
+.date {
+  position: relative;
+  display: grid;
+  flex: 1;
+}
+.date > .input {
+  padding-right: calc(var(--dv-control-height-sm) + var(--dv-space-xs));
+  font-variant-numeric: tabular-nums;
+}
+.date > .icon {
+  position: absolute;
+  top: calc((var(--dv-control-height-md) - var(--dv-control-height-sm)) / 2);
+  right: var(--dv-space-3xs);
+}
+.date > .err {
+  margin-top: var(--dv-space-2xs);
 }
 /* Dense bars of the editor. */
 :where(.rsel, .status select) {
@@ -381,7 +395,7 @@ select:where(.input, .status select) {
   gap: var(--dv-space-xs);
   margin-top: var(--dv-space-md);
 }
-.field > span {
+.field > span:not(.date) {
   font-size: var(--dv-font-size-compact);
   color: var(--dv-color-text-muted);
 }
@@ -629,6 +643,65 @@ label.row {
   background: none !important;
 }
 
+.date-pop {
+  width: min(320px, calc(100vw - 2 * var(--dv-space-xs)));
+  max-height: calc(100dvh - 2 * var(--dv-space-xs));
+  padding: var(--dv-space-xs);
+  border-radius: var(--dv-radius-control);
+}
+.date-h {
+  display: flex;
+  gap: var(--dv-space-2xs);
+  align-items: center;
+  margin-bottom: var(--dv-space-2xs);
+}
+.date-h select {
+  flex: 1;
+  padding-left: var(--dv-space-xs);
+}
+.date-h select + select {
+  flex: none;
+  width: auto;
+}
+.date-pop [role='row'] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.date-pop [role='columnheader'] {
+  padding: var(--dv-space-2xs) 0;
+  color: var(--dv-color-text-subtle);
+  font-size: var(--dv-font-size-xs);
+  text-align: center;
+}
+.date-pop [role='gridcell'] {
+  min-height: var(--dv-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--dv-radius-sm);
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.date-pop .other {
+  color: var(--dv-color-text-subtle);
+}
+.date-pop [role='gridcell']:hover {
+  background: var(--dv-color-bg-muted);
+}
+.date-pop [aria-current='date'] {
+  color: var(--dv-color-accent-text);
+  font-weight: var(--dv-font-weight-bold);
+}
+.date-pop [aria-selected='true'],
+.date-pop [aria-selected='true']:hover {
+  background: var(--dv-color-accent-fill);
+  color: var(--dv-color-on-accent);
+  font-weight: var(--dv-font-weight-semibold);
+}
+.date-f {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--dv-space-2xs);
+}
 .pop > input {
   min-height: var(--dv-control-height-md);
   margin-bottom: var(--dv-space-2xs);
