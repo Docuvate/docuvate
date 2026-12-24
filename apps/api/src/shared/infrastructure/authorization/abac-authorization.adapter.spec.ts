@@ -86,6 +86,25 @@ describe('AbacAuthorizationAdapter', () => {
     ).resolves.toBe('allow');
   });
 
+  it('goes by the workspace a person or service works in, not by their own id', async () => {
+    const subjects: AuthorizationSubject[] = [
+      { ...owner, id: 'member-2', dataOwnerId: 'user-1' },
+      { ...serviceRead, tenantId: 'member-2', dataOwnerId: 'user-1' },
+    ];
+    for (const subject of subjects) {
+      await expect(
+        adapter.authorize({ subject, action: 'document:read', resource })
+      ).resolves.toBe('allow');
+      await expect(
+        adapter.authorize({
+          subject,
+          action: 'document:read',
+          resource: { ...resource, ownerId: 'member-2' },
+        })
+      ).resolves.toBe('deny');
+    }
+  });
+
   it('denies service principals for another owner document', async () => {
     await expect(
       adapter.authorize({

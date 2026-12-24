@@ -36,7 +36,7 @@ function hasClaim(subject: AuthorizationSubject, claim: string): boolean {
 }
 
 /**
- * Deny-by-default ABAC stub. Owner users may access their tenant; services need explicit claims.
+ * Deny-by-default ABAC stub. People may access the data of the workspace they work in; services need explicit claims.
  */
 @Injectable()
 export class AbacAuthorizationAdapter implements AuthorizationPort {
@@ -56,11 +56,9 @@ export class AbacAuthorizationAdapter implements AuthorizationPort {
       return Promise.resolve('deny');
     }
 
-    const ownsResource =
-      subject.kind === 'user'
-        ? subject.id === resource.ownerId
-        : subject.tenantId === resource.ownerId;
-    if (!ownsResource) {
+    const dataOwnerId =
+      subject.dataOwnerId ?? (subject.kind === 'user' ? subject.id : subject.tenantId);
+    if (dataOwnerId !== resource.ownerId) {
       return Promise.resolve('deny');
     }
 

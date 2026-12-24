@@ -150,6 +150,7 @@ describe('AuthGuard', () => {
       await (await guardWith(readToken, hooks)).canActivate(httpExecutionContext(req));
       expect(req).toMatchObject({
         authSession: { user: { id: 'team-9', actorId: 'user-1', scopeRole: 'admin' } },
+        authSubject: { id: 'user-1', dataOwnerId: 'team-9' },
       });
     });
 
