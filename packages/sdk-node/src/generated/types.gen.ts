@@ -1502,6 +1502,14 @@ export type UserSettingsResponseDto = {
     documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
 };
 
+export type VersionResponseDto = {
+    version: string;
+    /**
+     * Commit the image was built from; null for own builds.
+     */
+    revision: string;
+};
+
 export type WorkspaceMlSettingsResponseDto = {
     labelAutoAssign: 'off' | 'cautious' | 'normal';
     labelSuggestions: 'few' | 'normal' | 'many';
@@ -6398,6 +6406,28 @@ export type ValidateMlProfileResponses = {
 };
 
 export type ValidateMlProfileResponse = ValidateMlProfileResponses[keyof ValidateMlProfileResponses];
+
+export type GetVersionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/settings/version';
+};
+
+export type GetVersionErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetVersionError = GetVersionErrors[keyof GetVersionErrors];
+
+export type GetVersionResponses = {
+    200: VersionResponseDto;
+};
+
+export type GetVersionResponse = GetVersionResponses[keyof GetVersionResponses];
 
 export type GetWorkspaceMlSettingsData = {
     body?: never;

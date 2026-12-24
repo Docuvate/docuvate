@@ -16358,6 +16358,76 @@
         ]
       }
     },
+    "/settings/version": {
+      "get": {
+        "operationId": "getVersion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Version and commit this instance runs",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
     "/settings/workspace-ml": {
       "get": {
         "operationId": "getWorkspaceMlSettings",
@@ -22841,6 +22911,24 @@
         "required": [
           "preferredExtractorEngine",
           "useArenaWinnerAsDefault"
+        ]
+      },
+      "VersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "example": "0.1.0"
+          },
+          "revision": {
+            "type": "string",
+            "nullable": true,
+            "description": "Commit the image was built from; null for own builds."
+          }
+        },
+        "required": [
+          "version",
+          "revision"
         ]
       },
       "WorkspaceMlSettingsResponseDto": {

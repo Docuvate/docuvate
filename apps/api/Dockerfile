@@ -21,4 +21,9 @@ COPY THIRD_PARTY_MODELS.md THIRD_PARTY_NOTICES.md third-party-models.manifest.js
 COPY --from=build /app /app
 WORKDIR /app/apps/api
 EXPOSE 3001
+# Shown in the settings. Last, so that a new commit does not invalidate the layers above.
+ARG DOCUVATE_VERSION=
+ARG DOCUVATE_REVISION=
+ENV DOCUVATE_VERSION=${DOCUVATE_VERSION} \
+    DOCUVATE_REVISION=${DOCUVATE_REVISION}
 CMD ["node", "dist/main.js"]

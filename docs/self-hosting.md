@@ -18,7 +18,8 @@ Application images default to `ghcr.io/docuvate/docuvate-{api,web,worker}:edge`.
 1. **Backup** the `pgdata` volume and MinIO `documents` bucket before changing versions.
 2. Set image tags in `.env` (`DOCUVATE_API_IMAGE`, `DOCUVATE_WEB_IMAGE`, `DOCUVATE_WORKER_IMAGE`) or run `docker compose pull api web worker migrate`.
 3. `docker compose up -d` — the `migrate` one-shot applies schema changes before API and worker start.
-4. Run `bash scripts/doctor.sh` and fix any reported failures before handing users the stack.
+4. Check the result under *Einstellungen → Allgemein → Version*: it shows the version and the Git commit of the running API image.
+5. Run `bash scripts/doctor.sh` and fix any reported failures before handing users the stack.
 
 ### PostgreSQL 18 data directory (Compose volume mount)
 
