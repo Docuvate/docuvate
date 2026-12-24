@@ -1181,11 +1181,6 @@
   accent-color: var(--stage-accent);
 }
 
-.lp-wl ::placeholder {
-  color: var(--stage-fg-muted);
-  opacity: 1;
-}
-
 .lp-wl label {
   display: grid;
   gap: var(--dv-space-2xs);
@@ -1194,28 +1189,10 @@
   color: var(--stage-fg);
 }
 
-.lp-wl input:not([type='radio'], [type='checkbox']),
-.lp-wl select,
-.lp-wl textarea {
-  width: 100%;
-  padding: var(--dv-space-xs) var(--dv-space-sm);
-  border: 1px solid var(--stage-border);
-  border-radius: var(--dv-radius-md);
-  background: var(--stage-bg-raised);
-  color: var(--stage-fg);
-  font: inherit;
+/* As large as body text, so that phones do not zoom in on a field. */
+.lp-wl .input {
+  font-size: var(--dv-font-size-md);
   font-weight: var(--dv-font-weight-regular);
-}
-
-.lp-wl input:focus-visible,
-.lp-wl select:focus-visible,
-.lp-wl textarea:focus-visible {
-  outline: 2px solid var(--stage-accent);
-  outline-offset: 1px;
-}
-
-.lp-wl textarea {
-  resize: vertical;
 }
 
 .lp-wl-row {

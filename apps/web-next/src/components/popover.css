@@ -1,0 +1,20 @@
+/* SPDX-FileCopyrightText: 2026 Thomas Faust */
+/* SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0 */
+
+/* Popup beside a field (popover.js), shared by the app, the Storybook and the website. */
+.pop {
+  position: fixed;
+  z-index: var(--dv-z-popover);
+  padding: var(--dv-space-2xs);
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border-strong);
+  border-radius: var(--dv-radius-control) 0 var(--dv-radius-control) var(--dv-radius-control);
+  background: var(--dv-color-bg-overlay);
+  color: var(--dv-color-text);
+  box-shadow: var(--dv-elevation-3);
+  max-height: 60vh;
+  overflow: auto;
+}
+.pop-p {
+  padding: var(--dv-space-sm);
+  color: var(--dv-color-text-subtle);
+}

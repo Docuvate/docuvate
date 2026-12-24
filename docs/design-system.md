@@ -76,7 +76,9 @@ The web app's building blocks live in `apps/web-next/src/components/kit.js`, the
   at build time; without them the code is plain. New languages are added there.
 - **On the website too:** a shared component has its own CSS file and a small `.d.ts` next to it, takes
   its language as a property and imports only the symbols it shows (`Glyph`). The website imports it from
-  `@docuvate/web-next/src/components/`.
+  `@docuvate/web-next/src/components/`. So far these are `CodeBlock` and `Select`, with the look of all
+  fields in `field.css` (class `input`) and of popups in `popover.css`. A popup takes the theme of the
+  part of the page it belongs to (`data-docuvate-theme`).
 - Each has exactly one style rule. Extensions of the hosted edition that build plain elements use the
   same class names (`btn`, `icon`, `switch`, `seg`, `badge` plus tone).
 

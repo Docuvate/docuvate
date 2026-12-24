@@ -152,11 +152,14 @@ export const LongList = {
       set=${args.set}
       value=${2026}
       options=${years}
+      locale=${context.globals.locale}
     />`,
   play: async ({ canvas, userEvent, args, globals }) => {
     const button = field(canvas, globals, 'Jahr', 'Year');
     await userEvent.click(button);
-    const search = screen.getByRole('combobox', { name: 'Liste durchsuchen' });
+    const search = screen.getByRole('combobox', {
+      name: words({ globals })('Liste durchsuchen', 'Search the list'),
+    });
     await waitFor(() => expect(search).toHaveFocus());
     await userEvent.type(search, '203');
     await expect(screen.getAllByRole('option')).toHaveLength(10);

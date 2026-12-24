@@ -28,6 +28,8 @@ export function Popover({
   // Placed before the first paint, so nobody sees it in the corner.
   const [place, setPlace] = useState({ left: 0, top: 0 });
   latest.current = close;
+  // Part of a page can have its own theme, such as the dark band of the website.
+  const theme = anchor.current?.closest('[data-docuvate-theme]')?.dataset.docuvateTheme;
   useLayoutEffect(() => {
     const put = (e) => {
       if (e?.type === 'scroll' && pop.current.contains(e.target)) return;
@@ -91,6 +93,7 @@ export function Popover({
     html`<div
       ...${p}
       ref=${pop}
+      data-docuvate-theme=${theme}
       class=${'pop ui ' + cls}
       style=${place}
       onClick=${(e) => e.stopPropagation()}

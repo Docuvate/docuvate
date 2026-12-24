@@ -1,0 +1,38 @@
+/* SPDX-FileCopyrightText: 2026 Thomas Faust */
+/* SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0 */
+
+/* Shared by the app, the Storybook and the website. */
+/* ---------- fields ----------
+   One look for text, date, list and long text, on the pages (.ui) and in the editors (.input). */
+:where(.ui) input,
+:where(.ui) textarea,
+:where(.input) {
+  font: inherit;
+  min-height: var(--dv-control-height-md);
+  width: 100%;
+  padding: 0 var(--dv-space-sm);
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  border-radius: var(--dv-radius-control);
+  background-color: var(--dv-color-bg);
+  color: var(--dv-color-text);
+}
+:where(.ui) textarea,
+textarea:where(.input) {
+  padding: var(--dv-space-xs) var(--dv-space-sm);
+  resize: vertical;
+}
+:where(.ui) input::placeholder,
+:where(.ui) textarea::placeholder,
+:where(.input)::placeholder {
+  color: var(--dv-color-text-subtle);
+  opacity: 1;
+}
+:where(.ui, .ed, .se) :is(input, textarea):focus-visible,
+.input:focus-visible {
+  border-color: var(--dv-color-focus);
+  outline-offset: calc(-1 * var(--dv-border-width-hairline));
+}
+:where(.ui) input[aria-invalid='true'],
+.input[aria-invalid='true'] {
+  border-color: var(--dv-color-error-text);
+}
