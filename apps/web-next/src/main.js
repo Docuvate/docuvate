@@ -4,6 +4,7 @@
 // Self-hosted fonts (no request to Google; allows a strict Content-Security-Policy).
 import './lib/boot.js';
 import '@fontsource-variable/inter/wght.css';
+import '@docuvate/tokens/css';
 import './styles.css';
 import './ui.css';
 

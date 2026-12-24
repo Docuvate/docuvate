@@ -40,7 +40,7 @@ export function Overview() {
               <${Icon}
                 n="circle-check"
                 s=${20}
-                c="var(--ok)"
+                c="var(--dv-color-ok)"
               />${S.docs.every(isRead) ? 'Alle Dokumente sind vollständig gelesen.' : 'Docuvate liest noch. Danach steht hier, was offen ist.'}
             </p>`
       }</section>

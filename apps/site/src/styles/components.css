@@ -59,7 +59,7 @@
   flex-shrink: 0;
   gap: var(--dv-space-xs);
   min-height: 2.5rem;
-  padding-block: 0.25rem;
+  padding-block: var(--dv-space-2xs);
   box-sizing: border-box;
   color: var(--dv-color-text);
   text-decoration: none;
@@ -94,7 +94,7 @@
   justify-content: center;
   min-height: 2.5rem;
   min-width: 2.5rem;
-  padding: 0.35rem 0.5rem;
+  padding: 0.35rem var(--dv-space-xs);
   color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-sm);
   font-weight: var(--dv-font-weight-medium);
@@ -194,7 +194,7 @@
   z-index: 20;
   border-top: 1px solid var(--dv-color-border);
   margin-top: var(--dv-space-xl);
-  padding-block: 1.25rem 0.5rem;
+  padding-block: 1.25rem var(--dv-space-xs);
   background: var(--dv-color-bg-raised);
   color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-sm);
@@ -205,7 +205,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 3rem;
+  gap: var(--dv-space-sm) var(--dv-space-2xl);
 }
 
 .site-footer-brand p {
@@ -251,7 +251,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 1.25rem;
-  margin-top: 0.75rem;
+  margin-top: var(--dv-space-sm);
   padding-top: 0.35rem;
   border-top: 1px solid var(--dv-color-border);
 }
@@ -293,7 +293,7 @@
   display: inline-flex;
   align-items: center;
   border-radius: var(--dv-radius-sm);
-  padding: 2px var(--dv-space-xs);
+  padding: var(--dv-space-3xs) var(--dv-space-xs);
   font-size: var(--dv-font-size-xs);
   font-weight: var(--dv-font-weight-medium);
   border: 1px solid var(--dv-color-border);

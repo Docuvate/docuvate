@@ -23,15 +23,15 @@ export function confTone(c) {
 
 export const ValState = ({ st, conf }) => {
   const map = {
-    confirmed: ['var(--ok)', 'Bestätigt'],
-    corrected: ['var(--ok)', 'Korrigiert'],
+    confirmed: ['var(--dv-color-ok)', 'Bestätigt'],
+    corrected: ['var(--dv-color-ok)', 'Korrigiert'],
     extracted: [
-      conf >= 0.85 ? 'var(--text-2)' : 'var(--warn)',
+      conf >= 0.85 ? 'var(--dv-color-text-muted)' : 'var(--dv-color-warn)',
       conf >= 0.85 ? 'Erkannt' : 'Unsicher',
     ],
-    suggested: ['var(--warn)', 'Vorschlag'],
-    missing: ['var(--err)', 'Fehlt'],
-    rejected: ['var(--muted)', 'Verworfen'],
+    suggested: ['var(--dv-color-warn)', 'Vorschlag'],
+    missing: ['var(--dv-color-error-text)', 'Fehlt'],
+    rejected: ['var(--dv-color-text-subtle)', 'Verworfen'],
   };
   const [c, l] = map[st] || map.extracted;
   return html`<span title=${l} class="val-state" style=${{ background: c }}></span>`;

@@ -107,14 +107,14 @@ export function MlPipelineAdmin({ toast }) {
           html`<div
             key=${row.id}
             data-model=${row.id}
-            style=${{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: '14px 12px', borderTop: '1px solid var(--border-soft)' }}
+            style=${{ display: 'flex', gap: 'var(--dv-space-sm)', alignItems: 'center', flexWrap: 'wrap', padding: 'var(--dv-space-sm) var(--dv-space-sm)', borderTop: 'var(--dv-border-width-hairline) solid var(--dv-color-border-subtle)' }}
           >
             <div style=${{ flex: '1 1 260px' }}>
-              <div style=${{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center', flexWrap: 'wrap' }}>
                 <b>${row.name}</b
                 >${row.active ? html`<span class="badge b-ok">aktiv</span>` : null}${row.trying ? html`<span class="badge b-info">wird ausprobiert</span>` : null}
               </div>
-              <div class="muted" style=${{ fontSize: 12.5, marginTop: 3 }}>${row.text}</div>
+              <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', marginTop: 'var(--dv-space-2xs)' }}>${row.text}</div>
             </div>
             ${
               row.trying
@@ -136,7 +136,7 @@ export function MlPipelineAdmin({ toast }) {
           </div>`
       )}
     </section>
-    <details style=${{ marginTop: 16 }}><summary class="muted" style=${{ cursor: 'pointer' }}>Erweitert: Varianten, Revisionen und Messwerte</summary>
+    <details style=${{ marginTop: 'var(--dv-space-md)' }}><summary class="muted" style=${{ cursor: 'pointer' }}>Erweitert: Varianten, Revisionen und Messwerte</summary>
       <${Advanced} state=${state} busy=${busy} run=${run} toast=${toast} />
     </details>
   </${Fragment}>`;
@@ -203,26 +203,26 @@ function Advanced({ state, busy, run, toast }) {
   return html`<${Fragment}>
     ${state.brokenArtifacts.map((b) => html`<div key=${b.artifactId} class="reason"><span>Artefakt ${b.artifactId} ist unbrauchbar: ${b.reason}</span></div>`)}
 
-    <section class="panel" aria-label="Produktiv" style=${{ marginTop: 12 }}>
+    <section class="panel" aria-label="Produktiv" style=${{ marginTop: 'var(--dv-space-sm)' }}>
       <div class="panel-h">Produktiv: Revision ${state.activeRevision} (${active?.preset === 'prism' ? 'Prism' : 'Legacy'})
         <span class="r">${state.activeRevision === 0 ? null : html`<button class="btn sm" disabled=${busy} onClick=${() => activate(0)}>Auf Legacy zurücksetzen</button>`}</span></div>
-      <table class="gal-fields" style=${{ margin: '4px 12px 8px', width: 'calc(100% - 24px)', tableLayout: 'fixed' }}><thead><tr><th>Komponente</th><th>Implementierung</th></tr></thead><tbody>
+      <table class="gal-fields" style=${{ margin: 'var(--dv-space-2xs) var(--dv-space-sm) var(--dv-space-xs)', width: 'calc(100% - 24px)', tableLayout: 'fixed' }}><thead><tr><th>Komponente</th><th>Implementierung</th></tr></thead><tbody>
         ${state.slots.map((s) => {
           const bound = active?.bindings.find((b) => b.slotId === s.slotId);
           return html`<tr key=${s.slotId}>
             <td>${SLOT_LABEL[s.slotId] ?? s.slotId}</td>
             <td>
               ${implementationLabel(bound?.implementationId)}${bound?.artifactId ? html`<span class="muted"> · ${bound.artifactId} (${bound.artifactDigest.slice(0, 8)})</span>` : null}
-              ${s.locked ? html`<span class="badge b-neutral" style=${{ marginLeft: 8 }} title="Es gibt nur diese Implementierung.">fest</span>` : html`<span class="badge b-ok" style=${{ marginLeft: 8 }}>wählbar</span>`}
+              ${s.locked ? html`<span class="badge b-neutral" style=${{ marginLeft: 'var(--dv-space-xs)' }} title="Es gibt nur diese Implementierung.">fest</span>` : html`<span class="badge b-ok" style=${{ marginLeft: 'var(--dv-space-xs)' }}>wählbar</span>`}
             </td>
           </tr>`;
         })}
       </tbody></table>
     </section>
 
-    <section class="panel" aria-label="Neuer Entwurf" style=${{ marginTop: 12 }}>
+    <section class="panel" aria-label="Neuer Entwurf" style=${{ marginTop: 'var(--dv-space-sm)' }}>
       <div class="panel-h">Neuer Entwurf</div>
-      <div style=${{ padding: 12, display: 'grid', gap: 8 }}>
+      <div style=${{ padding: 'var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-xs)' }}>
         <div class="form-row"><label>Framework</label><div class="seg" role="group" aria-label="Framework">${[
           ['legacy', 'Legacy'],
           ['prism', 'Prism'],
@@ -266,7 +266,7 @@ function Advanced({ state, busy, run, toast }) {
       </div>
     </section>
 
-    <section class="panel" aria-label="Revisionen" style=${{ marginTop: 12 }}>
+    <section class="panel" aria-label="Revisionen" style=${{ marginTop: 'var(--dv-space-sm)' }}>
       <div class="panel-h">Revisionen<span class="r muted">Probelauf: ${state.candidateRevision ? `Revision ${state.candidateRevision} (${MODE_LABEL[state.candidateMode]})` : 'aus'}${state.candidateRevision ? html` <button class="btn sm ghost" disabled=${busy} onClick=${() => candidate(null, 'off')}>Beenden</button>` : null}</span></div>
       ${state.profiles.map((p) => {
         const check = checks[p.revision];
@@ -276,13 +276,13 @@ function Advanced({ state, busy, run, toast }) {
         return html`<div
           key=${p.revision}
           data-revision=${p.revision}
-          style=${{ padding: '10px 12px', borderTop: '1px solid var(--border-soft)', display: 'grid', gap: 6 }}
+          style=${{ padding: 'var(--dv-space-xs) var(--dv-space-sm)', borderTop: 'var(--dv-border-width-hairline) solid var(--dv-color-border-subtle)', display: 'grid', gap: 'var(--dv-space-xs)' }}
         >
-          <div style=${{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center', flexWrap: 'wrap' }}>
             <b class="num">Revision ${p.revision}</b><span>${profileSummary(p)}</span>
             ${isActive ? html`<span class="badge b-ok">produktiv</span>` : null}${p.revision === state.candidateRevision ? html`<span class="badge b-warn">${MODE_LABEL[state.candidateMode]}</span>` : null}
             ${p.note ? html`<span class="muted">${p.note}</span>` : null}
-            <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap' }}>
               <button class="btn sm ghost" disabled=${busy} onClick=${() => validate(p.revision)}>
                 Prüfen
               </button>
@@ -295,9 +295,9 @@ function Advanced({ state, busy, run, toast }) {
               ? html`<div aria-live="polite">
                   ${
                     check.errors.length || check.releaseBlockers.length
-                      ? html`<${Reasons} items=${check.errors} tone="var(--err)" />${
+                      ? html`<${Reasons} items=${check.errors} tone="var(--dv-color-error-text)" />${
                             check.releaseBlockers.length
-                              ? html`<div class="muted" style=${{ fontSize: 12 }}>
+                              ? html`<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>
                                     Vor einer Aktivierung offen:
                                   </div>
                                   <${Reasons} items=${check.releaseBlockers} />`
@@ -314,11 +314,11 @@ function Advanced({ state, busy, run, toast }) {
 
     ${
       state.runs.length
-        ? html`<section class="panel" aria-label="Läufe" style=${{ marginTop: 12 }}>
+        ? html`<section class="panel" aria-label="Läufe" style=${{ marginTop: 'var(--dv-space-sm)' }}>
             <div class="panel-h">Läufe (nur Zählwerte, keine Dokumentinhalte)</div>
             <table
               class="gal-fields"
-              style=${{ margin: '4px 12px 8px', width: 'calc(100% - 24px)', tableLayout: 'fixed' }}
+              style=${{ margin: 'var(--dv-space-2xs) var(--dv-space-sm) var(--dv-space-xs)', width: 'calc(100% - 24px)', tableLayout: 'fixed' }}
             >
               <thead>
                 <tr>

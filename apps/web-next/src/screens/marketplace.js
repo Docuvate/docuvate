@@ -187,7 +187,7 @@ export function SubmitDialog({
                   ${S.schemas.filter((x) => x.fields.length).map((x) => html`<option key=${x.id} value=${x.id}>${x.name} · ${x.fields.length} Felder</option>`)}
                 </select>
               </div>
-              ${replaces ? html`<p class="muted" style=${{ fontSize: 12, margin: 0 }}>Dieses Schema stammt aus dem Marktplatz. Wenn Sie es selbst eingereicht haben, wird daraus eine neue Version.</p>` : null}`
+              ${replaces ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Dieses Schema stammt aus dem Marktplatz. Wenn Sie es selbst eingereicht haben, wird daraus eine neue Version.</p>` : null}`
           : html` <div class="form-row">
                 <label for="sub-name">Name des Sets</label
                 ><input
@@ -220,7 +220,7 @@ export function SubmitDialog({
       <div class="form-row"><label for="sub-tags">Stichwörter</label><input id="sub-tags" class="input" placeholder="z. B. Steuer, Hund" value=${tags} onInput=${(e) => setTags(e.target.value)} /></div>
       <div class="form-row"><label for="sub-author">Angezeigt als</label><input id="sub-author" class="input" maxlength="80" value=${author} onInput=${(e) => setAuthor(e.target.value)} /></div>
       <div class="form-row"><label for="sub-note">Hinweis für die Prüfung</label><textarea id="sub-note" class="input" rows="3" maxlength="1000" placeholder="Für welche Dokumente ist es gedacht?" value=${note} onInput=${(e) => setNote(e.target.value)}></textarea></div>
-      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Eingereicht werden nur Namen, Beschreibungen, Farben und Felddefinitionen. Dokumente, Beispielwerte und Zuordnungen bleiben in Ihrem Arbeitsbereich. Nach der Prüfung kann der Eintrag auch öffentlich zu sehen sein, mit dem Namen unter „Angezeigt als“. Mit dem Einreichen stellen Sie den Eintrag unter ${CC_BY}.</p>
+      <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Eingereicht werden nur Namen, Beschreibungen, Farben und Felddefinitionen. Dokumente, Beispielwerte und Zuordnungen bleiben in Ihrem Arbeitsbereich. Nach der Prüfung kann der Eintrag auch öffentlich zu sehen sein, mit dem Namen unter „Angezeigt als“. Mit dem Einreichen stellen Sie den Eintrag unter ${CC_BY}.</p>
     </div></${Dialog}>`;
 }
 
@@ -283,19 +283,19 @@ export function MarketReview() {
       <h3>Nichts zu prüfen</h3>
       <p>Neue Einreichungen aus dem Marktplatz erscheinen hier.</p>
     </div>`;
-  return html`<div style=${{ display: 'grid', gap: 12 }}>
+  return html`<div style=${{ display: 'grid', gap: 'var(--dv-space-sm)' }}>
     ${list.map(
       (x) =>
-        html`<div key=${x.id} class="box" style=${{ display: 'grid', gap: 8 }}>
-          <div style=${{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        html`<div key=${x.id} class="box" style=${{ display: 'grid', gap: 'var(--dv-space-xs)' }}>
+          <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center', flexWrap: 'wrap' }}>
             <${Icon} n=${x.kind === 'labels' ? 'tags' : x.icon} /><b>${x.name}</b
-            ><span class="muted" style=${{ fontSize: 12 }}
+            ><span class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}
               >${x.kind === 'labels' ? 'Label-Set' : 'Schema'} · ${catLabel(x.category)} · von
               ${x.authorName || 'ohne Namen'} ·
               ${new Date(x.createdAt).toLocaleDateString('de-DE')}</span
             >${x.replacesEntryId ? html`<span class="badge b-neutral" style=${{ marginLeft: 'auto' }}>Neue Version</span>` : null}
           </div>
-          ${x.description ? html`<div class="t2" style=${{ fontSize: 13 }}>${x.description}</div>` : null}
+          ${x.description ? html`<div class="t2" style=${{ fontSize: 'var(--dv-font-size-compact)' }}>${x.description}</div>` : null}
           ${x.note ? html`<div class="reason"><${Icon} n="message-square" /><span>${x.note}</span></div>` : null}
           ${
             x.kind === 'labels'
@@ -307,7 +307,7 @@ export function MarketReview() {
                           <td>
                             <${Swatch} c=${l.color} />
                             <b>${l.name}</b
-                            >${l.description ? html`<div class="muted" style=${{ fontSize: 12 }}>${l.description}</div>` : html`<div class="muted" style=${{ fontSize: 12 }}>ohne Beschreibung</div>`}
+                            >${l.description ? html`<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${l.description}</div>` : html`<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>ohne Beschreibung</div>`}
                           </td>
                         </tr>`
                     )}
@@ -321,7 +321,7 @@ export function MarketReview() {
                           <td>
                             <b>${f.label}</b>${f.required ? ' *' : ''}<span class="muted">
                               · ${f.key}</span
-                            >${f.description ? html`<div class="muted" style=${{ fontSize: 12 }}>${f.description}</div>` : null}
+                            >${f.description ? html`<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${f.description}</div>` : null}
                           </td>
                           <td class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}</td>
                         </tr>`
@@ -329,7 +329,7 @@ export function MarketReview() {
                   </tbody>
                 </table>`
           }
-          <div style=${{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <div style=${{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--dv-space-xs)' }}>
             <button class="btn" onClick=${() => setRejecting(x)}>Ablehnen …</button
             ><button class="btn primary" onClick=${() => decide(x, 'publish')}>
               <${Icon} n="check" s=${14} />Veröffentlichen
@@ -519,18 +519,18 @@ export function Marketplace({ tab = 'schemas' }) {
     html`<${Dialog} drawer title=${open.name} onClose=${() => show(null)}>
     <div class="cs-form">
       <p class="muted" style=${{ margin: 0 }}>${open.description}</p>
-      <div class="muted" style=${{ fontSize: 12 }}>${catLabel(open.category)} · Version ${open.version} · von ${open.author}${open.adoptions ? ' · in ' + usesLabel(open.adoptions) : ''}</div>
+      <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${catLabel(open.category)} · Version ${open.version} · von ${open.author}${open.adoptions ? ' · in ' + usesLabel(open.adoptions) : ''}</div>
       <table class="gal-fields"><thead><tr><th>Feld</th><th>Typ</th></tr></thead><tbody>${open.fields.map(
         (f) =>
           html`<tr key=${f.key}>
             <td>
               <b>${f.label}</b
-              >${f.required ? html`<span class="muted"> *</span>` : null}${f.description ? html`<div class="muted" style=${{ fontSize: 12 }}>${f.description}</div>` : null}
+              >${f.required ? html`<span class="muted"> *</span>` : null}${f.description ? html`<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${f.description}</div>` : null}
             </td>
             <td class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}</td>
           </tr>`
       )}</tbody></table>
-      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>* Pflichtfeld. Felder können Sie nach dem Übernehmen umbenennen, ergänzen oder löschen. Lizenz: ${CC_BY}.</p>
+      <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>* Pflichtfeld. Felder können Sie nach dem Übernehmen umbenennen, ergänzen oder löschen. Lizenz: ${CC_BY}.</p>
     </div>
     <div class="btns mk-f">${existing(open) ? html`<a class="btn" href=${BASE + 'schema/' + existing(open).id}>Vorhandenes öffnen</a>` : null}<button class="btn primary" disabled=${busy} onClick=${() => adoptSchema(open)}>${existing(open) ? 'Noch einmal übernehmen' : 'Übernehmen'}</button></div></${Dialog}>`
   }
@@ -543,7 +543,7 @@ export function Marketplace({ tab = 'schemas' }) {
       return html`<${Dialog} drawer title=${open.name} onClose=${() => show(null)}>
     <div class="cs-form">
       <p class="muted" style=${{ margin: 0 }}>${open.description}</p>
-      <div class="muted" style=${{ fontSize: 12 }}>${catLabel(open.category)} · Version ${open.version} · von ${open.author}${open.adoptions ? ' · in ' + usesLabel(open.adoptions) : ''}</div>
+      <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${catLabel(open.category)} · Version ${open.version} · von ${open.author}${open.adoptions ? ' · in ' + usesLabel(open.adoptions) : ''}</div>
       <div class="lbl-list">${open.labels.map((l) => {
         const exists = has.has(labelKey(l.name));
         return html`<label key=${l.name} class=${'lbl-row' + (exists ? ' have' : '')}
@@ -554,15 +554,15 @@ export function Marketplace({ tab = 'schemas' }) {
             onChange=${() => setPick(pick.includes(l.name) ? pick.filter((x) => x !== l.name) : [...pick, l.name])}
           />
           <div>
-            <div style=${{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <div style=${{ display: 'flex', alignItems: 'center', gap: 'var(--dv-space-xs)' }}>
               <${Swatch} c=${l.color} />
               <b>${l.name}</b>${exists ? html` <span class="badge b-ok">vorhanden</span>` : null}
             </div>
-            <div class="muted" style=${{ fontSize: 12 }}>${l.description}</div>
+            <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${l.description}</div>
           </div></label
         >`;
       })}</div>
-      <p class="muted" style=${{ fontSize: 12, margin: 0 }}>Die Beschreibung sagt Docuvate, wofür ein Label steht. So kommen erste Vorschläge, bevor Sie Dokumente bestätigt haben. Vorhandene Labels behalten Namen und Farbe. Lizenz: ${CC_BY}.</p>
+      <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Die Beschreibung sagt Docuvate, wofür ein Label steht. So kommen erste Vorschläge, bevor Sie Dokumente bestätigt haben. Vorhandene Labels behalten Namen und Farbe. Lizenz: ${CC_BY}.</p>
     </div>
     <div class="btns mk-f">${st.outdated ? html`<button class="btn" disabled=${busy} onClick=${() => adoptLabels(open)}>Auf Version ${open.version} aktualisieren</button>` : null}<button class="btn primary" disabled=${busy || !pick.length} onClick=${() => adoptLabels(open, pick)}>${pick.length ? `${pick.length} Label${pick.length === 1 ? '' : 's'} übernehmen` : 'Alles vorhanden'}</button></div></${Dialog}>`;
     })()

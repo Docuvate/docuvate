@@ -8,19 +8,19 @@
 .docs-areas {
   grid-column: 1 / -1;
   display: flex;
-  gap: 0.25rem 1.5rem;
+  gap: var(--dv-space-2xs) var(--dv-space-lg);
   border-bottom: 1px solid var(--dv-color-border);
 }
 
 .docs-areas a {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--dv-space-xs);
   min-height: 2.75rem;
   margin-bottom: -1px;
   border-bottom: 2px solid transparent;
   color: var(--dv-color-text-muted);
-  font-weight: 600;
+  font-weight: var(--dv-font-weight-semibold);
   text-decoration: none;
 }
 
@@ -34,7 +34,7 @@
 }
 
 .docs-api-intro .docs-areas {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--dv-space-lg);
 }
 
 .docs-mobile-nav {
@@ -43,7 +43,7 @@
 
 @media (max-width: 767px) {
   .docs-areas {
-    gap: 1rem;
+    gap: var(--dv-space-md);
     font-size: 0.92rem;
   }
 
@@ -53,7 +53,7 @@
 
   .docs-mobile-nav {
     display: block;
-    margin-bottom: 1rem;
+    margin-bottom: var(--dv-space-md);
     border: 1px solid var(--landing-card-border);
     border-radius: 10px;
     background: var(--landing-card-bg);
@@ -61,12 +61,12 @@
 
   .docs-mobile-nav summary {
     padding: 0.7rem 0.9rem;
-    font-weight: 600;
+    font-weight: var(--dv-font-weight-semibold);
     cursor: pointer;
   }
 
   .docs-mobile-nav nav {
-    padding: 0 0.9rem 0.5rem;
+    padding: 0 0.9rem var(--dv-space-xs);
   }
 
   .docs-mobile-nav a {
@@ -79,7 +79,7 @@
 
   .docs-mobile-nav a[aria-current='page'] {
     color: var(--dv-color-text);
-    font-weight: 600;
+    font-weight: var(--dv-font-weight-semibold);
   }
 }
 
@@ -87,7 +87,7 @@
 .docs-sidebar-group-title {
   margin: 1.1rem 0 0.35rem;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: var(--dv-font-weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--landing-vivid-link);
@@ -113,7 +113,7 @@
 .docs-sidebar a[aria-current='page'] {
   background: color-mix(in oklch, var(--landing-vivid) 10%, transparent);
   border-left-color: var(--landing-vivid);
-  font-weight: 600;
+  font-weight: var(--dv-font-weight-semibold);
 }
 
 /* page header */
@@ -126,7 +126,7 @@
 .docs-page-kicker {
   margin: 0 0 0.6rem;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: var(--dv-font-weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--landing-vivid-link);
@@ -182,7 +182,7 @@
 
 .docs-prose ol > li::marker {
   color: var(--landing-vivid-link);
-  font-weight: 700;
+  font-weight: var(--dv-font-weight-bold);
 }
 
 .docs-prose strong {
@@ -196,13 +196,13 @@
 
 /* figures */
 .docs-figure {
-  margin: 1.5rem 0 1.25rem;
+  margin: var(--dv-space-lg) 0 1.25rem;
 }
 
 .docs-figure-canvas {
   padding: clamp(0.75rem, 2vw, 1.25rem);
   border: 1px solid var(--landing-card-border);
-  border-radius: 12px;
+  border-radius: var(--dv-radius-lg);
   background:
     radial-gradient(circle at 1px 1px, var(--landing-band-hairline) 1px, transparent 0) 0 0 / 18px
       18px,
@@ -243,7 +243,7 @@
 
 .df-title {
   fill: var(--landing-hero-fg);
-  font-size: 14px;
+  font-size: var(--dv-font-size-sm);
   font-weight: 650;
 }
 
@@ -270,15 +270,15 @@
 .df-edge-label {
   fill: var(--landing-vivid-link);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: var(--dv-font-weight-semibold);
 }
 
 /* overview cards */
 .docs-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.75rem;
-  margin: 0 0 1rem;
+  gap: var(--dv-space-sm);
+  margin: 0 0 var(--dv-space-md);
   padding: 0;
   list-style: none;
 }
@@ -288,9 +288,9 @@
   align-items: center;
   gap: 0.8rem;
   height: 100%;
-  padding: 0.9rem 1rem;
+  padding: 0.9rem var(--dv-space-md);
   border: 1px solid var(--landing-card-border);
-  border-radius: 12px;
+  border-radius: var(--dv-radius-lg);
   background: var(--landing-card-bg);
   color: inherit;
   text-decoration: none;
@@ -322,7 +322,7 @@
 
 .docs-card-text small {
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: var(--dv-font-weight-semibold);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--dv-color-text-muted);
@@ -352,7 +352,7 @@
 }
 
 .docs-callout {
-  border-radius: 12px;
+  border-radius: var(--dv-radius-lg);
   background: var(--landing-section-tint);
 }
 
@@ -385,7 +385,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
-  margin-bottom: 1rem;
+  margin-bottom: var(--dv-space-md);
 }
 
 .docs-prose .docs-path {
@@ -394,7 +394,7 @@
   align-content: start;
   padding: 1.25rem 1.3rem;
   border: 1px solid var(--landing-card-border);
-  border-radius: 12px;
+  border-radius: var(--dv-radius-lg);
   background: var(--landing-card-bg);
   color: var(--landing-hero-fg);
   text-decoration: none;
@@ -442,14 +442,14 @@
   gap: 0.3rem;
   margin-top: 0.4rem;
   font-style: normal;
-  font-weight: 600;
+  font-weight: var(--dv-font-weight-semibold);
   color: var(--landing-vivid-link);
 }
 
 .docs-prose .docs-steps {
   display: grid;
   gap: 0;
-  margin: 1rem 0 0;
+  margin: var(--dv-space-md) 0 0;
   padding: 0;
   list-style: none;
   counter-reset: none;
@@ -479,7 +479,7 @@
   width: 2.2rem;
   height: 2.2rem;
   border-radius: var(--dv-radius-lg);
-  font-weight: 700;
+  font-weight: var(--dv-font-weight-bold);
   color: var(--landing-vivid-link);
   background: color-mix(in oklch, var(--landing-vivid) 13%, transparent);
   border: 1px solid color-mix(in oklch, var(--landing-vivid) 40%, transparent);
@@ -491,14 +491,14 @@
 }
 
 .docs-step-body p {
-  margin: 0.2rem 0 0.5rem;
+  margin: 0.2rem 0 var(--dv-space-xs);
 }
 
 .docs-step-code {
   margin: 0;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--dv-color-border);
-  border-radius: 8px;
+  border-radius: var(--dv-radius-md);
   background: var(--dv-color-bg-overlay);
   font-family: var(--dv-font-family-mono);
   font-size: 0.85rem;

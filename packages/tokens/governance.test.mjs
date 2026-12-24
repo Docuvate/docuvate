@@ -83,6 +83,24 @@ for (const file of fs.readdirSync(tokensDir)) {
   }
 }
 
+// Mails cannot use CSS variables; the copied colours must match the light theme.
+const mail = fs.readFileSync(
+  path.join(
+    here,
+    '../../apps/api/src/modules/auth/infrastructure/mail/user-invitation-mail.templates.ts'
+  ),
+  'utf8'
+);
+for (const [name, role] of Object.entries({
+  colorText: 'text',
+  colorTextMuted: 'text-muted',
+  colorAccent: 'accent-fill',
+  colorAccentContrast: 'on-accent',
+})) {
+  if (!mail.includes(`${name}: '${colorJson.color.light[role].value}'`))
+    fail(`invitation mail: ${name} differs from color.light.${role}`);
+}
+
 // 7. Generated CSS is in sync with sources (catches hand edits of dist/).
 const cssPath = path.join(here, 'dist/css/tokens.css');
 if (fs.existsSync(cssPath)) {

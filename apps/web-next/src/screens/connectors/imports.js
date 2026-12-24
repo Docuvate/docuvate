@@ -43,11 +43,11 @@ function SourceNode({ inst, node, scope, setScope, depth }) {
         .then((r) => setKids(r.nodes))
         .catch(() => setKids([]));
   };
-  return html`<div><div style=${{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 0', paddingLeft: depth * 16 }}>
+  return html`<div><div style=${{ display: 'flex', alignItems: 'center', gap: 'var(--dv-space-xs)', padding: 'var(--dv-space-2xs) 0', paddingLeft: depth * 16 }}>
       ${node.hasChildren ? html`<button class="icon-btn" style=${{ width: 22, height: 22 }} aria-label=${(open ? 'Zuklappen: ' : 'Aufklappen: ') + node.label} aria-expanded=${open} onClick=${expand}><${Icon} n=${open ? 'chevron-down' : 'chevron-right'} s=${14} /></button>` : html`<span style=${{ width: 22 }}></span>`}
-      <label style=${{ display: 'flex', alignItems: 'center', gap: 6, flex: 1 }}><input type="checkbox" checked=${covered} disabled=${inherited} onChange=${toggle} /><${Icon} n="folder" s=${14} />${node.label}</label>
-      ${node.objectCount != null ? html`<span class="muted num" style=${{ fontSize: 12 }}>${node.objectCount}</span>` : null}</div>
-    ${open ? (!kids ? html`<p class="muted" style=${{ paddingLeft: depth * 16 + 28, fontSize: 12 }}>Wird geladen …</p>` : kids.map((k) => html`<${SourceNode} key=${k.path} inst=${inst} node=${k} scope=${scope} setScope=${setScope} depth=${depth + 1} />`)) : null}</div>`;
+      <label style=${{ display: 'flex', alignItems: 'center', gap: 'var(--dv-space-xs)', flex: 1 }}><input type="checkbox" checked=${covered} disabled=${inherited} onChange=${toggle} /><${Icon} n="folder" s=${14} />${node.label}</label>
+      ${node.objectCount != null ? html`<span class="muted num" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${node.objectCount}</span>` : null}</div>
+    ${open ? (!kids ? html`<p class="muted" style=${{ paddingLeft: depth * 16 + 28, fontSize: 'var(--dv-font-size-xs)' }}>Wird geladen …</p>` : kids.map((k) => html`<${SourceNode} key=${k.path} inst=${inst} node=${k} scope=${scope} setScope=${setScope} depth=${depth + 1} />`)) : null}</div>`;
 }
 
 export function ConnectorSources({ inst, onClose, onSaved }) {
@@ -82,8 +82,8 @@ export function ConnectorSources({ inst, onClose, onSaved }) {
       : t('connectors.sources.rootServer');
   return html`<${Dialog} drawer title=${'Quellen: ' + inst.displayName} onClose=${onClose}>
     <div class="cs-form">
-      <label style=${{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}><input type="checkbox" checked=${scope.mode === 'all'} onChange=${(e) => setScope(e.target.checked ? { mode: 'all', paths: [] } : { mode: 'selected', paths: [] })} />${root}</label>
-      <p class="muted" style=${{ fontSize: 12 }}>${scope.mode === 'all' ? t('connectors.sources.summaryAll') : t('connectors.sources.summarySelected', { count: scope.paths.length })} ${t('connectors.sources.subfoldersHint')}</p>
+      <label style=${{ display: 'flex', alignItems: 'center', gap: 'var(--dv-space-xs)', fontWeight: 'var(--dv-font-weight-semibold)' }}><input type="checkbox" checked=${scope.mode === 'all'} onChange=${(e) => setScope(e.target.checked ? { mode: 'all', paths: [] } : { mode: 'selected', paths: [] })} />${root}</label>
+      <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${scope.mode === 'all' ? t('connectors.sources.summaryAll') : t('connectors.sources.summarySelected', { count: scope.paths.length })} ${t('connectors.sources.subfoldersHint')}</p>
       ${
         !nodes
           ? html`<p class="muted">${t('connectors.sources.loading')}</p>`
@@ -96,7 +96,7 @@ export function ConnectorSources({ inst, onClose, onSaved }) {
                     html`<${SourceNode} key=${n.path} inst=${inst} node=${n} scope=${scope} setScope=${setScope} depth=${0} />`
                 )
       }
-      <div style=${{ marginTop: 12 }}><button class="btn primary" disabled=${busy || !dirty || (scope.mode === 'selected' && !scope.paths.length)} onClick=${save}>${busy ? 'Wird gespeichert …' : 'Speichern'}</button></div>
+      <div style=${{ marginTop: 'var(--dv-space-sm)' }}><button class="btn primary" disabled=${busy || !dirty || (scope.mode === 'selected' && !scope.paths.length)} onClick=${save}>${busy ? 'Wird gespeichert …' : 'Speichern'}</button></div>
     </div></${Dialog}>`;
 }
 
@@ -199,21 +199,21 @@ export function PaperlessImport({ inst, onClose }) {
       <div class="section-t" style=${{ marginTop: 0 }}>${PL('connectionTitle')}</div>
       <div class="srow"><div><div class="n num">${cfg.baseUrl}</div><div class="d">${cfg.hasStoredApiToken ? 'API-Token' : cfg.hasStoredUsername ? 'Benutzername und Passwort' : ''} · ${PL('storedSecret')}</div></div><button class="btn sm" disabled=${!!busy} onClick=${test}>${busy === 'test' ? PL('testing') : PL('testConnection')}</button></div>
       <div class="section-t">${PL('pipelineTitle')}</div>
-      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked=${cfg.keepOcrText} disabled=${!!busy || active} onChange=${(e) => setOpt({ keepOcrText: e.target.checked, rerunOcr: e.target.checked ? false : cfg.rerunOcr })} />${PL('keepOcr')}</label>
-      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked=${cfg.rerunOcr} disabled=${!!busy || active} onChange=${(e) => setOpt({ rerunOcr: e.target.checked, keepOcrText: e.target.checked ? false : cfg.keepOcrText })} />${PL('rerunOcr')}</label>
-      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked=${cfg.includeArchivedPdf} disabled=${!!busy || active} onChange=${(e) => setOpt({ includeArchivedPdf: e.target.checked })} />${PL('includeArchived')}</label>
+      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 'var(--dv-space-xs)' }}><input type="checkbox" checked=${cfg.keepOcrText} disabled=${!!busy || active} onChange=${(e) => setOpt({ keepOcrText: e.target.checked, rerunOcr: e.target.checked ? false : cfg.rerunOcr })} />${PL('keepOcr')}</label>
+      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 'var(--dv-space-xs)' }}><input type="checkbox" checked=${cfg.rerunOcr} disabled=${!!busy || active} onChange=${(e) => setOpt({ rerunOcr: e.target.checked, keepOcrText: e.target.checked ? false : cfg.keepOcrText })} />${PL('rerunOcr')}</label>
+      <label class="srow" style=${{ justifyContent: 'flex-start', gap: 'var(--dv-space-xs)' }}><input type="checkbox" checked=${cfg.includeArchivedPdf} disabled=${!!busy || active} onChange=${(e) => setOpt({ includeArchivedPdf: e.target.checked })} />${PL('includeArchived')}</label>
       <div class="section-t">${PL('importTitle')}</div>
-      <div style=${{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button class="btn" disabled=${!!busy || active} onClick=${dry}>${busy === 'dry' ? PL('dryRunBusy') : PL('dryRun')}</button><button class="btn primary" disabled=${!!busy || active} onClick=${start}>${busy === 'import' ? PL('importBusy') : PL('startImport')}</button>
+      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap' }}><button class="btn" disabled=${!!busy || active} onClick=${dry}>${busy === 'dry' ? PL('dryRunBusy') : PL('dryRun')}</button><button class="btn primary" disabled=${!!busy || active} onClick=${start}>${busy === 'import' ? PL('importBusy') : PL('startImport')}</button>
         ${r && !active && run.errors?.length ? html`<button class="btn" disabled=${!!busy} onClick=${retry}>${busy === 'retry' ? PL('retryFailedBusy') : PL('retryFailedImport')}</button>` : null}</div>
-      ${preview ? html`<div class="reason" style=${{ marginTop: 10 }}><${Icon} n="list-checks" /><span>${[count('countDocuments', preview.documentCount), PL('countTags', { count: preview.tagCount }), PL('countCorrespondents', { count: preview.correspondentCount }), PL('countTypes', { count: preview.documentTypeCount }), PL('countPaths', { count: preview.storagePathCount }), count('countFields', preview.customFieldCount)].join(' · ')}${preview.mappingConflicts.length ? html`<br />${PL('conflicts', { count: preview.mappingConflicts.length })}: ${preview.mappingConflicts.join(', ')}` : null}</span></div>` : null}
+      ${preview ? html`<div class="reason" style=${{ marginTop: 'var(--dv-space-xs)' }}><${Icon} n="list-checks" /><span>${[count('countDocuments', preview.documentCount), PL('countTags', { count: preview.tagCount }), PL('countCorrespondents', { count: preview.correspondentCount }), PL('countTypes', { count: preview.documentTypeCount }), PL('countPaths', { count: preview.storagePathCount }), count('countFields', preview.customFieldCount)].join(' · ')}${preview.mappingConflicts.length ? html`<br />${PL('conflicts', { count: preview.mappingConflicts.length })}: ${preview.mappingConflicts.join(', ')}` : null}</span></div>` : null}
       ${msg ? html`<p class="error-t" role="alert">${msg}</p>` : null}
       ${
         r
           ? html`<div class="section-t">${PL('runTitle')}</div>
-        <p style=${{ margin: '0 0 6px' }}>${progress}</p>
-        ${r.progressTotal ? html`<div class="bar" aria-hidden="true" style=${{ display: 'block' }}><i style=${{ background: 'var(--accent)', width: Math.min(100, Math.round((r.progressProcessed / r.progressTotal) * 100)) + '%' }}></i></div>` : null}
-        <p class="muted" style=${{ fontSize: 12 }}>${r.startedAt ? 'Gestartet ' + new Date(r.startedAt).toLocaleString('de-DE') : 'Wartet auf den Start'}${r.completedAt ? ' · beendet ' + new Date(r.completedAt).toLocaleString('de-DE') : ''}</p>
-        ${(run.errors || []).slice(0, 50).map((x) => html`<div key=${x.id} class="muted" style=${{ fontSize: 12 }}>${PL('importErrorRow', { title: x.sourceDocumentTitle || PL('importErrorUntitled', { sourceDocumentId: x.sourceDocumentId }), message: t(x.messageKey, x.messageParams) ?? x.messageDetail ?? x.messageKey, sourceDocumentId: x.sourceDocumentId })}</div>`)}`
+        <p style=${{ margin: '0 0 var(--dv-space-xs)' }}>${progress}</p>
+        ${r.progressTotal ? html`<div class="bar" aria-hidden="true" style=${{ display: 'block' }}><i style=${{ background: 'var(--dv-color-accent-fill)', width: Math.min(100, Math.round((r.progressProcessed / r.progressTotal) * 100)) + '%' }}></i></div>` : null}
+        <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${r.startedAt ? 'Gestartet ' + new Date(r.startedAt).toLocaleString('de-DE') : 'Wartet auf den Start'}${r.completedAt ? ' · beendet ' + new Date(r.completedAt).toLocaleString('de-DE') : ''}</p>
+        ${(run.errors || []).slice(0, 50).map((x) => html`<div key=${x.id} class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${PL('importErrorRow', { title: x.sourceDocumentTitle || PL('importErrorUntitled', { sourceDocumentId: x.sourceDocumentId }), message: t(x.messageKey, x.messageParams) ?? x.messageDetail ?? x.messageKey, sourceDocumentId: x.sourceDocumentId })}</div>`)}`
           : null
       }`
       }

@@ -6,6 +6,7 @@
     "drawer": { "value": "200", "comment": "Mobile navigation drawer and its scrim." },
     "modal": { "value": "1000", "comment": "Dialogs and their backdrop." },
     "popover": { "value": "1100", "comment": "Menus / popovers (also above dialogs)." },
-    "toast": { "value": "1200", "comment": "Toasts always on top." }
+    "toast": { "value": "1200", "comment": "Toasts always on top." },
+    "tour": { "value": "1300", "comment": "Guided tour, above everything it explains." }
   }
 }

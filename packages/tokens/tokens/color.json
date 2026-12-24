@@ -63,7 +63,7 @@
       "label-preset-violet": { "value": "#7c3aed" },
       "label-preset-cyan": { "value": "#06b6d4" },
       "label-preset-orange": { "value": "#f97316" },
-      "scrim": { "value": "rgb(15 23 42 / 0.45)" },
+      "scrim": { "value": "rgb(24 26 29 / 0.45)" },
       "overlay-backdrop": { "value": "rgb(15 22 40 / 0.45)" },
       "danger-hover": { "value": "#991b1b" },
       "overlay-tint": { "value": "rgb(168 69 28 / 0.06)" },
@@ -78,7 +78,18 @@
       "chart-4": { "value": "#4338ca" },
       "tag-unlabeled": { "value": "#94a3b8" },
       "scene-bg": { "value": "#ecede9" },
-      "paper": { "value": "#ffffff" }
+      "paper": { "value": "#ffffff" },
+      "border-subtle": { "value": "#e6e7e3", "comment": "Quiet dividers between rows and panels." },
+      "paper-ink": { "value": "#1e2124", "comment": "Text on a rendered document page." },
+      "paper-muted": {
+        "value": "#5e646a",
+        "comment": "Secondary text on a rendered document page."
+      },
+      "object-field": { "value": "#b5521f", "comment": "Editor: recognised field." },
+      "object-table": { "value": "#2f6fb0", "comment": "Editor: recognised table." },
+      "object-image": { "value": "#7a4fb0", "comment": "Editor: recognised image." },
+      "object-heading": { "value": "#1f7a56", "comment": "Editor: recognised heading." },
+      "object-text": { "value": "#6e747b", "comment": "Editor: recognised text block." }
     },
     "dark": {
       "bg": { "value": "#181a1d" },
@@ -158,7 +169,15 @@
       "chart-4": { "value": "#818cf8" },
       "tag-unlabeled": { "value": "#64748b" },
       "scene-bg": { "value": "#141618" },
-      "paper": { "value": "#ffffff" }
+      "paper": { "value": "#ffffff" },
+      "border-subtle": { "value": "#2c3035" },
+      "paper-ink": { "value": "#26292c" },
+      "paper-muted": { "value": "#6b7177" },
+      "object-field": { "value": "#d67a50" },
+      "object-table": { "value": "#6fa8dc" },
+      "object-image": { "value": "#b48edb" },
+      "object-heading": { "value": "#72c9a6" },
+      "object-text": { "value": "#9aa3ad" }
     }
   }
 }

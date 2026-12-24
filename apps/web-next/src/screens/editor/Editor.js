@@ -26,7 +26,8 @@ import { usePersisted } from '../../lib/store.js';
 import { useApp } from '../../state/context.js';
 import { STAGES } from '../../state/fieldTypes.js';
 import { needsLook } from '../../state/model.js';
-import { LABELS, SCHEMAS } from '../../state/workspace.js';
+import { SCHEMAS } from '../../state/workspace.js';
+import { LabelChips, LabelField, SchemaField } from './fields.js';
 import { Inspector } from './Inspector.js';
 import { MlSuggestions } from './MlSuggestions.js';
 import { Outline, Thumbs } from './Outline.js';
@@ -91,7 +92,7 @@ export function useDocumentSource(doc, page, dismissed) {
 }
 
 export const PageWait = ({ doc, status }) =>
-  html`<div class="pg-wait">${status === 'loading' || status === 'ready' ? 'Seite wird geladen …' : html`<div style=${{ textAlign: 'center' }}><p style=${{ margin: '0 0 10px' }}>${status === 'no-preview' ? 'Für diese Datei gibt es noch keine Seitenansicht.' : 'Das Original konnte nicht geladen werden.'}</p><a class="btn sm" href=${`/api/v1/documents/${doc.id}/content`} download=${doc.file}><${Icon} n="download" s=${14} />Original herunterladen</a></div>`}</div>`;
+  html`<div class="pg-wait">${status === 'loading' || status === 'ready' ? 'Seite wird geladen …' : html`<div style=${{ textAlign: 'center' }}><p style=${{ margin: '0 0 var(--dv-space-xs)' }}>${status === 'no-preview' ? 'Für diese Datei gibt es noch keine Seitenansicht.' : 'Das Original konnte nicht geladen werden.'}</p><a class="btn sm" href=${`/api/v1/documents/${doc.id}/content`} download=${doc.file}><${Icon} n="download" s=${14} />Original herunterladen</a></div>`}</div>`;
 
 export function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
@@ -642,21 +643,10 @@ export function Editor({ docId, focusKey }) {
   const isTable = selObj?.type === 'table';
   const fieldOpen = field && !['confirmed', 'corrected'].includes(field.st);
   const bands = {
-    home: html`${history}${tools}<${G} cap="Einordnen"><div class="rcol" style=${{ gap: 4 }}>
-        <select class="input rsel" aria-label="Schema" value=${docSchema?.id ?? ''} onChange=${(e) => e.target.value && e.target.value !== docSchema?.id && A.setSchema(doc.id, e.target.value)}>${docSchema ? null : html`<option value="">Schema zuordnen …</option>`}${SCHEMAS.filter((x) => x.active || x.id === docSchema?.id).map((x) => html`<option key=${x.id} value=${x.id}>Schema: ${x.name}</option>`)}</select>
-        <select class="input rsel" aria-label="Label hinzufügen" value="" onChange=${(e) => e.target.value && A.setLabels(doc.id, [...doc.labels, e.target.value])}><option value="">Label hinzufügen …</option>${LABELS.filter((l) => !doc.labels.includes(l)).map((l) => html`<option key=${l} value=${l}>${l}</option>`)}</select></div>
-        <div class="rchips">${
-          doc.labels.length
-            ? doc.labels.map(
-                (l) =>
-                  html`<span key=${l} class="chip">${l}<button aria-label=${'Label entfernen: ' + l} onClick=${() =>
-                    A.setLabels(
-                      doc.id,
-                      doc.labels.filter((x) => x !== l)
-                    )}>×</button></span>`
-              )
-            : html`<span class="muted" style=${{ fontSize: 12 }}>Keine Labels</span>`
-        }</div></${G}>
+    home: html`${history}${tools}<${G} cap="Einordnen"><div class="rcol" style=${{ gap: 'var(--dv-space-2xs)' }}>
+        <${SchemaField} doc=${doc} cls="rsel" prefix="Schema: " />
+        <${LabelField} doc=${doc} cls="rsel" /></div>
+        <div class="rchips">${doc.labels.length ? html`<${LabelChips} doc=${doc} />` : html`<span class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Keine Labels</span>`}</div></${G}>
       <${G} cap="Anzeigen"><${RB} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${G}>
       <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Fassung.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
     page: html`${history}<${G} cap="Erkennung"><${RB} ic="scan-text" l="Neu lesen" dis=${busy} why="Analyse läuft bereits." run=${() => A.retry(doc.id)} /></${G}>`,
@@ -755,7 +745,7 @@ export function Editor({ docId, focusKey }) {
         setSel(null);
         setRightOpen(true);
       }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
-      <span style=${{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+      <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
         ${firstOpen ? html`<a class="btn sm" href=${`${BASE}tasks/${doc.id}/${firstOpen.key}`}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
         ${doc.state === 'ready' && docSchema ? html`<button class="btn sm primary" onClick=${() => A.publish(doc.id)}><${Icon} n="send" s=${14} />Veröffentlichen</button>` : null}
         <button class="btn sm" aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
@@ -825,16 +815,16 @@ export function Editor({ docId, focusKey }) {
               ? html`<${Thumbs} count=${source.count} page=${pg} load=${source.thumb} onOpen=${goTo} />`
               : null
             : leftTab === 'fields'
-              ? html`<div class="outline" style=${{ padding: 6 }}>${
+              ? html`<div class="outline" style=${{ padding: 'var(--dv-space-xs)' }}>${
                   doc.fields.length
                     ? doc.fields.map(
                         (fl) =>
                           html`<button key=${fl.key} class=${sel === 'f-' + fl.key ? 'on' : ''} onClick=${() => {
                             selectField(fl.key);
                             setTab('fields');
-                          }}><${ValState} st=${fl.st} conf=${fl.conf} /><span style=${{ flex: 1 }}>${fl.label}</span><span class="muted num" style=${{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>${fmtVal(fl)}</span></button>`
+                          }}><${ValState} st=${fl.st} conf=${fl.conf} /><span style=${{ flex: 1 }}>${fl.label}</span><span class="muted num" style=${{ fontSize: 'var(--dv-font-size-xs)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>${fmtVal(fl)}</span></button>`
                       )
-                    : html`<div class="empty" style=${{ padding: 20 }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><button class="btn sm" onClick=${() => {
+                    : html`<div class="empty" style=${{ padding: 'var(--dv-space-lg)' }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><button class="btn sm" onClick=${() => {
                         setDrawType('field');
                         setTool('draw');
                       }}>Feld markieren</button></div>`
@@ -855,9 +845,9 @@ export function Editor({ docId, focusKey }) {
           rep === 'text'
             ? html`<div
                 class="sheet"
-                style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'Inter, sans-serif', minHeight: PH * scale }}
+                style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'var(--dv-font-family-sans)', minHeight: PH * scale }}
               >
-                ${items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 6px', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}
+                ${items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 var(--dv-space-xs)', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}
               </div>`
             : html`<div
                 class="sheet"
@@ -872,7 +862,7 @@ export function Editor({ docId, focusKey }) {
                     const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null;
                     const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
                     const color = TYPE_COLOR[o.type];
-                    return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,rgba(225,140,137,.12) 4px 8px)' : undefined }}
+                    return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,var(--dv-color-danger-soft) 4px 8px)' : undefined }}
               onMouseDown=${(e) => {
                 if (tool === 'select') {
                   e.stopPropagation();
@@ -928,7 +918,7 @@ export function Editor({ docId, focusKey }) {
                     setMlSource(s);
                   }} onAccepted=${() => A.reload(doc.id)} />`
                 : null
-            }${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 6 }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted" style=${{ flex: '1 1 45%' }}>${fl.label}</span><span class="num" title=${fmtVal(fl)} style=${{ flex: '0 1 auto', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
+            }${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 'var(--dv-space-xs)' }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted" style=${{ flex: '1 1 45%' }}>${fl.label}</span><span class="num" title=${fmtVal(fl)} style=${{ flex: '0 1 auto', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
               setSel(null);
               setCell(null);
             }} onChange=${(patch) => {
