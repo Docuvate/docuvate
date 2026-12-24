@@ -37,6 +37,8 @@ _WORD_LETTERS = 4
 _FEWEST_WORDS = 8
 _MAX_SLOPE = 0.09
 _SHARPER = 1.2
+#: Steps per word height in which levels are counted.
+_LEVEL_BINS = 16
 _NUMBER = re.compile(r"^[-+(]?[^\w\s]?\d[\d.,:/'\u2019%\-]*\)?[^\w\s]?$")
 
 
@@ -87,10 +89,15 @@ def _straight(words: list[Word]) -> list[Word]:
     if height <= 0:
         return words
 
+    # How many words share a level, smoothed: the sum over all pairs, taken from a histogram.
+    fine = _LEVEL_BINS / height
+    reach = np.arange(-4 * _LEVEL_BINS, 4 * _LEVEL_BINS + 1) / (0.25 * _LEVEL_BINS)
+    kernel = np.exp(-0.5 * reach**2)
+
     def sharpness(slope: float) -> float:
-        level = np.sort(y - slope * (x - 0.5))
-        near = np.abs(level[:, None] - level[None]) / (0.25 * height)
-        return float(np.exp(-0.5 * near**2).sum())
+        level = (y - slope * (x - 0.5)) * fine
+        counts = np.bincount(np.round(level - level.min()).astype(np.intp)).astype(np.float64)
+        return float(counts @ np.convolve(counts, kernel)[len(reach) // 2 :][: len(counts)])
 
     slopes = np.linspace(-_MAX_SLOPE, _MAX_SLOPE, 61)
     found = np.array([sharpness(s) for s in slopes])
