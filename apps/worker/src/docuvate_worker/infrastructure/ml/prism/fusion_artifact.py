@@ -21,8 +21,10 @@ from .fusion import (
     HASH_DIM,
     MATCHES,
     NULL_FEATURES,
+    PRIOR_KINDS,
     FusionModel,
 )
+from .sums import SumModel
 
 VIEWS = {"grams": HASH_DIM, "e5": EMBEDDING_DIM}
 _MATRICES = ("query", "context", "query_value", "value")
@@ -76,6 +78,26 @@ def _limits(data: dict[str, Any]) -> tuple[float, float, float | None]:
     return float(a), float(b), None if accept is None else float(accept)
 
 
+def _prior(given: object) -> tuple[float, ...] | None:
+    if given is None:
+        return None
+    if not isinstance(given, list) or len(given) != len(PRIOR_KINDS) + 2:
+        raise ValueError("fusion: prior has an unexpected size")
+    _finite(given)
+    return tuple(float(v) for v in given)
+
+
+def _sums(data: dict[str, Any] | None, views: dict[str, dict[str, F32]]) -> SumModel | None:
+    if data is None:
+        return None
+    if "grams" not in views:
+        raise ValueError("fusion: sums need the names of the fields")
+    rank = (views["grams"]["query"].shape[1],)
+    total, part = _array(data, "total", rank), _array(data, "part", rank)
+    _finite([data.get("bias")])
+    return SumModel(total.astype(np.float64), part.astype(np.float64), float(data["bias"]))
+
+
 def fusion_to_json(model: FusionModel) -> dict[str, Any]:
     def plain(a: F32) -> object:
         return np.round(a.astype(np.float64), 6).tolist()
@@ -94,6 +116,15 @@ def fusion_to_json(model: FusionModel) -> dict[str, Any]:
         "names": list(model.names),
         "joint": model.joint,
         "merged": model.merged,
+        "wide": model.wide,
+        "firstPrior": None if model.first_prior is None else list(model.first_prior),
+        "sums": None
+        if model.sums is None
+        else {
+            "total": np.round(model.sums.total, 5).tolist(),
+            "part": np.round(model.sums.part, 5).tolist(),
+            "bias": model.sums.bias,
+        },
     }
 
 
@@ -137,8 +168,11 @@ def fusion_from_json(data: dict[str, Any], calibration: dict[str, Any]) -> Fusio
         match_names=matches,
         joint=data.get("joint") is True,
         merged=data.get("merged") is True,
+        wide=data.get("wide") is True,
+        first_prior=_prior(data.get("firstPrior")),
         first=None if first is None else _limits(first),
         agree=float(agree),
+        sums=_sums(data.get("sums"), views),
     )
 
 

@@ -261,7 +261,7 @@ def test_examples_tell_page_and_extent() -> None:
     np.testing.assert_allclose(differs[at, column], 0, atol=1e-5)
 
 
-@pytest.mark.parametrize("name", ["prism-fusion-1", "prism-fusion-4"])
+@pytest.mark.parametrize("name", ["prism-fusion-1", "prism-fusion-4", "prism-fusion-6"])
 def test_shipped_models_load_and_are_not_approved(name: str) -> None:
     root = Path(__file__).parents[1] / "models" / "prism" / name
     loaded = artifacts.load_artifact(root)

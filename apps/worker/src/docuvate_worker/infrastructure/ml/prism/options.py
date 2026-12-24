@@ -43,6 +43,14 @@ _RIGHT_WORDS = 4
 _MIN_SENTENCE = 4
 _MAX_SPAN = 7
 _MAX_INNER = 1500
+#: Further cuts of a phrase and phrases that run over several lines, for models that ask for them.
+_MAX_CUTS = 2500
+_MAX_CUT_WORDS = 6
+#: Longer phrases are sentences; ``_inner_spans`` finds their parts.
+_MAX_CUT_PHRASE = 7
+_MAX_JOINED = 3
+_SAME_EDGE = 0.012
+_SAME_LEADING = 1.9
 _STOP = ".,;:)!?"
 _OPEN = "(\"'„“»["
 
@@ -63,6 +71,14 @@ _AMOUNT = re.compile(
     r"(?![\w%]|[.,/-]\d)"
 )
 _CURRENCY = re.compile(_MARK)
+#: Any three capitals next to an amount with cents are read as its currency.
+_CODED = re.compile(
+    rf"(?<![\w.,/-])(?:-?[A-Z]{{3}}\s?-?(?:{_NUMBER})[.,]\d{{2}}|-?(?:{_NUMBER})[.,]\d{{2}}\s?[A-Z]{{3}})(?![\w%]|[.,/-]\d)"
+)
+#: Digits in groups, which can be an amount or somebody's number.
+_GROUPED = re.compile(r"\d{1,4}(?:[ .]\d{2,4})+")
+_DASHES = "\u2013\u2014-"
+_DASH = re.compile(rf"\s[{_DASHES}]\s")
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")
 _HAS_DIGIT = re.compile(r"\d")
 _HAS_LETTER = re.compile(r"[^\W\d_]{2}")
@@ -89,6 +105,11 @@ class Option:
     inner: bool = False
     #: Nearest words above that are not a value themselves: the head of a table column.
     head: str = ""
+    #: Whether the value begins and ends where its phrase does.
+    begins: bool = True
+    ends: bool = True
+    #: Lines it runs over.
+    lines: int = 1
 
 
 def _box(words: list[Word]) -> Box:
@@ -273,7 +294,15 @@ class _Collector:
             right=_right_of(self.text, end, self.phrases),
             inner=inner,
             head=self.above.head(self.line, box[0], box[2]),
+            begins=self._edge(start, start),
+            ends=self._edge(end, start, last=True),
         )
+
+    def _edge(self, at: int, start: int, last: bool = False) -> bool:
+        """Whether nothing but punctuation lies between ``at`` and the edge of the phrase."""
+        begin, phrase = next(((b, p) for b, p in reversed(self.phrases) if b <= start), (0, ""))
+        rest = self.text[at : begin + len(phrase)] if last else self.text[begin:at]
+        return not any(c.isalnum() for c in rest)
 
     def typed(self) -> None:
         for kind, pattern in (("date", WRITTEN_DATE), ("text", _IBAN), ("currency", _AMOUNT)):
@@ -303,6 +332,35 @@ class _Collector:
             if value != phrase and _MIN_PHRASE <= len(value) <= _MAX_PHRASE:
                 self.add(_kind(value), value, begin + at - len(value), begin + at, label)
 
+    def cuts(self, begin: int, phrase: str) -> None:
+        """Beginnings and ends of a phrase: "Smith Ltd Invoice" holds a name and a caption."""
+        words = phrase.split(" ")
+        if len(words) > _MAX_CUT_PHRASE:
+            return
+        n, starts = len(words), [begin]
+        for w in words:
+            starts.append(starts[-1] + len(w) + 1)
+        ranges = [(0, j) for j in range(1, min(n, _MAX_CUT_WORDS + 1))]
+        ranges += [(i, n) for i in range(max(1, n - _MAX_CUT_WORDS), n)]
+        for m in _DASH.finditer(phrase):
+            i = phrase[: m.end()].count(" ")
+            ranges += [(0, i - 1), (i, n)]
+        for i, j in dict.fromkeys(ranges):
+            raw = " ".join(words[i:j])
+            value = raw.strip(_OPEN + _STOP + _DASHES)
+            if len(value) < _MIN_PHRASE or len(value) > _MAX_PHRASE:
+                continue
+            start = starts[i] + raw.index(value)
+            if not any(a < start + len(value) and start < b for a, b in self.taken):
+                self.add(_kind(value), value, start, start + len(value), inner=True)
+
+    def coded(self) -> None:
+        for m in _CODED.finditer(self.text):
+            self.add("currency", m.group(0), *m.span())
+        for a, b in self.taken:
+            if _GROUPED.fullmatch(self.text[a:b]):
+                self.add("number", self.text[a:b], a, b)
+
     def inside(self, begin: int, phrase: str) -> None:
         words = phrase.split(" ")
         starts = [begin]
@@ -318,8 +376,69 @@ class _Collector:
             self.add(_kind(value), value, start, end, inner=True)
 
 
-def options_from_blocks(blocks: Iterable[BlockLike], inner: bool = False) -> list[Option]:
-    """All options of a document; ``inner`` adds parts of sentences."""
+def _joined(lines: list[Line], above: _Above) -> Iterable[Option]:
+    """Phrases that go on below with the same left edge and line spacing: addresses, long titles."""
+    phrases = [
+        (g[0].x0, line, g) for line, found in zip(lines, above.segments, strict=True) for g in found
+    ]
+    by_page: dict[int, list[tuple[float, Line, list[Word]]]] = {}
+    for item in phrases:
+        by_page.setdefault(item[1].page, []).append(item)
+    for items in by_page.values():
+        for at, (x0, line, words) in enumerate(items):
+            run, last = [words], words
+            for x, _, more in items[at + 1 :]:
+                height = max(last[0].bottom - last[0].top, 1e-4)
+                step = more[0].top - last[0].top
+                if step > _SAME_LEADING * height:
+                    break
+                if step < 0.5 * height or abs(x - x0) > _SAME_EDGE:
+                    continue
+                run.append(more)
+                last = more
+                text = " ".join(_words(w) for w in run)
+                if len(run) > _MAX_JOINED or len(text) > 2 * _MAX_PHRASE:
+                    break
+                box = _box([w for part in run for w in part])
+                beside = _label_left(line.text, _start_of(line, words), _phrases(above, line))
+                yield Option(
+                    kind="text",
+                    text=text.strip(" :"),
+                    page=line.page,
+                    box=box,
+                    left=beside.strip(" :"),
+                    above=above(line, box[0], box[2]),
+                    line=line.index,
+                    column=above.segments[line.index].index(words),
+                    marked=False,
+                    inner=True,
+                    head=above.head(line, box[0], box[2]),
+                    lines=len(run),
+                )
+
+
+def _phrases(above: _Above, line: Line) -> list[tuple[int, str]]:
+    out, at = [], 0
+    for segment in above.segments[line.index]:
+        out.append((at, _words(segment)))
+        at += sum(len(w.text) + 1 for w in segment)
+    return out
+
+
+def _start_of(line: Line, words: list[Word]) -> int:
+    at = 0
+    for w in line.words:
+        if w is words[0]:
+            return at
+        at += len(w.text) + 1
+    return at
+
+
+def options_from_blocks(
+    blocks: Iterable[BlockLike], inner: bool = False, wide: bool = False
+) -> list[Option]:
+    """All options of a document. ``inner`` adds parts of sentences, ``wide`` further cuts of a
+    phrase, phrases over several lines and amounts in any currency."""
     lines = group_lines(blocks_to_words(blocks))
     above = _Above(lines)
     found: dict[tuple[object, ...], Option] = {}
@@ -327,6 +446,8 @@ def options_from_blocks(blocks: Iterable[BlockLike], inner: bool = False) -> lis
     for line in lines:
         collector = _Collector(line, above, found)
         collector.typed()
+        if wide:
+            collector.coded()
         collector.numbers()
         for begin, phrase in collector.phrases:
             collector.phrase(begin, phrase)
@@ -337,4 +458,13 @@ def options_from_blocks(blocks: Iterable[BlockLike], inner: bool = False) -> lis
             for begin, phrase in collector.phrases:
                 if len(found) < most:
                     collector.inside(begin, phrase)
+    if wide:
+        for option in _joined(lines, above):
+            if len(found) < MAX_OPTIONS:
+                found.setdefault((option.text, option.page, *option.box), option)
+        most = min(MAX_OPTIONS, len(found) + _MAX_CUTS)
+        for collector in collectors:
+            for begin, phrase in collector.phrases:
+                if len(found) < most:
+                    collector.cuts(begin, phrase)
     return sorted(found.values(), key=lambda o: (o.page, o.box[1], o.box[0], o.text))

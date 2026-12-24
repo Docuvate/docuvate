@@ -12,14 +12,16 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Protocol
 
 import numpy as np
 import numpy.typing as npt
 
-from .options import ELIGIBLE, KINDS, Option
+from .options import ELIGIBLE, KINDS, Option, plain
+from .registration import Anchors, anchors_of, closeness, expect
+from .sums import SumModel
 
 F32 = npt.NDArray[np.float32]
 Logits = npt.NDArray[np.float32] | npt.NDArray[np.float64]
@@ -60,6 +62,9 @@ STATIC_FEATURES: tuple[str, ...] = (
     "tax_total",
     "tax_base",
     "tax_part",
+    "begins",
+    "ends",
+    "more_lines",
 )
 PAIR_FEATURES: tuple[str, ...] = (
     *(f"type_{t}" for t in FIELD_TYPES),
@@ -89,6 +94,15 @@ PAIR_FEATURES: tuple[str, ...] = (
     "ex_whole",
     "ex_page",
     "ex_agree",
+    "reg_best",
+    "reg_mean",
+    "reg_evidence",
+    "reg_fit",
+    "typical",
+    "typical_shape",
+    "typical_words",
+    "typical_same",
+    "ex_extent",
 )
 FEATURES = STATIC_FEATURES + PAIR_FEATURES
 NULL_FEATURES: tuple[str, ...] = (
@@ -99,14 +113,19 @@ NULL_FEATURES: tuple[str, ...] = (
     "ex_count",
     "best_ex_context",
     "best_name",
+    "best_reg",
+    "reg_evidence",
+    "best_typical",
 )
+#: Features that say how an option was cut out of the page.
+PRIOR_KINDS = ("inner", "begins", "ends", "more_lines")
 #: Learned matches appended to the features as network input, per embedding view.
 MATCHES = ("left", "above", "value", "context", "right", "head")
 #: What the first fusion models were trained with. A model names its inputs in its file, so older
 #: files keep working when inputs are added.
 FIRST_MATCHES = MATCHES[:4]
 _ADDED = {
-    "best_name",
+    *NULL_FEATURES[NULL_FEATURES.index("best_name") :],
     *STATIC_FEATURES[STATIC_FEATURES.index("inner") :],
     *PAIR_FEATURES[PAIR_FEATURES.index("name_left") :],
 }
@@ -230,6 +249,10 @@ def _date_key(text: str) -> int | None:
     return int(m[1]) * 10000 if m else None
 
 
+def extent_of(o: Option) -> tuple[bool, bool, int]:
+    return (o.begins, o.ends, o.lines)
+
+
 @dataclass(frozen=True)
 class Confirmed:
     """One value a person confirmed in another document, reduced to what the model compares."""
@@ -243,11 +266,28 @@ class Confirmed:
     page: int = 0
     #: Whether it was a part of a sentence rather than a whole phrase.
     inner: bool = False
+    right_edge: float = 0.0
+    #: Wordings of its document that occur once there, to lay the pages over each other.
+    anchors: Anchors = field(default_factory=dict)
+    #: Where it begins and ends in its phrase, and over how many lines it runs.
+    extent: tuple[bool, bool, int] = (True, True, 1)
 
     @classmethod
-    def of(cls, o: Option) -> Confirmed:
+    def of(cls, o: Option, anchors: Anchors | None = None) -> Confirmed:
         """An option as an example for other documents."""
-        return cls(o.left, o.above, o.text, o.kind, (o.box[0], o.box[1]), o.head, o.page, o.inner)
+        return cls(
+            left=o.left,
+            above=o.above,
+            text=o.text,
+            kind=o.kind,
+            place=(o.box[0], o.box[1]),
+            head=o.head,
+            page=o.page,
+            inner=o.inner,
+            right_edge=o.box[2],
+            anchors=anchors or {},
+            extent=extent_of(o),
+        )
 
 
 @dataclass(frozen=True)
@@ -264,6 +304,9 @@ class Page:
     value_grams: Grams
     shape_grams: Grams
     head_grams: Grams
+    anchors: Anchors
+    #: (options x 4): page, left, top, right.
+    places: npt.NDArray[np.float64]
 
 
 def _tax_like(base: float, part: float) -> bool:
@@ -324,6 +367,9 @@ def describe(options: list[Option]) -> Page:
             static[i, col["above_has_digit"]] = any(c.isdigit() for c in o.above)
             static[i, col["inner"]] = o.inner
             static[i, col["has_right"]] = bool(o.right)
+            static[i, col["begins"]] = o.begins
+            static[i, col["ends"]] = o.ends
+            static[i, col["more_lines"]] = min(o.lines - 1, 2) / 2
             static[i, col["has_head"]] = bool(o.head)
             static[i, col["caption"]] = min(captions.get(o.text, 0), 4) / 4
             static[i, col["repeats"]] = min(counts[o.text] - 1, 4) / 4
@@ -363,11 +409,19 @@ def describe(options: list[Option]) -> Page:
         value_grams=Grams.of([o.text for o in options]),
         shape_grams=Grams.of([shape(o.text) for o in options]),
         head_grams=Grams.of([o.head for o in options]),
+        anchors=anchors_of(options),
+        places=np.array([(o.page, *o.box[:3]) for o in options], dtype=np.float64).reshape(-1, 4),
     )
 
 
-def eligible(options: list[Option], field_type: str) -> npt.NDArray[np.bool_]:
+def eligible(
+    options: list[Option], field_type: str, any_form: bool = False
+) -> npt.NDArray[np.bool_]:
+    """Which options can answer a field. With ``any_form`` a text field may hold a date or an
+    amount: who names a field often leaves its type at "text"."""
     kinds = ELIGIBLE.get(field_type, ELIGIBLE["text"])
+    if any_form and kinds is ELIGIBLE["text"]:
+        return np.ones(len(options), dtype=bool)
     return np.array([o.kind in kinds for o in options], dtype=bool)
 
 
@@ -378,6 +432,45 @@ def _rank(score: F32) -> F32:
     return np.asarray(np.where(score > 0, 1 / (1 + rank), 0), dtype=np.float32)
 
 
+def _fit_typical(
+    page: Page,
+    rows: npt.NDArray[np.intp],
+    typical: Sequence[str],
+    out: F32,
+    col: Mapping[str, int],
+) -> float:
+    """Form and wording of the options against values the field's author gave as examples."""
+    forms = page.shape_grams.take(rows).dot(dense([shape(t) for t in typical]).T).max(1)
+    given = {plain(t) for t in typical}
+    out[:, col["typical"]] = 1
+    out[:, col["typical_shape"]] = forms
+    out[:, col["typical_words"]] = page.value_grams.take(rows).dot(dense(list(typical)).T).max(1)
+    out[:, col["typical_same"]] = [plain(page.options[i].text) in given for i in rows]
+    return float(forms.max())
+
+
+def _fit_registered(
+    page: Page,
+    rows: npt.NDArray[np.intp],
+    confirmed: Sequence[Confirmed],
+    out: F32,
+    col: Mapping[str, int],
+) -> tuple[float, float]:
+    """Options against the place where each example's value should stand on this page."""
+    expected = [
+        expect(c.anchors, page.anchors, (c.page, *c.place, c.right_edge)) for c in confirmed
+    ]
+    there = np.stack([closeness(page.places[rows], e) for e in expected], axis=1)
+    trust = np.array([e.evidence / (1 + e.evidence) for e in expected])
+    alike = np.array([[page.options[i].inner == c.inner for c in confirmed] for i in rows])
+    evidence = float(trust.max())
+    out[:, col["reg_best"]] = there.max(1)
+    out[:, col["reg_mean"]] = there.mean(1)
+    out[:, col["reg_evidence"]] = evidence
+    out[:, col["reg_fit"]] = (there * trust * alike).mean(1)
+    return float((there * trust).max()), evidence
+
+
 def pair_features(
     page: Page,
     label: str,
@@ -385,8 +478,10 @@ def pair_features(
     confirmed: Sequence[Confirmed],
     rows: npt.NDArray[np.intp],
     about: str = "",
+    typical: Sequence[str] = (),
 ) -> tuple[F32, F32]:
-    """(eligible options x FEATURES, NULL_FEATURES) for one field."""
+    """(eligible options x FEATURES, NULL_FEATURES) for one field. ``typical`` holds values the
+    author of the field gave as examples; they come from no document."""
     n = len(rows)
     out = np.zeros((n, len(PAIR_FEATURES)), dtype=np.float32)
     col = {name: i for i, name in enumerate(PAIR_FEATURES)}
@@ -446,10 +541,17 @@ def pair_features(
         paged = np.array([[o.page == c.page for c in confirmed] for o in near])
         out[:, col["ex_whole"]] = whole.mean(1)
         out[:, col["ex_page"]] = paged.mean(1)
+        out[:, col["ex_extent"]] = [
+            np.mean([extent_of(o) == c.extent for c in confirmed]) for o in near
+        ]
         # How well label, place and extent fit all examples at once: high only where papers of one
         # layout print the value.
         fits = context * np.exp(-6 * distance) * whole * paged
         out[:, col["ex_agree"]] = fits.mean(1)
+    best_reg = evidence = 0.0
+    if confirmed and n and any(c.anchors for c in confirmed):
+        best_reg, evidence = _fit_registered(page, rows, confirmed, out, col)
+    best_typical = _fit_typical(page, rows, typical, out, col) if typical and n else 0.0
     null = np.zeros(len(NULL_FEATURES), dtype=np.float32)
     null[0] = 1
     if field_type in FIELD_TYPES:
@@ -459,6 +561,9 @@ def pair_features(
     null[7] = min(len(confirmed), 3) / 3
     null[8] = best_context
     null[9] = max(float(name_left.max()), float(name_above.max())) if n else 0
+    null[10] = best_reg
+    null[11] = evidence
+    null[12] = best_typical
     return np.concatenate([page.static[rows], out], axis=1), null
 
 
@@ -478,6 +583,21 @@ def by_value(chance: F32, texts: Sequence[str]) -> F32:
     ids: dict[str, int] = {}
     group = np.array([ids.setdefault(t, len(ids)) for t in texts], dtype=np.intp)
     return np.asarray(np.bincount(group, chance)[group], dtype=np.float32)
+
+
+def value_key(o: Option) -> str:
+    """What a value says, however it is written: "04/10/2017" and "2017-10-04" are one day."""
+    if o.kind == "currency" and (number := amount(o.text)) is not None:
+        return f"={number:.2f}"
+    if o.kind == "date" and (day := _date_key(o.text)) and day % 100:
+        return f"@{day}"
+    return plain(o.text)
+
+
+def money(options: Sequence[Option], rows: npt.NDArray[np.intp]) -> npt.NDArray[np.float64]:
+    """Amounts of the options, NaN for what is no amount or zero."""
+    values = [amount(options[i].text) if options[i].kind == "currency" else None for i in rows]
+    return np.array([v or np.nan for v in values], dtype=np.float64)
 
 
 class Vectors(Protocol):
@@ -518,6 +638,13 @@ class FusionModel:
     #: How much more an answer is trusted that fits the confirmed examples in label, place and
     #: extent (``ex_agree``), in logits.
     agree: float = 0.0
+    #: Which fields add up, by their names. None: amounts are decided without arithmetic.
+    sums: SumModel | None = None
+    #: Whether it was trained with the wider set of options, see ``options_from_blocks``.
+    wide: bool = False
+    #: Correction of the values for fields without a confirmed example: scale, one term for each
+    #: of ``PRIOR_KINDS`` and one for "not in the document". See ``without_example``.
+    first_prior: tuple[float, ...] | None = None
 
     @property
     def reads_sentences(self) -> bool:
@@ -569,10 +696,24 @@ class FusionModel:
         h = np.maximum(x @ self.hidden + self.hidden_bias, 0)
         return np.asarray(h @ self.out - float(null @ self.null), dtype=np.float32)
 
+    def without_example(self, values: F32, features: F32) -> F32:
+        """Parts of sentences and text over several lines are mostly the answer where an example
+        shows it. Without one they are less likely than training made them look."""
+        if self.first_prior is None:
+            return values
+        scale, inner, front, back, lines, null = self.first_prior
+        kinds = features[:, [FEATURES.index(k) for k in PRIOR_KINDS]]
+        cut = inner * kinds[:, 0] + front * (1 - kinds[:, 1]) + back * (1 - kinds[:, 2])
+        return np.asarray(scale * values + cut + lines * kinds[:, 3] - null, dtype=np.float32)
+
+    def meanings(self, queries: F32) -> F32:
+        """(fields x rank) learned vectors of field names, each of length one."""
+        q = queries @ self.views["grams"]["query"]
+        return np.asarray(q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9))
+
     def alike(self, queries: F32) -> npt.NDArray[np.bool_]:
         """Which fields ask for nearly the same thing, by the learned meaning of their names."""
-        q = queries @ self.views["grams"]["query"]
-        q = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
+        q = self.meanings(queries)
         return np.asarray(q @ q.T >= SAME_MEANING)
 
     def calibrate(self, probability: float, examples: int = 1, agreement: float = 0.0) -> float:

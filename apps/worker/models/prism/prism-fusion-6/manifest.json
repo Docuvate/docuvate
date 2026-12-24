@@ -1,0 +1,44 @@
+{
+ "schemaVersion": 1,
+ "kind": "prism-ranker",
+ "artifactId": "prism-fusion-6",
+ "encoder": {
+  "spaceId": "intfloat/multilingual-e5-small@614241f622f5/int8/mean/l2/e5-prefixes",
+  "dim": 384
+ },
+ "weightsSha256": "c62e20ffa7c2b8b1eaee75a8d7ab890e35a6e9a290091c7fcdf7fc5f8f92b784",
+ "calibration": {
+  "fusion": {
+   "a": 0.7137105258878663,
+   "b": 0.026624149110573186,
+   "review": 0.3,
+   "accept": 0.8403082470876448,
+   "acceptUnfamiliar": 0.8403082470876448,
+   "withoutExamples": {
+    "a": 0.9850789186199688,
+    "b": 0.09940937607110517,
+    "accept": 0.9877585759942799
+   },
+   "agree": 1.8603430169010384
+  }
+ },
+ "license": {
+  "data": "see sources.json in Docuvate/prism-data",
+  "commercialUse": "verified"
+ },
+ "release": {
+  "status": "not_approved"
+ },
+ "provenance": {
+  "documents": {
+   "train": 10660,
+   "val": 2919
+  },
+  "questions": 341475,
+  "seed": 7,
+  "epochs": 6,
+  "data": "1be31f7379bbda53312c5307288c37394b9c23e13f3fe153c6bfafc45cfb6f7b",
+  "limits": "each source left out once, see prism_data/limits.py"
+ },
+ "fixture": false
+}
