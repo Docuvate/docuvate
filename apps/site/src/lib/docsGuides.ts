@@ -53,7 +53,7 @@ export type DocsGuideKey = (typeof DOCS_GUIDES)[number]['key'];
 /** Area of a docs address without locale prefix; the comparison pages count as cloud docs. */
 export function docsAreaOf(path: string): DocsArea {
   const p = path.replace(/\/$/, '');
-  if (p === '/docs/design') return 'design';
+  if (/^\/docs\/design(\/|$)/.test(p)) return 'design';
   if (/^\/docs\/(api|sdks)(\/|$)/.test(p)) return 'technical';
   return DOCS_GUIDES.find((g) => g.de === p || g.en === p)?.area ?? 'cloud';
 }

@@ -6,14 +6,6 @@ import { SCHEMA_ICONS } from '@docuvate/web-next/src/state/workspace.js';
 
 export default {
   title: 'Foundations/Icons',
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Icons come from [Lucide](https://lucide.dev/icons/) and are used by name: `Icon n="receipt"`. They take the colour of the text next to them. An icon supports a word and rarely replaces it.',
-      },
-    },
-  },
 };
 
 const icons = (list) =>
@@ -21,10 +13,26 @@ const icons = (list) =>
     ${list.map(([n, text]) => html`<div key=${n} class="sb-row"><${Icon} n=${n} s=${20} /><span>${text}</span></div>`)}
   </div>`;
 
-/** What people can choose for a schema or an automation. */
-export const Choosable = { render: () => icons(SCHEMA_ICONS.map((n) => [n, n])) };
-export const FieldTypes = { render: () => icons(FIELD_TYPES.map((t) => [t.icon, t.label])) };
+export const Choosable = {
+  parameters: {
+    text: {
+      de: ['Zur Auswahl', 'Was Menschen für ein Schema oder eine Automation wählen können.'],
+      en: ['To choose from', 'What people can pick for a schema or an automation.'],
+    },
+  },
+  render: () => icons(SCHEMA_ICONS.map((n) => [n, n])),
+};
+export const FieldTypes = {
+  parameters: {
+    text: {
+      de: ['Arten von Feldern'],
+      en: ['Kinds of fields', 'The names come from the app and are in German.'],
+    },
+  },
+  render: () => icons(FIELD_TYPES.map((t) => [t.icon, t.label])),
+};
 export const Sizes = {
+  parameters: { text: { de: ['Größen'], en: ['Sizes'] } },
   render: () =>
     html`<div class="sb-row">
       ${[14, 16, 18, 24].map((s) => html`<span key=${s} class="sb-row"><${Icon} n="receipt" s=${s} />${s}px</span>`)}

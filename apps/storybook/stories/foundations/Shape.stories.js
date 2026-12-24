@@ -5,14 +5,6 @@ import { html } from '@docuvate/web-next/src/lib/html.js';
 
 export default {
   title: 'Foundations/Space, shape and motion',
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Spacing, sizes, radii, elevation, layers and motion are the same in light and dark. An alternate theme may change them.',
-      },
-    },
-  },
 };
 
 const of = (prefix) => tokenCatalog.filter((t) => t.id.startsWith(prefix + '.'));
@@ -24,7 +16,7 @@ const table = (prefix, sample) => () =>
           html`<tr key=${t.id}>
             <td><code>${t.cssVar}</code></td>
             <td>${t.resolved}</td>
-            <td>${sample ? sample(t) : t.comment}</td>
+            <td>${sample?.(t)}</td>
           </tr>`
       )}
     </tbody>
@@ -41,13 +33,29 @@ const boxes = (prefix, style) => () =>
   </div>`;
 
 export const Spacing = {
+  parameters: { text: { de: ['Abstände'], en: ['Spacing'] } },
   render: table(
     'space',
     (t) => html`<div class="sb-bar" style=${{ width: `var(${t.cssVar})` }}></div>`
   ),
 };
-export const ControlSizes = { render: table('control') };
-export const Radii = { render: boxes('radius', (v) => ({ borderRadius: v })) };
-export const Elevation = { render: boxes('elevation', (v) => ({ boxShadow: v })) };
-export const Layers = { render: table('z') };
-export const Motion = { render: table('motion') };
+export const ControlSizes = {
+  parameters: { text: { de: ['Größe der Bedienelemente'], en: ['Control sizes'] } },
+  render: table('control'),
+};
+export const Radii = {
+  parameters: { text: { de: ['Radien'], en: ['Radii'] } },
+  render: boxes('radius', (v) => ({ borderRadius: v })),
+};
+export const Elevation = {
+  parameters: { text: { de: ['Schatten'], en: ['Elevation'] } },
+  render: boxes('elevation', (v) => ({ boxShadow: v })),
+};
+export const Layers = {
+  parameters: { text: { de: ['Ebenen'], en: ['Layers'] } },
+  render: table('z'),
+};
+export const Motion = {
+  parameters: { text: { de: ['Bewegung'], en: ['Motion'] } },
+  render: table('motion'),
+};

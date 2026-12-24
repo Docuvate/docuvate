@@ -16,6 +16,7 @@ import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { DocsGuidePage } from './pages/DocsGuidePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { DESIGN_PAGES } from './lib/designPages';
 import { DOCS_GUIDES } from './lib/docsGuides';
 import { pageMetaForPath } from './lib/pageMeta';
 import { localeFromPathname } from './lib/routes';
@@ -50,7 +51,9 @@ function SiteRoutes() {
           <Route path="/docs/vergleiche/methodik" element={<DocsCompareMethodologyPage />} />
           <Route path="/docs/vergleiche/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/docs/api" element={<DocsApiPage />} />
-          <Route path="/docs/design" element={<DocsDesignPage />} />
+          {DESIGN_PAGES.map((p) => (
+            <Route key={p.id} path={p.path} element={<DocsDesignPage />} />
+          ))}
           <Route path="/docs/sdks" element={<DocsSdksPage />} />
           <Route path="/marktplatz" element={<MarketplacePage key="schemas" tab="schemas" />} />
           <Route
@@ -83,7 +86,9 @@ function SiteRoutes() {
           <Route path="/en/docs/comparisons/methodology" element={<DocsCompareMethodologyPage />} />
           <Route path="/en/docs/comparisons/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/en/docs/api" element={<DocsApiPage />} />
-          <Route path="/en/docs/design" element={<DocsDesignPage />} />
+          {DESIGN_PAGES.map((p) => (
+            <Route key={p.id} path={`/en${p.path}`} element={<DocsDesignPage />} />
+          ))}
           <Route path="/en/docs/sdks" element={<DocsSdksPage />} />
           <Route path="/en/marktplatz" element={<MarketplacePage key="schemas" tab="schemas" />} />
           <Route

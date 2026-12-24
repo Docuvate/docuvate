@@ -3,44 +3,40 @@
 import { themeCatalog } from '@docuvate/tokens';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 
+import { words } from '../../.storybook/globals.js';
+
 /** Families in the order they matter; a role that fits none is shown at the end. */
 const GROUPS = [
-  ['Surfaces', /^(bg|paper|scene-bg|scrim|overlay-)/],
-  ['Text', /^text/],
-  ['Borders and focus', /^(border|focus)/],
-  ['Accent', /^(accent|on-accent)/],
-  ['Status', /^(ok|warn|danger|error|on-danger|inbox|suggest|progress)/],
-  ['Objects in a document', /^object-/],
-  ['Labels', /^(label|chip|tag)/],
-  ['Charts', /^chart-/],
+  ['Flächen', 'Surfaces', /^(bg|paper|scene-bg|scrim|overlay-)/],
+  ['Text', 'Text', /^text/],
+  ['Rahmen und Fokus', 'Borders and focus', /^(border|focus)/],
+  ['Akzent', 'Accent', /^(accent|on-accent)/],
+  ['Status', 'Status', /^(ok|warn|danger|error|on-danger|inbox|suggest|progress)/],
+  ['Objekte im Dokument', 'Objects in a document', /^object-/],
+  ['Labels', 'Labels', /^(label|chip|tag)/],
+  ['Diagramme', 'Charts', /^chart-/],
 ];
 
 export default {
   title: 'Foundations/Colour',
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Colour roles with their value in the current theme. Pick a role by its meaning, never by its colour.',
-      },
-    },
-  },
 };
 
 export const Roles = {
+  parameters: { text: { de: ['Farbrollen'], en: ['Colour roles'] } },
   render: (_, { globals }) => {
+    const t = words({ globals });
     const { colors } = themeCatalog.find((t) => t.id === globals.theme) ?? themeCatalog[0];
     const left = new Set(Object.keys(colors));
-    const groups = GROUPS.map(([name, match]) => {
+    const groups = GROUPS.map(([de, en, match]) => {
       const roles = [...left].filter((role) => match.test(role));
       roles.forEach((role) => left.delete(role));
-      return [name, roles];
+      return [t(de, en), roles];
     });
     return html`<div class="sb-stack">
-      ${[...groups, ['Other', [...left]]].map(
+      ${[...groups, [t('Weitere', 'Other'), [...left]]].map(
         ([name, roles]) =>
           html`<section key=${name}>
-            <h2>${name}</h2>
+            <h3>${name}</h3>
             <div class="sb-grid">
               ${roles.map(
                 (role) =>

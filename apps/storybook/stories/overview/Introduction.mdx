@@ -1,44 +1,7 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 
+import { Page } from '../../.storybook/page.js';
+
 <Meta title="Overview/Introduction" />
 
-# Docuvate design system
-
-One place to see, try and develop how Docuvate looks and behaves. It shows the real code of the web
-app, not a copy: a change to a token or a component appears here at once.
-
-| Section                                              | What it holds                                                    |
-| ---------------------------------------------------- | ---------------------------------------------------------------- |
-| **Overview**                                         | The design language, wording, accessibility and alternate themes |
-| **Foundations**                                      | Every design token and icon, read from `packages/tokens`         |
-| **Forms**, **Information**, **Overlays**, **Layout** | The components, grouped by what they are for                     |
-| **Patterns**                                         | How components make up a part of the app                         |
-
-## Trying things out
-
-- **Theme**: the brush in the toolbar switches the theme of every story and page.
-- **Controls**: change the properties of a component below its story.
-- **Code** and **Accessibility**: the source of the open story, and what axe finds in it.
-
-## Changing the design
-
-1. Change the value in `packages/tokens`, or the component in `apps/web-next`.
-2. Look at the affected stories in every theme. Add a story for a new component or state.
-3. Run the checks:
-
-```bash
-pnpm --filter @docuvate/tokens test
-pnpm --filter @docuvate/storybook build
-pnpm --filter @docuvate/storybook test:browser
-```
-
-The browser check opens every story in every theme, runs its interactions and checks accessibility.
-Tokens, components and their stories change in the same pull request.
-
-## Writing a story
-
-- Import the component from `@docuvate/web-next/src/…`. Never rebuild it in a story.
-- Say when to use the component and what it is not for.
-- One story per state that someone has to design for: default, error, disabled, empty, long text.
-- UI text is German, like in the app. Documentation is English.
-- Use made-up sample data only. This repository is public.
+<Page title="Overview/Introduction" />

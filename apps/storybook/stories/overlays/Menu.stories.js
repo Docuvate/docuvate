@@ -4,74 +4,85 @@ import { Menu } from '@docuvate/web-next/src/components/kit.js';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 
-const rename = fn();
+import { words } from '../../.storybook/globals.js';
 
-const DOC = [
-  'Several actions for one thing, behind one button.',
-  '',
-  '**When to use:** actions that are needed now and then. The most frequent one stays outside as a button.',
-  '',
-  '**Not for:** choosing a value in a form (use a `select`) or going to other pages.',
-  '',
-  '- Grows out of its trigger, without a gap.',
-  '- Arrow keys move, Escape closes and gives the focus back.',
-  '- More than eight entries get a search field.',
-  '- An entry that is off says why in its tooltip. Deleting comes last and is red.',
-].join('\n');
+const rename = fn();
 
 export default {
   title: 'Overlays/Menu',
   parameters: {
     controls: { disable: false },
+    samples: { de: { label: 'Aktionen' }, en: { label: 'Actions' } },
     docs: {
       story: { inline: false, height: '320px' },
-      description: {
-        component: DOC,
-      },
     },
   },
-  args: { label: 'Aktionen', align: 'left' },
+  args: { label: undefined, align: 'left' },
   argTypes: { align: { control: 'inline-radio', options: ['left', 'right'] } },
-  render: (args) =>
-    html`<${Menu}
+  render: (args, context) => {
+    const t = words(context);
+    return html`<${Menu}
       ...${args}
       items=${[
-        { t: 'Umbenennen', icon: 'pencil', run: rename },
-        { t: 'Verschieben', icon: 'folder-input', run: () => {} },
-        { t: 'Veröffentlichen', icon: 'lock', off: 'Zuerst alle Werte bestätigen', run: () => {} },
-        { t: 'Löschen', icon: 'trash-2', red: true, run: () => {} },
+        { t: t('Umbenennen', 'Rename'), icon: 'pencil', run: rename },
+        { t: t('Verschieben', 'Move'), icon: 'folder-input', run: () => {} },
+        {
+          t: t('Veröffentlichen', 'Publish'),
+          icon: 'lock',
+          off: t('Zuerst alle Werte bestätigen', 'Confirm all values first'),
+          run: () => {},
+        },
+        { t: t('Löschen', 'Delete'), icon: 'trash-2', red: true, run: () => {} },
       ]}
-    />`,
+    />`;
+  },
 };
 
 export const Open = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Aktionen' }));
+  parameters: { text: { de: ['Aktionen'], en: ['Actions'] } },
+  play: async ({ canvas, userEvent, globals }) => {
+    const t = words({ globals });
+    await userEvent.click(canvas.getByRole('button', { name: t('Aktionen', 'Actions') }));
     await expect(await screen.findByRole('menu')).toBeVisible();
-    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Umbenennen' })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: t('Umbenennen', 'Rename') })).toHaveFocus()
+    );
   },
 };
 export const Keyboard = {
-  play: async ({ canvas, userEvent }) => {
-    const trigger = canvas.getByRole('button', { name: 'Aktionen' });
+  parameters: { text: { de: ['Mit der Tastatur'], en: ['With the keyboard'] } },
+  play: async ({ canvas, userEvent, globals }) => {
+    const t = words({ globals });
+    const trigger = canvas.getByRole('button', { name: t('Aktionen', 'Actions') });
     await userEvent.click(trigger);
     await screen.findByRole('menu');
     await userEvent.keyboard('{ArrowDown}');
-    await expect(screen.getByRole('menuitem', { name: 'Verschieben' })).toHaveFocus();
+    await expect(screen.getByRole('menuitem', { name: t('Verschieben', 'Move') })).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await expect(screen.queryByRole('menu')).toBeNull();
     await expect(trigger).toHaveFocus();
   },
 };
 export const LongList = {
-  render: () =>
-    html`<${Menu}
-      label="Label wählen"
+  parameters: { text: { de: ['Lange Liste'], en: ['Long list'] } },
+  render: (_, context) => {
+    const t = words(context);
+    return html`<${Menu}
+      label=${t('Label wählen', 'Choose a label')}
       align="left"
-      items=${['Auto', 'Bank', 'Garten', 'Gesundheit', 'Haus', 'Reisen', 'Steuer', 'Strom', 'Versicherung'].map((t, i) => ({ t, on: i === 6, run: () => {} }))}
-    />`,
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Label wählen' }));
+      items=${t(
+        'Auto Bank Garten Gesundheit Haus Reisen Steuer Strom Versicherung',
+        'Bank Car Garden Health House Insurance Stocks Studies Travel'
+      )
+        .split(' ')
+        .map((name, i) => ({ t: name, on: i === 6, run: () => {} }))}
+    />`;
+  },
+  play: async ({ canvas, userEvent, globals }) => {
+    const t = words({ globals });
+    await userEvent.click(
+      canvas.getByRole('button', { name: t('Label wählen', 'Choose a label') })
+    );
     await userEvent.type(await screen.findByRole('searchbox'), 'st');
     await expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(2);
   },

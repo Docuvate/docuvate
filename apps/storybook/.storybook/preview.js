@@ -6,25 +6,37 @@ import '@docuvate/tokens/themes.css';
 import '@docuvate/web-next/src/styles.css';
 import '@docuvate/web-next/src/ui.css';
 import './preview.css';
+import './docs.css';
+import './embed.js';
 
 import { docuvateThemeAttribute, themeCatalog } from '@docuvate/tokens';
 import { withThemeByDataAttribute } from '@storybook/addon-themes';
-import { DocsContainer } from '@storybook/addon-docs/blocks';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 
-import { frameTheme } from './frameTheme.js';
+import { DocsFrame, Page, definedOf } from './page.js';
 
-/** Documentation pages follow the chosen theme too. Pages without stories have no theme of their own. */
-function ThemedDocs({ context, children }) {
-  const story = context.componentStories()[0];
-  const id = story ? context.getStoryContext(story).globals.theme : null;
-  const theme = themeCatalog.find((t) => t.id === id) ?? themeCatalog[0];
-  return html`<${DocsContainer} context=${context} theme=${frameTheme(theme)}>${children}</${DocsContainer}>`;
-}
+/** Example texts follow the chosen language until someone enters their own. */
+const withSamples = (Story, { args, globals, parameters }) =>
+  Story({ args: { ...parameters.samples?.[globals.locale], ...definedOf(args) } });
 
 export default {
   tags: ['autodocs'],
+  initialGlobals: { locale: 'de' },
+  globalTypes: {
+    locale: {
+      description: 'Language of the documentation and the example texts',
+      toolbar: {
+        icon: 'globe',
+        items: [
+          { value: 'de', title: 'Deutsch' },
+          { value: 'en', title: 'English' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
   decorators: [
+    withSamples,
     // `.ui` is where the app's rules for plain fields, headings and lists apply.
     (Story) => html`<div class="ui"><${Story} /></div>`,
     withThemeByDataAttribute({
@@ -39,6 +51,6 @@ export default {
     controls: { disable: true, expanded: true },
     a11y: { test: 'error' },
     backgrounds: { disable: true },
-    docs: { container: ThemedDocs, codePanel: true },
+    docs: { container: DocsFrame, page: Page, codePanel: true },
   },
 };

@@ -3,15 +3,10 @@
 import { tokenCatalog } from '@docuvate/tokens';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 
+import { words } from '../../.storybook/globals.js';
+
 export default {
   title: 'Foundations/Typography',
-  parameters: {
-    docs: {
-      description: {
-        component: 'Use a type role first. Use the size scale only where no role fits.',
-      },
-    },
-  },
 };
 
 const ROLES = [
@@ -19,7 +14,8 @@ const ROLES = [
 ];
 
 export const Roles = {
-  render: () =>
+  parameters: { text: { de: ['Schriftrollen'], en: ['Type roles'] } },
+  render: (_, context) =>
     html`<div class="sb-stack">
       ${ROLES.map(
         (role) =>
@@ -32,7 +28,7 @@ export const Roles = {
                 letterSpacing: `var(--dv-type-${role}-tracking)`,
               }}
             >
-              Rechnung Stadtwerke, 128,40 €
+              ${words(context)('Rechnung Stadtwerke, 128,40 €', 'City utilities invoice, €128.40')}
             </div>
             <code>--dv-type-${role}-*</code>
           </div>`
@@ -41,7 +37,8 @@ export const Roles = {
 };
 
 export const Sizes = {
-  render: () =>
+  parameters: { text: { de: ['Größen'], en: ['Sizes'] } },
+  render: (_, context) =>
     html`<table class="sb-table">
       <tbody>
         ${tokenCatalog
@@ -51,7 +48,9 @@ export const Sizes = {
               html`<tr key=${t.id}>
                 <td><code>${t.cssVar}</code></td>
                 <td>${t.resolved}</td>
-                <td style=${{ fontSize: `var(${t.cssVar})` }}>Mietvertrag</td>
+                <td style=${{ fontSize: `var(${t.cssVar})` }}>
+                  ${words(context)('Mietvertrag', 'Tenancy agreement')}
+                </td>
               </tr>`
           )}
       </tbody>

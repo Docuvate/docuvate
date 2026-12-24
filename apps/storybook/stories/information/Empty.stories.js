@@ -3,18 +3,23 @@
 import { Btn, Empty } from '@docuvate/web-next/src/components/kit.js';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 
+import { words } from '../../.storybook/globals.js';
+
 export default {
   title: 'Information/Empty state',
-  parameters: {
-    docs: { description: { component: 'Says what belongs here and offers the next step.' } },
-  },
 };
 
 export const NextStep = {
-  render: () =>
-    html`<${Empty} icon="folder" title="Noch keine Dokumente"><p>Laden Sie das erste Dokument hoch.</p><${Btn} kind="primary" icon="upload">Importieren</${Btn}></${Empty}>`,
+  parameters: { text: { de: ['Mit nächstem Schritt'], en: ['With a next step'] } },
+  render: (_, context) => {
+    const t = words(context);
+    return html`<${Empty} icon="folder" title=${t('Noch keine Dokumente', 'No documents yet')}><p>${t('Laden Sie das erste Dokument hoch.', 'Upload the first one.')}</p><${Btn} kind="primary" icon="upload">${t('Importieren', 'Import')}</${Btn}></${Empty}>`;
+  },
 };
 export const WithMascot = {
-  render: () =>
-    html`<${Empty} img="./mascot/mascot-base/mascot-base-480.webp" title="Alles erledigt"><p>Es gibt gerade keine Aufgaben.</p></${Empty}>`,
+  parameters: { text: { de: ['Alles erledigt'], en: ['All done'] } },
+  render: (_, context) => {
+    const t = words(context);
+    return html`<${Empty} img="./mascot/mascot-base/mascot-base-480.webp" title=${t('Alles erledigt', 'All done')}><p>${t('Es gibt gerade keine Aufgaben.', 'There are no tasks right now.')}</p></${Empty}>`;
+  },
 };

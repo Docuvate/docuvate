@@ -2,7 +2,7 @@
 
 Docuvate is a dense, calm tool for filing and finding documents. The UI favours scanning speed and trust over decoration: warm stone-grey surfaces, one vermilion accent, Inter type (IBM Plex Sans on the website) and a strict grid.
 
-All values come from the design tokens in [`packages/tokens`](../packages/tokens) (see [Design tokens](design-tokens.md)). Apps consume them as `--dv-*` CSS variables. Do not hard-code colours or sizes, and do not fork a parallel theme system. The **Storybook** (`pnpm storybook`, source in [`apps/storybook`](../apps/storybook)) shows every token, component and theme from the same sources, with usage rules. It is also on the website, at `/docs/design`. Change it together with the design.
+All values come from the design tokens in [`packages/tokens`](../packages/tokens) (see [Design tokens](design-tokens.md)). Apps consume them as `--dv-*` CSS variables. Do not hard-code colours or sizes, and do not fork a parallel theme system. The **Storybook** (`pnpm storybook`, source in [`apps/storybook`](../apps/storybook)) shows every token, component and theme from the same sources, with usage rules. The website shows the same pages at `/docs/design`, in German and English. Change it together with the design.
 
 ## Principles
 
@@ -95,4 +95,4 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 
 - The website keeps its own colours (`apps/site/src/styles/palettes.css`) and still has spacing and type sizes between the steps of the scale.
 - No page needs the short variable names (`--accent`, `--surface`, …) in `styles.css` or `data-theme` any more. Remove both.
-- The app offers only light and dark. The Storybook's page „Themes“ lists what is needed to offer more.
+- The app offers only light and dark. The design page „Themes“ (`/docs/design/themes`) lists what is needed to offer more.

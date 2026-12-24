@@ -5,6 +5,7 @@ import {
   BUILTIN_LABEL_SETS,
   BUILTIN_SCHEMA_CATALOG,
 } from '@docuvate/contracts';
+import { DESIGN_PAGES } from './designPages';
 import { DOCS_GUIDES } from './docsGuides';
 
 /** Routes rendered to static HTML; the sitemap reads the same list from the server build. */
@@ -19,7 +20,7 @@ export const prerenderRoutes = [
   '/docs/vergleiche/mayan-edms',
   '/docs/vergleiche/docuware',
   '/docs/api',
-  '/docs/design',
+  ...DESIGN_PAGES.map((p) => p.path),
   '/docs/sdks',
   '/impressum',
   '/datenschutz',
@@ -34,7 +35,7 @@ export const prerenderRoutes = [
   '/en/docs/comparisons/mayan-edms',
   '/en/docs/comparisons/docuware',
   '/en/docs/api',
-  '/en/docs/design',
+  ...DESIGN_PAGES.map((p) => `/en${p.path}`),
   '/en/docs/sdks',
   '/en/impressum',
   '/en/datenschutz',

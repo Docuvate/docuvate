@@ -40,17 +40,10 @@ function Panel() {
 
 export default {
   title: 'Patterns/Document panel',
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'The panel next to an open document. One field per line with its name on the left; what belongs to a field stands below it.',
-      },
-    },
-  },
 };
 
 export const Fields = {
+  parameters: { text: { de: ['Felder eines Dokuments'], en: ['Fields of a document'] } },
   render: () => html`<${Panel} />`,
   play: async ({ canvas, userEvent }) => {
     await userEvent.selectOptions(canvas.getByLabelText('Label hinzufügen'), 'Rechnung');

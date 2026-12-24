@@ -5,48 +5,38 @@ import { html } from '@docuvate/web-next/src/lib/html.js';
 import { useState } from 'react';
 import { expect } from 'storybook/test';
 
-const DOC = [
-  'Turning something on, or picking one of a few.',
-  '',
-  '| Control | Use it for |',
-  '| --- | --- |',
-  '| `Switch` | A setting that takes effect at once |',
-  '| Checkbox | A choice inside a form, saved with it |',
-  '| `Seg` | Two to four views or options of the same thing |',
-  '| `select` | More options than fit side by side |',
-].join('\n');
+import { words } from '../../.storybook/globals.js';
 
 export default {
   title: 'Forms/Choice',
-  parameters: {
-    docs: {
-      description: {
-        component: DOC,
-      },
-    },
-  },
 };
 
-function SwitchDemo({ start = false, disabled }) {
+function SwitchDemo({ t, start = false, disabled }) {
   const [on, set] = useState(start);
-  return html`<${Switch} on=${on} set=${set} disabled=${disabled} label="Erinnerung per E-Mail" />`;
+  return html`<${Switch}
+    on=${on}
+    set=${set}
+    disabled=${disabled}
+    label=${t('Erinnerung per E-Mail', 'Reminder by email')}
+  />`;
 }
-function SegDemo() {
+function SegDemo({ t }) {
   const [value, set] = useState('list');
   return html`<${Seg}
-    label="Ansicht"
+    label=${t('Ansicht', 'View')}
     value=${value}
     set=${set}
     items=${[
-      ['list', 'Liste'],
-      ['folders', 'Ordner'],
-      ['calendar', 'Kalender'],
+      ['list', t('Liste', 'List')],
+      ['folders', t('Ordner', 'Folders')],
+      ['calendar', t('Kalender', 'Calendar')],
     ]}
   />`;
 }
 
 export const OnOff = {
-  render: () => html`<${SwitchDemo} />`,
+  parameters: { text: { de: ['Schalter'], en: ['Switch'] } },
+  render: (_, context) => html`<${SwitchDemo} t=${words(context)} />`,
   play: async ({ canvas, userEvent }) => {
     const box = canvas.getByRole('switch');
     await userEvent.click(box);
@@ -54,25 +44,33 @@ export const OnOff = {
   },
 };
 export const OnOffDisabled = {
-  render: () => html`<${SwitchDemo} start=${true} disabled=${true} />`,
+  parameters: { text: { de: ['Schalter, gesperrt'], en: ['Switch, disabled'] } },
+  render: (_, context) =>
+    html`<${SwitchDemo} t=${words(context)} start=${true} disabled=${true} />`,
 };
 export const Segmented = {
-  render: () => html`<${SegDemo} />`,
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Ordner' }));
-    await expect(canvas.getByRole('button', { name: 'Ordner' })).toHaveAttribute(
+  parameters: { text: { de: ['Ansicht wechseln'], en: ['Changing the view'] } },
+  render: (_, context) => html`<${SegDemo} t=${words(context)} />`,
+  play: async ({ canvas, userEvent, globals }) => {
+    const t = words({ globals });
+    await userEvent.click(canvas.getByRole('button', { name: t('Ordner', 'Folders') }));
+    await expect(canvas.getByRole('button', { name: t('Ordner', 'Folders') })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
-    await expect(canvas.getByRole('button', { name: 'Liste' })).toHaveAttribute(
+    await expect(canvas.getByRole('button', { name: t('Liste', 'List') })).toHaveAttribute(
       'aria-pressed',
       'false'
     );
   },
 };
 export const Checkbox = {
-  render: () =>
+  parameters: { text: { de: ['Kontrollkästchen'], en: ['Checkbox'] } },
+  render: (_, context) =>
     html`<label class="sb-row"
-      ><input type="checkbox" defaultChecked=${true} />Auch Unterordner durchsuchen</label
+      ><input
+        type="checkbox"
+        defaultChecked=${true}
+      />${words(context)('Auch Unterordner durchsuchen', 'Search subfolders too')}</label
     >`,
 };

@@ -21,7 +21,7 @@ export default {
         'Overview',
         ['Introduction', 'Design language', 'Voice and tone', 'Accessibility', 'Themes'],
         'Foundations',
-        ['Colour', 'Typography', 'Space, shape and motion', 'Icons', 'Themes'],
+        ['Colour', 'Typography', 'Space, shape and motion', 'Icons', 'Theme comparison'],
         'Forms',
         'Information',
         'Overlays',

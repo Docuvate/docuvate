@@ -1,0 +1,28 @@
+Bausteine kennen nur die Namen der Tokens. Deshalb funktionieren sie in jedem Theme ohne Änderung.
+
+Hell und Dunkel stehen in `packages/tokens/tokens/color.json`. Jedes weitere Theme ist eine Datei in `packages/tokens/themes/`:
+
+```json
+{
+  "label": "Example",
+  "scheme": "light",
+  "color": { "accent-fill": "#1d5fa8" },
+  "tokens": { "radius.control": "{radius.sm}" }
+}
+```
+
+- `scheme` ist `light` oder `dark`. Von dort kommt jede Farbe, die das Theme nicht selbst setzt.
+- `color` ändert Farbrollen, `tokens` alles andere: Radien, Schrift, Abstände, Schatten.
+- Ein Theme kann keine neuen Namen einführen. Unbekannte Namen brechen den Build ab.
+
+## Ein Theme hinzufügen
+
+1. Die Datei anlegen und `pnpm --filter @docuvate/tokens build` starten.
+2. Mit `pnpm --filter @docuvate/tokens test` prüfen. Die Regeln für Kontrast und Form gelten für jedes Theme.
+3. Die Beispiele durchsehen und danach die Prüfung im Browser starten.
+
+## In der App anbieten
+
+Die App bietet heute Hell und Dunkel an. Für weitere Themes importiert `apps/web-next/src/main.js` die Datei `@docuvate/tokens/themes.css`, `src/lib/theme.js` setzt den Namen des Themes als `data-docuvate-theme`, und das Konto muss ihn als `themePreference` annehmen. `themeCatalog` aus `@docuvate/tokens` nennt alle Themes.
+
+Stile fragen nie nach `[data-docuvate-theme='dark']`, sondern verwenden Tokens. Sonst fehlen sie in jedem anderen dunklen Theme.

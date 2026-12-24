@@ -1,51 +1,61 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-/** What the open story or page shows, inside the frame of the Storybook inside the page. */
-const preview = (page: import('@playwright/test').Page) =>
-  page.frameLocator('.docs-design-frame').frameLocator('#storybook-preview-iframe');
+const frame = (page: Page) => page.frameLocator('.docs-design-frame');
 
-test.describe('design page', () => {
-  // Tall enough for the whole frame, so that its list does not need scrolling.
-  test.use({ viewport: { width: 1280, height: 1100 } });
-
-  test('is the third area of the docs and shows the Storybook without other servers', async ({
-    page,
-    baseURL,
-  }) => {
-    const foreign: string[] = [];
-    page.on('request', (request) => {
-      const url = request.url();
-      const inStorybook = request.frame() !== page.mainFrame();
-      if (inStorybook && /^https?:/.test(url) && !url.startsWith(baseURL ?? '')) foreign.push(url);
-    });
+test.describe('design pages', () => {
+  test('are the third area of the docs, in the navigation of the site', async ({ page }) => {
     await page.goto('/docs');
     await page.locator('.docs-areas a', { hasText: 'Design' }).click();
-    await expect(page).toHaveURL(/\/docs\/design/);
+    await expect(page).toHaveURL(/\/docs\/design\/?$/);
     await expect(page.locator('.docs-areas a[aria-current]')).toHaveText('Design');
-    await expect(preview(page).getByRole('heading', { level: 1 })).toHaveText(
-      'Docuvate design system'
-    );
-    expect(foreign).toEqual([]);
+    await page.locator('.docs-sidebar a', { hasText: 'Schaltfläche' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Schaltfläche');
+    await expect(frame(page).getByRole('button', { name: 'Speichern' }).first()).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Designsystem');
   });
 
-  test('the address names the open story and brings it back', async ({ page }) => {
-    await page.goto('/en/docs/design?path=/story/forms-button--primary');
-    await expect(preview(page).getByRole('button', { name: 'Speichern' })).toBeVisible();
-    await page.frameLocator('.docs-design-frame').locator('[id$="-forms-button--danger"]').click();
-    await expect(preview(page).getByRole('button', { name: 'Löschen' })).toBeVisible();
-    await expect(page).toHaveURL(/path=%2Fstory%2Fforms-button--danger/);
-    await page.reload();
-    await expect(preview(page).getByRole('button', { name: 'Löschen' })).toBeVisible();
+  test('follow the language of the site, examples included', async ({ page }) => {
+    await page.goto('/docs/design/button');
+    await expect(frame(page).getByRole('heading', { name: 'Eigenschaften' })).toBeVisible();
+    await page.goto('/en/docs/design/button');
+    await expect(frame(page).getByRole('heading', { name: 'Properties' })).toBeVisible();
+    await expect(frame(page).getByRole('button', { name: 'Save' }).first()).toBeVisible();
+    await expect(frame(page).getByText('Speichern')).toHaveCount(0);
   });
 
-  test('the Storybook takes over the theme of the site', async ({ page }) => {
+  test('follow the theme and the background of the site', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.goto('/docs/design?path=/story/forms-button--primary');
-    await expect(preview(page).locator('html')).toHaveAttribute('data-docuvate-theme', 'dark');
+    await page.goto('/docs/design/button');
+    const html = frame(page).locator('html');
+    const background = (selector: ReturnType<Page['locator']>) =>
+      selector.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await expect(html).toHaveAttribute('data-docuvate-theme', 'dark');
+    const dark = await background(html);
+    expect(dark).toBe(await background(page.locator('body')));
     await page.locator('.site-header .theme-toggle, .site-header .icon-btn').first().click();
-    await expect(page.locator('html')).toHaveAttribute('data-docuvate-theme', 'light');
-    await expect(preview(page).locator('html')).toHaveAttribute('data-docuvate-theme', 'light');
+    await expect(html).toHaveAttribute('data-docuvate-theme', 'light');
+    expect(await background(html)).toBe(await background(page.locator('body')));
+    expect(await background(html)).not.toBe(dark);
+  });
+
+  test('change an example through its properties', async ({ page }) => {
+    await page.goto('/docs/design/button');
+    await frame(page).getByRole('textbox', { name: 'label' }).fill('Ablegen');
+    await expect(frame(page).getByRole('button', { name: 'Ablegen' })).toBeVisible();
+  });
+
+  test('do not scroll inside the frame', async ({ page }) => {
+    await page.goto('/docs/design/field');
+    await expect(page.locator('.docs-design-frame')).toHaveAttribute('data-ready', 'true');
+    await expect
+      .poll(() =>
+        frame(page)
+          .locator('html')
+          .evaluate((el) => el.scrollHeight - el.clientHeight)
+      )
+      .toBeLessThanOrEqual(0);
   });
 });

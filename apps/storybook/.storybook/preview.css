@@ -31,7 +31,7 @@ body,
   gap: var(--dv-space-md);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
 }
-.sb-stack h2 {
+.sb-stack h3 {
   margin: 0 0 var(--dv-space-sm);
   font-size: var(--dv-type-section-title-size);
 }
@@ -42,6 +42,9 @@ body,
 }
 .sb-token code,
 .sb-table code {
+  padding: 0;
+  border: 0;
+  background: none;
   font-family: var(--dv-font-family-mono);
   font-size: var(--dv-font-size-xs);
   overflow-wrap: anywhere;

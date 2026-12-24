@@ -20,10 +20,11 @@ for (const [name, list, repo, expected] of [
   test(`status page incident list: ${name}`, async ({ page }) => {
     await page.route('https://raw.githubusercontent.com/**', (route) => route.abort());
     await page.route('https://api.github.com/**', (route) =>
-      route.fulfill(route.request().url().includes('/issues?') ? list : repo),
+      route.fulfill(route.request().url().includes('/issues?') ? list : repo)
     );
     await page.goto('/status/');
     await expect(page.locator('#incidents')).toContainText(expected);
-    if (expected === failed) await expect(page.locator('#incidents')).not.toContainText('Keine Störungen');
+    if (expected === failed)
+      await expect(page.locator('#incidents')).not.toContainText('Keine Störungen');
   });
 }

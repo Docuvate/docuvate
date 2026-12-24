@@ -1,0 +1,167 @@
+/* SPDX-FileCopyrightText: 2026 Thomas Faust */
+/* SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0 */
+
+/* Documentation pages. On the website they take over its colours (--page-*, see embed.js), so that
+ * only the examples show the app. */
+.doc {
+  --bg: var(--page-bg, var(--dv-color-bg));
+  --raised: var(--page-bg-raised, var(--dv-color-bg-raised));
+  --fg: var(--page-text, var(--dv-color-text));
+  --fg-muted: var(--page-text-muted, var(--dv-color-text-muted));
+  --line: var(--page-border, var(--dv-color-border));
+  --link: var(--page-accent, var(--dv-color-accent-text));
+
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--dv-space-xl) var(--dv-space-lg);
+  color: var(--fg);
+  font-family: var(--dv-font-family-sans);
+  font-size: var(--dv-font-size-md);
+  line-height: 1.7;
+}
+.embedded,
+.embedded body {
+  overflow: hidden;
+  background: var(--page-bg);
+}
+.embedded .doc {
+  max-width: none;
+  padding: 0;
+}
+.embedded .doc > :first-child {
+  margin-top: 0;
+}
+.doc h1 {
+  margin: 0;
+  font-size: var(--dv-type-display-size);
+  line-height: 1.2;
+}
+.doc-lead {
+  margin: var(--dv-space-xs) 0 var(--dv-space-lg);
+  color: var(--fg-muted);
+}
+.doc > h2,
+.doc > section > h2 {
+  margin: var(--dv-space-xl) 0 var(--dv-space-sm);
+  font-size: var(--dv-font-size-xl);
+  font-weight: var(--dv-font-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.doc > p,
+.doc > section > p {
+  max-width: 46rem;
+  margin: 0 0 var(--dv-space-md);
+}
+.doc > :is(ul, ol) {
+  max-width: 46rem;
+  margin: 0 0 var(--dv-space-md);
+  padding-left: 1.25rem;
+}
+.doc > ul {
+  list-style: disc;
+}
+.doc > ol {
+  list-style: decimal;
+}
+.doc > :is(ul, ol) > li {
+  margin: 0.35rem 0;
+}
+.doc > :is(ul, ol) > li::marker {
+  color: var(--link);
+}
+.doc a:not(.doc-canvas a) {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.doc :is(p, li, td) > code {
+  padding: 0.1em 0.35em;
+  border: var(--dv-border-width-hairline) solid var(--line);
+  border-radius: var(--dv-radius-xs);
+  background: var(--raised);
+  font-family: var(--dv-font-family-mono);
+  font-size: 0.88em;
+}
+.doc-canvas :is(p, li, td) > code {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.doc pre {
+  margin: 0 0 var(--dv-space-md);
+  padding: var(--dv-space-md);
+  overflow-x: auto;
+  border: var(--dv-border-width-hairline) solid var(--line);
+  border-radius: var(--dv-radius-lg);
+  background: var(--raised);
+  font-family: var(--dv-font-family-mono);
+  font-size: var(--dv-font-size-sm);
+  line-height: 1.6;
+}
+.doc > table,
+.doc-props {
+  width: 100%;
+  margin: 0 0 var(--dv-space-md);
+  border-collapse: collapse;
+  font-size: var(--dv-font-size-sm);
+}
+.doc > table :is(th, td),
+.doc-props :is(th, td) {
+  padding: var(--dv-space-xs) var(--dv-space-sm);
+  border-bottom: var(--dv-border-width-hairline) solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.doc > table th,
+.doc-props th {
+  color: var(--fg-muted);
+  font-weight: var(--dv-font-weight-semibold);
+}
+.doc-scroll {
+  overflow-x: auto;
+}
+.doc-props .ui {
+  min-width: 11rem;
+}
+
+/* The example itself stands on the background of the app. */
+.doc-canvas {
+  padding: var(--dv-space-lg);
+  overflow-x: auto;
+  border: var(--dv-border-width-hairline) solid var(--line);
+  border-radius: var(--dv-radius-lg);
+  background: var(--dv-color-bg);
+  color: var(--dv-color-text);
+  line-height: normal;
+}
+.doc-canvas:has(> iframe) {
+  padding: 0;
+  overflow: hidden;
+}
+.doc-canvas > iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+.doc-code {
+  margin-top: var(--dv-space-xs);
+}
+.doc-code summary {
+  width: fit-content;
+  min-height: var(--dv-control-inline-target);
+  color: var(--fg-muted);
+  font-size: var(--dv-font-size-sm);
+  cursor: pointer;
+}
+.doc-code pre {
+  margin-top: var(--dv-space-xs);
+}
+@media (max-width: 767px) {
+  .doc-canvas {
+    padding: var(--dv-space-md);
+  }
+  .doc-code summary {
+    line-height: var(--dv-control-touch-target);
+  }
+}
