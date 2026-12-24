@@ -51,7 +51,7 @@ const DE_TEXT_REPLACEMENTS: [string, string][] = [
   ['Operation', 'Operation'],
   ['Show all', 'Alle anzeigen'],
   ['Show More', SHOW_MORE_DE],
-  ['No Body', 'Kein Anfragetext'],
+  ['No Body', 'Kein Inhalt'],
 ];
 
 const ARIA_LABEL_DE: Record<string, string> = {
@@ -374,6 +374,13 @@ export function patchScalarDeChrome(root: HTMLElement): void {
   patchSafeGermanText(root);
 }
 
+/** The search opens in a dialog below <body>, outside the embed. */
+function patchSearchDialog(): void {
+  document
+    .querySelector('.scalar-modal-search input[type="search"]')
+    ?.setAttribute('placeholder', 'Suchen');
+}
+
 export function observeScalarDeChrome(root: HTMLElement): () => void {
   let debounceTimer = 0;
   let observer: MutationObserver | null = null;
@@ -381,7 +388,9 @@ export function observeScalarDeChrome(root: HTMLElement): () => void {
   const run = () => {
     observer?.disconnect();
     patchScalarDeChrome(root);
+    patchSearchDialog();
     observer?.observe(root, { childList: true, subtree: true });
+    observer?.observe(document.body, { childList: true });
   };
 
   const schedule = () => {

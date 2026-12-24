@@ -19,6 +19,7 @@ export const enContent: SiteContent = {
     product: 'Product',
     developers: 'Developers',
     assistants: 'For AI',
+    legal: 'Legal',
     privacy: 'Privacy',
     imprint: 'Imprint',
     license: 'License',
@@ -408,7 +409,14 @@ export const enContent: SiteContent = {
     pagesLabel: 'Pages in this section',
   },
   apiPage: {
-    lead: 'HTTP interface for documents, labels, and folders. Contract: `GET /v1/openapi.json` on your instance, the same description as the [interactive API reference](/docs/api).',
+    lead: 'HTTP interface for documents, labels, and folders, for automation and your own programs. Version 1 is stable. Your instance serves the same description at `GET /api/v1/openapi.json`.',
+    addressLabel: 'Address',
+    addressNote: 'With the domain of your instance.',
+    authLabel: 'Authentication',
+    authNote: 'With an [access token](/docs/service-api-keys) from the settings.',
+    contractLabel: 'Description',
+    contractDownload: 'Download OpenAPI document',
+    contractNote: 'OpenAPI 3.1 as JSON, also for code generators.',
   },
   sdks: {
     meta: {
@@ -445,7 +453,7 @@ export const enContent: SiteContent = {
     introLead:
       'Official Node and Flutter clients for the headless /v1 API. The contract and codegen follow the exported OpenAPI document.',
     introRuntimeSpec:
-      'Your instance serves the OpenAPI description at `GET /v1/openapi.json`, matching the [interactive API reference](/docs/api).',
+      'Your instance serves the OpenAPI description at `GET /api/v1/openapi.json`, matching the [interactive API reference](/docs/api).',
     introCodegenNote:
       'After API changes in your self-hosted setup: export OpenAPI and regenerate SDKs (`pnpm openapi:export`, `pnpm sdk:codegen`).',
     copyCode: 'Copy',
@@ -455,7 +463,7 @@ export const enContent: SiteContent = {
       body: 'Scripts and integrations use a service API key. The key is bound to a user and can carry document permissions.',
       steps: [
         'Set `DOCUVATE_SERVICE_API_KEYS` in `.env` as a JSON array (keyId, secret, tenantUserId, claims).',
-        'Call the API at `https://your-host/v1`.',
+        'Call the API at `https://your-host/api/v1`.',
         'Send the secret as `Authorization: Bearer <secret>` or `X-Docuvate-Api-Key`.',
       ],
     },
@@ -477,7 +485,7 @@ export const enContent: SiteContent = {
             "import { DocuvateClient } from '@docuvate/sdk';",
             '',
             'const client = new DocuvateClient({',
-            "  baseUrl: 'https://your-host/v1',",
+            "  baseUrl: 'https://your-host/api/v1',",
             '  apiKey: process.env.DOCUVATE_API_KEY,',
             '});',
             '',
@@ -515,7 +523,7 @@ export const enContent: SiteContent = {
           code: [
             'final client = DocuvateClient(',
             '  DocuvateClientConfig(',
-            "    baseUrl: 'https://your-host/v1',",
+            "    baseUrl: 'https://your-host/api/v1',",
             '    apiKey: apiKey,',
             '  ),',
             ');',

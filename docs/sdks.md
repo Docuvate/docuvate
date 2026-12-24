@@ -21,7 +21,7 @@ pnpm sdk:check               # CI: fails on drift
 import { DocuvateClient } from '@docuvate/sdk';
 
 const client = new DocuvateClient({
-  baseUrl: 'https://your-host/v1',
+  baseUrl: 'https://your-host/api/v1',
   apiKey: process.env.DOCUVATE_API_KEY,
 });
 
@@ -37,7 +37,7 @@ See [`packages/sdk-node/README.md`](../packages/sdk-node/README.md).
 ```dart
 final client = DocuvateClient(
   DocuvateClientConfig(
-    baseUrl: 'https://your-host/v1',
+    baseUrl: 'https://your-host/api/v1',
     apiKey: apiKey,
   ),
 );

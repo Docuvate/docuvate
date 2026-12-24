@@ -191,6 +191,7 @@ export type SiteContent = {
     product: string;
     developers: string;
     assistants: string;
+    legal: string;
     privacy: string;
     imprint: string;
     license: string;
@@ -223,6 +224,15 @@ export type SiteContent = {
   };
   landing: LandingContent;
   docs: DocsContent;
-  apiPage: { lead: string };
+  apiPage: {
+    lead: string;
+    addressLabel: string;
+    addressNote: string;
+    authLabel: string;
+    authNote: string;
+    contractLabel: string;
+    contractDownload: string;
+    contractNote: string;
+  };
   sdks: SdkContent;
 };

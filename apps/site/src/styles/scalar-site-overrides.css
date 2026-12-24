@@ -1,103 +1,388 @@
-/* docuvate-scalar-accent-overrides — must load after @scalar/api-reference-react/style.css */
+/*
+ * The API reference in the look of the docs pages. Loads after @scalar/api-reference-react/style.css.
+ * Colours, type and radii come from the site tokens, which switch with the theme on <html>, so there
+ * is one mapping for light and dark. It is on .scalar-app alone because the search opens outside the embed.
+ */
 
-.scalar-embed-light .scalar-app,
-.scalar-embed-light .scalar-app.light-mode {
-  --scalar-color-accent: #cb3a00;
-  --scalar-link-color: #cb3a00;
-  --scalar-link-color-hover: #cb3a00;
-  --scalar-sidebar-color-active: #cb3a00;
-  --scalar-sidebar-item-hover-color: #cb3a00;
-  --scalar-color-blue: #cb3a00;
+.scalar-app,
+.scalar-app .dark-mode,
+.scalar-app .light-mode {
+  --scalar-font: var(--dv-font-family-sans);
+  --scalar-font-code: var(--dv-font-family-mono);
+  --scalar-radius: var(--dv-radius-md);
+  --scalar-radius-lg: var(--dv-radius-lg);
+  --scalar-radius-xl: var(--dv-radius-lg);
+  --scalar-background-1: var(--dv-color-bg-raised);
+  --scalar-background-2: var(--landing-card-bg);
+  --scalar-background-3: var(--landing-section-tint);
+  --scalar-background-accent: color-mix(in oklch, var(--dv-color-accent) 12%, transparent);
+  --scalar-border-color: var(--dv-color-border);
+  --scalar-color-1: var(--dv-color-text);
+  --scalar-color-2: var(--dv-color-text-muted);
+  --scalar-color-3: var(--dv-color-text-muted);
+  --scalar-color-accent: var(--dv-color-accent);
+  --scalar-link-color: var(--dv-color-accent);
+  --scalar-link-color-hover: var(--dv-color-accent);
+  --scalar-button-1: var(--landing-vivid);
+  --scalar-button-1-hover: var(--landing-vivid-hover);
+  --scalar-button-1-color: var(--landing-vivid-on);
+  --scalar-sidebar-background-1: transparent;
+  --scalar-sidebar-border-color: transparent;
+  --scalar-sidebar-color-1: var(--dv-color-text);
+  --scalar-sidebar-color-2: var(--dv-color-text-muted);
+  --scalar-sidebar-color-active: var(--dv-color-text);
+  --scalar-sidebar-item-hover-color: var(--dv-color-text);
+  --scalar-sidebar-item-hover-background: var(--landing-section-tint);
+  --scalar-sidebar-item-active-background: color-mix(
+    in oklch,
+    var(--landing-vivid) 10%,
+    transparent
+  );
+  --scalar-sidebar-search-background: var(--landing-card-bg);
+  --scalar-sidebar-search-border-color: var(--dv-color-border);
+
+  /* Scalar names methods by colour: GET blue, POST green, PUT orange, PATCH yellow, DELETE red */
+  --scalar-color-blue: var(--api-method-get);
+  --scalar-color-green: var(--api-method-post);
+  --scalar-color-orange: var(--api-method-put);
+  --scalar-color-yellow: var(--api-method-patch);
+  --scalar-color-red: var(--api-method-delete);
 }
 
-.scalar-embed-dark .scalar-app,
-.scalar-embed-dark .scalar-app.dark-mode {
-  --scalar-color-accent: #e96f49;
-  --scalar-link-color: #e96f49;
-  --scalar-link-color-hover: #e96f49;
-  --scalar-sidebar-color-active: #e96f49;
-  --scalar-sidebar-item-hover-color: #e96f49;
-  --scalar-color-blue: #e96f49;
+html[data-docuvate-theme='dark'] .scalar-app,
+html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
+  --scalar-background-1: var(--dv-color-bg);
 }
 
-.scalar-embed .scalar-app .scalar-link,
-.scalar-embed .scalar-app a.scalar-link,
-.scalar-embed .scalar-app a.download-button,
-.scalar-embed .scalar-app button.download-button,
-.scalar-embed .scalar-app .download-button a {
-  color: var(--scalar-link-color, var(--scalar-color-accent)) !important;
+/* page frame: same width, sidebar and gap as the docs pages */
+.scalar-embed .scalar-app {
+  --scalar-custom-header-height: var(--site-header-height);
+  --scalar-sidebar-width: 15rem;
+
+  background: transparent;
 }
 
-.scalar-embed .scalar-app a.download-button:hover,
-.scalar-embed .scalar-app button.download-button:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+.scalar-embed .scalar-app .references-rendered {
+  background: transparent;
 }
 
-.scalar-embed .scalar-app a.download-button:focus-visible,
-.scalar-embed .scalar-app button.download-button:focus-visible {
-  outline: 2px solid var(--scalar-color-accent, #cb3a00);
-  outline-offset: 3px;
-  border-radius: 2px;
+@media (min-width: 1001px) {
+  .scalar-embed .scalar-app.references-layout {
+    column-gap: var(--dv-space-xl);
+  }
 }
 
-.scalar-embed .scalar-app .sidebar-heading-link-title,
-.scalar-embed .scalar-app .sidebar-group-item__folder,
-.scalar-embed .scalar-app .sidebar-group-title {
-  --scalar-sidebar-item-hover-color: var(--scalar-sidebar-color-active);
+/* DocsApiPage shows title, address, sign-in and download */
+.scalar-embed .scalar-app .section-container:has(> .introduction-section),
+.scalar-embed .scalar-app .section-flare {
+  display: none;
+}
+
+/* sidebar */
+.scalar-embed .scalar-app .sidebar {
+  border-right: 0;
+}
+
+.scalar-embed .scalar-app .sidebar-search {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  box-shadow: none;
+  border: 1px solid var(--dv-color-border);
+}
+
+.scalar-embed .scalar-app .scalar-api-references-standalone-search {
+  padding: var(--dv-space-sm) 0 0;
+}
+
+.scalar-embed .scalar-app nav.sidebar-pages {
+  padding: var(--dv-space-sm) 0 var(--dv-space-lg);
+}
+
+.scalar-embed .scalar-app .sidebar-heading {
+  align-items: center;
+  gap: 0;
+  min-height: var(--dv-control-height);
+  padding-right: var(--dv-space-xs);
+  font-size: var(--dv-font-size-sm);
+  line-height: var(--dv-font-line-height-snug);
+}
+
+.scalar-embed .scalar-app .sidebar-pages > ul > li > .sidebar-heading {
+  padding-left: 0 !important;
+}
+
+.scalar-embed .scalar-app .sidebar-heading-chevron {
+  margin: 0;
+  color: var(--dv-color-text-muted);
+}
+
+.scalar-embed .scalar-app .sidebar-heading-link {
+  align-items: center;
+  gap: var(--dv-space-xs);
+  min-width: 0;
+  padding: var(--dv-space-2xs) 0;
+  color: inherit;
 }
 
 .scalar-embed .scalar-app .sidebar-heading-link-title {
   display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.25;
-  max-width: 100%;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  font-weight: var(--dv-font-weight-regular);
+  overflow-wrap: anywhere;
 }
 
-.scalar-embed .scalar-app .sidebar-pages > li > .sidebar-heading {
-  max-height: 3.5rem;
-  overflow: hidden;
+.scalar-embed .scalar-app .sidebar-group-item__folder .sidebar-heading-link-title {
+  font-weight: var(--dv-font-weight-semibold);
 }
 
-.scalar-embed-light .scalar-app .sidebar-heading:hover .sidebar-heading-link-title {
-  color: #cb3a00 !important;
+.scalar-embed .scalar-app .active_page .sidebar-heading-link-title {
+  font-weight: var(--dv-font-weight-semibold);
 }
 
-.scalar-embed-dark .scalar-app .sidebar-heading:hover .sidebar-heading-link-title {
-  color: #e96f49 !important;
+/* operations hang on a line below their group; the current one is marked like in the docs sidebar */
+.scalar-embed .scalar-app .sidebar-group .sidebar-group {
+  width: auto;
+  margin: 0 0 var(--dv-space-xs) 1.25rem;
+  border-left: 1px solid var(--dv-color-border);
 }
 
-.scalar-embed .scalar-app a.endpoint {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: baseline !important;
-  gap: 0.35rem 0.75rem;
-  white-space: normal !important;
-  overflow: visible !important;
-  height: auto !important;
-  min-height: 1.55em;
+.scalar-embed .scalar-app .sidebar-group .sidebar-group .sidebar-heading {
+  margin-left: -1px;
+  padding-left: var(--dv-space-sm) !important;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--dv-radius-md) var(--dv-radius-md) 0;
+  font-size: var(--dv-font-size-compact);
 }
 
-.scalar-embed .scalar-app .endpoint-path {
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: unset !important;
-  overflow-wrap: anywhere !important;
-  word-break: break-word !important;
-  flex: 1 1 12rem !important;
-  min-width: 0 !important;
-  margin-left: 0 !important;
-  line-height: 1.45 !important;
+.scalar-embed .scalar-app .sidebar-group .sidebar-group .sidebar-heading::before {
+  content: none;
 }
 
-.scalar-embed .scalar-app .endpoint-method {
-  flex: 0 0 auto !important;
+.scalar-embed .scalar-app .sidebar-group .sidebar-group .active_page.sidebar-heading {
+  border-left-color: var(--landing-vivid);
+}
+
+.scalar-embed .scalar-app .sidebar-heading-type {
+  min-width: 0;
+  margin: 0;
+  overflow: visible;
+  font-size: var(--dv-font-size-2xs);
+}
+
+/* sections: one column, title, path, description, parameters, answers, example */
+.scalar-embed .scalar-app .section-container {
+  border-top: 1px solid var(--dv-color-border);
+  background: transparent;
+}
+
+.scalar-embed .scalar-app .section-container:first-of-type,
+.scalar-embed .scalar-app .section-container:has(> .introduction-section) + .section-container {
+  border-top: 0;
 }
 
 .scalar-embed .scalar-app .section {
-  scroll-margin-top: 0 !important;
+  max-width: none;
+  padding: var(--dv-space-2xl) 0;
+
+  /* a direct link ends with the title just below the header; the menu bar is 0 high on desktops */
+  scroll-margin-top: calc(
+    var(--site-header-height) + var(--api-menu-bar, 0px) + var(--dv-space-sm) - var(--dv-space-2xl)
+  ) !important;
+}
+
+.scalar-embed .scalar-app .section-header {
+  margin-bottom: var(--dv-space-xs);
+  font-size: var(--dv-font-size-xl);
+  letter-spacing: var(--dv-font-tracking-tighter);
+  line-height: var(--dv-font-line-height-tight);
+}
+
+.scalar-embed .scalar-app .section-header:has(h3) {
+  margin-bottom: var(--dv-space-sm);
+  font-size: var(--dv-font-size-lg);
+  letter-spacing: var(--dv-font-tracking-tight);
+  line-height: var(--dv-font-line-height-snug);
+}
+
+.scalar-embed .scalar-app .section-header-wrapper {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.scalar-embed .scalar-app .section-columns {
+  flex-direction: column;
+  gap: var(--dv-space-md);
+}
+
+.scalar-embed .scalar-app .section-columns:has(.examples) > .section-column,
+.scalar-embed .scalar-app .examples {
+  display: contents;
+}
+
+.scalar-embed .scalar-app .examples > .scalar-card:has(.request-card-simple) {
+  order: -1;
+}
+
+.scalar-embed .scalar-app .examples > .scalar-card {
+  margin-top: 0 !important;
+}
+
+.scalar-embed .scalar-app .section-column > .markdown,
+.scalar-embed .scalar-app .operation-details > .markdown {
+  max-width: 46rem;
+  color: var(--dv-color-text-muted);
+}
+
+.scalar-embed .scalar-app .parameter-list {
+  margin-top: var(--dv-space-md);
+}
+
+.scalar-embed .scalar-app .operation-details > .parameter-list:first-child {
+  margin-top: 0;
+}
+
+.scalar-embed .scalar-app .parameter-item-trigger {
+  padding-left: var(--dv-space-lg);
+}
+
+.scalar-embed
+  .scalar-app
+  .parameter-list-items:has(> li > .parameter-item-trigger)
+  > li
+  > .parameter-item-container {
+  padding-left: var(--dv-space-lg);
+}
+
+.scalar-embed .scalar-app .parameter-item-icon {
+  left: 0;
+}
+
+.scalar-embed .scalar-app .parameter-item-type {
+  font-size: var(--dv-font-size-compact);
+}
+
+/* method and path */
+.scalar-embed .scalar-app .endpoints {
+  padding: var(--dv-space-xs);
+  overflow: visible !important;
+  background: transparent;
+}
+
+.scalar-embed .scalar-app a.endpoint {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--dv-space-sm);
+  min-height: var(--dv-control-height);
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border-radius: var(--dv-radius-md);
+  white-space: normal;
+}
+
+.scalar-embed .scalar-app a.endpoint:hover {
+  background: var(--landing-section-tint);
+}
+
+.scalar-embed .scalar-app .endpoint-path {
+  min-width: 0;
+  margin-left: 0;
+  overflow-wrap: anywhere !important;
+  line-height: 1.45;
+}
+
+.scalar-embed .scalar-app .endpoint-method,
+.scalar-embed .scalar-app .request-method {
+  flex: none;
+  min-width: 4.5rem;
+  padding: var(--dv-space-2xs) 0;
+  border-radius: var(--dv-radius-sm);
+  background: color-mix(in srgb, currentcolor 11%, transparent);
+  font-size: var(--dv-font-size-2xs);
+  font-weight: var(--dv-font-weight-semibold);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.scalar-embed .scalar-app .request-card-simple {
+  padding: var(--dv-space-xs) var(--dv-space-sm);
+}
+
+.scalar-embed .scalar-app .request-header {
+  align-items: center;
+  gap: var(--dv-space-sm);
+  min-width: 0;
+}
+
+.scalar-embed .scalar-app .request-header .example-path {
+  min-width: 0;
+  color: var(--dv-color-text);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.scalar-embed .scalar-app .scalar-card-sticky > .scalar-card-header {
+  padding: var(--dv-space-sm) var(--dv-space-md) 0 !important;
+  border: 0;
+}
+
+.scalar-embed .scalar-app .scalar-card-header-slots {
+  flex-wrap: wrap;
+}
+
+.scalar-embed .scalar-app .scalar-card-header-tabs .scalar-card-header-title {
+  flex: 1 1 18rem;
+}
+
+.scalar-embed .scalar-app .scalar-card-header-tabs .scalar-card-header-actions {
+  padding-left: var(--dv-space-md);
+}
+
+.scalar-embed .scalar-app .scalar-card-header-title {
+  color: var(--dv-color-text);
+  text-transform: none;
+}
+
+.scalar-embed .scalar-app :focus-visible {
+  outline: 2px solid var(--dv-color-focus) !important;
+  outline-offset: 2px;
+}
+
+/* phones and tablets: the bar with the menu stays below the site header */
+.scalar-embed .scalar-app .references-mobile-header {
+  padding: 0;
+  background: var(--scalar-background-1);
+}
+
+/* the bar opens the list of endpoints with a tap anywhere on it */
+.scalar-embed .scalar-app .references-mobile-header > button {
+  position: static;
+}
+
+.scalar-embed .scalar-app .references-mobile-header > button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.scalar-embed .scalar-app .references-mobile-breadcrumbs {
+  font-size: 0;
+}
+
+.scalar-embed .scalar-app .references-mobile-breadcrumbs::before {
+  font-size: var(--dv-font-size-sm);
+}
+
+@media (max-width: 1000px) {
+  .scalar-embed .scalar-app {
+    --api-menu-bar: var(--scalar-header-height);
+  }
+
+  .scalar-embed .scalar-app .references-navigation-list {
+    padding-inline: var(--dv-space-md);
+    background: var(--scalar-background-1);
+  }
 }
 
 .scalar-embed .scalar-app .sr-only {
@@ -134,15 +419,17 @@
   box-sizing: border-box;
 }
 
-.scalar-embed .scalar-app .references-navigation-list,
-.scalar-embed .scalar-app aside.references-navigation {
-  position: sticky !important;
-  top: var(--docuvate-sidebar-sticky-top, var(--site-header-height)) !important;
-  height: auto !important;
-  max-height: none !important;
-  overflow: visible !important;
-  align-self: flex-start !important;
-  z-index: 2;
+@media (min-width: 1001px) {
+  .scalar-embed .scalar-app .references-navigation-list,
+  .scalar-embed .scalar-app aside.references-navigation {
+    position: sticky !important;
+    top: var(--docuvate-sidebar-sticky-top, var(--site-header-height)) !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    align-self: flex-start !important;
+    z-index: 2;
+  }
 }
 
 .scalar-embed .scalar-app nav.sidebar-pages {
@@ -154,24 +441,10 @@
   display: none !important;
 }
 
-.scalar-embed .scalar-app .sidebar-heading-link,
-.scalar-embed .scalar-app .sidebar-pages > li > .sidebar-heading,
-.scalar-embed .scalar-app .sidebar-pages a.endpoint {
-  display: flex !important;
-  align-items: center !important;
-}
-
-.scalar-embed .scalar-app .sidebar-heading-chevron,
-.scalar-embed .scalar-app button.toggle-nested-icon,
-.scalar-embed .scalar-app p.sidebar-heading-chevron {
-  align-self: center !important;
-}
-
 .scalar-embed .scalar-app .sidebar-search,
 .scalar-embed .scalar-app .sidebar-heading-link,
 .scalar-embed .scalar-app .sidebar-pages a,
 .scalar-embed .scalar-app .sidebar-pages button,
-.scalar-embed .scalar-app .download-button,
 .scalar-embed .scalar-app button[aria-label*='Search'],
 .scalar-embed .scalar-app .scalar-icon-button,
 .scalar-embed .scalar-app button.tab,
@@ -219,10 +492,6 @@
   justify-content: center;
 }
 
-.scalar-embed .scalar-app .scalar-card-sticky a.endpoint {
-  padding-block: 0.35rem;
-}
-
 .scalar-embed .scalar-app .scalar-icon-button {
   min-width: 2.5rem;
   min-height: 2.5rem;
@@ -235,11 +504,7 @@
 .scalar-embed .scalar-app .authentication-section button,
 .scalar-embed .scalar-app .authentication-section select,
 .scalar-embed .scalar-app .authentication-section label,
-.scalar-embed .scalar-app .authentication-section [role='button'],
-.scalar-embed .scalar-app .introduction-card-item button,
-.scalar-embed .scalar-app .introduction-card-item .scalar-button,
-.scalar-embed .scalar-app .introduction-card-item .scalar-row,
-.scalar-embed .scalar-app .introduction-card-item label {
+.scalar-embed .scalar-app .authentication-section [role='button'] {
   min-height: 2.5rem;
   min-width: 2.5rem;
   display: inline-flex;
@@ -265,10 +530,6 @@
   top: auto !important;
   overflow: hidden !important;
   max-width: 100%;
-  background: var(--scalar-background-2, var(--scalar-background-1)) !important;
-  border: 1px solid var(--scalar-border-color);
-  border-radius: var(--scalar-radius-lg);
-  margin-bottom: 0.75rem;
 }
 
 .scalar-embed .scalar-card-sticky > .scalar-card-content.custom-scroll {
@@ -277,9 +538,4 @@
   overflow: visible !important;
   height: auto !important;
   background: transparent !important;
-}
-
-.scalar-embed .scalar-card-sticky .endpoints {
-  overflow: visible !important;
-  padding-bottom: 0.35rem;
 }
