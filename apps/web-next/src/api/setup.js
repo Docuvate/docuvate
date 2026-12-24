@@ -1,0 +1,106 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+/* Creates what a person agreed to in the guided set-up, and takes it back. */
+import { freeName } from '../lib/values.js';
+import { catalogFrom, catalogRef, loadMarketplace } from '../screens/marketplace.js';
+import { labelsOf, offerText } from '../state/setup.js';
+import { SCHEMA_ICONS } from '../state/workspace.js';
+import * as Api from './actions.js';
+import { api } from './client.js';
+import { toDraft } from './workspace.js';
+
+/** What a set-up has created itself, so that exactly this can be taken back. */
+export const record = () => ({
+  before: null,
+  schemas: [],
+  tags: [],
+  folders: [],
+  assigned: [],
+  inbox: [],
+});
+
+/** Safe to repeat: what is gone already is no error. */
+export async function undoSetup(made) {
+  const gone = (e) => {
+    if (e.status !== 404) throw e;
+  };
+  for (const [doc, tag] of made.assigned) await Api.removeLabel(doc, tag).catch(gone);
+  for (const id of made.schemas) await Api.deleteSchema(id).catch(gone);
+  for (const id of made.tags) await Api.deleteLabel(id).catch(gone);
+  for (const id of made.folders) await Api.deleteFolder(id).catch(gone);
+  // A label had taken these documents out of the inbox.
+  for (const [doc, tag] of made.inbox) await Api.addLabel(doc, tag).catch(gone);
+}
+
+/** Safe to repeat: what exists already is left alone. `made` notes what is new. */
+export async function applySetup(choice, set, market, made) {
+  const [folders, schemas, tags] = await Promise.all([
+    Api.listFolders(),
+    api('/extraction-schemas'),
+    Api.listTags(),
+  ]);
+  made.before ??= new Set(tags.items.map((t) => t.id));
+  for (const name of choice.folders)
+    if (!folders.items.some((f) => !f.parentId && f.name === name))
+      made.folders.push((await Api.createFolder(name, null)).id);
+  const shipped = choice.labels.filter((name) => set?.labels.some((l) => l.name === name));
+  // An empty list would adopt the whole set.
+  if (shipped.length) await Api.adoptLabelSet(set.id, shipped);
+  const labels = choice.labels.length
+    ? (await api('/setup/labels', { method: 'POST', body: { labels: labelsOf(choice, set) } }))
+        .items
+    : [];
+  made.tags = labels.map((t) => t.id).filter((id) => !made.before.has(id));
+  /** The documents behind the proposal get the label their schema listens to. */
+  const assign = async (documentIds, tagId) => {
+    for (const doc of documentIds) {
+      const inbox = (await api('/documents/' + doc)).tags.find((t) => t.isInbox);
+      if (inbox) made.inbox.push([doc, inbox.id]);
+      await Api.addLabel(doc, tagId);
+      made.assigned.push([doc, tagId]);
+    }
+  };
+  const taken = schemas.items.map((s) => s.name);
+  for (const { id, label, documentIds } of choice.schemas) {
+    const known = schemas.items.find((s) => s.catalog?.id === id);
+    const tagId = labels[choice.labels.indexOf(label)].id;
+    if (known) {
+      await assign(documentIds, known.draft.labelIds[0] ?? tagId);
+      continue;
+    }
+    const entry = market.schemas.find((x) => x.id === id);
+    const name = freeName(entry.name, taken);
+    taken.push(name);
+    const schema = await Api.createSchema({
+      name,
+      icon: SCHEMA_ICONS.includes(entry.icon) ? entry.icon : 'file-text',
+      description: entry.description,
+      draft: toDraft({ ...catalogFrom(entry), assign: { labelIds: [tagId] } }),
+      catalog: catalogRef(entry),
+    });
+    made.schemas.push(schema.id);
+    await Api.publishSchema(schema.id);
+    await assign(documentIds, tagId);
+  }
+}
+
+const declinedKey = (userId) => `dv.setup.declined.${userId}`;
+const declined = (userId) => JSON.parse(localStorage.getItem(declinedKey(userId)) ?? '[]');
+
+/** New kinds of documents the archive has no schema for yet, or null. */
+export async function loadOffer(userId) {
+  const { proposal } = await api('/setup/offer');
+  const no = declined(userId);
+  const schemas = proposal?.schemas.filter((s) => !no.includes(s.id)) ?? [];
+  if (!schemas.length) return null;
+  const market = await loadMarketplace();
+  const nameOf = (id) => market.schemas.find((x) => x.id === id)?.name ?? id;
+  return { text: offerText(schemas, nameOf), proposal: { ...proposal, schemas } };
+}
+
+/** Not offered again in this browser. */
+export const declineOffer = (userId, { proposal }) =>
+  localStorage.setItem(
+    declinedKey(userId),
+    JSON.stringify([...declined(userId), ...proposal.schemas.map((s) => s.id)])
+  );

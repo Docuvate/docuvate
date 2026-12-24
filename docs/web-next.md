@@ -54,6 +54,13 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - `test/styles.test.js` fails when a class in the markup has no style, so lost CSS shows up before a
   release.
 - Files can be dropped anywhere on the window (`lib/useFileDrop.js`).
+- The guided set-up with the mascot (`screens/setup.js`, rules in `state/setup.js`, API module `setup`)
+  opens once per person in front of the app (`user_preferences.setup_seen`), later from the mascot and
+  the search. It reads documents, proposes schemas, labels and folders, and can be undone on its last
+  page. `GET /setup/offer` lets the mascot offer kinds of documents the archive has no schema for yet.
+  The kinds are recognized by a small linear model on the stored document vectors
+  (`setup/domain/kinds.model.json`); it fits only the encoder it was trained with.
+  Open: its recognition was measured on synthetic pages only.
 - Stored layouts from before this version still contain page backgrounds as tables until the document
   is analysed again.
 
