@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 
 import numpy as np
@@ -102,3 +103,10 @@ def test_model_file_round_trip_and_broken_files() -> None:
         tables.model_from_json({**data, "roles": ["row"]})
     with pytest.raises(ValueError, match="inputs"):
         tables.model_from_json({**data, "layers": data["layers"][1:]})
+
+
+def test_a_page_of_small_print_is_straightened_quickly() -> None:
+    page = [Block("Wort", 0.05 + 0.03 * (i % 30), 0.02 + 0.0045 * (i // 30)) for i in range(6000)]
+    started = time.perf_counter()
+    tables.straighten(tables.blocks_to_words(page))
+    assert time.perf_counter() - started < 2

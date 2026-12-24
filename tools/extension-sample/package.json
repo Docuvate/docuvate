@@ -14,12 +14,12 @@
     "@docuvate/api": "workspace:*"
   },
   "peerDependencies": {
-    "@nestjs/common": "^11.0.10",
+    "@nestjs/common": "^11.2.12",
     "typeorm": "0.3.31"
   },
   "devDependencies": {
     "@docuvate/contracts": "workspace:*",
-    "@nestjs/common": "^11.0.10",
+    "@nestjs/common": "^11.2.12",
     "@types/node": "^24.0.0",
     "typeorm": "0.3.31",
     "typescript": "^5.6.0"

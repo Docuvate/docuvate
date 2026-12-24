@@ -139,6 +139,8 @@ export const sitePublicOpenApiMetadata = {
       'Fertig ausgelesene Dokumente dieses Mandanten.',
     'Documents still queued for background re-embedding.':
       'Dokumente, die noch auf die Neuberechnung im Hintergrund warten.',
+    'Commit the image was built from; null for own builds.':
+      'Commit, aus dem das Image gebaut wurde; null bei eigenen Builds.',
     'Label id for label-scoped custom fields (`label:{tagId}:{key}`).':
       'Label-ID bei eigenen Feldern eines Labels (`label:{tagId}:{key}`).',
     'True once a person confirmed or corrected the value.':

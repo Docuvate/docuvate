@@ -301,6 +301,8 @@ export interface UserPreferencesEntity {
   locale: 'de' | 'en' | null;
   /** The view on the documents this person chose last; null until they choose one. */
   documentsView: DocumentsView | null;
+  /** Whether this person has finished or skipped the guided set-up. */
+  setupSeen: boolean;
   updatedAt: Date;
 }
 
@@ -321,6 +323,7 @@ export interface UserPreferencesRepository {
     }
   ): Promise<UserPreferencesEntity>;
   setDocumentsView(userId: string, view: DocumentsView): Promise<void>;
+  setSetupSeen(userId: string, seen: boolean): Promise<void>;
   recordArenaRating(input: {
     userId: string;
     documentId: string | null;

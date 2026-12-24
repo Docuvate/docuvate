@@ -5,6 +5,7 @@ import type {
   UpdateUserSettingsRequest,
   UserSettingsDto,
 } from '@docuvate/contracts';
+import { ApiProperty } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsIn, IsOptional, IsString, ValidateIf } from 'class-validator';
 
 import {
@@ -48,6 +49,22 @@ export class UpdateUserSettingsRequestDto implements UpdateUserSettingsRequest {
   @IsOptional()
   @IsIn(DOCUMENTS_VIEWS)
   documentsView?: DocumentsView;
+
+  @IsOptional()
+  @IsBoolean()
+  setupSeen?: boolean;
+}
+
+export class VersionResponseDto {
+  @ApiProperty({ example: '0.1.0' })
+  version!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Commit the image was built from; null for own builds.',
+  })
+  revision!: string | null;
 }
 
 export class UserSettingsResponseDto implements UserSettingsDto {
@@ -60,6 +77,7 @@ export class UserSettingsResponseDto implements UserSettingsDto {
   themePreference?: (typeof THEME_PREFERENCES)[number];
   locale?: (typeof UI_LOCALES)[number] | null;
   documentsView?: DocumentsView | null;
+  setupSeen?: boolean;
 }
 
 export class ExtractionEngineListResponseDto {

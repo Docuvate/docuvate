@@ -12,6 +12,7 @@ from docuvate_worker.infrastructure.extractors.field_value_multiline import (
 from docuvate_worker.infrastructure.extractors.field_value_normalize import (
     strip_leading_sender_label_prefixes,
 )
+from docuvate_worker.infrastructure.ml.prism.options import WRITTEN_DATE
 
 
 def _escape_label(label: str) -> str:
@@ -38,8 +39,11 @@ _DATE_FRAGMENT = re.compile(r"^\d{1,2}[./]\d{1,2}$")
 
 
 def _parse_date_field_value(raw: str) -> str | None:
-    match = _DATE_TOKEN.search(raw.strip())
-    return match.group(1) if match else None
+    match = _DATE_TOKEN.search(raw)
+    if match:
+        return match.group(1)
+    written = WRITTEN_DATE.search(raw)
+    return written.group(0) if written else None
 
 
 def _parse_currency_field_value(raw: str) -> str | None:
@@ -89,15 +93,17 @@ _DATE_REGEX_FALLBACK_CONFIDENCE = 0.55
 
 
 def _extract_inline_date_after_label(text: str, label: str) -> str | None:
-    """Match ``Label 30.12.2023`` when OCR omits the colon between label and value."""
+    """Match ``Label 30.12.2023`` or ``Label December 30, 2023``, written without a colon."""
     if not label.strip():
         return None
     for variant in _label_search_variants(label):
         esc = _escape_label(variant)
-        pattern = rf"(?im)^\s*{esc}\s+(?:vom\s+)?(\d{{2}}[./-]\d{{2}}[./-]\d{{2,4}})\b"
-        match = re.search(pattern, text)
-        if match:
-            return match.group(1)
+        for label_end in re.finditer(rf"(?im)^\s*{esc}\s+(?:vom\s+)?", text):
+            match = _DATE_TOKEN.match(text, label_end.end()) or WRITTEN_DATE.match(
+                text, label_end.end()
+            )
+            if match:
+                return match.group(0)
     return None
 
 
