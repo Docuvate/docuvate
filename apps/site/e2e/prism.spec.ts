@@ -43,3 +43,16 @@ test('sections are numbered, the sources are not', async ({ page }) => {
   expect(await numbered('zeichenfolgen')).toBe(true);
   expect(await numbered('quellen')).toBe(false);
 });
+
+for (const width of [390, 768, 1024, 1280]) {
+  test(`the text has room at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/prism/');
+    const text = (await page.locator('.prism-page .docs-article').boundingBox())!;
+    expect(text.width).toBeGreaterThanOrEqual(Math.min(width - 64, 700));
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
