@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 
 import { api } from '../../api/client.js';
 import { Badge, Btn, IconBtn, Seg, useKeydown } from '../../components/kit.js';
+import { Select } from '../../components/select.js';
 import { StateBadge, ValState, fmtVal } from '../../components/ui.js';
 import { NoPreviewError, loadLayout, loadPages } from '../../editor/documentLayout.js';
 import { boxOf, dragBox, overlap } from '../../editor/geometry.js';
@@ -307,7 +308,7 @@ export function Editor({ docId, focusKey }) {
     });
 
   useKeydown((e) => {
-    if (e.target.closest('input,textarea,select,[role=dialog],[role=menu]')) return;
+    if (e.target.closest('input,textarea,[role=combobox],[role=dialog],[role=menu]')) return;
     const mod = e.metaKey || e.ctrlKey;
     const k = e.key.toLowerCase();
     if (mod && k === 'z') {
@@ -1025,7 +1026,10 @@ export function Editor({ docId, focusKey }) {
       }
     </div>
     <footer class="status" aria-label="Ansicht">
-      <select aria-label="Darstellung" value=${rep} onChange=${(e) => setRep(e.target.value)}><option value="original">Original</option><option value="text">Erkannter Text</option></select>
+      <${Select} class="rsel" aria-label="Darstellung" value=${rep} set=${setRep} options=${[
+        ['original', 'Original'],
+        ['text', 'Erkannter Text'],
+      ]} />
       <span class="sep"></span>
       <${IconBtn} n="chevron-left" s=${14} label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)} /><span class="num">Seite ${pg} von ${source.count}</span><${IconBtn} n="chevron-right" s=${14} label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)} />
       <span class="sep"></span>

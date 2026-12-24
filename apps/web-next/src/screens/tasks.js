@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { loadDocument } from '../api/workspace.js';
 import { DateField } from '../components/dateField.js';
 import { Btn, Empty, IconBtn, useKeydown } from '../components/kit.js';
+import { Select } from '../components/select.js';
 import { Topbar } from '../components/shell.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
@@ -75,7 +76,7 @@ export function Tasks({ docId, only }) {
   const move = (d) => queue[at + d] && setCurrent(queue[at + d].id);
   useKeydown((e) => {
     if (!task || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest('input,textarea,select,[role=dialog],[role=menu]')) return;
+    if (e.target.closest('input,textarea,[role=combobox],[role=dialog],[role=menu]')) return;
     const k = e.key.toLowerCase();
     if (k === 'arrowdown' || k === 'arrowup') {
       e.preventDefault();
@@ -129,7 +130,7 @@ function ValueTask({ task, settle, busy }) {
   const absent = () => settle(() => A.decide(doc.id, f.key, 'absent'));
   useKeydown((e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if (e.target.closest('input,textarea,select,[role=dialog],[role=menu]')) return;
+    if (e.target.closest('input,textarea,[role=combobox],[role=dialog],[role=menu]')) return;
     const k = e.key.toLowerCase();
     if (k === 'enter' && text === null && !e.target.closest('button,a')) {
       e.preventDefault();
@@ -193,15 +194,13 @@ function TypeTask({ task, settle, busy }) {
     <div class="btns col">${likely.map((s, i) => html`<${Btn} key=${s.id} kind=${i ? '' : 'primary'} icon=${s.icon} disabled=${busy} onClick=${() => choose(s.id)}>${s.name}</${Btn}>`)}
     ${
       rest.length
-        ? html`<select
+        ? html`<${Select}
             aria-label="Anderes Schema"
-            value=""
+            placeholder=${likely.length ? 'Etwas anderes …' : 'Schema wählen …'}
             disabled=${busy}
-            onChange=${(e) => e.target.value && choose(e.target.value)}
-          >
-            <option value="">${likely.length ? 'Etwas anderes …' : 'Schema wählen …'}</option>
-            ${rest.map((s) => html`<option key=${s.id} value=${s.id}>${s.name}</option>`)}
-          </select>`
+            set=${choose}
+            options=${rest.map((s) => [s.id, s.name])}
+          />`
         : null
     }
     <${Btn} disabled=${busy} onClick=${() => settle(() => A.fileOnly(d.id))}>Nur ablegen, keine Angaben lesen</${Btn}></div></${Fragment}>`;
@@ -279,7 +278,7 @@ function AutomationTask({ task, settle, busy }) {
   };
   useKeydown((e) => {
     if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest('button,a,input,textarea,select,[role=dialog],[role=menu]')) return;
+    if (e.target.closest('button,a,input,textarea,[role=combobox],[role=dialog],[role=menu]')) return;
     e.preventDefault();
     reply(0);
   });
@@ -293,7 +292,7 @@ function AgentTask({ task, settle, busy }) {
   const accept = () => settle(() => A.decideAgentJob(t, true));
   useKeydown((e) => {
     if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest('button,a,input,textarea,select,[role=dialog],[role=menu]')) return;
+    if (e.target.closest('button,a,input,textarea,[role=combobox],[role=dialog],[role=menu]')) return;
     e.preventDefault();
     accept();
   });

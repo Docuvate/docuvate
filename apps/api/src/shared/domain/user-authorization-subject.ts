@@ -11,6 +11,7 @@ import type { AuthorizationSubject } from './authorization.js';
 interface SessionUserWithRole {
   id: string;
   installationRole: InstanceRole;
+  dataOwnerId?: string;
 }
 
 export function buildUserAuthorizationSubject(user: SessionUserWithRole): AuthorizationSubject {
@@ -19,6 +20,7 @@ export function buildUserAuthorizationSubject(user: SessionUserWithRole): Author
     kind: 'user',
     id: user.id,
     tenantId: INSTALLATION_TENANT_ID,
+    dataOwnerId: user.dataOwnerId ?? user.id,
     roles: isAdmin ? [INSTANCE_ROLE_ADMIN, INSTANCE_ROLE_MEMBER] : [INSTANCE_ROLE_MEMBER],
     claims: isAdmin ? ['document:*', 'admin:*'] : ['document:*'],
   };

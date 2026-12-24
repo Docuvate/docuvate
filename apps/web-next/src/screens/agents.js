@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { agentJobs } from '../api/actions.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, Menu, Page, Switch } from '../components/kit.js';
+import { Select } from '../components/select.js';
 import { NotFound } from '../components/ui.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
@@ -49,15 +50,20 @@ function Scope({ value, set }) {
   const { S } = useApp();
   const labels = S.tags.filter((t) => !t.isInbox);
   const lost = value.endsWith(':');
-  return html`<select
+  return html`<${Select}
     aria-label="Zugriff auf"
     value=${value}
-    onChange=${(e) => set(e.target.value)}
-  >
-    ${lost ? html`<option value=${value}>Nichts (Ziel wurde gelöscht)</option>` : null}
-    <option value="all">Alle Dokumente</option>
-    ${S.folders.length ? html`<optgroup label="Nur Ordner">${folderTree(S).map((f) => html`<option key=${f.id} value=${'folder:' + f.id}>${folderPath(S, f.id)}</option>`)}</optgroup>` : null}${labels.length ? html`<optgroup label="Nur Label">${labels.map((l) => html`<option key=${l.id} value=${'label:' + l.id}>${l.name}</option>`)}</optgroup>` : null}
-  </select>`;
+    set=${set}
+    options=${[
+      lost && [value, 'Nichts (Ziel wurde gelöscht)'],
+      ['all', 'Alle Dokumente'],
+      {
+        group: 'Nur Ordner',
+        options: folderTree(S).map((f) => ['folder:' + f.id, folderPath(S, f.id)]),
+      },
+      { group: 'Nur Label', options: labels.map((l) => ['label:' + l.id, l.name]) },
+    ]}
+  />`;
 }
 
 /** Name, rights and access first, then address and key, which is shown only once. */
@@ -207,7 +213,7 @@ export function Agent({ id }) {
     { t: 'Entfernen …', icon: 'trash-2', red: true, run: remove },
   ]} /></div></header>
     ${waiting.length ? html`<div class="note warn-n"><${Icon} n="circle-help" /><span><b>${plural(waiting.length, 'Ergebnis wartet', 'Ergebnisse warten')} auf Ihre Freigabe.</b> ${waiting[0].sub}</span><${Btn} kind="primary" onClick=${() => nav(taskPath(waiting[0]))}>Prüfen</${Btn}></div>` : null}
-    <h2 class="sec">Auftrag geben</h2><section class="box order"><select aria-label="Dokument" disabled=${!a.enabled} value=${doc} onChange=${(e) => setDoc(e.target.value)}><option value="">Ohne bestimmtes Dokument</option>${allowed.map((d) => html`<option key=${d.id} value=${d.id}>${d.title}</option>`)}</select><input aria-label="Auftrag" aria-invalid=${!!error} disabled=${!a.enabled} maxLength=${AGENT_LIMITS.orderMax} placeholder="Was soll der Agent tun?" value=${order} onChange=${(
+    <h2 class="sec">Auftrag geben</h2><section class="box order"><${Select} aria-label="Dokument" disabled=${!a.enabled} value=${doc} set=${setDoc} options=${[['', 'Ohne bestimmtes Dokument'], ...allowed.map((d) => [d.id, d.title])]} /><input aria-label="Auftrag" aria-invalid=${!!error} disabled=${!a.enabled} maxLength=${AGENT_LIMITS.orderMax} placeholder="Was soll der Agent tun?" value=${order} onChange=${(
       e
     ) => {
       setOrder(e.target.value);

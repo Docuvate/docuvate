@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -37,8 +38,9 @@ func hostAllowedByName(host string, allowlist []string) bool {
 
 // Ranges a hosted gateway must never reach besides loopback, link-local and private ones:
 // "this network", carrier-grade NAT (also used by overlay VPNs such as NetBird or Tailscale),
-// IETF protocol assignments, benchmarking and reserved space.
-var extraBlocked = mustCIDRs("0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4", "64:ff9b::/96", "2001:db8::/32")
+// IETF protocol assignments, benchmarking and reserved space, and the IPv6 ranges that carry an IPv4
+// address inside (NAT64, Teredo, 6to4).
+var extraBlocked = mustCIDRs("0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4", "64:ff9b::/96", "64:ff9b:1::/48", "2001::/32", "2002::/16", "2001:db8::/32")
 
 func mustCIDRs(cidrs ...string) []*net.IPNet {
 	out := make([]*net.IPNet, 0, len(cidrs))
@@ -104,15 +106,49 @@ func ResolveDialAddr(host string, port int, allowlist []string) (string, error) 
 			return "", fmt.Errorf("host not allowed")
 		}
 	}
-	return fmt.Sprintf("%s:%d", ips[0].String(), port), nil
+	return net.JoinHostPort(ips[0].String(), strconv.Itoa(port)), nil
+}
+
+// Limits for one pull operation. The customer's server may be slow or hostile: without them it
+// could hold the gateway's connection open forever or send an endless directory listing.
+const (
+	dialTimeout          = 20 * time.Second
+	operationTimeout     = 100 * time.Second // below the HTTP server's write timeout
+	maxOperationReadSize = 64 << 20
+)
+
+type limitedConn struct {
+	net.Conn
+	remaining int64 // only the SSH transport's single reader touches it
+}
+
+func (c *limitedConn) Read(p []byte) (int, error) {
+	if c.remaining <= 0 {
+		return 0, fmt.Errorf("server sent too much data")
+	}
+	if int64(len(p)) > c.remaining {
+		p = p[:c.remaining]
+	}
+	n, err := c.Conn.Read(p)
+	c.remaining -= int64(n)
+	return n, err
 }
 
 func DialSSH(addr string, config *gossh.ClientConfig) (*gossh.Client, error) {
-	dialer := &net.Dialer{Timeout: 20 * time.Second}
-	conn, err := dialer.Dial("tcp", addr)
+	return dialSSH(addr, config, operationTimeout)
+}
+
+func dialSSH(addr string, config *gossh.ClientConfig, timeout time.Duration) (*gossh.Client, error) {
+	dialer := &net.Dialer{Timeout: dialTimeout}
+	raw, err := dialer.Dial("tcp", addr)
 	if err != nil {
 		return nil, err
 	}
+	if err := raw.SetDeadline(time.Now().Add(timeout)); err != nil {
+		_ = raw.Close()
+		return nil, err
+	}
+	conn := &limitedConn{Conn: raw, remaining: maxOperationReadSize}
 	cc, chans, reqs, err := gossh.NewClientConn(conn, addr, config)
 	if err != nil {
 		_ = conn.Close()

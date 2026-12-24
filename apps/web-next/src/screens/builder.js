@@ -15,6 +15,7 @@ import {
 import { Fragment, useMemo, useRef, useState } from 'react';
 
 import { Btn, IconBtn, Menu, Seg, Switch } from '../components/kit.js';
+import { Select } from '../components/select.js';
 import { uid } from '../lib/format.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
@@ -56,11 +57,10 @@ export function Value({ type, value, set, def, label }) {
   const [text, setText] = useState(shown);
   const [error, setError] = useState(null);
   const parameters = (def?.parameters ?? []).filter((p) => p.type === type && p.name.trim());
-  const group = parameters.length
-    ? html`<optgroup label="Parameter">
-        ${parameters.map((p) => html`<option key=${p.id} value=${'p:' + p.id}>{${p.name}}</option>`)}
-      </optgroup>`
-    : null;
+  const group = parameters.length > 0 && {
+    group: 'Parameter',
+    options: parameters.map((p) => ['p:' + p.id, `{${p.name}}`]),
+  };
   const refs = S.references;
   const options = {
     schema: () => refs.schemas.map((x) => [x.id, x.name]),
@@ -70,19 +70,13 @@ export function Value({ type, value, set, def, label }) {
     agent: () => refs.agents.map((x) => [x.id, x.name]),
   }[type]?.();
   if (options) {
-    const known = isParameter(value) || options.some(([k]) => k === value);
-    return html`<select
+    return html`<${Select}
       aria-label=${label}
-      value=${known ? value : ''}
-      onChange=${(e) => {
-        const v = e.target.value;
-        if (v === '+') nav(MORE[type][0]);
-        else set(v || null);
-      }}
-    >
-      <option value="">${VALUE_TYPES[type]} wählen …</option>
-      ${group}${options.map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}${MORE[type] ? html`<option value="+">${MORE[type][1]}</option>` : null}
-    </select>`;
+      value=${value}
+      placeholder=${VALUE_TYPES[type] + ' wählen …'}
+      set=${(v) => (v === '+' ? nav(MORE[type][0]) : set(v))}
+      options=${[group, ...options, MORE[type] && ['+', MORE[type][1]]]}
+    />`;
   }
   const save = () => {
     const t = text.trim();
@@ -110,17 +104,15 @@ export function Value({ type, value, set, def, label }) {
   return html`<span class="val"
     >${
       parameters.length
-        ? html`<select
+        ? html`<${Select}
             aria-label=${label + ': Herkunft'}
             value=${isParameter(value) ? value : ''}
-            onChange=${(e) => {
+            set=${(v) => {
               setText('');
-              set(e.target.value || null);
+              set(v || null);
             }}
-          >
-            <option value="">Fester Wert</option>
-            ${group}
-          </select>`
+            options=${[['', 'Fester Wert'], group]}
+          />`
         : null
     }${
       isParameter(value)
@@ -147,15 +139,11 @@ export function Value({ type, value, set, def, label }) {
   >`;
 }
 
-const Options = ({ list }) => {
-  const groups = [...new Set(list.map((x) => x.group ?? ''))];
-  return groups.map((g) => {
-    const items = list
-      .filter((x) => (x.group ?? '') === g)
-      .map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`);
-    return g ? html`<optgroup key=${g} label=${g}>${items}</optgroup>` : items;
-  });
-};
+const grouped = (list) =>
+  [...new Set(list.map((x) => x.group ?? ''))].map((group) => ({
+    group,
+    options: list.filter((x) => (x.group ?? '') === group).map((x) => [x.id, x.name]),
+  }));
 const Card = ({ icon, title, text, children }) =>
   html`<section class="box bld" aria-label=${title}>
     <header>
@@ -179,46 +167,43 @@ function Action({ x, def, set, answer, label }) {
     (id) => answer || !['none', 'open', 'confirm', 'delete', 'off'].includes(id)
   );
   const type = automationActionValueType(x.id);
-  return html`<select
+  return html`<${Select}
       aria-label=${label + ': Aktion'}
       value=${x.id}
-      onChange=${(e) => {
-        const id = e.target.value;
+      set=${(id) =>
         set({
           id,
           value: null,
           payload: id === 'send' ? 'file' : undefined,
           order: id === 'agent' ? '' : undefined,
           ...(answer ? { field: null } : {}),
-        });
-      }}
-    >
-      ${ids.map((id) => html`<option key=${id} value=${id}>${ACTIONS[id]}</option>`)}
-    </select>
+        })}
+      options=${ids.map((id) => [id, ACTIONS[id]])}
+    />
     ${type ? html`<${Value} key=${x.id + JSON.stringify(x.value)} type=${type} value=${x.value} def=${def} label=${label + ': Ziel'} set=${(value) => set({ value })} />` : null}
     ${x.id === 'agent' ? html`<input class="ord" aria-label=${label + ': Auftrag'} maxlength=${AUTOMATION_LIMITS.textMax} placeholder="Auftrag, z. B. Prüfe „{Dokument}“ auf Auffälligkeiten." value=${x.order ?? ''} onChange=${(e) => set({ order: e.target.value })} />` : null}
     ${
       x.id === 'send'
-        ? html`<select
+        ? html`<${Select}
             aria-label=${label + ': Inhalt'}
             value=${x.payload ?? 'file'}
-            onChange=${(e) => set({ payload: e.target.value })}
-          >
-            <option value="file">Originaldatei</option>
-            <option value="csv">Daten als CSV</option>
-          </select>`
+            set=${(payload) => set({ payload })}
+            options=${[
+              ['file', 'Originaldatei'],
+              ['csv', 'Daten als CSV'],
+            ]}
+          />`
         : null
     }
     ${
       x.id === 'confirm'
-        ? html`<select
+        ? html`<${Select}
             aria-label=${label + ': Feld'}
-            value=${x.field ?? ''}
-            onChange=${(e) => set({ field: e.target.value || null })}
-          >
-            <option value="">Feld wählen …</option>
-            <${Options} list=${subjects(S.references).filter((s) => s.group)} />
-          </select>`
+            value=${x.field}
+            placeholder="Feld wählen …"
+            set=${(field) => set({ field })}
+            options=${grouped(subjects(S.references).filter((s) => s.group))}
+          />`
         : null
     }`;
 }
@@ -249,17 +234,16 @@ export function Builder({ def, set }) {
 
   const event = (e, i) => {
     const change = (p) => edit({ events: patchAt(def.events, i, p) });
-    return html`<${Fragment} key=${i}>${i ? html`<div class="or">oder</div>` : null}<div class="bl"><select aria-label="Ereignis" value=${e.id} onChange=${(x) => change({ id: x.target.value, role: null, days: null })}>${EVENTS.map(([id, l]) => html`<option key=${id} value=${id}>${l}</option>`)}</select>
+    return html`<${Fragment} key=${i}>${i ? html`<div class="or">oder</div>` : null}<div class="bl"><${Select} aria-label="Ereignis" value=${e.id} set=${(id) => change({ id, role: null, days: null })} options=${EVENTS} />
       ${
         e.id === 'near'
-          ? html`<select
+          ? html`<${Select}
                 aria-label="Welches Datum"
-                value=${e.role ?? ''}
-                onChange=${(x) => change({ role: x.target.value || null })}
-              >
-                <option value="">Datum wählen …</option>
-                ${ROLES.map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select
-              ><${Value}
+                value=${e.role}
+                placeholder="Datum wählen …"
+                set=${(role) => change({ role })}
+                options=${ROLES}
+              /><${Value}
                 key=${JSON.stringify(e.days)}
                 type="number"
                 value=${e.days}
@@ -275,25 +259,22 @@ export function Builder({ def, set }) {
     const type = automationSubjectType(c.subject, refs);
     const change = (p) => edit({ conditions: patchAt(def.conditions, i, p) });
     const operators = AUTOMATION_OPERATORS_BY_TYPE[type] ?? [];
-    return html`<${Fragment} key=${i}>${i ? html`<div class="or">${def.mode === 'any' ? 'oder' : 'und'}</div>` : null}<div class="bl"><select aria-label="Bedingung: Was" value=${type ? c.subject : ''} onChange=${(
-      e
-    ) => {
-      const next = automationSubjectType(e.target.value, refs);
+    return html`<${Fragment} key=${i}>${i ? html`<div class="or">${def.mode === 'any' ? 'oder' : 'und'}</div>` : null}<div class="bl"><${Select} aria-label="Bedingung: Was" value=${type ? c.subject : ''} placeholder="Was prüfen? …" set=${(
+      subject
+    ) =>
       change({
-        subject: e.target.value,
-        operator: AUTOMATION_OPERATORS_BY_TYPE[next]?.[0] ?? 'is',
+        subject,
+        operator: AUTOMATION_OPERATORS_BY_TYPE[automationSubjectType(subject, refs)]?.[0] ?? 'is',
         value: null,
-      });
-    }}><option value="">Was prüfen? …</option><${Options} list=${list} /></select>
+      })} options=${grouped(list)} />
       ${
         type
-          ? html`<select
+          ? html`<${Select}
               aria-label="Bedingung: Vergleich"
               value=${c.operator}
-              onChange=${(e) => change({ operator: e.target.value, ...(automationOperatorNeedsValue(e.target.value) ? {} : { value: null }) })}
-            >
-              ${operators.map((op) => html`<option key=${op} value=${op}>${operatorName(type, op)}</option>`)}
-            </select>`
+              set=${(operator) => change({ operator, ...(automationOperatorNeedsValue(operator) ? {} : { value: null }) })}
+              options=${operators.map((op) => [op, operatorName(type, op)])}
+            />`
           : null
       }
       ${type && automationOperatorNeedsValue(c.operator) ? html`<${Value} key=${c.subject + JSON.stringify(c.value)} type=${valueTypeOf(type)} value=${c.value} def=${def} label="Bedingung: Wert" set=${(value) => change({ value })} />` : null}
@@ -429,15 +410,14 @@ export function Builder({ def, set }) {
             placeholder="Name"
             value=${p.name}
             onChange=${(e) => renameParameter(i, e.target.value.replace(/[{}]/g, ''))}
-          /><select
+          /><${Select}
             aria-label=${`Parameter ${i + 1}: Art`}
             value=${p.type}
             disabled=${used}
             title=${used ? 'Wird schon benutzt' : undefined}
-            onChange=${(e) => edit({ parameters: patchAt(def.parameters, i, { type: e.target.value, value: null }) })}
-          >
-            ${Object.entries(VALUE_TYPES).map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select
-          ><${Value}
+            set=${(type) => edit({ parameters: patchAt(def.parameters, i, { type, value: null }) })}
+            options=${Object.entries(VALUE_TYPES)}
+          /><${Value}
             key=${p.type + JSON.stringify(p.value)}
             type=${p.type}
             value=${p.value}

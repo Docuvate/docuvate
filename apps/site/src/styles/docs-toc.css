@@ -167,30 +167,96 @@
   }
 }
 
+.docs-prose .docs-heading {
+  /* Keeps room for the label, so that nothing moves when it appears. */
+  padding-right: calc(2 * var(--dv-space-3xl));
+}
+
+.docs-heading-link {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+
 .docs-heading-anchor {
   position: absolute;
-  left: -2rem;
   top: 50%;
+  left: 100%;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 2.5rem;
-  min-height: var(--dv-control-height);
-  opacity: 0;
+  gap: var(--dv-space-2xs);
+  height: var(--dv-control-height-sm);
+  margin-left: var(--dv-space-xs);
+  padding: 0 var(--dv-space-xs);
+  border-radius: var(--dv-radius-control);
+  font-size: var(--dv-font-size-compact);
+  font-weight: var(--dv-font-weight-medium);
+  letter-spacing: normal;
+  white-space: nowrap;
+  text-decoration: none;
   color: var(--dv-color-accent-text);
-  transition: opacity var(--dv-motion-duration-fast) ease;
+  opacity: 0;
+  transition:
+    opacity var(--dv-motion-duration-fast) ease,
+    background-color var(--dv-motion-duration-fast) ease;
 }
 
-@media (max-width: 767px) {
-  .docs-heading-anchor {
-    display: none;
+/* A finger needs more room than the icon takes. */
+.docs-heading-anchor::before {
+  content: '';
+  position: absolute;
+  inset: calc((var(--dv-control-height-sm) - var(--dv-control-height-lg)) / 2);
+}
+
+.docs-heading-anchor[data-target] {
+  opacity: 1;
+}
+
+.docs-heading-anchor:focus-visible {
+  opacity: 1;
+  background: var(--dv-color-accent-soft);
+}
+
+.docs-heading-anchor:focus-visible::after,
+.docs-heading-anchor:not([data-state='idle'])::after {
+  content: attr(data-label);
+}
+
+@media (hover: hover) {
+  .docs-heading-link:hover .docs-heading-anchor {
+    opacity: 1;
+    background: var(--dv-color-accent-soft);
+  }
+
+  .docs-heading-link:hover .docs-heading-anchor::after {
+    content: attr(data-label);
   }
 }
 
-.docs-heading:hover .docs-heading-anchor,
-.docs-heading-anchor:focus-visible {
+/* Without a mouse there is no hover, so the icon is always there. */
+@media (hover: none) {
+  .docs-prose .docs-heading {
+    padding-right: calc(2 * var(--dv-space-2xl));
+  }
+
+  .docs-heading-anchor {
+    opacity: 1;
+  }
+
+  .docs-heading-link .docs-heading-anchor:not([data-target], :focus-visible) {
+    color: var(--dv-color-text-subtle);
+  }
+}
+
+.docs-heading-link .docs-heading-anchor:not([data-state='idle']) {
   opacity: 1;
+  background: transparent;
+  color: var(--dv-color-ok);
+}
+
+.docs-heading-link .docs-heading-anchor[data-state='failed'] {
+  color: var(--dv-color-warn);
 }
 
 @media (max-width: 767px) {
@@ -231,11 +297,5 @@
   .docs-layout {
     grid-template-columns: 14rem minmax(0, 1fr) 11.5rem;
     align-items: start;
-  }
-}
-
-@media (max-width: 767px) {
-  .docs-heading-anchor {
-    display: none;
   }
 }

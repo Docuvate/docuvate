@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { Badge, Btn, Seg } from '../../components/kit.js';
+import { Select } from '../../components/select.js';
 import { api } from '../../api/client.js';
 import { html } from '../../lib/html.js';
 import {
@@ -227,24 +228,28 @@ function Advanced({ state, busy, run, toast }) {
           ['legacy', 'Legacy'],
           ['prism', 'Prism'],
         ]} /></div>
-        <div class="form-row"><label for="ml-ranker">${SLOT_LABEL[RANKER_SLOT]}</label><select id="ml-ranker" class="input" value=${ranker} onChange=${(e) => setRanker(e.target.value)}>
-          <option value="">Vorgabe des Frameworks: ${implementationLabel(presetRanker(preset))}</option>
-          ${(slot?.implementations ?? []).filter((i) => i.implementationId !== presetRanker(preset)).map((i) => html`<option key=${i.implementationId} value=${i.implementationId}>Abweichend: ${implementationLabel(i.implementationId)}</option>`)}
-        </select></div>
+        <div class="form-row"><label for="ml-ranker">${SLOT_LABEL[RANKER_SLOT]}</label><${Select} id="ml-ranker" value=${ranker} set=${setRanker} options=${[
+          ['', 'Vorgabe des Frameworks: ' + implementationLabel(presetRanker(preset))],
+          ...(slot?.implementations ?? [])
+            .filter((i) => i.implementationId !== presetRanker(preset))
+            .map((i) => [
+              i.implementationId,
+              'Abweichend: ' + implementationLabel(i.implementationId),
+            ]),
+        ]} /></div>
         ${
           wanted === LEGACY_RANKER
             ? null
             : html`<div class="form-row">
                 <label for="ml-artifact">Modell-Artefakt</label
-                ><select
+                ><${Select}
                   id="ml-artifact"
-                  class="input"
                   value=${chosenArtifact}
+                  placeholder="Kein passendes Artefakt installiert"
                   disabled=${!artifacts.length}
-                  onChange=${(e) => setArtifactId(e.target.value)}
-                >
-                  ${artifacts.length ? artifacts.map((a) => html`<option key=${a.artifactId} value=${a.artifactId}>${a.artifactId} · ${a.fixture ? 'Testfixture' : a.releaseStatus === 'approved' ? 'freigegeben' : 'nicht freigegeben'}</option>`) : html`<option value="">Kein passendes Artefakt installiert</option>`}
-                </select>
+                  set=${setArtifactId}
+                  options=${artifacts.map((a) => [a.artifactId, `${a.artifactId} · ${a.fixture ? 'Testfixture' : a.releaseStatus === 'approved' ? 'freigegeben' : 'nicht freigegeben'}`])}
+                />
               </div>`
         }
         <div class="form-row"><label for="ml-note">Notiz</label><input id="ml-note" class="input" maxLength="200" value=${note} onInput=${(e) => setNote(e.target.value)} /></div>

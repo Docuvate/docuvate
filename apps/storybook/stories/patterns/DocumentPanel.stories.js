@@ -5,7 +5,7 @@ import { html } from '@docuvate/web-next/src/lib/html.js';
 import { Ctx } from '@docuvate/web-next/src/state/context.js';
 import { setLabelNames, setSchemaGlobals } from '@docuvate/web-next/src/state/workspace.js';
 import { useState } from 'react';
-import { expect } from 'storybook/test';
+import { expect, screen } from 'storybook/test';
 
 const FOLDERS = [
   { id: 'f1', name: 'Haushalt', parentId: null },
@@ -46,7 +46,8 @@ export const Fields = {
   parameters: { text: { de: ['Felder eines Dokuments'], en: ['Fields of a document'] } },
   render: () => html`<${Panel} />`,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.selectOptions(canvas.getByLabelText('Label hinzufügen'), 'Rechnung');
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Label hinzufügen' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Rechnung' }));
     await expect(canvas.getByRole('button', { name: 'Label entfernen: Rechnung' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Label entfernen: Steuer' }));
     await expect(canvas.queryByRole('button', { name: 'Label entfernen: Steuer' })).toBeNull();

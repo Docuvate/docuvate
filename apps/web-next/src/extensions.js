@@ -9,7 +9,8 @@
  *   errorTexts?: { key: text } for the error keys of its API
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
  *     `close()` to go on to the app and `signOut()`
- * `ctx` is { api, toast, user, errorText }. Sections draw into their own container, so an extension needs no
+ * `ctx` is { api, toast, user, errorText }; sections also get `ask` and `select(props)`, which returns an
+ * element with the app's dropdown (props as in components/select.js). Sections draw into their own container, so an extension needs no
  * access to this app's React. */
 const BASE = import.meta.env?.BASE_URL ?? '/';
 

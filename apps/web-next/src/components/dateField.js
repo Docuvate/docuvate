@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Date field: type the date or pick it in a calendar. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 
 import { html } from '../lib/html.js';
 import {
@@ -16,6 +15,8 @@ import {
   weekStart,
 } from '../lib/values.js';
 import { Btn, IconBtn } from './kit.js';
+import { Popover } from './popover.js';
+import { Select } from './select.js';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) =>
   showDate(`2026-${String(i + 1).padStart(2, '0')}-01`, { month: 'long' })
@@ -23,7 +24,6 @@ const MONTHS = Array.from({ length: 12 }, (_, i) =>
 // 5 January 2026 is a Monday.
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays('2026-01-05', i));
 const YEARS = Array.from({ length: 201 }, (_, i) => 1900 + i);
-const GAP = 8;
 
 /**
  * `value` is an ISO date or ''. `set(iso, text)` runs with every change: `iso` is '' for an empty
@@ -104,43 +104,15 @@ export function DateField({ value, set, commit, label, error, disabled, ...p }) 
 }
 
 function Calendar({ anchor, value, pick, close }) {
-  const [day, setDay] = useState(value || today()),
-    [place, setPlace] = useState(null);
-  const pop = useRef(null),
+  const [day, setDay] = useState(value || today());
+  const grid = useRef(null),
     // Arrow keys take the focus along; the buttons and lists of the head keep theirs.
     follow = useRef(true);
-  useLayoutEffect(() => {
-    const put = () => {
-      const r = anchor.current.getBoundingClientRect(),
-        { offsetWidth: w, offsetHeight: h } = pop.current;
-      const below = r.top < innerHeight - r.bottom || r.top < h + GAP;
-      const top = below ? r.bottom + GAP / 2 : r.top - h - GAP / 2;
-      setPlace({
-        left: Math.max(GAP, Math.min(r.right - w, innerWidth - w - GAP)),
-        top: Math.max(GAP, Math.min(top, innerHeight - h - GAP)),
-      });
-    };
-    const out = (e) => {
-      if (!pop.current?.contains(e.target) && !anchor.current?.contains(e.target)) close();
-    };
-    const away = () => close();
-    put();
-    addEventListener('pointerdown', out, true);
-    addEventListener('scroll', put, true);
-    addEventListener('resize', put);
-    addEventListener('docuvate:navigate', away);
-    return () => {
-      removeEventListener('pointerdown', out, true);
-      removeEventListener('scroll', put, true);
-      removeEventListener('resize', put);
-      removeEventListener('docuvate:navigate', away);
-    };
-  }, []);
   useEffect(() => {
-    if (!follow.current || !place) return;
-    pop.current.querySelector('[role=gridcell][tabindex="0"]').focus({ preventScroll: true });
+    if (!follow.current) return;
+    grid.current.querySelector('[role=gridcell][tabindex="0"]').focus({ preventScroll: true });
     follow.current = false;
-  }, [day, !!place]);
+  }, [day]);
 
   const move = (next) => {
     follow.current = true;
@@ -163,7 +135,7 @@ function Calendar({ anchor, value, pick, close }) {
       e.preventDefault();
       close(true);
     } else if (e.key === 'Tab') {
-      const all = [...pop.current.querySelectorAll('button,select')].filter((x) => x.tabIndex >= 0);
+      const all = [...e.currentTarget.querySelectorAll('button')].filter((x) => x.tabIndex >= 0);
       const edge = e.shiftKey ? all[0] : all.at(-1);
       if (document.activeElement !== edge) return;
       e.preventDefault();
@@ -174,36 +146,26 @@ function Calendar({ anchor, value, pick, close }) {
   const years = YEARS.includes(year) ? YEARS : [...YEARS, year].sort((a, b) => a - b);
   const days = monthGrid(day);
   const name = showDate(day, { month: 'long', year: 'numeric' });
-  return createPortal(
-    html`<div
-      ref=${pop}
-      class="pop ui date-pop"
-      role="dialog"
-      aria-label="Datum wählen"
-      style=${place ?? { visibility: 'hidden' }}
-      onKeyDown=${key}
-      onClick=${(e) => e.stopPropagation()}
-    >
+  return html`<${Popover} anchor=${anchor} close=${() => close()} align="right" class="date-pop" role="dialog" aria-label="Datum wählen" onKeyDown=${key}>
       <div class="date-h">
         <${IconBtn} n="chevron-left" label="Voriger Monat" onClick=${() => setDay(shiftMonth(day, -1))} />
-        <select
+        <${Select}
           aria-label="Monat"
           value=${month}
-          onChange=${(e) => setDay(shiftMonth(day, e.target.value - month))}
-        >
-          ${MONTHS.map((m, i) => html`<option key=${m} value=${i + 1}>${m}</option>`)}
-        </select>
-        <select
+          set=${(m) => setDay(shiftMonth(day, m - month))}
+          options=${MONTHS.map((m, i) => [i + 1, m])}
+        />
+        <${Select}
           aria-label="Jahr"
           value=${year}
-          onChange=${(e) => setDay(shiftMonth(day, (e.target.value - year) * 12))}
-        >
-          ${years.map((y) => html`<option key=${y}>${y}</option>`)}
-        </select>
+          set=${(y) => setDay(shiftMonth(day, (y - year) * 12))}
+          options=${years.map((y) => [y, String(y)])}
+        />
         <${IconBtn} n="chevron-right" label="Nächster Monat" onClick=${() => setDay(shiftMonth(day, 1))} />
       </div>
       <span class="sr" aria-live="polite">${name}</span>
       <div
+        ref=${grid}
         role="grid"
         aria-label=${name}
         onKeyDown=${(e) => {
@@ -242,7 +204,5 @@ function Calendar({ anchor, value, pick, close }) {
       <div class="date-f">
         <${Btn} kind="ghost sm" onClick=${() => pick(today())}>Heute</${Btn}>${value ? html`<${Btn} kind="ghost sm" onClick=${() => pick('')}>Leeren</${Btn}>` : null}
       </div>
-    </div>`,
-    document.body
-  );
+  </${Popover}>`;
 }

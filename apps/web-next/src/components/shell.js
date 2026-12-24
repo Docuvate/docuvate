@@ -16,6 +16,7 @@ import { useApp } from '../state/context.js';
 import { STAGES } from '../state/fieldTypes.js';
 import { documentsPath, folderPath, folderTree, isBusy } from '../state/model.js';
 import { Btn, Dialog, IconBtn, Menu } from './kit.js';
+import { Select } from './select.js';
 
 const STRUCTURE = [
   ['schemas', 'Schemas', 'blocks'],
@@ -295,6 +296,6 @@ export function ImportDrawer() {
           </div>`
         : null
     }
-    <label class="field"><span>Ablegen in</span><select value=${folder} onChange=${(e) => setFolder(e.target.value)}><option value="">Kein Ordner</option>${folderTree(S).map((f) => html`<option key=${f.id} value=${f.id}>${'\u00a0'.repeat(f.depth * 3)}${f.name}</option>`)}</select></label>
+    <label class="field"><span>Ablegen in</span><${Select} value=${folder} set=${setFolder} options=${[['', 'Kein Ordner'], ...folderTree(S).map((f) => [f.id, '\u00a0'.repeat(f.depth * 3) + f.name])]} /></label>
     <p class="soft">Docuvate liest die Dateien im Hintergrund. Regelmäßig aus Postfach oder Scanner holen? Richten Sie einen <a href=${BASE + 'connectors'} onClick=${close}>Konnektor</a> ein.</p></${Dialog}>`;
 }

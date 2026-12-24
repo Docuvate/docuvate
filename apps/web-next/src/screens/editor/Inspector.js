@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { DateField } from '../../components/dateField.js';
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
+import { Select } from '../../components/select.js';
 import { ValState, confTone, fmtVal } from '../../components/ui.js';
 import { pct } from '../../lib/format.js';
 import { BASE, html } from '../../lib/html.js';
@@ -15,6 +16,12 @@ import { SCHEMAS } from '../../state/workspace.js';
 import { LabelChips, LabelField, SchemaField } from './fields.js';
 import { TYPE_COLOR, TYPE_NAME } from './types.js';
 
+const ROW_ROLES = [
+  ['header', 'Kopf'],
+  ['data', 'Daten'],
+  ['section', 'Abschnitt'],
+  ['total', 'Summe'],
+];
 export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCell, onDelete }) {
   const { S, A } = useApp();
   const [val, setVal] = useState('');
@@ -53,15 +60,12 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
           </dd>
           <dt>Ordner</dt>
           <dd>
-            <select
-              class="input"
+            <${Select}
               aria-label="Ordner"
               value=${doc.folder}
-              onChange=${(e) => A.moveDocs([doc.id], e.target.value)}
-            >
-              <option value="all">Kein Ordner</option>
-              ${folderTree(S).map((f) => html`<option key=${f.id} value=${f.id}>${folderPath(S, f.id)}</option>`)}
-            </select>
+              set=${(id) => A.moveDocs([doc.id], id)}
+              options=${[['all', 'Kein Ordner'], ...folderTree(S).map((f) => [f.id, folderPath(S, f.id)])]}
+            />
           </dd>
           <dt>Labels</dt>
           <dd>
@@ -94,7 +98,7 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
       : html`<div class="section-t">Geometrie</div><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${remove}`;
   if (o.type === 'field') {
     if (!field)
-      return html`${head}<div style=${{ padding: 'var(--dv-space-sm)' }}><div class="form-row"><label for="insp-fieldkey">Feld</label><select id="insp-fieldkey" class="input" value="" onChange=${(e) => e.target.value && onChange({ key: e.target.value, apiKey: undefined, label: schema?.fields.find((x) => x.key === e.target.value)?.name })}><option value="">Feld wählen …</option>${(schema?.fields || []).map((x) => html`<option key=${x.key} value=${x.key}>${x.name}</option>`)}</select></div>
+      return html`${head}<div style=${{ padding: 'var(--dv-space-sm)' }}><div class="form-row"><label for="insp-fieldkey">Feld</label><${Select} id="insp-fieldkey" placeholder="Feld wählen …" set=${(key) => onChange({ key, apiKey: undefined, label: schema.fields.find((x) => x.key === key)?.name })} options=${(schema?.fields || []).map((x) => [x.key, x.name])} /></div>
       ${schema ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Der Text im Bereich wird zum Wert des Feldes; die Markierung lernt Docuvate als Beispiel.</p>` : html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Ordnen Sie zuerst ein Schema zu.</p>`}${geom}</div>`;
     const done = ['confirmed', 'corrected'].includes(field.st);
     return html`${head}
@@ -154,7 +158,7 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
       const role = (o.roles || {})[cell.r] || 'data';
       return html`${head}<div style=${{ padding: 'var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-xs)' }}><b>Zelle Zeile ${cell.r + 1}, Spalte ${cell.c + 1}</b>
         <div class="form-row"><label for="insp-cell">Inhalt</label><input id="insp-cell" key=${o.id + cell.r + ':' + cell.c + txt} class="input" defaultValue=${txt} onBlur=${(e) => e.target.value !== txt && onCell(cell.r, cell.c, e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} /></div>
-        <div class="form-row"><label for="insp-role">Zeilenrolle</label><select id="insp-role" class="input" value=${role} onChange=${(e) => onChange({ roles: { ...(o.roles || {}), [cell.r]: e.target.value } })}><option value="header">Kopf</option><option value="data">Daten</option><option value="section">Abschnitt</option><option value="total">Summe</option></select></div>${remove}</div>`;
+        <div class="form-row"><label for="insp-role">Zeilenrolle</label><${Select} id="insp-role" value=${role} set=${(v) => onChange({ roles: { ...(o.roles || {}), [cell.r]: v } })} options=${ROW_ROLES} /></div>${remove}</div>`;
     }
     return html`${head}<div style=${{ padding: 'var(--dv-space-sm)' }}>
       <div class="form-row"><label>Art</label><span>${o.semantic ?? 'Tabelle'}</span></div>
