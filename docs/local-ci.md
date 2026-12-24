@@ -4,6 +4,8 @@ Run the same jobs as GitHub Actions locally before opening a pull request.
 
 **Prerequisites:** Runtimes from `.tool-versions` (asdf: `asdf install`), and Docker.
 
+`.tool-versions` is the source for all runtime versions. To raise Node.js or Python, change the image in one Dockerfile and run `node scripts/ci/sync-tool-versions.mjs`. On Dependabot pull requests, `.github/workflows/dependabot-runtime-pins.yml` does this. A new Python minor version also needs `apps/worker/pyproject.toml` and its lock file changed by hand.
+
 ## Runner
 
 ```bash
@@ -42,12 +44,12 @@ Mac / local Docker Desktop: use normal Docker; skip the agent script unless you 
 
 ## Jobs
 
-| Workflow job | Local command (summary) |
-|--------------|-------------------------|
-| **lint-test** | `pnpm install`, Flutter, steps in `.github/workflows/ci.yml` |
-| **db-migrate-fresh** | `postgres:18.6-alpine` + migration roundtrip check |
-| **integration-test** | API integration tests + worker integration pytest |
-| **docker-build** | `docker compose -f docker-compose.yml build web api` |
-| **compose-smoke** | `docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build …` |
+| Workflow job         | Local command (summary)                                                         |
+| -------------------- | ------------------------------------------------------------------------------- |
+| **lint-test**        | `pnpm install`, Flutter, steps in `.github/workflows/ci.yml`                    |
+| **db-migrate-fresh** | `postgres:18.6-alpine` + migration roundtrip check                              |
+| **integration-test** | API integration tests + worker integration pytest                               |
+| **docker-build**     | `docker compose -f docker-compose.yml build web api`                            |
+| **compose-smoke**    | `docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build …` |
 
 Use **`docker compose --progress plain`** (Compose v5) when you want full build logs.

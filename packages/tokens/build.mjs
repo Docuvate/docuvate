@@ -75,13 +75,15 @@ function buildStaticCss(tokens) {
   return lines.join('\n');
 }
 
+// No transition at all: a tiny duration on `*` starts one on every element for every change, and
+// inherited colours then lag behind a theme switch.
 const REDUCED_MOTION_CSS = `@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: none !important;
     scroll-behavior: auto !important;
   }
 }
