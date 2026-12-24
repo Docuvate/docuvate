@@ -13,6 +13,11 @@
 }
 
 @media (max-width: 1099px) {
+  /* No sidebar here, so the text gets the whole width. */
+  .docs-layout.prism-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .prism-page .docs-article {
     margin-inline: auto;
   }
