@@ -16,11 +16,13 @@ describe('isPlausibleExtractedDateValue', () => {
     expect(isPlausibleExtractedDateValue(' 16.06.2024 ')).toBe(true);
     expect(isPlausibleExtractedDateValue('2024-06-16')).toBe(true);
     expect(isPlausibleExtractedDateValue('16/06/2024')).toBe(true);
+    expect(isPlausibleExtractedDateValue('June 16, 2024')).toBe(true);
   });
 
   it('rejects label bleed-through and empty values', () => {
     expect(isPlausibleExtractedDateValue('Ist-Technologie:')).toBe(false);
     expect(isPlausibleExtractedDateValue('NW-2026-0042')).toBe(false);
+    expect(isPlausibleExtractedDateValue('Fällig 16.06.2024')).toBe(false);
     expect(isPlausibleExtractedDateValue('')).toBe(false);
     expect(isPlausibleExtractedDateValue('   ')).toBe(false);
   });

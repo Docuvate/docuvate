@@ -5,12 +5,12 @@ import {
   type DeadlineListDto,
   isAmountFieldRole,
   isDateFieldRole,
+  parseDateValue,
   type UnreadableDeadlineDto,
 } from '@docuvate/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { ValidationError } from '../../../shared/domain/errors.js';
-import { parseDateValue } from '../../search/domain/normalize-field-value.js';
 import { activeDefinition } from '../domain/extraction-schema.js';
 import { PgDeadlineRepository } from '../infrastructure/pg-deadline.repository.js';
 import { PgExtractionSchemaRepository } from '../infrastructure/pg-extraction-schema.repository.js';
