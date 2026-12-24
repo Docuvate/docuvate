@@ -109,6 +109,9 @@ if (fs.existsSync(cssPath)) {
     if (!css.includes(`${t.cssVar}: ${t.cssValue};`))
       fail(`dist/css/tokens.css is stale for ${t.cssVar}; run the build`);
   }
+  // A duration on every element would animate each theme switch (see REDUCED_MOTION_CSS).
+  if (/transition-duration:[^;]*!important/.test(css))
+    fail('reduced motion must turn transitions off, not shorten them');
 } else {
   fail('dist/css/tokens.css missing; run pnpm --filter @docuvate/tokens build');
 }

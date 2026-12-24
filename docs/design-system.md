@@ -51,7 +51,7 @@ Inbox, suggestion and label-preset colours have their own tokens (see the catalo
 - **Borders and focus:** `--dv-border-width-hairline` / `thick`; focus rings use `--dv-focus-ring-width` (2px) and `--dv-focus-ring-offset` with `--dv-color-focus`.
 - **Elevation:** `--dv-elevation-0…4` (flat → overlay). Cards use `elevation-1`; popovers `elevation-3`; dialogs `elevation-4`.
 - **Layers:** z-index only via `--dv-z-*` (base, sticky, dropdown, drawer, modal, popover, toast, tour); 1 and 2 may order the parts of one component.
-- **Motion:** `--dv-motion-duration-instant|fast|normal|slow` with `--dv-motion-easing-standard|emphasized|enter|exit`. `prefers-reduced-motion: reduce` collapses all animation and transition durations (emitted by the token build).
+- **Motion:** `--dv-motion-duration-instant|fast|normal|slow` with `--dv-motion-easing-standard|emphasized|enter|exit`. `prefers-reduced-motion: reduce` collapses all animation durations and turns transitions off (emitted by the token build).
 - **States:** `--dv-state-disabled-opacity`, `--dv-state-hover-mix`, `--dv-state-pressed-mix`, `--dv-state-selected-mix`.
 
 ## Layout

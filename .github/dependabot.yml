@@ -10,6 +10,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # One pull request for all Node images. dependabot-runtime-pins.yml adds the matching
+    # .tool-versions change, for Python too.
+    groups:
+      node:
+        patterns:
+          - node
     labels:
       - dependencies
       - container-images
