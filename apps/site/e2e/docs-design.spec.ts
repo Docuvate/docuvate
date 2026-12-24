@@ -35,7 +35,7 @@ test.describe('design pages', () => {
     await expect(html).toHaveAttribute('data-docuvate-theme', 'dark');
     const dark = await background(html);
     expect(dark).toBe(await background(page.locator('body')));
-    await page.locator('.site-header .theme-toggle, .site-header .icon-btn').first().click();
+    await page.locator('.site-header .theme-toggle').first().click();
     await expect(html).toHaveAttribute('data-docuvate-theme', 'light');
     expect(await background(html)).toBe(await background(page.locator('body')));
     expect(await background(html)).not.toBe(dark);

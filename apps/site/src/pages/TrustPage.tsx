@@ -195,10 +195,10 @@ export function TrustPage() {
         <h1>{c.title}</h1>
         <p className="schemas-lead">{c.lead}</p>
         <div className="schemas-actions">
-          <a className="btn btn-primary" href="/status/">
+          <a className="btn primary lg" href="/status/">
             <ShieldCheck size={16} aria-hidden="true" /> {c.statusCta}
           </a>
-          <Link className="btn btn-secondary" to={localizePath('/datenschutz')}>
+          <Link className="btn lg" to={localizePath('/datenschutz')}>
             {c.privacyCta}
           </Link>
         </div>

@@ -77,10 +77,12 @@ The web app's building blocks live in `apps/web-next/src/components/kit.js`, the
 - **On the website too:** a shared component has its own CSS file and a small `.d.ts` next to it, takes
   its language as a property and imports only the symbols it shows (`Glyph`). The website imports it from
   `@docuvate/web-next/src/components/`. So far these are `CodeBlock` and `Select`, with the look of all
-  fields in `field.css` (class `input`) and of popups in `popover.css`. A popup takes the theme of the
+  fields in `field.css` (class `input`) and of popups in `popover.css`. Buttons, badges, tags, filters
+  and search share `controls.css`; the website writes them as plain elements, mostly links, with the
+  class names below. `btn lg` is the size for the main step of a website page. A popup takes the theme of the
   part of the page it belongs to (`data-docuvate-theme`).
 - Each has exactly one style rule. Extensions of the hosted edition that build plain elements use the
-  same class names (`btn`, `icon`, `switch`, `seg`, `badge` plus tone).
+  same class names (`btn`, `icon`, `switch`, `seg`, `badge` plus tone, `tagc`, `fchip`, `search`).
 
 ### Fields
 

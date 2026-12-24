@@ -20,13 +20,13 @@ function localeSwitchHref(target: SiteLocale, { pathname, hash }: Location): str
   return isScalarApiHash(hash) ? `${path}${hash}` : path;
 }
 
-function LocaleSwitcher({ locale, onDarkHero }: { locale: SiteLocale; onDarkHero: boolean }) {
+function LocaleSwitcher({ locale }: { locale: SiteLocale }) {
   const location = useLocation();
   const targetLocale: SiteLocale = locale === 'de' ? 'en' : 'de';
   const href = localeSwitchHref(targetLocale, location);
   return (
     <Link
-      className={`btn btn-ghost locale-switch${onDarkHero ? ' locale-switch-on-hero' : ''}`}
+      className="btn ghost locale-switch"
       to={href}
       hrefLang={targetLocale === 'en' ? 'en' : 'de'}
     >
@@ -35,7 +35,7 @@ function LocaleSwitcher({ locale, onDarkHero }: { locale: SiteLocale; onDarkHero
   );
 }
 
-function ThemeToggle({ onDarkHero }: { onDarkHero: boolean }) {
+function ThemeToggle() {
   const { theme, setTheme } = useDocuvateTheme();
   const { locale } = useLocale();
   const label = locale === 'de' ? 'Farbschema umschalten' : 'Toggle color theme';
@@ -45,12 +45,7 @@ function ThemeToggle({ onDarkHero }: { onDarkHero: boolean }) {
   }
 
   return (
-    <button
-      type="button"
-      className={`icon-btn icon-btn-touch theme-toggle${onDarkHero ? ' icon-btn-on-hero' : ''}`}
-      onClick={toggle}
-      aria-label={label}
-    >
+    <button type="button" className="icon theme-toggle" onClick={toggle} aria-label={label}>
       {theme === 'light' ? <Moon size={20} aria-hidden /> : <Sun size={20} aria-hidden />}
     </button>
   );
@@ -81,10 +76,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const betaPath = localizePath('/#beta');
   const headerCtaLabel = content.landing.hero.primaryCta;
   const headerCta = (
-    <Link
-      className={`btn btn-primary header-cta${onLanding ? ' landing-btn-primary' : ''}`}
-      to={betaPath}
-    >
+    <Link className="btn primary header-cta" to={betaPath}>
       {headerCtaLabel}
     </Link>
   );
@@ -106,15 +98,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </a>
           </nav>
           <div className="site-header-actions">
-            <ThemeToggle onDarkHero={onLanding} />
-            <LocaleSwitcher locale={locale} onDarkHero={onLanding} />
+            <ThemeToggle />
+            <LocaleSwitcher locale={locale} />
             {headerCta}
-            <MobileNav
-              onLanding={onLanding}
-              ctaTo={betaPath}
-              ctaLabel={headerCtaLabel}
-              ctaLandingPrimary={onLanding}
-            />
+            <MobileNav onLanding={onLanding} ctaTo={betaPath} ctaLabel={headerCtaLabel} />
           </div>
         </div>
       </header>

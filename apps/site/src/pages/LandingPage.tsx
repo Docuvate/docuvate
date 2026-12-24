@@ -108,11 +108,11 @@ export function LandingPage() {
             </h1>
             <p className="lp-lead">{l.hero.lead}</p>
             <div className="lp-actions">
-              <Link className="btn btn-primary btn-lg landing-btn-primary" to={betaAnchor}>
+              <Link className="btn primary lg" to={betaAnchor}>
                 {l.hero.primaryCta}
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <Link className="btn btn-secondary btn-lg" to={localizePath('/#how')}>
+              <Link className="btn lg" to={localizePath('/#how')}>
                 {l.hero.secondaryCta}
               </Link>
             </div>
@@ -266,7 +266,7 @@ export function LandingPage() {
           </header>
           <div className="lp-editions">
             <article className="lp-edition lp-edition-featured">
-              <p className="lp-edition-tag">{l.editions.beta.tag}</p>
+              <p className="badge acc">{l.editions.beta.tag}</p>
               <h3>{l.editions.beta.title}</h3>
               <ul>
                 {l.editions.beta.points.map((p) => (
@@ -276,12 +276,12 @@ export function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <Link className="btn btn-primary landing-btn-primary" to={betaAnchor}>
+              <Link className="btn primary lg" to={betaAnchor}>
                 {l.editions.beta.cta}
               </Link>
             </article>
             <article className="lp-edition">
-              <p className="lp-edition-tag">{l.editions.community.tag}</p>
+              <p className="badge acc">{l.editions.community.tag}</p>
               <h3>{l.editions.community.title}</h3>
               <ul>
                 {l.editions.community.points.map((p) => (
@@ -292,10 +292,7 @@ export function LandingPage() {
                 ))}
               </ul>
               <div className="lp-edition-actions">
-                <Link
-                  className="btn btn-secondary"
-                  to={localizePath('/docs/self-hosting#quickstart')}
-                >
+                <Link className="btn lg" to={localizePath('/docs/self-hosting#quickstart')}>
                   {l.editions.community.cta}
                 </Link>
                 <a className="lp-textlink" href={GITHUB_URL} target="_blank" rel="noreferrer">

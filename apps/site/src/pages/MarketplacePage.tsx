@@ -226,9 +226,10 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
       </nav>
 
       <div className="schemas-filter">
-        <label className="schemas-search">
+        <label className="search">
           <Search size={16} aria-hidden="true" />
           <input
+            className="input"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -236,13 +237,13 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
             aria-label={de ? 'Marktplatz durchsuchen' : 'Search the marketplace'}
           />
         </label>
-        <div className="schemas-chips" role="group" aria-label={de ? 'Kategorie' : 'Category'}>
+        <div className="chips" role="group" aria-label={de ? 'Kategorie' : 'Category'}>
           {[{ id: 'all' }, ...categories].map((c) => (
             <button
               key={c.id}
               type="button"
               aria-pressed={category === c.id}
-              className={category === c.id ? 'on' : undefined}
+              className="fchip"
               onClick={() => setCategory(c.id)}
             >
               {c.id === 'all' ? (de ? 'Alle' : 'All') : catLabel(c.id)}
@@ -264,10 +265,10 @@ export function MarketplacePage({ tab }: { tab: MarketTab }) {
                   <span className="schemas-card-meta">{meta(e)}</span>
                   <span className="schemas-card-desc">{describe(e)}</span>
                   {'labels' in e ? (
-                    <span className="labels-chips">
+                    <span className="chips">
                       {e.labels.slice(0, 4).map((l) => (
-                        <span key={l.name} className="labels-chip">
-                          <span className="labels-dot" style={{ background: dotColor(l.color) }} />
+                        <span key={l.name} className="tagc">
+                          <span className="cdot" style={{ background: dotColor(l.color) }} />
                           {l.name}
                         </span>
                       ))}
@@ -334,10 +335,10 @@ export function AutomationDetailPage() {
         </div>
       </header>
       <div className="schemas-actions">
-        <a className="btn btn-primary" href={`${APP_MARKETPLACE}/automations`}>
+        <a className="btn primary lg" href={`${APP_MARKETPLACE}/automations`}>
           {de ? 'Im Marktplatz der App öffnen' : 'Open in the app marketplace'}
         </a>
-        <Link className="btn btn-secondary" to={localizePath('/#beta')}>
+        <Link className="btn lg" to={localizePath('/#beta')}>
           {de ? 'Noch kein Konto? Zur Beta' : 'No account yet? Join the beta'}
         </Link>
       </div>
@@ -364,9 +365,9 @@ export function AutomationDetailPage() {
               <div>
                 <dt>{de ? 'Und fragt Sie' : 'And asks you'}</dt>
                 <dd>{flow.question}</dd>
-                <dd className="labels-chips">
+                <dd className="chips">
                   {flow.answers.map((x) => (
-                    <span key={x} className="labels-chip">
+                    <span key={x} className="tagc">
                       {x}
                     </span>
                   ))}
@@ -432,10 +433,10 @@ export function LabelSetDetailPage() {
         </div>
       </header>
       <div className="schemas-actions">
-        <a className="btn btn-primary" href={adoptLabelsUrl(entry)}>
+        <a className="btn primary lg" href={adoptLabelsUrl(entry)}>
           {de ? 'In Docuvate übernehmen' : 'Adopt in Docuvate'}
         </a>
-        <Link className="btn btn-secondary" to={localizePath('/#beta')}>
+        <Link className="btn lg" to={localizePath('/#beta')}>
           {de ? 'Noch kein Konto? Zur Beta' : 'No account yet? Join the beta'}
         </Link>
       </div>
@@ -453,7 +454,7 @@ export function LabelSetDetailPage() {
             {entry.labels.map((l) => (
               <tr key={l.name}>
                 <th scope="row">
-                  <span className="labels-dot" style={{ background: dotColor(l.color) }} /> {l.name}
+                  <span className="cdot" style={{ background: dotColor(l.color) }} /> {l.name}
                 </th>
                 <td>{l.description}</td>
               </tr>
@@ -536,10 +537,10 @@ export function SchemaDetailPage() {
         </div>
       </header>
       <div className="schemas-actions">
-        <a className="btn btn-primary" href={adoptUrl(entry)}>
+        <a className="btn primary lg" href={adoptUrl(entry)}>
           {de ? 'In Docuvate übernehmen' : 'Adopt in Docuvate'}
         </a>
-        <Link className="btn btn-secondary" to={localizePath('/#beta')}>
+        <Link className="btn lg" to={localizePath('/#beta')}>
           {de ? 'Noch kein Konto? Zur Beta' : 'No account yet? Join the beta'}
         </Link>
       </div>

@@ -174,10 +174,7 @@ export function WaitlistForm({
           {status === 'error' ? form.error : form.tooMany}
         </p>
       ) : null}
-      <button
-        className="btn btn-primary btn-lg landing-btn-primary"
-        disabled={status === 'sending'}
-      >
+      <button className="btn primary lg" disabled={status === 'sending'}>
         {status === 'sending' ? form.sending : form.submit}
       </button>
     </form>
