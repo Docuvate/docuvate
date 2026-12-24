@@ -67,7 +67,8 @@ export const sitePublicOpenApiMetadata = {
       'Verbindet Volltextsuche, Ähnlichkeitssuche und optional semantische Suche. Gefunden werden nur eigene Daten.',
   },
   /** German text for parameter descriptions, by the English text of the export. */
-  parameterDescriptions: {
+  // English text from the API export -> German, for parameters, fields and sign-in
+  descriptions: {
     'Opaque keyset cursor from a previous response': 'Cursor aus einer vorherigen Antwort',
     'JSON array of { fieldKey, valueText } recognized field filters (AND).':
       'JSON-Array aus { fieldKey, valueText }, alle Filter müssen zutreffen.',
@@ -86,5 +87,67 @@ export const sitePublicOpenApiMetadata = {
     'Download format for field values.': 'Dateiformat für die Feldwerte.',
     'Optional comma-separated document UUIDs; when set, list filters are ignored.':
       'Dokument-IDs, durch Komma getrennt. Damit gelten die Listenfilter nicht.',
+    'Service API key as Bearer token':
+      'Service-Schlüssel als Bearer-Token',
+    'Service API key (alternative to Bearer)':
+      'Service-Schlüssel (statt Bearer-Token)',
+    '0 activates the built-in Legacy preset':
+      '0 aktiviert die mitgelieferte Voreinstellung „Legacy“.',
+    'Section headings and subtotals; replaces all row roles on create and set_headers.':
+      'Abschnittsüberschriften und Zwischensummen. Ersetzt bei create und set_headers alle Zeilenrollen.',
+    'Line evidence for the listed grid rules; other rules keep theirs.':
+      'Angabe, ob an den genannten Rasterlinien eine Linie sichtbar ist. Die übrigen bleiben unverändert.',
+    'Merged cells; replaces all merges on create and set_headers.':
+      'Verbundene Zellen. Ersetzt bei create und set_headers alle Verbindungen.',
+    'Every row and column boundary (page-relative, outer edges included). Required for set_grid.':
+      'Alle Zeilen- und Spaltengrenzen samt Außenkanten, relativ zur Seite. Pflicht bei set_grid.',
+    'Storage key of the field as returned in `extraction.fields[].key`.':
+      'Schlüssel des Feldes, wie in `extraction.fields[].key` ausgegeben.',
+    'Value the person confirms. An empty string keeps the stored value.':
+      'Bestätigter Wert. Ein leerer Text behält den gespeicherten Wert.',
+    '`read`: GET routes and read-only MCP tools. `write`: may also change documents.':
+      '`read`: GET-Aufrufe und lesende MCP-Werkzeuge. `write`: darf auch Dokumente ändern.',
+    'Days until the token stops working; omit for no expiry.':
+      'Gültigkeit in Tagen. Ohne Angabe läuft der Schlüssel nicht ab.',
+    'True when persisted layout IR exists (fetch via GET /documents/:id/layout-ir).':
+      'true, wenn Layoutdaten gespeichert sind (abrufbar über GET /documents/:id/layout-ir).',
+    'Page dimensions from persisted layout IR (no block payload).':
+      'Seitenmaße aus den gespeicherten Layoutdaten, ohne die Blöcke.',
+    'When false, hide per-document owner lines in the library (single-user installs).':
+      'Bei false zeigt die Ablage keine Besitzer an (Installationen mit nur einer Person).',
+    'Total matching documents when `cursor` was omitted.':
+      'Anzahl aller Treffer, nur bei Anfragen ohne `cursor`.',
+    'Header rows; more than one is a nested header.':
+      'Anzahl der Kopfzeilen. Mehr als eine ergibt einen verschachtelten Tabellenkopf.',
+    'Trailing summary rows (results footer).':
+      'Anzahl der Ergebniszeilen am Ende.',
+    'Leading index columns.':
+      'Anzahl der Kopfspalten links.',
+    'Trailing index columns (right or, with headerCols, double index).':
+      'Anzahl der Kopfspalten rechts, zusammen mit headerCols auf beiden Seiten.',
+    'Alternating row tint (appearance only).':
+      'Zeilen abwechselnd eingefärbt (nur Darstellung).',
+    'Line evidence; unknown until observed or set.':
+      'Ob eine Linie sichtbar ist. Unbekannt, bis sie erkannt oder festgelegt wurde.',
+    'Original upload size in bytes':
+      'Größe der hochgeladenen Datei in Byte',
+    'True when persisted layout IR exists (list convenience).':
+      'true, wenn Layoutdaten gespeichert sind.',
+    'Documents already at the target encoder revision.':
+      'Dokumente, die bereits mit der neuen Encoder-Version verarbeitet sind.',
+    'Extracted ready documents in this tenant.':
+      'Fertig ausgelesene Dokumente dieses Mandanten.',
+    'Documents still queued for background re-embedding.':
+      'Dokumente, die noch auf die Neuberechnung im Hintergrund warten.',
+    'Label id for label-scoped custom fields (`label:{tagId}:{key}`).':
+      'Label-ID bei eigenen Feldern eines Labels (`label:{tagId}:{key}`).',
+    'True once a person confirmed or corrected the value.':
+      'true, sobald eine Person den Wert bestätigt oder korrigiert hat.',
+    'Request properties that failed validation, as dotted paths. Only set for VALIDATION_FAILED.':
+      'Ungültige Angaben der Anfrage als Pfade mit Punkten. Nur bei VALIDATION_FAILED gesetzt.',
+    'Sent by the catalog editor on every save; without it the whitelist rejects the whole request.':
+      'Ob das Feld als Filter angeboten wird.',
+    "Turn the research models on for the administrator's own workspace if needed":
+      'Schaltet bei Bedarf die Forschungsmodelle im eigenen Arbeitsbereich der Administration ein.',
   },
 };
