@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* The mascot sits in the lower right corner; pages end above it, so it covers nothing. It opens the
- * help for the page. The tour is docked at the bottom and pushes the page up. */
+ * help for the page, the tour and what an extension adds. The tour is docked at the bottom and pushes
+ * the page up. */
 import { useEffect, useRef, useState } from 'react';
 
+import { api } from '../api/client.js';
+import { loadWebExtension } from '../extensions.js';
+import { errorText } from '../i18n.js';
 import { Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
@@ -151,10 +155,20 @@ function useSpotlight(step) {
 /** How long the result of a finished step stays in view before the tour goes on. */
 const DONE_MS = 1200;
 
+const Choice = ({ icon, label, text, onClick }) =>
+  html`<button type="button" onClick=${onClick}>
+    <${Icon} n=${icon} s=${20} /><span><b>${label}</b><small>${text}</small></span>
+  </button>`;
+
 export function Help({ toast, onCloseToast }) {
   const { S, A, route } = useApp();
   const [help, setHelp] = useState(false);
   const [tour, setTour] = useState(null);
+  const [actions, setActions] = useState([]);
+  const button = useRef(null);
+  useEffect(() => {
+    loadWebExtension().then((m) => setActions(m?.helpActions ?? []));
+  }, []);
   const step = tour?.steps[tour.i] ?? null;
   const spot = useSpotlight(step);
   const [title, text] = HELP[HELP_OF[route[0]] ?? route[0]] ?? HELP.overview;
@@ -166,6 +180,12 @@ export function Help({ toast, onCloseToast }) {
   const close = () => {
     setHelp(false);
     setTour(null);
+  };
+  const run = (action) => {
+    close();
+    // What opens now gives the focus back to the mascot when it closes.
+    button.current?.focus();
+    action.run({ api, toast: A.toast, ask: A.ask, user: S.user, errorText });
   };
   const finish = () => {
     A.setHint(hintAfterTour(S));
@@ -236,14 +256,19 @@ export function Help({ toast, onCloseToast }) {
           ? html`<section id="page-help" class="talk" aria-live="polite" aria-label="Hilfe zu dieser Seite">
               <h2>${title}</h2>
               <p>${text}</p>
+              <div class="picks">
+                ${actions.map((x) => html`<${Choice} key=${x.id} ...${x} onClick=${() => run(x)} />`)}
+                <${Choice} icon="route" label="Tour" text="Zeigt Ihnen die wichtigsten Bereiche der App." onClick=${start} />
+              </div>
               <div class="talk-b">
-                <${Btn} onClick=${start}>Tour starten</${Btn}><${Btn} kind="primary" onClick=${close}>Alles klar</${Btn}>
+                <${Btn} kind="primary" onClick=${close}>Alles klar</${Btn}>
               </div>
             </section>`
           : null
       }
       ${offer && !toast && route[0] === 'overview' && !help && !step ? html`<span class="hint">${offer} <button type="button" class="lnk" onClick=${start}>Tour starten</button><${IconBtn} n="x" s=${14} label="Hinweis ausblenden" onClick=${() => A.setHint(false)} /></span>` : null}
       <button
+        ref=${button}
         type="button"
         class="masc"
         data-tour="help"

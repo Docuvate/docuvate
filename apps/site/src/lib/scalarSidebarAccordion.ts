@@ -23,7 +23,7 @@ function collapseOtherGroups(openLi: HTMLElement): void {
   });
 }
 
-/** One expanded tag group in the Scalar sidebar; avoids a sticky list taller than the viewport. */
+/** One expanded tag group in the Scalar sidebar. */
 export function observeScalarSidebarAccordion(root: HTMLElement): () => void {
   const onClick = (event: MouseEvent) => {
     const target = event.target;
@@ -41,53 +41,18 @@ export function observeScalarSidebarAccordion(root: HTMLElement): () => void {
         refreshLabels();
         return;
       }
+      const top = li.getBoundingClientRect().top;
       collapseOtherGroups(li);
+      // A longer group may have closed above; keep the opened one where it was clicked.
+      window.requestAnimationFrame(() => {
+        const list = li.closest('nav.sidebar-pages');
+        if (list) list.scrollTop += li.getBoundingClientRect().top - top;
+      });
       refreshLabels();
       window.setTimeout(refreshLabels, 50);
-      root.dispatchEvent(new CustomEvent('docuvate-sidebar-layout'));
     }, 0);
   };
 
   root.addEventListener('click', onClick, true);
   return () => root.removeEventListener('click', onClick, true);
-}
-
-function siteHeaderBottom(): number {
-  return document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
-}
-
-/** Sticky sidebar nav with bottom-pin when the open group is taller than the viewport. */
-export function observeScalarSidebarSticky(root: HTMLElement): () => void {
-  const navList = () =>
-    root.querySelector<HTMLElement>('.references-navigation-list, aside.references-navigation');
-
-  const update = () => {
-    const el = navList();
-    if (!el) return;
-    const hb = siteHeaderBottom();
-    const listHeight = el.getBoundingClientRect().height;
-    const bottomPin = window.innerHeight - listHeight;
-    const stickyTop = bottomPin < hb - 1 ? Math.max(hb + 2, bottomPin) : hb;
-    el.style.setProperty('--docuvate-sidebar-sticky-top', `${stickyTop}px`);
-    el.style.setProperty('--docuvate-sidebar-list-height', `${listHeight}px`);
-  };
-
-  const onLayout = () => window.requestAnimationFrame(update);
-  update();
-
-  window.addEventListener('scroll', onLayout, { passive: true });
-  window.addEventListener('resize', onLayout);
-  root.addEventListener('docuvate-sidebar-layout', onLayout);
-  const observer = new MutationObserver(onLayout);
-  const list = navList();
-  if (list) {
-    observer.observe(list, { childList: true, subtree: true, attributes: true });
-  }
-
-  return () => {
-    window.removeEventListener('scroll', onLayout);
-    window.removeEventListener('resize', onLayout);
-    root.removeEventListener('docuvate-sidebar-layout', onLayout);
-    observer.disconnect();
-  };
 }

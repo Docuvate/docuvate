@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 
 import { api } from '../api/client.js';
+import { DateField } from '../components/dateField.js';
 import {
   Btn,
   Dialog,
@@ -252,7 +253,6 @@ export function Deadlines() {
 function Entry({ e, onClose }) {
   const { A } = useApp();
   const [date, setDate] = useState(e.date);
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const same = date === e.date;
   const save = () => {
     if (same) A.decide(e.doc.id, e.key, 'confirm');
@@ -262,7 +262,7 @@ function Entry({ e, onClose }) {
   return html`<${Dialog} drawer title=${e.name} onClose=${onClose} foot=${html`<${Btn} onClick=${() => {
     onClose();
     nav(`doc/${e.doc.id}/${e.key}`);
-  }}>Dokument öffnen</${Btn}><${Btn} kind="primary" disabled=${!valid || (same && e.sure)} onClick=${save}>${same && !e.sure ? 'Stimmt so' : 'Datum speichern'}</${Btn}>`}>
+  }}>Dokument öffnen</${Btn}><${Btn} kind="primary" disabled=${!date || (same && e.sure)} onClick=${save}>${same && !e.sure ? 'Stimmt so' : 'Datum speichern'}</${Btn}>`}>
     <h3>${e.doc.title}</h3><p class="soft">${dueText(e.date)}${e.amount ? ' · ' + showMoney(e.amount.v, e.amount.cur) : ''}</p>${e.sure ? null : html`<div class="note"><${Icon} n="circle-alert" /><span>Docuvate ist sich bei diesem Datum nicht sicher.</span></div>`}
-    <${Field} label="Datum"><input type="date" value=${date} onChange=${(x) => setDate(x.target.value)} /></${Field}></${Dialog}>`;
+    <${Field} label="Datum"><${DateField} label="Datum" value=${date} set=${setDate} /></${Field}></${Dialog}>`;
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentReviewFieldSuggestionDto, ExtractedField } from '@docuvate/contracts';
 import {
+  parseDateValue,
   parseSuggestionStorageKey,
   partitionRecognizedAndHeuristicSuggestions,
   semanticFieldKey,
@@ -66,19 +67,9 @@ export function buildReviewFieldSuggestions(
 
 export function isoDateFromFieldValue(raw: string): string | null {
   const value = raw.trim();
-  const deFull = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
-  if (deFull) {
-    const dayPart = deFull[1];
-    const monthPart = deFull[2];
-    const yearPart = deFull[3];
-    if (!dayPart || !monthPart || !yearPart) {
-      return null;
-    }
-    return `${yearPart}-${monthPart.padStart(2, '0')}-${dayPart.padStart(2, '0')}`;
-  }
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (iso) {
-    return value;
+  const date = parseDateValue(value);
+  if (date) {
+    return date;
   }
   const monthYear = /^(\d{1,2})[./](\d{4})$/.exec(value);
   if (monthYear) {
@@ -96,7 +87,6 @@ export function isoDateFromFieldValue(raw: string): string | null {
   return null;
 }
 
-
 /** Drop field suggestions whose field+normalized value was explicitly rejected on this document. */
 export function filterRejectedReviewFieldSuggestions<T extends { key: string; value: string }>(
   suggestions: readonly T[],
@@ -108,7 +98,12 @@ export function filterRejectedReviewFieldSuggestions<T extends { key: string; va
   return suggestions.filter(
     (suggestion) =>
       !rejects.some((item) =>
-        suggestionRejectMatches(item.fieldKey, item.valueNormalized, suggestion.key, suggestion.value)
+        suggestionRejectMatches(
+          item.fieldKey,
+          item.valueNormalized,
+          suggestion.key,
+          suggestion.value
+        )
       )
   );
 }

@@ -1,3 +1,5 @@
+import pytest
+
 from docuvate_worker.infrastructure.extractors.label_custom_fields import (
     extract_label_custom_fields,
 )
@@ -16,6 +18,26 @@ def test_extract_near_label_and_amount() -> None:
     by_key = {f.key: f.value for f in fields}
     assert by_key["invoice_date"] == "01.02.2024"
     assert by_key["amount"] == "12,50"
+
+
+@pytest.mark.parametrize(
+    ("line", "value"),
+    [
+        ("Date of issue: December 31, 2026", "December 31, 2026"),
+        ("Date of issue December 31, 2026", "December 31, 2026"),
+        ("Date of issue: 31. Dezember 2026", "31. Dezember 2026"),
+        ("Date of issue: 2026-12-31", "2026-12-31"),
+        ("Date of issue: 1.2.2027", "1.2.2027"),
+        ("Date of issue 31.12.2026", "31.12.2026"),
+    ],
+)
+def test_date_next_to_its_label_wins_over_another_date(line: str, value: str) -> None:
+    fields = extract_label_custom_fields(
+        f"Delivered 01.02.2024\n{line}",
+        tag_name="Invoice",
+        fields=[{"key": "invoice_date", "label": "Date of issue", "field_type": "date"}],
+    )
+    assert [(f.value, f.confidence) for f in fields] == [(value, 0.78)]
 
 
 def test_absender_strips_doubled_label_prefix() -> None:

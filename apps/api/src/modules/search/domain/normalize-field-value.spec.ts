@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { parseDateValue } from '@docuvate/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
   digitsOnlyForSearch,
   normalizeFieldValue,
-  parseDateValue,
   parseQueryScalarProbe,
+  valueFitsFieldType,
 } from './normalize-field-value.js';
 
 describe('normalizeFieldValue', () => {
@@ -39,16 +40,43 @@ describe('parseDateValue', () => {
     ['31/12/2026', '2026-12-31'],
     ['December 31, 2026', '2026-12-31'],
     ['2026-12-31T00:00:00Z', '2026-12-31'],
+    ['DECEMBER 31, 2026', '2026-12-31'],
+    ['Thursday, December 31, 2026', '2026-12-31'],
+    ['Dec. 31st, 2026', '2026-12-31'],
+    ['31st of December 2026', '2026-12-31'],
+    ['31-Dec-2026', '2026-12-31'],
+    ['1. Ma\u0308rz 2027', '2027-03-01'],
+    ['31-12-2026', '2026-12-31'],
+    // Day before month, unless only the US order gives a date.
+    ['03/04/2026', '2026-04-03'],
+    ['12/31/2026', '2026-12-31'],
   ])('reads %s', (text, iso) => {
     expect(parseDateValue(text)).toBe(iso);
   });
 
-  it.each(['31.02.2026', '01.01.2026 - 31.12.2026', '3 Monate zum Vertragsende', '12.2026', ''])(
-    'does not guess: %s',
-    (text) => {
-      expect(parseDateValue(text)).toBeNull();
-    }
-  );
+  it.each([
+    '31.02.2026',
+    'February 30, 2026',
+    '12.31.2026',
+    '32.1.2027',
+    '01.01.2026 - 31.12.2026',
+    '01.01.2026-31.12.2026',
+    'December 1, 2026 - December 31, 2026',
+    '3 Monate zum Vertragsende',
+    'Invoice 10, 2026',
+    'NW-2026-0042',
+    '12.2026',
+    '',
+  ])('does not guess: %s', (text) => {
+    expect(parseDateValue(text)).toBeNull();
+  });
+});
+
+describe('valueFitsFieldType', () => {
+  it('takes a written-out date and refuses one that does not exist', () => {
+    expect(valueFitsFieldType('December 31, 2026', 'date')).toBe(true);
+    expect(valueFitsFieldType('February 30, 2026', 'date')).toBe(false);
+  });
 });
 
 describe('parseQueryScalarProbe', () => {

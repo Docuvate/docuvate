@@ -9,10 +9,7 @@ import { scheduleApiPageScrollSync } from '../lib/apiPageScroll';
 import '../styles/scalar-site-overrides.css';
 import { useLocale } from '../context/LocaleContext';
 import { observeScalarDeChrome } from '../lib/scalarDeDomPatch';
-import {
-  observeScalarSidebarAccordion,
-  observeScalarSidebarSticky,
-} from '../lib/scalarSidebarAccordion';
+import { observeScalarSidebarAccordion } from '../lib/scalarSidebarAccordion';
 import { useDocuvateTheme } from '../lib/useDocuvateTheme';
 import {
   marketingOpenApiServerDescription,
@@ -59,11 +56,9 @@ export function ApiReferencePanel() {
       return undefined;
     }
     const stopAccordion = observeScalarSidebarAccordion(root);
-    const stopSticky = observeScalarSidebarSticky(root);
     const stopChrome = locale === 'de' ? observeScalarDeChrome(root) : () => undefined;
     return () => {
       stopAccordion();
-      stopSticky();
       stopChrome();
     };
   }, [locale]);
