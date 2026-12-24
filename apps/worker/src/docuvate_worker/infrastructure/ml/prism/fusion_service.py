@@ -17,11 +17,13 @@ from docuvate_worker.infrastructure.ml.schema_fields.features import FieldDef
 from .artifact import PrismArtifact
 from .encoder import encoder_for
 from .fusion import (
+    FEATURES,
     Confirmed,
     FusionModel,
     Logits,
     Page,
     Vectors,
+    by_value,
     describe,
     eligible,
     pair_features,
@@ -84,9 +86,7 @@ def confirmed_values(
         )
         if best is not None and best[0] > 0:
             o = best[2]
-            out.setdefault(item.field_key, []).append(
-                Confirmed(o.left, o.above, o.text, o.kind, (o.box[0], o.box[1]), o.head)
-            )
+            out.setdefault(item.field_key, []).append(Confirmed.of(o))
     return out
 
 
@@ -103,7 +103,8 @@ def _logits(
     confirmed: Sequence[Confirmed],
     passages: _Embedded | None,
     encode: Encoder,
-) -> npt.NDArray[np.float32]:
+) -> tuple[Logits, npt.NDArray[np.float32]]:
+    """One value per option, and how well each option fits the confirmed examples."""
     label, about = spec.label.strip(), spec.description.strip()
     features, null = pair_features(page, label, spec.field_type, confirmed, rows, about)
     matches = []
@@ -128,7 +129,7 @@ def _logits(
                 "value": page.value_grams.take(rows),
             }
             matches.append(model.matches(view, model.query(label, about), sides))
-    return model.logits(features, matches, null)
+    return model.logits(features, matches, null), features[:, FEATURES.index("ex_agree")]
 
 
 def _decide(
@@ -137,12 +138,22 @@ def _decide(
     options: list[Option],
     rows: npt.NDArray[np.intp],
     logits: Logits,
+    fits: npt.NDArray[np.float32],
     examples: int,
 ) -> PrismResult:
     chance = posterior(logits)
-    order = np.argsort(-chance[:-1], kind="stable")[:TOP_K]
+    order = np.argsort(-chance[:-1], kind="stable")
+    if model.merged:
+        texts = [plain(options[i].text) for i in rows]
+        chance[:-1] = by_value(chance[:-1], texts)
+        # One entry per value, at its likeliest place.
+        seen: dict[str, int] = {}
+        for i in order:
+            seen.setdefault(texts[i], int(i))
+        order = np.array(sorted(seen.values(), key=lambda i: -chance[i]), dtype=np.intp)
+    order = order[:TOP_K]
     top = [Ranked(_unit(options[rows[i]]), float(chance[i]), "fusion") for i in order]
-    confidence = model.calibrate(float(chance[order[0]]), examples)
+    confidence = model.calibrate(float(chance[order[0]]), examples, float(fits[order[0]]))
     decision: Decision = "none"
     if chance[-1] < chance[order[0]]:
         decision = cast("Decision", model.decide(spec.label, confidence, examples))
@@ -181,10 +192,11 @@ def run_fusion(
     known = confirmed_values(examples, model.reads_sentences)
     asked = [np.flatnonzero(eligible(options, spec.field_type)) for spec in fields]
     open_fields = [f for f, rows in enumerate(asked) if len(rows)]
-    logits: dict[int, Logits] = {
+    scored = {
         f: _logits(model, page, fields[f], asked[f], known.get(fields[f].key, []), passages, encode)
         for f in open_fields
     }
+    logits: dict[int, Logits] = {f: values for f, (values, _) in scored.items()}
     if model.joint and len(open_fields) > 1:
         queries = np.stack(
             [
@@ -200,7 +212,9 @@ def run_fusion(
         )
         logits = dict(zip(open_fields, together, strict=True))
     results = [
-        _decide(model, spec, options, asked[f], logits[f], len(known.get(spec.key, [])))
+        _decide(
+            model, spec, options, asked[f], logits[f], scored[f][1], len(known.get(spec.key, []))
+        )
         if f in logits
         else PrismResult(spec.key, "none", "no_option_of_this_type")
         for f, spec in enumerate(fields)

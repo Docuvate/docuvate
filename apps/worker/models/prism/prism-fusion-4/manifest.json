@@ -1,24 +1,25 @@
 {
  "schemaVersion": 1,
  "kind": "prism-ranker",
- "artifactId": "prism-fusion-3",
+ "artifactId": "prism-fusion-4",
  "encoder": {
   "spaceId": "intfloat/multilingual-e5-small@614241f622f5/int8/mean/l2/e5-prefixes",
   "dim": 384
  },
- "weightsSha256": "b70a3da1f649055ecfefadccf57688573a75e8948f042bbe2f5acde1552a93c9",
+ "weightsSha256": "6c8ff0fea08a11c4d97bff0892c3576a029cc43a4b7676c18f99054d45ecfb6d",
  "calibration": {
   "fusion": {
-   "a": 0.8682513269534374,
-   "b": 0.7331696902029369,
+   "a": 0.7346810132863854,
+   "b": -0.10688663308700333,
    "review": 0.3,
-   "accept": 0.8379452047446576,
-   "acceptUnfamiliar": 0.8379452047446576,
+   "accept": 0.7904636092329957,
+   "acceptUnfamiliar": 0.7904636092329957,
    "withoutExamples": {
-    "a": 0.8811236054590625,
-    "b": 0.37213312417035516,
-    "accept": 0.9274854530664643
-   }
+    "a": 0.8392596222063026,
+    "b": 0.1658601918065691,
+    "accept": 0.908411449835601
+   },
+   "agree": 2.2926994646333654
   }
  },
  "license": {
@@ -30,13 +31,13 @@
  },
  "provenance": {
   "documents": {
-   "train": 8260,
-   "val": 2017
+   "train": 10660,
+   "val": 2919
   },
-  "questions": 264521,
+  "questions": 338338,
   "seed": 7,
   "epochs": 6,
-  "data": "3e9d42aee4d60966d17eb9ec4ecbf392369b9dac7deaa669d8b76a06a7df55ab",
+  "data": "1be31f7379bbda53312c5307288c37394b9c23e13f3fe153c6bfafc45cfb6f7b",
   "limits": "each source left out once, see prism_data/limits.py"
  },
  "fixture": false

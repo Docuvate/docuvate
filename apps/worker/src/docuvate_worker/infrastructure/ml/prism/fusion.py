@@ -86,6 +86,9 @@ PAIR_FEATURES: tuple[str, ...] = (
     "about_value",
     "name_head",
     "ex_head",
+    "ex_whole",
+    "ex_page",
+    "ex_agree",
 )
 FEATURES = STATIC_FEATURES + PAIR_FEATURES
 NULL_FEATURES: tuple[str, ...] = (
@@ -237,6 +240,14 @@ class Confirmed:
     kind: str
     place: tuple[float, float]
     head: str = ""
+    page: int = 0
+    #: Whether it was a part of a sentence rather than a whole phrase.
+    inner: bool = False
+
+    @classmethod
+    def of(cls, o: Option) -> Confirmed:
+        """An option as an example for other documents."""
+        return cls(o.left, o.above, o.text, o.kind, (o.box[0], o.box[1]), o.head, o.page, o.inner)
 
 
 @dataclass(frozen=True)
@@ -430,6 +441,15 @@ def pair_features(
         best_context = float(context.max())
         same_head = near_head.dot(dense([c.head for c in confirmed]).T)
         out[:, col["ex_head"]] = (same_head * [bool(c.head) for c in confirmed]).max(1)
+        near = [page.options[i] for i in rows]
+        whole = np.array([[o.inner == c.inner for c in confirmed] for o in near])
+        paged = np.array([[o.page == c.page for c in confirmed] for o in near])
+        out[:, col["ex_whole"]] = whole.mean(1)
+        out[:, col["ex_page"]] = paged.mean(1)
+        # How well label, place and extent fit all examples at once: high only where papers of one
+        # layout print the value.
+        fits = context * np.exp(-6 * distance) * whole * paged
+        out[:, col["ex_agree"]] = fits.mean(1)
     null = np.zeros(len(NULL_FEATURES), dtype=np.float32)
     null[0] = 1
     if field_type in FIELD_TYPES:
@@ -447,6 +467,17 @@ def posterior(logits: Logits) -> F32:
     full = np.append(logits, 0.0)
     e = np.exp(full - full.max())
     return np.asarray(e / e.sum(), dtype=np.float32)
+
+
+def by_value(chance: F32, texts: Sequence[str]) -> F32:
+    """Probability of each option's value, wherever on the page it stands.
+
+    A number printed in the head and in the footer is one answer. Training rewards the sum over all
+    places that are right, so each place alone looks less certain than the value is.
+    """
+    ids: dict[str, int] = {}
+    group = np.array([ids.setdefault(t, len(ids)) for t in texts], dtype=np.intp)
+    return np.asarray(np.bincount(group, chance)[group], dtype=np.float32)
 
 
 class Vectors(Protocol):
@@ -479,9 +510,14 @@ class FusionModel:
     match_names: tuple[str, ...] = MATCHES
     #: Whether its limits were measured with all fields of a document decided together.
     joint: bool = False
+    #: Whether the places that print one value share its probability, see ``by_value``.
+    merged: bool = False
     #: Scale, shift and limit for questions without a confirmed example, where the same
     #: probability means something else. None: the same as with examples.
     first: tuple[float, float, float | None] | None = None
+    #: How much more an answer is trusted that fits the confirmed examples in label, place and
+    #: extent (``ex_agree``), in logits.
+    agree: float = 0.0
 
     @property
     def reads_sentences(self) -> bool:
@@ -539,10 +575,10 @@ class FusionModel:
         q = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
         return np.asarray(q @ q.T >= SAME_MEANING)
 
-    def calibrate(self, probability: float, examples: int = 1) -> float:
+    def calibrate(self, probability: float, examples: int = 1, agreement: float = 0.0) -> float:
         a, b = self.calib_a, self.calib_b
         if self.first is not None and not examples:
             a, b = self.first[:2]
         p = min(max(probability, 1e-7), 1 - 1e-7)
-        z = a * float(np.log(p / (1 - p))) + b
+        z = a * (float(np.log(p / (1 - p))) + self.agree * agreement) + b
         return float(1 / (1 + np.exp(-max(min(z, 50.0), -50.0))))

@@ -69,7 +69,7 @@ Test: 1,248 documents from ten sources, average over sources, three confirmed ex
 On 260 real Portuguese receipts, added after training: Legacy 32 % and 10.9 %, Fusion 51 % and 1.9 %.
 "Legacy" is the bare ranker with its own limit, without the label search that follows it in the app.
 
-### `prism-fusion-3` (2026-12-24)
+### `prism-fusion-4` (2026-12-24)
 
 Same path and network size, more to go by. A model file names its inputs, so `prism-fusion-1` keeps
 running and answers as before.
@@ -88,18 +88,30 @@ running and answers as before.
   hold when the mix of sources changes. Questions with and without a confirmed example have
   separate limits.
 
-Test, 17 sources with at most 150 documents each, average over sources, asked through this worker:
+- Places that print one value share its probability. Training rewards the sum over all right places, so a
+  number in the head and the footer used to look half as certain as it was.
+- A confirmed example also tells its page and whether the value was a whole phrase or a part of one. An
+  answer that fits the examples in label, place and extent is trusted more; how much is fitted together
+  with the calibration.
 
-|                | No example: right | wrong | 3 examples: right | wrong |
-| -------------- | ----------------: | ----: | ----------------: | ----: |
-| Legacy         |               1 % | 3.7 % |              42 % | 5.8 % |
-| prism-fusion-1 |              25 % | 1.0 % |              57 % | 1.6 % |
-| prism-fusion-3 |              33 % | 1.1 % |              67 % | 2.8 % |
+Test on seven sources that no earlier model or setting was measured on, average over sources, asked once
+through this worker:
 
-On the seven sources of real documents alone, with three examples: 42 % right and 2.0 % wrong before,
-45 % and 3.1 % now. The gain there is small and the error is higher, so this model is for trying out
-and comparing, not for release. Median time per document on 2 x86 cores: 14 ms without examples, 24 ms
-with three (before: 8 and 14 ms).
+|                               | No example: right | wrong | 3 examples: right | wrong |
+| ----------------------------- | ----------------: | ----: | ----------------: | ----: |
+| Legacy                        |               3 % |  15 % |              39 % |  12 % |
+| prism-fusion-1                |              15 % | 2.8 % |              41 % | 3.1 % |
+| prism-fusion-3 (never merged) |              21 % | 1.2 % |              54 % | 2.9 % |
+| prism-fusion-4                |              36 % | 0.7 % |              65 % | 2.6 % |
+
+Part of the gain is that training now has pages of the same makers as five of these sources. On the two that
+say most about unknown papers, with three examples: `eurodocbench`, a benchmark no training page is related
+to, 70 to 73 % right and 4.7 to 4.9 % wrong; real council papers of a town left out of training 61 to 80 %
+right and 8.3 to 8.9 % wrong (Legacy 78 % and 9.5 %).
+
+Where every paper of a sender looks the same, Legacy can still be ahead: on council papers of another town it
+filled in 89 % right and 2.2 % wrong, a model trained without any council papers 81 % and 3.5 %. The model is
+for trying out and comparing in the arena; it is not approved.
 
 ### Synthetic (`prism-synthetic-1`)
 

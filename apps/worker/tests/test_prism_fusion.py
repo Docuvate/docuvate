@@ -221,7 +221,47 @@ def test_questions_without_an_example_have_their_own_limit() -> None:
     assert strict.decide("Gesamtbetrag", 0.85, examples=1) == "accept"
 
 
-@pytest.mark.parametrize("name", ["prism-fusion-1", "prism-fusion-3"])
+def test_places_that_print_one_value_share_its_probability() -> None:
+    chance = np.array([0.4, 0.35, 0.2], dtype=np.float32)
+    np.testing.assert_allclose(fusion.by_value(chance, ["583/13", "a", "583/13"]), [0.6, 0.35, 0.6])
+
+
+def test_a_number_printed_twice_is_one_answer_and_surer() -> None:
+    twice = [*BLOCKS, Block("Rechnungsnummer", 0.1, 0.9), Block("R- 1001", 0.4, 0.9)]
+    spec = [FieldDef("f", "Rechnungsnummer", "text", "")]
+
+    def answer(merged: bool):  # noqa: ANN202
+        made = artifact(model(merged=merged))
+        return service.run_prism(twice, spec, made, "fusion", pages={}).results[0]
+
+    alone, together = answer(False), answer(True)
+    assert together.confidence > alone.confidence
+    values = ["".join(r.unit.text.split()) for r in together.candidates]
+    assert values.count("R-1001") == 1
+
+
+def test_an_answer_that_fits_the_examples_is_trusted_more() -> None:
+    m = model(agree=2.0)
+    assert m.calibrate(0.7, 3, agreement=1.0) > m.calibrate(0.7, 3, agreement=0.0)
+    assert model().calibrate(0.7, 3, agreement=1.0) == model().calibrate(0.7, 3)
+
+
+def test_examples_tell_page_and_extent() -> None:
+    options = options_from_blocks(BLOCKS, inner=True)
+    page = fusion.describe(options)
+    number = next(o for o in options if o.text == "R-1001")
+    rows = np.flatnonzero(fusion.eligible(options, "text"))
+    column = [fusion.FEATURES.index(n) for n in ("ex_whole", "ex_page", "ex_agree")]
+    same = fusion.Confirmed.of(number)
+    other = replace(same, page=3, inner=not same.inner)
+    at = next(i for i, r in enumerate(rows) if options[r] is number)
+    fits, _ = fusion.pair_features(page, "Feld", "text", [same], rows)
+    differs, _ = fusion.pair_features(page, "Feld", "text", [other], rows)
+    np.testing.assert_allclose(fits[at, column], 1, atol=1e-5)
+    np.testing.assert_allclose(differs[at, column], 0, atol=1e-5)
+
+
+@pytest.mark.parametrize("name", ["prism-fusion-1", "prism-fusion-4"])
 def test_shipped_models_load_and_are_not_approved(name: str) -> None:
     root = Path(__file__).parents[1] / "models" / "prism" / name
     loaded = artifacts.load_artifact(root)

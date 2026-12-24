@@ -93,6 +93,7 @@ def fusion_to_json(model: FusionModel) -> dict[str, Any]:
         "null": plain(model.null),
         "names": list(model.names),
         "joint": model.joint,
+        "merged": model.merged,
     }
 
 
@@ -115,7 +116,8 @@ def fusion_from_json(data: dict[str, Any], calibration: dict[str, Any]) -> Fusio
     first = calibration.get("withoutExamples")
     a, b, accept = _limits(calibration)
     stricter, review = calibration.get("acceptUnfamiliar"), calibration.get("review", 0.0)
-    _finite([stricter or 0.0, review])
+    agree = calibration.get("agree", 0.0)
+    _finite([stricter or 0.0, review, agree])
     return FusionModel(
         mean=_array(data, "mean", (n,)),
         std=std,
@@ -134,7 +136,9 @@ def fusion_from_json(data: dict[str, Any], calibration: dict[str, Any]) -> Fusio
         null_features=null_features,
         match_names=matches,
         joint=data.get("joint") is True,
+        merged=data.get("merged") is True,
         first=None if first is None else _limits(first),
+        agree=float(agree),
     )
 
 
