@@ -11,7 +11,7 @@
   "dependencies": {
     "@testcontainers/postgresql": "^10.28.0",
     "testcontainers": "^10.28.0",
-    "uuid": "^11.0.0"
+    "uuid": "^14.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
