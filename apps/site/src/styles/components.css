@@ -430,16 +430,6 @@ body.mobile-nav-open {
   padding: var(--dv-space-lg);
 }
 
-.input {
-  width: 100%;
-  border: 1px solid var(--dv-color-border);
-  border-radius: var(--dv-radius-md);
-  padding: var(--dv-space-xs) var(--dv-space-sm);
-  font: inherit;
-  background: var(--dv-color-bg-raised);
-  color: var(--dv-color-text);
-}
-
 @media (max-width: 767px) {
   .site-header-actions .header-cta {
     display: none;

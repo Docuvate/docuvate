@@ -5,6 +5,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-400-italic.css';
 import '@docuvate/tokens/css';
 import '@docuvate/tokens/themes.css';
+import '@docuvate/web-next/src/components/select.css';
 import '@docuvate/web-next/src/styles.css';
 import '@docuvate/web-next/src/ui.css';
 import '@docuvate/web-next/src/components/codeBlock.css';

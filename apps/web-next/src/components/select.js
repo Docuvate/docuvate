@@ -1,12 +1,30 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* Dropdown: choose one value from a list. Looks and behaves the same in every browser. */
+/* Dropdown: choose one value from a list. Looks and behaves the same in every browser. Shared with
+ * the website, so it brings its own styles (select.css) and takes the language as a property. */
+import { Check, ChevronDown } from 'lucide';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 
-import { Icon, html } from '../lib/html.js';
+import { Glyph, html } from '../lib/html.js';
 import { groupRuns, optionRows, typeAhead } from '../lib/options.js';
 import { Popover } from './popover.js';
 
+const TEXT = {
+  de: {
+    list: 'Auswahl',
+    find: 'Liste durchsuchen',
+    search: 'Suchen',
+    none: 'Nichts gefunden.',
+    empty: 'Nichts mehr zur Auswahl.',
+  },
+  en: {
+    list: 'Choices',
+    find: 'Search the list',
+    search: 'Search',
+    none: 'Nothing found.',
+    empty: 'Nothing left to choose.',
+  },
+};
 /** Longer lists have a search field. */
 const LONG = 12;
 /** Letters typed within this time (ms) belong together. */
@@ -18,7 +36,17 @@ const PAUSE = 700;
  * lists that add something and stay empty. The field needs a name: `aria-label`, or a label around it
  * or pointing to its `id`.
  */
-export function Select({ value, set, options, placeholder = '', disabled, class: cls = '', ...p }) {
+export function Select({
+  value,
+  set,
+  options,
+  placeholder = '',
+  disabled,
+  class: cls = '',
+  locale = 'de',
+  ...p
+}) {
+  const words = TEXT[locale];
   const [open, setOpen] = useState(false),
     [active, setActive] = useState(0),
     [q, setQ] = useState('');
@@ -114,7 +142,7 @@ export function Select({ value, set, options, placeholder = '', disabled, class:
       onPointerMove=${() => i !== active && setActive(i)}
       onClick=${() => pick(x)}
     >
-      <span>${x.name}</span>${x === current ? html`<${Icon} n="check" />` : null}
+      <span>${x.name}</span>${x === current ? html`<${Glyph} nodes=${Check} />` : null}
     </div>`;
   };
   return html`<${Fragment}><button
@@ -133,7 +161,7 @@ export function Select({ value, set, options, placeholder = '', disabled, class:
     >
       <span class=${current ? '' : 'none'}>${(current?.name ?? placeholder).trim()}</span
       ><span class="size" aria-hidden="true">${longest}</span
-      ><${Icon} n="chevron-down" />
+      ><${Glyph} nodes=${ChevronDown} />
     </button>
     ${
       open
@@ -151,12 +179,12 @@ export function Select({ value, set, options, placeholder = '', disabled, class:
                     ref=${search}
                     type="search"
                     role="combobox"
-                    aria-label="Liste durchsuchen"
+                    aria-label=${words.find}
                     aria-expanded="true"
                     aria-controls=${id}
                     aria-activedescendant=${on}
                     autocomplete="off"
-                    placeholder="Suchen"
+                    placeholder=${words.search}
                     value=${q}
                     onChange=${(e) => {
                       setQ(e.target.value);
@@ -165,8 +193,8 @@ export function Select({ value, set, options, placeholder = '', disabled, class:
                   />`
                 : null
             }
-            ${list.length ? null : html`<p class="pop-p" role="status">${q ? 'Nichts gefunden.' : 'Nichts mehr zur Auswahl.'}</p>`}
-            <div id=${id} role="listbox" aria-label=${p['aria-label'] ?? 'Auswahl'} hidden=${!list.length}>
+            ${list.length ? null : html`<p class="pop-p" role="status">${q ? words.none : words.empty}</p>`}
+            <div id=${id} role="listbox" aria-label=${p['aria-label'] ?? words.list} hidden=${!list.length}>
               ${groupRuns(list).map(({ group, rows: own }) =>
                 group
                   ? html`<div key=${group} role="group" aria-label=${group}>

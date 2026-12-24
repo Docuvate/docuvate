@@ -5,6 +5,7 @@
 import './lib/boot.js';
 import '@fontsource-variable/inter/wght.css';
 import '@docuvate/tokens/css';
+import './components/select.css';
 import './styles.css';
 import './ui.css';
 import './components/codeBlock.css';

@@ -133,76 +133,6 @@
   align-items: center;
   gap: var(--dv-space-xs);
 }
-/* ---------- fields ----------
-   One look for text, date, list and long text, on the pages (.ui) and in the editors (.input). */
-:where(.ui) input,
-:where(.ui) textarea,
-:where(.input) {
-  min-height: var(--dv-control-height-md);
-  width: 100%;
-  padding: 0 var(--dv-space-sm);
-  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
-  border-radius: var(--dv-radius-control);
-  background-color: var(--dv-color-bg);
-  color: var(--dv-color-text);
-}
-:where(.ui) textarea,
-textarea:where(.input) {
-  padding: var(--dv-space-xs) var(--dv-space-sm);
-  resize: vertical;
-}
-:where(.ui) input::placeholder,
-:where(.ui) textarea::placeholder,
-:where(.input)::placeholder {
-  color: var(--dv-color-text-subtle);
-  opacity: 1;
-}
-:where(.ui, .ed, .se) :is(input, textarea):focus-visible,
-.input:focus-visible {
-  border-color: var(--dv-color-focus);
-  outline-offset: calc(-1 * var(--dv-border-width-hairline));
-}
-:where(.ui) input[aria-invalid='true'],
-.input[aria-invalid='true'] {
-  border-color: var(--dv-color-error-text);
-}
-/* Dropdown (components/select.js): a field with an arrow, as wide as its longest entry. */
-.select {
-  display: inline-grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--dv-space-xs);
-  min-height: var(--dv-control-height-md);
-  width: 100%;
-  padding: 0 var(--dv-space-sm);
-  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
-  color: var(--dv-color-text);
-  text-align: left;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.select:hover:not(:disabled) {
-  border-color: var(--dv-color-border-strong);
-}
-.select[aria-expanded='true'] {
-  border-color: var(--dv-color-focus);
-}
-.select > span {
-  grid-area: 1 / 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.select > .none {
-  color: var(--dv-color-text-subtle);
-}
-.select > .size {
-  height: 0;
-  visibility: hidden;
-}
-.select > svg {
-  grid-area: 1 / 2;
-  color: var(--dv-color-text-muted);
-}
 /* Date field (components/dateField.js): the calendar button sits inside the field. */
 .date {
   position: relative;
@@ -566,17 +496,6 @@ label.row {
   display: grid;
   place-items: center;
 }
-.pop {
-  position: fixed;
-  z-index: var(--dv-z-popover);
-  padding: var(--dv-space-2xs);
-  border: var(--dv-border-width-hairline) solid var(--dv-color-border-strong);
-  border-radius: var(--dv-radius-control) 0 var(--dv-radius-control) var(--dv-radius-control);
-  background: var(--dv-color-bg-overlay);
-  box-shadow: var(--dv-elevation-3);
-  max-height: 60vh;
-  overflow: auto;
-}
 .pop.left {
   border-radius: 0 var(--dv-radius-control) var(--dv-radius-control) var(--dv-radius-control);
 }
@@ -627,10 +546,6 @@ label.row {
   border-bottom: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
   margin-bottom: var(--dv-space-2xs);
 }
-.pop-p {
-  padding: var(--dv-space-sm);
-  color: var(--dv-color-text-subtle);
-}
 .icon.open,
 .trig.open {
   z-index: calc(var(--dv-z-popover) + 1);
@@ -663,56 +578,6 @@ label.row {
   background: none !important;
 }
 
-.select-pop {
-  display: flex;
-  flex-direction: column;
-  max-width: min(420px, calc(100vw - 2 * var(--dv-space-xs)));
-  max-height: min(60dvh, 380px);
-  overflow: hidden;
-  border-radius: var(--dv-radius-control);
-}
-.select-pop > [role='listbox'] {
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.select-pop > input {
-  flex: none;
-}
-.select-pop b {
-  display: block;
-  padding: var(--dv-space-xs) var(--dv-space-xs) var(--dv-space-2xs);
-  color: var(--dv-color-text-subtle);
-  font-size: var(--dv-font-size-xs);
-  font-weight: var(--dv-font-weight-medium);
-}
-.select-pop [role='option'] {
-  display: flex;
-  align-items: center;
-  gap: var(--dv-space-xs);
-  min-height: var(--dv-control-height-md);
-  padding: var(--dv-space-2xs) var(--dv-space-xs);
-  border-radius: var(--dv-radius-sm);
-  cursor: pointer;
-  user-select: none;
-}
-@media (pointer: coarse) {
-  .select-pop [role='option'] {
-    min-height: var(--dv-control-height);
-  }
-}
-.select-pop [role='option'] > span {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-.select-pop [role='option'] > svg {
-  color: var(--dv-color-accent-text);
-}
-.select-pop [aria-selected='true'] {
-  font-weight: var(--dv-font-weight-semibold);
-}
-.select-pop .at {
-  background: var(--dv-color-bg-muted);
-}
 .date-pop {
   width: min(320px, calc(100vw - 2 * var(--dv-space-xs)));
   max-height: calc(100dvh - 2 * var(--dv-space-xs));

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { Select } from '@docuvate/web-next/src/components/select.js';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { LandingContent } from '../content/types';
@@ -23,6 +24,7 @@ export function WaitlistForm({
 }) {
   const id = useId();
   const [kind, setKind] = useState<'private' | 'company'>('company');
+  const [volume, setVolume] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [notice, setNotice] = useState<Notice>(null);
 
@@ -46,7 +48,7 @@ export function WaitlistForm({
           name: text('name'),
           kind,
           company: kind === 'company' ? text('company') : '',
-          volume: text('volume'),
+          volume,
           useCase: text('useCase'),
           consent: data.get('consent') === 'on',
           locale,
@@ -69,7 +71,7 @@ export function WaitlistForm({
   }
 
   return (
-    <form className="lp-wl" onSubmit={submit} noValidate={false}>
+    <form className="lp-wl" data-docuvate-theme="dark" onSubmit={submit} noValidate={false}>
       {notice ? (
         <p
           className={`lp-wl-msg${notice === 'invalid' ? ' lp-wl-err' : ' lp-wl-ok'}`}
@@ -82,6 +84,7 @@ export function WaitlistForm({
         <label htmlFor={`${id}-email`}>
           {form.email} *
           <input
+            className="input"
             id={`${id}-email`}
             name="email"
             type="email"
@@ -92,7 +95,13 @@ export function WaitlistForm({
         </label>
         <label htmlFor={`${id}-name`}>
           {form.name}
-          <input id={`${id}-name`} name="name" autoComplete="name" maxLength={120} />
+          <input
+            className="input"
+            id={`${id}-name`}
+            name="name"
+            autoComplete="name"
+            maxLength={120}
+          />
         </label>
       </div>
       <fieldset className="lp-wl-kind">
@@ -115,6 +124,7 @@ export function WaitlistForm({
           <label htmlFor={`${id}-company`}>
             {form.company}
             <input
+              className="input"
               id={`${id}-company`}
               name="company"
               autoComplete="organization"
@@ -124,18 +134,20 @@ export function WaitlistForm({
         ) : null}
         <label htmlFor={`${id}-volume`}>
           {form.volume}
-          <select id={`${id}-volume`} name="volume" defaultValue="">
-            {form.volumeOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <Select
+            id={`${id}-volume`}
+            aria-label={form.volume}
+            locale={locale}
+            value={volume}
+            set={setVolume}
+            options={form.volumeOptions.map((o) => [o.value, o.label])}
+          />
         </label>
       </div>
       <label htmlFor={`${id}-use`}>
         {form.useCase}
         <textarea
+          className="input"
           id={`${id}-use`}
           name="useCase"
           rows={3}
