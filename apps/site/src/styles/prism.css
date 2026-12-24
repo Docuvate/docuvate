@@ -1,0 +1,474 @@
+/* The page about the Prism model (/prism): laid out like a paper. */
+
+.prism-page {
+  counter-reset: prism-formula prism-figure prism-table;
+}
+
+@media (min-width: 1100px) {
+  .prism-page {
+    grid-template-columns: 13rem minmax(0, 46rem);
+    justify-content: center;
+    column-gap: var(--dv-space-3xl);
+  }
+}
+
+@media (max-width: 1099px) {
+  .prism-page .docs-article {
+    margin-inline: auto;
+  }
+}
+
+/* Logo and facts */
+.prism-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-sm);
+  margin: 0 0 var(--dv-space-lg);
+  font-size: clamp(var(--dv-font-size-title), 4vw, var(--dv-font-size-xl));
+  font-weight: var(--dv-font-weight-semibold);
+  letter-spacing: var(--dv-font-tracking-tighter);
+  line-height: var(--dv-font-line-height-tight);
+}
+
+.prism-logo svg {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  fill: none;
+  stroke: var(--brand-mark);
+  stroke-width: 4.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.prism-logo-name {
+  font-weight: var(--dv-font-weight-regular);
+  color: var(--dv-color-text-muted);
+}
+
+.prism-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-xs) var(--dv-space-md);
+  margin: var(--dv-space-md) 0 0;
+  font-size: var(--dv-font-size-sm);
+  color: var(--dv-color-text-muted);
+}
+
+.prism-facts strong,
+.prism-example-decision strong {
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border-radius: var(--dv-radius-badge);
+  color: var(--dv-color-warn-strong);
+  background: var(--dv-color-warn-soft);
+}
+
+.prism-panel {
+  margin: 0;
+  padding: clamp(var(--dv-space-md), 3vw, var(--dv-space-lg));
+  border: 1px solid var(--dv-color-border);
+  border-radius: var(--dv-radius-surface);
+  background: var(--dv-color-bg-raised);
+}
+
+.prism-panel > p:first-child {
+  margin-top: 0;
+}
+
+.prism-panel > p:last-child {
+  margin-bottom: 0;
+}
+
+/* Numbers of sections, formulas, figures and tables; the references have none. */
+.prism-page .docs-article,
+.prism-page .docs-toc-list {
+  counter-reset: prism-section;
+}
+
+.prism-page .docs-article > section:has(.docs-heading-h2) {
+  counter-reset: prism-part;
+}
+
+.prism-page section:not(:last-child) > .docs-heading-h2 {
+  counter-increment: prism-section;
+}
+
+.prism-page section:not(:last-child) > .docs-heading-h2 .docs-heading-link::before {
+  content: counter(prism-section) '\2002';
+  color: var(--dv-color-accent-text);
+}
+
+.prism-page .docs-heading-h3 {
+  counter-increment: prism-part;
+}
+
+.prism-page .docs-heading-h3 .docs-heading-link::before {
+  content: counter(prism-section) '.' counter(prism-part) '\2002';
+  color: var(--dv-color-text-subtle);
+}
+
+.prism-page .docs-toc-item:not(:last-child) {
+  counter-increment: prism-section;
+}
+
+.prism-page .docs-toc-item:not(:last-child) .docs-toc-link::before {
+  content: counter(prism-section);
+  flex: none;
+  width: var(--dv-space-lg);
+  color: var(--dv-color-accent-text);
+}
+
+/* Letters with an index in the text */
+.prism-page sub,
+.prism-page sup {
+  margin-right: 0.1em;
+  line-height: 0;
+}
+
+.prism-model {
+  white-space: nowrap;
+}
+
+/* Formulas */
+.prism-formula {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-md);
+  margin: var(--dv-space-md) 0;
+  counter-increment: prism-formula;
+}
+
+.prism-formula::after {
+  content: '(' counter(prism-formula) ')';
+  font-size: var(--dv-font-size-sm);
+  color: var(--dv-color-text-subtle);
+}
+
+.prism-formula-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--dv-space-md) var(--dv-space-2xl);
+  min-width: 0;
+  padding-block: var(--dv-space-xs);
+  overflow-x: auto;
+}
+
+.prism-formula-body svg {
+  flex: none;
+  overflow: visible;
+}
+
+/* Figures and tables */
+.prism-figure {
+  display: grid;
+  gap: var(--dv-space-sm);
+  min-width: 0;
+  margin: var(--dv-space-lg) 0;
+}
+
+.prism-figure figcaption {
+  font-size: var(--dv-font-size-sm);
+  line-height: var(--dv-font-line-height-normal);
+  color: var(--dv-color-text-muted);
+}
+
+.prism-figure figcaption strong {
+  color: var(--dv-color-text);
+}
+
+.prism-figure figcaption[data-kind='figure'] {
+  counter-increment: prism-figure;
+}
+
+.prism-figure figcaption[data-kind='figure'] strong::after {
+  content: ' ' counter(prism-figure) '.';
+}
+
+.prism-figure figcaption[data-kind='table'] {
+  counter-increment: prism-table;
+}
+
+.prism-figure figcaption[data-kind='table'] strong::after {
+  content: ' ' counter(prism-table) '.';
+}
+
+.prism-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--dv-font-size-sm);
+  line-height: var(--dv-font-line-height-snug);
+}
+
+.prism-table th,
+.prism-table td {
+  padding: var(--dv-space-xs);
+  border-bottom: 1px solid var(--dv-color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prism-table thead th {
+  border-top: 2px solid var(--dv-color-text);
+  border-bottom-color: var(--dv-color-text);
+  vertical-align: bottom;
+}
+
+.prism-table .prism-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.prism-scroll {
+  overflow-x: auto;
+}
+
+/* Figure 1: the prism */
+.prism-rays {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.prism-rays path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.prism-rays text {
+  fill: var(--dv-color-text);
+  font-size: var(--dv-font-size-title);
+  font-weight: var(--dv-font-weight-semibold);
+}
+
+.prism-rays .prism-ray-glass {
+  stroke: var(--brand-mark);
+}
+
+.prism-rays [data-ray='1'] {
+  color: var(--dv-color-object-table);
+}
+
+.prism-rays [data-ray='2'] {
+  color: var(--dv-color-object-image);
+}
+
+.prism-rays [data-ray='3'] {
+  color: var(--dv-color-object-heading);
+}
+
+.prism-rays [data-ray='4'] {
+  color: var(--dv-color-chart-1);
+}
+
+/* Figure 2: the network */
+.prism-network {
+  min-width: 40rem;
+  text-anchor: middle;
+}
+
+.prism-network-place {
+  fill: var(--dv-color-bg);
+  stroke: var(--dv-color-border);
+}
+
+.prism-network-note {
+  fill: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-compact);
+  font-weight: var(--dv-font-weight-medium);
+  text-anchor: start;
+}
+
+.prism-network-arrow {
+  fill: none;
+  stroke: var(--dv-color-text-subtle);
+  stroke-width: 1.4;
+}
+
+.prism-network tspan[dy='3'] {
+  font-size: var(--dv-font-size-2xs);
+}
+
+/* Figure 3: the example */
+.prism-example {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--dv-space-lg);
+}
+
+.prism-paper {
+  position: relative;
+  flex: 1 1 18rem;
+  max-width: 25rem;
+  height: 25rem;
+  border: 1px solid var(--dv-color-border);
+  background: var(--dv-color-paper);
+  box-shadow: var(--dv-elevation-1);
+  color: var(--dv-color-paper-ink);
+  font-size: var(--dv-font-size-compact);
+  line-height: var(--dv-font-line-height-snug);
+}
+
+.prism-paper span {
+  position: absolute;
+  margin: calc(-1 * var(--dv-space-3xs)) calc(-1 * var(--dv-space-2xs));
+  padding: var(--dv-space-3xs) var(--dv-space-2xs);
+  border-radius: var(--dv-radius-sm);
+  outline: 1.5px solid transparent;
+  white-space: nowrap;
+}
+
+.prism-paper [data-look='strong'] {
+  font-weight: var(--dv-font-weight-bold);
+}
+
+.prism-paper [data-look='head'] {
+  color: var(--dv-color-paper-muted);
+  font-weight: var(--dv-font-weight-semibold);
+}
+
+.prism-paper [data-state='considered'] {
+  outline-color: var(--dv-color-paper-muted);
+}
+
+/* The paper is white in both themes, so the tint starts from it. */
+.prism-paper [data-state='chosen'] {
+  outline-color: var(--dv-color-object-field);
+  background: color-mix(in srgb, var(--dv-color-object-field) 14%, var(--dv-color-paper));
+}
+
+.prism-example-side {
+  display: grid;
+  flex: 1 1 16rem;
+  align-content: start;
+  gap: var(--dv-space-md);
+  min-width: 0;
+  font-size: var(--dv-font-size-sm);
+}
+
+.prism-example-label {
+  margin: 0 0 var(--dv-space-xs);
+  font-weight: var(--dv-font-weight-semibold);
+}
+
+.prism-example-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-xs);
+}
+
+.prism-example-fields .btn {
+  padding-inline: var(--dv-space-sm);
+}
+
+.prism-example-confirmed {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  min-height: var(--dv-control-height-lg);
+  cursor: pointer;
+}
+
+.prism-example-confirmed input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--dv-color-accent-fill);
+}
+
+.docs-prose .prism-bars {
+  display: grid;
+  gap: var(--dv-space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--dv-color-text);
+}
+
+.docs-prose .prism-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem;
+  align-items: center;
+  column-gap: var(--dv-space-xs);
+  margin: 0;
+  line-height: var(--dv-font-line-height-snug);
+}
+
+.prism-bars li > :first-child {
+  grid-column: 1 / -1;
+}
+
+.prism-bars li > :last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.prism-bar {
+  min-width: 2px;
+  height: 0.625rem;
+  border-radius: 0 var(--dv-radius-sm) var(--dv-radius-sm) 0;
+  background: var(--dv-color-object-text);
+}
+
+[data-best='true'] > .prism-bar {
+  background: var(--dv-color-object-field);
+}
+
+.prism-example-decision {
+  margin: 0;
+  padding-top: var(--dv-space-sm);
+  border-top: 1px solid var(--dv-color-border);
+  line-height: var(--dv-font-line-height-relaxed);
+}
+
+.prism-example-decision [data-decision='accept'] {
+  color: var(--dv-color-ok-strong);
+  background: var(--dv-color-ok-soft);
+}
+
+.prism-example-decision [data-decision='open'] {
+  color: var(--dv-color-text-muted);
+  background: var(--dv-color-bg-muted);
+}
+
+/* Algorithm and references */
+.prism-algorithm {
+  margin-block: var(--dv-space-lg);
+}
+
+.prism-algorithm > p:first-child {
+  padding-bottom: var(--dv-space-xs);
+  border-bottom: 1px solid var(--dv-color-border);
+}
+
+.docs-prose .prism-algorithm ol {
+  margin-bottom: 0;
+  color: var(--dv-color-text);
+}
+
+.docs-prose .prism-references {
+  padding: 0;
+  list-style: none;
+  counter-reset: prism-reference;
+}
+
+.prism-references li {
+  display: flex;
+  gap: var(--dv-space-sm);
+  counter-increment: prism-reference;
+}
+
+.prism-references li::before {
+  content: '[' counter(prism-reference) ']';
+  flex: none;
+  width: var(--dv-space-lg);
+}

@@ -1,0 +1,261 @@
+{
+  "de": {
+    "places": [
+      "Stadtwerke Musterstadt GmbH",
+      "Rechnung",
+      "Rechnungsnummer",
+      "SW-2026-0418",
+      "Rechnungsdatum",
+      "03.11.2026",
+      "Fällig am",
+      "17.11.2026",
+      "Position",
+      "Betrag",
+      "Strom, Abschlag",
+      "72,00 €",
+      "Nettobetrag",
+      "72,00 €",
+      "Umsatzsteuer 19 %",
+      "19",
+      "13,68 €",
+      "Gesamtbetrag",
+      "85,68 €"
+    ],
+    "answers": {
+      "Zu zahlen": [
+        {
+          "places": {
+            "3": 0.0009,
+            "11": 0.1846,
+            "13": 0.2139,
+            "15": 0.0006,
+            "16": 0.0186,
+            "18": 0.4051
+          },
+          "none": 0.1764,
+          "confidence": 0.4185,
+          "decision": "review"
+        },
+        {
+          "places": {
+            "13": 0.0025,
+            "16": 0.0006,
+            "18": 0.9968
+          },
+          "none": 0.0001,
+          "confidence": 0.9962,
+          "decision": "accept"
+        }
+      ],
+      "Gesamtbetrag": [
+        {
+          "places": {
+            "18": 0.9995
+          },
+          "none": 0.0,
+          "confidence": 0.9994,
+          "decision": "accept"
+        },
+        {
+          "places": {
+            "18": 0.9996
+          },
+          "none": 0.0,
+          "confidence": 0.9995,
+          "decision": "accept"
+        }
+      ],
+      "Rechnungsnummer": [
+        {
+          "places": {
+            "3": 0.5904,
+            "4": 0.4055,
+            "6": 0.0026
+          },
+          "none": 0.0015,
+          "confidence": 0.5976,
+          "decision": "review"
+        },
+        {
+          "places": {
+            "3": 0.9992,
+            "4": 0.0008
+          },
+          "none": 0.0,
+          "confidence": 0.9991,
+          "decision": "accept"
+        }
+      ],
+      "Zahlbar bis": [
+        {
+          "places": {
+            "5": 0.0008,
+            "7": 0.9902
+          },
+          "none": 0.009,
+          "confidence": 0.989,
+          "decision": "accept"
+        },
+        {
+          "places": {
+            "7": 1.0
+          },
+          "none": 0.0,
+          "confidence": 1.0,
+          "decision": "accept"
+        }
+      ],
+      "Kundennummer": [
+        {
+          "places": {
+            "0": 0.0007,
+            "3": 0.3437,
+            "4": 0.0016,
+            "15": 0.0036
+          },
+          "none": 0.6486,
+          "confidence": 0.3583,
+          "decision": "open"
+        },
+        {
+          "places": {
+            "0": 0.0007,
+            "3": 0.3437,
+            "4": 0.0016,
+            "15": 0.0036
+          },
+          "none": 0.6486,
+          "confidence": 0.3583,
+          "decision": "open"
+        }
+      ]
+    }
+  },
+  "en": {
+    "places": [
+      "Sampletown Utilities Ltd",
+      "Invoice",
+      "Invoice number",
+      "SU-2026-0418",
+      "Invoice date",
+      "03/11/2026",
+      "Due date",
+      "17/11/2026",
+      "Item",
+      "Amount",
+      "Electricity, instalment",
+      "€72.00",
+      "Net amount",
+      "€72.00",
+      "VAT 19 %",
+      "19",
+      "€13.68",
+      "Total amount",
+      "€85.68"
+    ],
+    "answers": {
+      "To pay": [
+        {
+          "places": {
+            "3": 0.0015,
+            "11": 0.1442,
+            "13": 0.048,
+            "15": 0.0017,
+            "16": 0.0765,
+            "18": 0.2732
+          },
+          "none": 0.4549,
+          "confidence": 0.2885,
+          "decision": "open"
+        },
+        {
+          "places": {
+            "13": 0.0021,
+            "16": 0.0014,
+            "18": 0.9963
+          },
+          "none": 0.0002,
+          "confidence": 0.9957,
+          "decision": "accept"
+        }
+      ],
+      "Total amount": [
+        {
+          "places": {
+            "11": 0.0037,
+            "13": 0.0077,
+            "18": 0.9884
+          },
+          "none": 0.0001,
+          "confidence": 0.9871,
+          "decision": "accept"
+        },
+        {
+          "places": {
+            "13": 0.002,
+            "18": 0.9979
+          },
+          "none": 0.0,
+          "confidence": 0.9976,
+          "decision": "accept"
+        }
+      ],
+      "Invoice number": [
+        {
+          "places": {
+            "3": 0.9566,
+            "4": 0.0413
+          },
+          "none": 0.0016,
+          "confidence": 0.9539,
+          "decision": "accept"
+        },
+        {
+          "places": {
+            "3": 0.9999
+          },
+          "none": 0.0,
+          "confidence": 0.9999,
+          "decision": "accept"
+        }
+      ],
+      "Payable by": [
+        {
+          "places": {
+            "5": 0.0182,
+            "7": 0.7968
+          },
+          "none": 0.185,
+          "confidence": 0.796,
+          "decision": "review"
+        },
+        {
+          "places": {
+            "7": 0.9999
+          },
+          "none": 0.0,
+          "confidence": 0.9998,
+          "decision": "accept"
+        }
+      ],
+      "Customer number": [
+        {
+          "places": {
+            "3": 0.7721
+          },
+          "none": 0.227,
+          "confidence": 0.7722,
+          "decision": "review"
+        },
+        {
+          "places": {
+            "3": 0.7721
+          },
+          "none": 0.227,
+          "confidence": 0.7722,
+          "decision": "review"
+        }
+      ]
+    }
+  }
+}

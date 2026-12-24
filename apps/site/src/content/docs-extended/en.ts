@@ -513,7 +513,7 @@ export const docsExtendedEn: DocsExtendedContent = {
         id: 'prism',
         heading: 'Prism (experiment)',
         paragraphs: [
-          'Prism is a possible successor for reading fields. Prism does not invent text either: it only picks places that exist in the document, each with page and position, and it can leave a field open.',
+          'Prism is a possible successor for reading fields. Prism does not invent text either: it only picks places that exist in the document, each with page and position, and it can leave a field open. The page [Docuvate Prism](/prism) describes its structure, mathematics and results.',
         ],
         bullets: [
           '**Not released yet:** in an internal test with documents from ten sources, Prism filled in more values correctly than the current model after three confirmed examples, and fewer wrong ones. Real German household documents were not part of it, so we keep testing.',

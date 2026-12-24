@@ -11,5 +11,6 @@ export function resolvePrimaryNavKey(path: string): PrimaryNavKey | null {
   if (normalized === '/docs' || normalized.startsWith('/docs/')) {
     return docsAreaOf(normalized) === 'technical' ? 'technical' : 'docs';
   }
+  if (normalized === '/prism') return 'technical';
   return null;
 }

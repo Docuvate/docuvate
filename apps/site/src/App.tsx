@@ -16,6 +16,7 @@ import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { DocsGuidePage } from './pages/DocsGuidePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PrismPage } from './pages/PrismPage';
 import { DESIGN_PAGES } from './lib/designPages';
 import { DOCS_GUIDES } from './lib/docsGuides';
 import { pageMetaForPath } from './lib/pageMeta';
@@ -68,6 +69,7 @@ function SiteRoutes() {
           <Route path="/schemas" element={<MarketplacePage key="schemas" tab="schemas" />} />
           <Route path="/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/schemas/:id" element={<SchemaDetailPage />} />
+          <Route path="/prism" element={<PrismPage />} />
           <Route path="/vertrauen" element={<TrustPage />} />
           <Route path="/impressum" element={<ImprintPage />} />
           <Route path="/datenschutz" element={<PrivacyPage />} />
@@ -103,6 +105,7 @@ function SiteRoutes() {
           <Route path="/en/schemas" element={<MarketplacePage key="schemas" tab="schemas" />} />
           <Route path="/en/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/en/schemas/:id" element={<SchemaDetailPage />} />
+          <Route path="/en/prism" element={<PrismPage />} />
           <Route path="/en/vertrauen" element={<TrustPage />} />
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />

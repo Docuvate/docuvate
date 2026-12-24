@@ -6,6 +6,7 @@ import { DOCS_GUIDES } from '../src/lib/docsGuides';
 const PAIRS: [string, string][] = [
   ...DOCS_GUIDES.map((g): [string, string] => [g.de, `/en${g.en}`]),
   ['/docs/vergleiche/paperless-ngx', '/en/docs/comparisons/paperless-ngx'],
+  ['/prism', '/en/prism'],
   ['/lizenz', '/en/license'],
 ];
 

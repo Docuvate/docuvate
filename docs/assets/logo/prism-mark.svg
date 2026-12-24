@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Docuvate Prism mark">
+  <!-- The three strokes of the Docuvate mark, set as a prism -->
+  <g fill="none" stroke="currentColor" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 21.5 6 L 14 19 L 6 33" />
+    <path d="M 28 8 L 35 20 L 42.5 33.5" />
+    <path d="M 8 40.5 L 24 41 L 38 43" />
+  </g>
+</svg>

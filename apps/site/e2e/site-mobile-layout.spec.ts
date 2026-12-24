@@ -9,10 +9,12 @@ const PATHS = [
   '/docs/api',
   '/docs/design',
   '/docs/design/button',
+  '/prism',
   '/impressum',
   '/en',
   '/en/docs',
   '/en/docs/api',
+  '/en/prism',
 ] as const;
 
 async function expectNoHorizontalOverflow(page: import('@playwright/test').Page) {
