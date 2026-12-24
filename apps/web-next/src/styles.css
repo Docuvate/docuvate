@@ -583,6 +583,7 @@ button.chip:hover {
 }
 .ann {
   position: absolute;
+  user-select: none;
   cursor: pointer;
   background: transparent;
 }
@@ -596,6 +597,12 @@ button.chip:hover {
 }
 .ann:hover {
   background: color-mix(in srgb, var(--dv-color-object-field) 6%, transparent);
+}
+/* The selected marking lies on top, so nothing covers its corners. */
+.ann.sel {
+  z-index: 1;
+  cursor: move;
+  touch-action: none;
 }
 .ann.sel::before {
   box-shadow: 0 0 0 var(--dv-border-width-thick) var(--dv-color-focus);
@@ -620,6 +627,45 @@ button.chip:hover {
   background: var(--dv-color-paper);
   border: var(--dv-border-width-thick) solid currentColor;
   border-radius: var(--dv-radius-xs);
+  touch-action: none;
+}
+/* Easier to grab than it looks, but only outwards: a small marking keeps room to be moved. */
+.ann .h::after {
+  --out: calc(-1 * var(--dv-space-xs));
+  content: '';
+  position: absolute;
+}
+.ann .h.nw::after {
+  inset: var(--out) 0 0 var(--out);
+}
+.ann .h.nw {
+  top: -8px;
+  left: -8px;
+  cursor: nwse-resize;
+}
+.ann .h.ne::after {
+  inset: var(--out) var(--out) 0 0;
+}
+.ann .h.ne {
+  top: -8px;
+  right: -8px;
+  cursor: nesw-resize;
+}
+.ann .h.sw::after {
+  inset: 0 0 var(--out) var(--out);
+}
+.ann .h.sw {
+  bottom: -8px;
+  left: -8px;
+  cursor: nesw-resize;
+}
+.ann .h.se::after {
+  inset: 0 var(--out) var(--out) 0;
+}
+.ann .h.se {
+  right: -8px;
+  bottom: -8px;
+  cursor: nwse-resize;
 }
 .vline {
   position: absolute;

@@ -8,7 +8,7 @@ import { Badge, Btn, IconBtn, Seg, useKeydown } from '../../components/kit.js';
 import { Select } from '../../components/select.js';
 import { StateBadge, ValState, fmtVal } from '../../components/ui.js';
 import { NoPreviewError, loadLayout, loadPages } from '../../editor/documentLayout.js';
-import { overlap } from '../../editor/geometry.js';
+import { boxOf, dragBox, overlap } from '../../editor/geometry.js';
 import { buildObjects, pageText } from '../../editor/objects.js';
 import {
   dismissObject,
@@ -36,6 +36,7 @@ import { TYPE_COLOR, TYPE_NAME } from './types.js';
 
 /* ---------- document editor ---------- */
 const PW = 600;
+const CORNERS = ['nw', 'ne', 'sw', 'se'];
 
 /* The real original and its structure: pages rendered from the stored file, objects from the
  * layout IR plus located field values. One geometry (page-relative 0..1) for render, hit test and
@@ -108,12 +109,11 @@ export function Editor({ docId, focusKey }) {
   const manualRef = useRef([]);
   const dismissedRef = useRef([]);
   dismissedRef.current = dismissed;
-  const setManual = (fn) =>
-    setManualState((ms) => {
-      const next = typeof fn === 'function' ? fn(ms) : fn;
-      manualRef.current = next;
-      return next;
-    });
+  const writes = useRef(Promise.resolve()); // box changes on their way to the server, in order
+  const setManual = (fn) => {
+    manualRef.current = typeof fn === 'function' ? fn(manualRef.current) : fn;
+    setManualState(manualRef.current);
+  };
   const [saving, setSaving] = useState(0); // pending region writes; shown in the status bar
   const labelOf = (k) =>
     doc.fields.find((f) => f.key === k)?.label ||
@@ -148,11 +148,11 @@ export function Editor({ docId, focusKey }) {
   );
   const objs = allObjs.filter((o) => o.page === pg);
   const current = (id) => manualRef.current.find((m) => m.id === id);
-  async function persist(o) {
+  async function persist(o, shownBox) {
     setSaving((n) => n + 1);
     try {
       const r = await saveObject(doc.id, o);
-      const next = r ? { ...regionToObject(r, labelOf), id: o.id } : o;
+      const next = r ? { ...regionToObject(r, labelOf), id: o.id, ...shownBox?.() } : o;
       setManual((ms) =>
         ms.some((m) => m.id === o.id) ? ms.map((m) => (m.id === o.id ? next : m)) : [...ms, next]
       );
@@ -236,6 +236,7 @@ export function Editor({ docId, focusKey }) {
   const [sel, setSel] = useState(() => (focusKey ? 'f-' + focusKey : null));
   const [cell, setCell] = useState(null);
   const [draft, setDraft] = useState(null);
+  const [drag, setDrag] = useState(null); // { id, box } while a marking is moved or resized
   const [mlSource, setMlSource] = useState(null); // source box of a suggestion being reviewed
   const [leftTab, setLeftTab] = useState('outline');
   const sheetRef = useRef(null);
@@ -470,24 +471,85 @@ export function Editor({ docId, focusKey }) {
     window.addEventListener('mousemove', mv);
     window.addEventListener('mouseup', up);
   }
-  // resize a manual object from its corner handle; internal table boundaries stay in table-relative units
-  function startResize(e, o) {
+  // Moves a marking, or resizes it at a corner. A mouse can grab any marking at once; a finger first
+  // selects it, so the page still scrolls.
+  function startDrag(e, o, grab) {
+    if (e.button !== 0 || tool !== 'select') return;
+    if (e.pointerType !== 'mouse' && sel !== o.id) return;
     e.stopPropagation();
-    e.preventDefault();
-    const before = { ...o };
-    let last = o;
+    const from = pt(e);
+    let box = null;
     const mv = (ev) => {
+      if (!box && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return;
       const p = pt(ev);
-      last = { ...o, w: Math.max(0.03, p.x - o.x), h: Math.max(0.015, p.y - o.y) };
-      setManual((x) => x.map((y) => (y.id === o.id ? { ...y, w: last.w, h: last.h } : y)));
+      box = dragBox(o, grab, p.x - from.x, p.y - from.y);
+      setDrag({ id: o.id, box });
     };
-    const up = () => {
-      window.removeEventListener('mousemove', mv);
-      window.removeEventListener('mouseup', up);
-      if (last !== o && !o.pending) change('Größe ändern', before, last);
+    const end = (ev) => {
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      setDrag(null);
+      if (box && ev.type === 'pointerup')
+        place(o, box, grab === 'move' ? 'Verschieben' : 'Größe ändern');
     };
-    window.addEventListener('mousemove', mv);
-    window.addEventListener('mouseup', up);
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  }
+  // Box changes show at once and are written one after another, so a second one finds the region
+  // the first one created. A failed one goes back.
+  function putBox(o) {
+    const prev = current(o.id);
+    setManual((ms) =>
+      prev ? ms.map((m) => (m.id === o.id ? { ...m, ...boxOf(o) } : m)) : [...ms, o]
+    );
+    writes.current = writes.current
+      .then(() =>
+        persist({ ...o, regionId: current(o.id)?.regionId }, () => boxOf(current(o.id) ?? o))
+      )
+      .catch(() =>
+        setManual((ms) =>
+          prev
+            ? ms.map((m) => (m.id === o.id ? { ...m, ...boxOf(prev) } : m))
+            : ms.filter((m) => m.id !== o.id)
+        )
+      );
+  }
+  function place(o, box, label) {
+    if (o.pending) {
+      setManual((ms) => ms.map((m) => (m.id === o.id ? { ...m, ...box } : m)));
+      return;
+    }
+    const fl = o.type === 'field' ? doc.fields.find((f) => f.key === o.key) : null;
+    const before = fl
+      ? { ...adopt(o), apiKey: o.apiKey ?? fl.apiKey, value: fl.raw ?? '' }
+      : adopt(o);
+    const after = { ...before, ...box, value: undefined };
+    // The recognized object a marking leaves behind would show up again at its old place.
+    const left =
+      o.type === 'field'
+        ? []
+        : source.objs.filter(
+            (a) => a.type === o.type && overlap(a, o) > 0.6 && overlap(a, after) <= 0.6
+          );
+    if (!o.manual) setSel(before.id);
+    commit(
+      label,
+      () => {
+        left.forEach(hide);
+        // First the recognized place with its value: the server then sees whether the words changed.
+        if (fl && !o.manual) putBox(before);
+        putBox(after);
+      },
+      () => {
+        left.forEach(unhide);
+        // Removing a field's marking would remove its value, so that one returns to its old place.
+        if (fl || o.manual) putBox(before);
+        else
+          writes.current = writes.current.then(() => unpersist(current(before.id))).catch(() => {});
+      }
+    );
   }
   // A cell joins its right neighbour, if there is one and neither is part of a joined cell yet.
   const canMerge =
@@ -857,8 +919,9 @@ export function Editor({ docId, focusKey }) {
                     const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null;
                     const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
                     const color = TYPE_COLOR[o.type];
-                    return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')} style=${{ left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,var(--dv-color-danger-soft) 4px 8px)' : undefined }}
-              onMouseDown=${(e) => {
+                    const b = drag?.id === o.id ? drag.box : o;
+                    return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')} style=${{ left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,var(--dv-color-danger-soft) 4px 8px)' : undefined }}
+              onPointerDown=${(e) => startDrag(e, o, 'move')} onMouseDown=${(e) => {
                 if (tool === 'select') {
                   e.stopPropagation();
                   setSel(o.id);
@@ -893,7 +956,7 @@ export function Editor({ docId, focusKey }) {
                     : null
                 }`
               }
-              ${o.manual && sel === o.id ? html`<span class="h" style=${{ right: -8, bottom: -8, cursor: 'nwse-resize' }} onMouseDown=${(e) => startResize(e, o)}></span>` : null}
+              ${sel === o.id && tool === 'select' ? CORNERS.map((c) => html`<span key=${c} class=${'h ' + c} data-corner=${c} onPointerDown=${(e) => startDrag(e, o, c)}></span>`) : null}
             </div>`;
                   })
                 }

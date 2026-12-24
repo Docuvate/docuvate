@@ -46,6 +46,9 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 
 - The outline covers the whole document (`editor/objects.js` `outline`): headings of every page, the
   other objects of the open one. "Seiten" shows real previews, rendered in the browser on demand.
+- Every marking, recognized or manual, can be moved and resized at its corners (`dragBox` in
+  `editor/geometry.js`). A field's marking stays exactly where it was drawn, also after a new analysis.
+  Its value follows the marked words, but stays as it is while those words are the same.
 - Every object can be deleted. A deleted recognized object is stored as a region with role `ignore`
   (`block-corrections`, op `dismiss`), so a new analysis does not bring it back.
 - Field role `reference` ("Vorgang"): documents with the same contract or order number are one case in

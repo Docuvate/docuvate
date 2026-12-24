@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { overlap, sameBox } from '../src/editor/geometry.js';
+import { dragBox, overlap, sameBox } from '../src/editor/geometry.js';
 import { buildObjects, outline } from '../src/editor/objects.js';
 
 const block = (text, y, extra = {}) => ({
@@ -91,4 +91,17 @@ test('overlap counts the smaller box, sameBox both', () => {
   assert.equal(overlap(a, b), 1);
   assert.equal(sameBox(a, b), 0.25);
   assert.equal(sameBox(a, { ...a, page: 2 }), 0);
+});
+
+test('a marking moves as a whole and resizes at each corner, always on the page', () => {
+  const o = { x: 0.2, y: 0.3, w: 0.2, h: 0.1 };
+  const near = (a, b) =>
+    ['x', 'y', 'w', 'h'].forEach((k) => assert.ok(Math.abs(a[k] - b[k]) < 1e-9, `${k}: ${a[k]}`));
+  near(dragBox(o, 'move', 0.1, -0.1), { x: 0.3, y: 0.2, w: 0.2, h: 0.1 });
+  near(dragBox(o, 'move', 5, -5), { x: 0.8, y: 0, w: 0.2, h: 0.1 });
+  near(dragBox(o, 'se', 0.1, 0.05), { x: 0.2, y: 0.3, w: 0.3, h: 0.15 });
+  near(dragBox(o, 'nw', 0.05, 0.05), { x: 0.25, y: 0.35, w: 0.15, h: 0.05 });
+  near(dragBox(o, 'ne', 5, -5), { x: 0.2, y: 0, w: 0.8, h: 0.4 });
+  // Pulled past the opposite corner it stays small instead of turning inside out.
+  near(dragBox(o, 'sw', 5, -5), { x: 0.39, y: 0.3, w: 0.01, h: 0.006 });
 });
