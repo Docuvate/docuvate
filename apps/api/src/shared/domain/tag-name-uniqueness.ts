@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { ValidationError } from './errors.js';
-import { namesAreNearDuplicate, normalizeLabelKey } from './label-name-similarity.js';
+import { namesAreSpellingVariants, normalizeLabelKey } from './label-name-similarity.js';
 
 interface TagNameRef {
   id: string;
@@ -21,10 +21,7 @@ export function findNearDuplicateTag(
     if (editingTagId && tag.id === editingTagId) {
       continue;
     }
-    if (normalizeLabelKey(tag.name) === normalizeLabelKey(trimmed)) {
-      return tag;
-    }
-    if (namesAreNearDuplicate(tag.name, trimmed)) {
+    if (namesAreSpellingVariants(tag.name, trimmed)) {
       return tag;
     }
   }
