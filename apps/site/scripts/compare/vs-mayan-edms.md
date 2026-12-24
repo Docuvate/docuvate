@@ -4,7 +4,7 @@
 
 Mayan EDMS ist ein umfangreiches Open-Source-DMS für Organisationen mit Prozessen, Rechten und Compliance-Anforderungen. Docuvate ist deutlich schlanker und auf Erkennung und schnelle Ablage ausgerichtet.
 
-[Selbst hosten](/docs#schnellstart) · [Alle Vergleiche](./01-uebersicht-matrix.md)
+[Selbst hosten](/docs/self-hosting#quickstart) · [Alle Vergleiche](./01-uebersicht-matrix.md)
 
 ## Kurzfazit
 

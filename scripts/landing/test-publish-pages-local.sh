@@ -33,6 +33,7 @@ test -f .nojekyll
 test -f index.html
 test -f README.md
 grep -q 'docuvate.de' README.md
+grep -qx 'docuvate.de' CNAME
 commits="$(git rev-list --count main)"
 test "$commits" -ge 2
 
@@ -43,5 +44,6 @@ PUBLISH=1 \
   STAGING_DIR="${STAGING_DIR:-/tmp/docuvate-pages-staging-2}" \
   "$ROOT/scripts/landing/publish-pages.sh"
 
+grep -qx 'docuvate.de' CNAME
 git log --oneline -3
 echo "OK: local bare-repo publish test passed (linear main, no force)."

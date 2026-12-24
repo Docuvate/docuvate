@@ -6,7 +6,7 @@ Kürzel werden in allen Vergleichstabellen verwendet.
 - **W1** Startseite: https://docuvate.de/
 - **W2** Dokumentation: https://docuvate.de/docs (Schnellstart, Konzepte, Self-Hosting-Variablen)
 - **W3** SDKs: https://docuvate.de/docs/sdks (Preview-Status, Service-Schlüssel)
-- **W4** Konzepte (Ordner, Labels): https://docuvate.de/docs#concepts
+- **W4** Konzepte (Ordner, Labels): https://docuvate.de/docs/konzepte
 - **R1** README (Version 0.1.0, Sustainable Use License 1.0 / fair-code, Kubernetes, ABAC): https://github.com/Docuvate/docuvate/blob/main/README.md
 - **R2** KI-Modelle (PaddleOCR, Embeddings): https://github.com/Docuvate/docuvate/blob/main/docs/ai-models.md
 - **R3** Unterstützte Scan-Dateitypen (PDF/JPEG/PNG/TIFF): https://github.com/Docuvate/docuvate/blob/main/apps/api/src/modules/sftp-ingress/domain/scan-file-validation.ts

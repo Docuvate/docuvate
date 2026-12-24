@@ -18,11 +18,8 @@ chmod +x scripts/landing/publish-pages.sh
 # Dry run: build, stage, gitleaks (no push)
 scripts/landing/publish-pages.sh
 
-# Push to docuvate.github.io (no custom domain file yet)
+# Push to docuvate.github.io, served at docuvate.de
 PUBLISH=1 scripts/landing/publish-pages.sh
-
-# After DNS is ready for docuvate.de
-INCLUDE_CNAME=1 PUBLISH=1 scripts/landing/publish-pages.sh
 ```
 
 Environment variables:
@@ -30,7 +27,7 @@ Environment variables:
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `PUBLISH` | `0` | Set to `1` to commit and push to `docuvate.github.io` |
-| `INCLUDE_CNAME` | `0` | Set to `1` to add `CNAME` with `docuvate.de` |
+| `INCLUDE_CNAME` | `1` | Adds `CNAME` with `docuvate.de`. `0` leaves it out, which removes the custom domain on publish |
 | `GITHUB_PAGES_REMOTE` | `git@github.com:Docuvate/docuvate.github.io.git` | Target remote |
 | `GITHUB_PAGES_CLONE_DIR` | `.cache/docuvate.github.io` | Local clone for push |
 | `STAGING_DIR` | temp dir | Inspect staged output when not publishing |
@@ -56,7 +53,7 @@ chmod +x scripts/landing/test-publish-pages-local.sh
 scripts/landing/test-publish-pages-local.sh
 ```
 
-This creates a bare repo with an initial `main` commit (like the public README init), runs two publish cycles, and checks for `.nojekyll`, `index.html`, and linear history.
+This creates a bare repo with an initial `main` commit (like the public README init), runs two publish cycles, and checks for `.nojekyll`, `index.html`, `CNAME`, and linear history.
 
 ## Custom domain DNS (docuvate.de)
 
@@ -88,12 +85,12 @@ At your DNS provider for **docuvate.de**:
 
 In the **docuvate.github.io** repository settings → Pages: set custom domain to `docuvate.de`, then enable **Enforce HTTPS** once DNS and certificate provisioning complete.
 
-Publish with `INCLUDE_CNAME=1` only when you want GitHub to serve the apex via the `CNAME` file in the Pages branch.
+GitHub serves the apex via the `CNAME` file in the Pages branch. Each publish replaces the whole tree, so the script writes that file by default. Set `INCLUDE_CNAME=0` only to publish without the custom domain.
 
 ## Source of truth
 
 - Copy, screenshots, and styles: monorepo `apps/site` on branch merged to `main`.
-- Published repo contains **only** the built `dist` tree plus `.nojekyll`, root `README.md`, and optional `CNAME`.
+- Published repo contains **only** the built `dist` tree plus `.nojekyll`, root `README.md`, and `CNAME`.
 
 ## Legal config (before first publish)
 
