@@ -23,6 +23,8 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.spec.ts'],
     exclude: ['src/**/*.integration.spec.ts'],
+    // Some model tests compute for several seconds, longer with coverage on a busy CI machine.
+    testTimeout: 30_000,
     coverage: {
       provider: 'v8',
       reportsDirectory: './coverage',

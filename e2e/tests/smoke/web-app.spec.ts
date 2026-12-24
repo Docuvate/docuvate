@@ -104,9 +104,12 @@ test.describe('without a session', () => {
 
       const { email, password } = smokeFixtureCredentials();
       await page.getByLabel('E-Mail').fill(email);
-      await page.getByLabel('Passwort', { exact: true }).fill('falsch');
-      await button.click();
-      await expect(page.getByRole('alert')).toBeVisible();
+      // The API allows three sign-ins in ten seconds, so only one view tries a wrong password.
+      if (view === VIEWS[0]) {
+        await page.getByLabel('Passwort', { exact: true }).fill('falsch');
+        await button.click();
+        await expect(page.getByRole('alert')).toBeVisible();
+      }
       await page.getByLabel('Passwort', { exact: true }).fill(password);
       await button.click();
       await expect(page.locator('.side')).toBeAttached({ timeout: 30_000 });

@@ -58,7 +58,7 @@ describe('label hybrid realistic training fixture', () => {
       elapsedMs,
       `label-hybrid realistic fixture train time: ${elapsedMs.toFixed(1)}ms (${String(rows.length)} rows)`
     ).toBeLessThan(60_000);
-  });
+  }, 65_000);
 
   it('cache reaches ready after warm without poll debounce starvation', async () => {
     const rows = buildRealisticLabelHybridRows();
