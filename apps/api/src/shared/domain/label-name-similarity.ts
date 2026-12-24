@@ -12,7 +12,11 @@ export function normalizeLabelKey(name: string): string {
     .trim();
 }
 
+/** Longer than any label name; comparing takes the product of both lengths. */
+const MAX_COMPARED = 500;
+
 function levenshtein(a: string, b: string): number {
+  if (a.length > MAX_COMPARED || b.length > MAX_COMPARED) return Infinity;
   const m = a.length;
   const n = b.length;
   const dp = new Array<number>(n + 1);
