@@ -92,3 +92,22 @@ test('overlap counts the smaller box, sameBox both', () => {
   assert.equal(sameBox(a, b), 0.25);
   assert.equal(sameBox(a, { ...a, page: 2 }), 0);
 });
+
+test('a named heading counts whatever its size, and its runs become one entry', () => {
+  const page = {
+    page: 1,
+    blocks: [
+      block('Musterfirma', 0.02, { fontSizePt: 20, part: 'running' }),
+      block('2.', 0.1, { x: 0.1, width: 0.02, part: 'heading' }),
+      block('Pflichten des', 0.1, { x: 0.14, part: 'heading' }),
+      block('Mieters', 0.122, { x: 0.14, part: 'heading' }),
+      block('Der Mieter zahlt die Miete.', 0.2, { part: 'text' }),
+      block('3. Kündigung', 0.3, { part: 'heading' }),
+    ],
+  };
+  const heads = buildObjects({ pages: [page] }, { fields: [] }).filter((o) => o.type === 'heading');
+  assert.deepEqual(
+    heads.map((o) => o.label),
+    ['2. Pflichten des Mieters', '3. Kündigung']
+  );
+});

@@ -25,6 +25,7 @@ from docuvate_worker.infrastructure.layout.layout_ir_validate import (
     _matrix_six,
     _optional_finite_float,
     _optional_int,
+    _part,
     _require_key,
     _rgb_triple,
     _vector_kind,
@@ -94,6 +95,7 @@ def _parse_block(b: Any, default_page: int) -> LayoutIrBlock:
         text_rgb=_rgb_triple(text_rgb_raw, "textRgb") if text_rgb_raw is not None else None,
         text_origin_x=_optional_finite_float(b.get("textOriginX"), "textOriginX"),
         text_origin_y=_optional_finite_float(b.get("textOriginY"), "textOriginY"),
+        part=_part(b.get("part")),
     )
 
 

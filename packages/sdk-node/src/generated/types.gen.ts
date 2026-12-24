@@ -883,6 +883,10 @@ export type LayoutIrBlockDto = {
     ];
     textOriginX?: number;
     textOriginY?: number;
+    /**
+     * What the block is on its page; missing if the page was not read for it
+     */
+    part?: 'text' | 'heading' | 'list' | 'table' | 'running';
 };
 
 export type LayoutIrDocumentDto = {

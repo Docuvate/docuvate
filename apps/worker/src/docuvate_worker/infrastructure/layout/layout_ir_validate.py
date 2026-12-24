@@ -11,6 +11,7 @@ from typing import Any
 from docuvate_worker.domain.layout_ir import (
     FontWeight,
     LayoutIrCellRole,
+    LayoutIrPart,
     LayoutIrVectorKind,
     LayoutIrWidgetKind,
     TextAlign,
@@ -100,6 +101,15 @@ def _widget_kind(raw: Any) -> LayoutIrWidgetKind:
         return LayoutIrWidgetKind(kind)
     except ValueError:
         raise ValueError("invalid widget kind") from None
+
+
+def _part(raw: Any) -> LayoutIrPart | None:
+    if raw is None:
+        return None
+    try:
+        return LayoutIrPart(str(raw))
+    except ValueError:
+        raise ValueError("invalid part") from None
 
 
 def _cell_role(raw: Any) -> LayoutIrCellRole | None:

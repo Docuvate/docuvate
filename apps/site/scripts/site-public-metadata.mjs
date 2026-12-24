@@ -69,6 +69,8 @@ export const sitePublicOpenApiMetadata = {
   /** German text for parameter descriptions, by the English text of the export. */
   // English text from the API export -> German, for parameters, fields and sign-in
   descriptions: {
+    'What the block is on its page; missing if the page was not read for it':
+      'Was der Block auf seiner Seite ist; fehlt, wenn die Seite nicht daraufhin gelesen wurde',
     'Opaque keyset cursor from a previous response': 'Cursor aus einer vorherigen Antwort',
     'JSON array of { fieldKey, valueText } recognized field filters (AND).':
       'JSON-Array aus { fieldKey, valueText }, alle Filter müssen zutreffen.',

@@ -152,6 +152,9 @@ export interface NormalizedBBox {
 export type LayoutIrTextAlign = 'left' | 'center' | 'right' | 'justify';
 export type LayoutIrFontWeight = 'normal' | 'bold';
 
+/** What a block is on its page. */
+export type LayoutIrPart = 'text' | 'heading' | 'list' | 'table' | 'running';
+
 /** Positioned text region in layout IR (line or paragraph cluster). */
 export interface LayoutIrBlock {
   page: number;
@@ -172,6 +175,8 @@ export interface LayoutIrBlock {
   textRgb?: [number, number, number];
   textOriginX?: number;
   textOriginY?: number;
+  /** Missing if the page was not read for it. */
+  part?: LayoutIrPart;
 }
 
 /** Semantic reading-order line (optional; blocks drive fidelity render). */

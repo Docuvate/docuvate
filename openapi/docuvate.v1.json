@@ -20831,6 +20831,17 @@
           },
           "textOriginY": {
             "type": "number"
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "text",
+              "heading",
+              "list",
+              "table",
+              "running"
+            ],
+            "description": "What the block is on its page; missing if the page was not read for it"
           }
         },
         "required": [

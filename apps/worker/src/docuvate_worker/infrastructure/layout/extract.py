@@ -35,6 +35,7 @@ from docuvate_worker.infrastructure.layout.layout_ir_limits import (
     MAX_LAYOUT_WIDGETS,
 )
 from docuvate_worker.infrastructure.layout.line_cluster import cluster_blocks_into_lines
+from docuvate_worker.infrastructure.layout.name_parts import name_parts
 from docuvate_worker.infrastructure.layout.read_tables import with_read_tables
 from docuvate_worker.infrastructure.layout.run_extract import extract_text_runs
 from docuvate_worker.infrastructure.layout.vectors_extract import extract_vectors
@@ -386,7 +387,9 @@ def extract_layout_pdf_bytes(content: bytes) -> LayoutIrDocument | None:
                 start_block_index=block_index,
             )
             spans = _dedupe_overlapping_run_blocks(spans)
-            ir_tables = with_read_tables(ir_tables, spans, page_num, page_width, page_height)
+            named = name_parts(spans)
+            spans = named.blocks
+            ir_tables = with_read_tables(ir_tables, spans, page_num, page_width, page_height, named)
 
             if not spans and not ir_tables:
                 plain = (page.extract_text() or "").strip()
