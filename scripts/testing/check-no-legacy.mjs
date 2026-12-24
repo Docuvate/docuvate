@@ -34,6 +34,8 @@ const FRAMEWORK_NAME_FILES = [
   /^packages\/contracts\/src\/ml-pipeline\.ts$/,
   /^docs\/adr\/025-ml-pipeline-profiles\.md$/,
   /^openapi\/docuvate\.v1\.json$/,
+  // the German texts for that export
+  /^apps\/site\/scripts\/site-public-metadata\.mjs$/,
   /^packages\/sdk-node\/src\/generated\/types\.gen\.ts$/,
 ];
 const FRAMEWORK_NAME = new RegExp(
