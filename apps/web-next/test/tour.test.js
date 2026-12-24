@@ -32,3 +32,31 @@ test('after the short tour the full one is offered once, when the first document
   assert.equal(hintAfterTour(S), false);
   assert.equal(tourOffer({ ...S, hint: false }), null);
 });
+
+test('doing what a step explains finishes it, other changes do not', () => {
+  const was = {
+    docs: [{ ...read, id: 'd1', folder: 'all' }],
+    open: [{ id: 't1' }, { id: 't2' }],
+    schemas: [{}],
+    folders: [],
+    tags: [],
+    agents: [],
+    route: ['x'],
+  };
+  const steps = Object.fromEntries(tourSteps(was).map((s) => [s.at[0], s]));
+  const done = (at, change) => steps[at].done(was, { ...was, route: [steps[at].to], ...change });
+  for (const at of Object.keys(steps)) if (at !== 'help') assert.equal(done(at, {}), false, at);
+
+  assert.ok(done('data', { route: ['doc', 'd1'] }));
+  assert.ok(done('import', { docs: [...was.docs, { id: 'd2' }] }));
+  assert.ok(done('views', { route: ['deadlines'] }));
+  assert.ok(done('columns', { route: ['folders', 'f1'] }));
+  assert.ok(done('columns', { docs: [{ ...was.docs[0], folder: 'f1' }] }));
+  assert.ok(!done('columns', { docs: [...was.docs, { id: 'd2', folder: 'f1' }] }));
+  assert.ok(done('question', { open: [{ id: 't2' }, { id: 't3' }] }));
+  assert.ok(!done('question', { open: [...was.open, { id: 't3' }] }));
+  assert.ok(done('autos', { route: ['automation', 'a1'] }));
+  assert.ok(done('agents', { agents: [{}] }));
+  assert.ok(done('market', { tags: [{}] }));
+  assert.ok(!done('market', { route: ['connectors'] }));
+});
