@@ -14,7 +14,7 @@ import {
 
 export const SCHEMA_RANKER_SLOT: MlSlotId = 'schema-field-ranker';
 export const LEGACY_SCHEMA_RANKER = 'legacy.schema-fields';
-const PRISM_DEFAULT_RANKER = 'prism.dual';
+const PRISM_DEFAULT_RANKER = 'prism.fusion';
 
 /** Slots without a second implementation today. Shown as locked, never as a choice. */
 const SHARED_IMPLEMENTATIONS: Record<Exclude<MlSlotId, 'schema-field-ranker'>, string> = {

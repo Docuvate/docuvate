@@ -23,6 +23,7 @@ PRISM_RANKERS: dict[str, Mode] = {
     "prism.direct": "direct",
     "prism.relation": "relation",
     "prism.dual": "dual",
+    "prism.fusion": "fusion",
 }
 PRISM_REVISION = "1"
 
@@ -55,7 +56,7 @@ def worker_catalog() -> dict[str, Any]:
                 "implementationId": implementation,
                 "revision": PRISM_REVISION,
                 "needsArtifact": True,
-                "artifacts": [a.descriptor() for a in ready if needed <= set(a.paths)],
+                "artifacts": [a.descriptor() for a in ready if needed <= a.modes()],
             }
         )
     return {

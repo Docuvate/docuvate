@@ -28,7 +28,7 @@ from .ranker import (
 )
 from .units import MAX_UNITS_PER_DOCUMENT, SourceUnit, type_compatible, units_from_blocks
 
-Mode = Literal["direct", "relation", "dual"]
+Mode = Literal["direct", "relation", "dual", "fusion"]
 Decision = Literal["accept", "review", "none"]
 TOP_K = 5
 MAX_EXAMPLES = 50
@@ -90,7 +90,7 @@ def _context(
     return direct_context(vectors, page_geometry(pages, boxes, sizes))
 
 
-def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
+def overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
     w = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
     h = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
     inter = w * h
@@ -113,7 +113,7 @@ def example_views(examples: Sequence[Example], encode: Encoder) -> dict[str, lis
         want = "".join(item.value.split()).casefold()
         # The stored box says where; the stored value must still be what is written there.
         matches = [
-            (_overlap(u.box, item.box), i)
+            (overlap(u.box, item.box), i)
             for i, u in enumerate(units)
             if u.page == item.page and "".join(u.text.split()).casefold() == want
         ]
@@ -136,6 +136,10 @@ def run_prism(
     examples: Sequence[Example] = (),
     encode: Encoder | None = None,
 ) -> PrismRun:
+    if mode == "fusion":
+        from .fusion_service import run_fusion  # noqa: PLC0415 - circular
+
+        return run_fusion(blocks, fields, artifact, examples=examples, encode=encode)
     started = time.perf_counter()
     needed = ["direct", "relation"] if mode == "dual" else [mode]
     missing = [p for p in needed if p not in artifact.paths]

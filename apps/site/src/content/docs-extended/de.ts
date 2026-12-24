@@ -514,7 +514,7 @@ export const docsExtendedDe: DocsExtendedContent = {
           'Prism ist ein möglicher Nachfolger für das Lesen von Feldern. Auch Prism erfindet keinen Text: Es wählt nur Stellen aus, die im Dokument stehen, jeweils mit Seite und Position, und kann ein Feld offen lassen.',
         ],
         bullets: [
-          '**Noch nicht freigegeben:** Das mitgelieferte Modell `prism-synthetic-1` wurde nur mit künstlich erzeugten Seiten trainiert. Ob es bei echten Dokumenten besser ist, wissen wir noch nicht.',
+          '**Noch nicht freigegeben:** Im internen Test mit Dokumenten aus zehn Quellen füllte Prism nach drei bestätigten Beispielen mehr Werte richtig aus als das bisherige Modell und seltener falsche. Echte deutsche Haushaltsdokumente waren nicht dabei, deshalb prüfen wir weiter.',
           '**Kein stiller Wechsel:** Docuvate lässt sich nicht auf ein Modell ohne Freigabe umstellen.',
           '**Ausprobieren:** Administratoren finden Prism unter **Administration → ML-Pipeline**. Das bisherige Modell arbeitet weiter, Prism ergänzt bei neuen Dokumenten Vorschläge. Gespeichert wird nur, was ein Mensch annimmt.',
         ],

@@ -510,7 +510,7 @@ export const docsExtendedEn: DocsExtendedContent = {
           'Prism is a possible successor for reading fields. Prism does not invent text either: it only picks places that exist in the document, each with page and position, and it can leave a field open.',
         ],
         bullets: [
-          '**Not released yet:** the bundled model `prism-synthetic-1` was trained on generated pages only. We do not know yet whether it is better on real documents.',
+          '**Not released yet:** in an internal test with documents from ten sources, Prism filled in more values correctly than the current model after three confirmed examples, and fewer wrong ones. Real German household documents were not part of it, so we keep testing.',
           '**No silent change:** Docuvate cannot be switched to a model that has not been released.',
           '**Trying it out:** administrators find Prism under **Administration → ML-Pipeline**. The current model keeps working, and Prism adds suggestions to new documents. Only what a person accepts is saved.',
         ],

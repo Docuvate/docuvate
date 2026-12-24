@@ -61,7 +61,7 @@ describe('ML pipeline profiles (integration)', () => {
         needsArtifact: false,
         artifacts: [],
       },
-      ...['prism.direct', 'prism.dual'].map((implementationId) => ({
+      ...['prism.direct', 'prism.dual', 'prism.fusion'].map((implementationId) => ({
         implementationId,
         revision: '1',
         needsArtifact: true,
