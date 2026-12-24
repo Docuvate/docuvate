@@ -44,6 +44,11 @@ html {
   --dv-color-on-accent: var(--landing-vivid-on);
   --dv-color-accent-soft: oklch(94% 0.022 85deg);
   --dv-color-focus: var(--landing-vivid-link);
+  --api-method-get: oklch(46% 0.1 245deg);
+  --api-method-post: oklch(44% 0.1 155deg);
+  --api-method-put: oklch(46% 0.1 75deg);
+  --api-method-patch: oklch(46% 0.13 310deg);
+  --api-method-delete: var(--dv-color-danger);
 }
 
 :root[data-docuvate-theme='dark'],
@@ -82,6 +87,11 @@ html[data-docuvate-theme='dark'] {
   --dv-color-on-accent: var(--landing-vivid-on);
   --dv-color-accent-soft: oklch(26% 0.018 75deg);
   --dv-color-focus: var(--landing-vivid-link);
+  --api-method-get: oklch(80% 0.09 245deg);
+  --api-method-post: oklch(80% 0.11 155deg);
+  --api-method-put: oklch(82% 0.1 80deg);
+  --api-method-patch: oklch(80% 0.1 310deg);
+  --api-method-delete: oklch(76% 0.13 25deg);
 }
 
 .btn-primary {

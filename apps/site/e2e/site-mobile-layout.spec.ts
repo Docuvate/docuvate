@@ -100,4 +100,26 @@ test.describe('site mobile layout', () => {
     await toggle.click();
     await expect(page.locator('.mobile-nav-sheet')).toBeVisible();
   });
+
+  for (const [width, columns] of [
+    [360, 2],
+    [768, 4],
+    [1280, 5],
+  ] as const) {
+    test(`footer is a grid with ${columns} columns at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      const footer = await page.evaluate(() => {
+        const grid = document.querySelector('.site-footer-grid')!;
+        const lefts = [...grid.querySelectorAll('nav')].map((nav) =>
+          [...nav.children].map((el) => Math.round(el.getBoundingClientRect().left))
+        );
+        return {
+          columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+          aligned: lefts.every((column) => new Set(column).size === 1),
+        };
+      });
+      expect(footer).toEqual({ columns, aligned: true });
+    });
+  }
 });

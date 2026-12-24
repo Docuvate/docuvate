@@ -94,5 +94,6 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 ## Open
 
 - The website keeps its own colours (`apps/site/src/styles/palettes.css`) and still has spacing and type sizes between the steps of the scale.
+- The API reference on the website takes its colours, type and radii from the same tokens (`apps/site/src/styles/scalar-site-overrides.css`). Descriptions of individual schema fields are still English on the German page.
 - No page needs the short variable names (`--accent`, `--surface`, …) in `styles.css` or `data-theme` any more. Remove both.
 - The app offers only light and dark. The design page „Themes“ (`/docs/design/themes`) lists what is needed to offer more.

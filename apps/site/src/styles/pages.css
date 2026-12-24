@@ -778,9 +778,58 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
   margin: 0;
 }
 
+.docs-api-intro .docs-page-header {
+  margin-bottom: var(--dv-space-lg);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.api-facts {
+  display: grid;
+  gap: 1px;
+  margin: 0 0 var(--dv-space-lg);
+  overflow: hidden;
+  border: 1px solid var(--landing-card-border);
+  border-radius: var(--dv-radius-lg);
+  background: var(--landing-card-border);
+}
+
+.api-facts > div {
+  min-width: 0;
+  padding: var(--dv-space-md);
+  background: var(--landing-card-bg);
+}
+
+.api-facts dt {
+  margin-bottom: var(--dv-space-2xs);
+  font-size: var(--dv-font-size-sm);
+  font-weight: var(--dv-font-weight-semibold);
+}
+
+.api-facts dd {
+  margin: 0;
+  font-size: var(--dv-font-size-sm);
+}
+
+.api-facts code {
+  font-family: var(--dv-font-family-mono);
+  font-size: var(--dv-font-size-compact);
+  overflow-wrap: anywhere;
+}
+
+.api-facts p {
+  margin: var(--dv-space-2xs) 0 0;
+  color: var(--dv-color-text-muted);
+}
+
+@media (min-width: 768px) {
+  .api-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .scalar-embed {
   flex: 1;
-  width: 100%;
   min-height: calc(100vh - 12rem);
   overflow: visible;
 }

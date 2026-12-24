@@ -99,17 +99,11 @@ test.describe('site marketing anchors', () => {
     }
   });
 
-  test('DE API OpenAPI download link looks like a link and downloads JSON', async ({ page }) => {
+  test('DE API OpenAPI download link downloads JSON', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/docs/api');
-    const downloadControl = page.locator('.scalar-embed-locale-de .download-button').first();
+    const downloadControl = page.locator('.api-facts-download');
     await expect(downloadControl).toBeVisible({ timeout: 60_000 });
-
-    const accentRgb = await downloadControl.evaluate((el) => {
-      const afterColor = getComputedStyle(el, '::after').color;
-      return afterColor;
-    });
-    expect(accentRgb).toMatch(/rgb\(203, 58, 0\)|rgb\(233, 111, 73\)/);
 
     const downloadPromise = page.waitForEvent('download');
     await downloadControl.click();

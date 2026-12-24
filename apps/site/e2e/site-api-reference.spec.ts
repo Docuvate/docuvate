@@ -221,6 +221,25 @@ async function assertNoTopBlackBar(page: import('@playwright/test').Page) {
   expect(offenders).toEqual([]);
 }
 
+async function waitForScalarDeepLinkBelowBar(page: import('@playwright/test').Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const bar = document.querySelector('.references-mobile-header')!.getBoundingClientRect();
+        const header = document.querySelector('.site-header')!.getBoundingClientRect();
+        const title = document.getElementById('tag/dokumente')?.querySelector('h2');
+        const top = title?.getBoundingClientRect().top ?? 0;
+        return Math.abs(bar.top - header.bottom) < 2 && top >= bar.bottom && top < bar.bottom + 40;
+      })
+    )
+    .toBe(true);
+}
+
+/** While loading, Scalar lays the requested section over the first groups. */
+async function waitForScalarLoaded(page: import('@playwright/test').Page) {
+  await expect(page.locator('.scalar-embed .references-loading')).toBeHidden({ timeout: 30_000 });
+}
+
 test.describe('API reference operations', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -343,6 +362,7 @@ test.describe('API reference operations', () => {
       state: 'attached',
       timeout: 60_000,
     });
+    await waitForScalarLoaded(page);
     await assertOperationRowsInsideTagCard(page, 'labels');
   });
 
@@ -392,6 +412,7 @@ test.describe('API reference operations', () => {
       state: 'attached',
       timeout: 60_000,
     });
+    await waitForScalarLoaded(page);
     const overlaps = await page.evaluate(() => {
       const labelsCard = [...document.querySelectorAll('.scalar-card-sticky')].find((card) => {
         const r = card.getBoundingClientRect();
@@ -484,6 +505,7 @@ test.describe('API reference operations', () => {
       state: 'attached',
       timeout: 60_000,
     });
+    await waitForScalarLoaded(page);
     await assertNoTopBlackBar(page);
     await assertOperationPathsFit(page);
     await assertOperationRowsInsideTagCard(page, 'labels');
@@ -963,9 +985,6 @@ test.describe('API reference operations', () => {
         '.scalar-embed button.schema-card-title',
         '.scalar-embed button.toggle-nested-icon',
         '.scalar-embed p.sidebar-heading-chevron',
-        '.scalar-embed .introduction-card-item button',
-        '.scalar-embed .introduction-card-item .scalar-button',
-        '.scalar-embed .introduction-card-item .scalar-row',
         '.scalar-embed .copy-button',
         '.scalar-embed label.content-type-select',
         '.footer-locale-links a',
@@ -999,5 +1018,79 @@ test.describe('API reference operations', () => {
     await page.waitForSelector('.scalar-embed', { state: 'attached', timeout: 60_000 });
     await expect(page.locator('.scalar-embed')).toContainText('Antworten', { timeout: 30_000 });
     await expect(page.locator('.scalar-embed')).toContainText('/labels/map', { timeout: 15_000 });
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`the reference follows the ${theme} site theme, not the system setting`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        colorScheme: theme === 'light' ? 'dark' : 'light',
+      });
+      const page = await context.newPage();
+      await page.addInitScript((t) => localStorage.setItem('docuvate-site-theme', t), theme);
+      await page.goto('/docs/api');
+      await page.waitForSelector('.scalar-embed .endpoint-path', { state: 'attached' });
+      await expect(page.locator('body')).toHaveClass(new RegExp(`${theme}-mode`));
+      await page.locator('.theme-toggle').click();
+      await expect(page.locator('body')).not.toHaveClass(new RegExp(`${theme}-mode`));
+      await context.close();
+    });
+  }
+
+  test('sidebar entries stay inside the sidebar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/docs/api#tag/zugriffsschlüssel');
+    const entries = page.locator('[id="sidebar-tag/zugriffsschlüssel"] a');
+    await expect(entries).toHaveCount(4, { timeout: 60_000 });
+    const outside = await page.evaluate(() => {
+      const right = document.querySelector('.references-navigation')!.getBoundingClientRect().right;
+      return [...document.querySelectorAll('nav.sidebar-pages .sidebar-heading *')].filter(
+        (el) => el.getBoundingClientRect().right > right + 1
+      ).length;
+    });
+    expect(outside).toBe(0);
+  });
+
+  test('the endpoint list opens from the bar on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/docs/api#tag/dokumente');
+    await page.waitForSelector('.scalar-embed .endpoint-path', { state: 'attached' });
+    await waitForScalarDeepLinkBelowBar(page);
+    await page.locator('.references-mobile-header').click();
+    await page
+      .locator('nav.sidebar-pages a', { hasText: 'Dokument hochladen' })
+      .click({ timeout: 10_000 });
+    await expect(page.locator('.references-navigation')).toBeHidden();
+    expect(decodeURIComponent(new URL(page.url()).hash)).toBe('#tag/dokumente/POST/documents');
+  });
+
+  test('switching the language keeps the endpoint', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/docs/api#tag/dokumente/POST/documents');
+    await waitForScalarDeepLinkSettled(page, '#tag/dokumente/POST/documents');
+    await page.locator('.locale-switch').click();
+    await page.waitForURL(/\/en\/docs\/api.*#tag\/documents\/POST\/documents$/);
+    await waitForScalarDeepLinkSettled(page, '#tag/documents/POST/documents');
+    await expect(page.locator('[id="tag/documents/POST/documents"] h3')).toHaveText(
+      'Upload a document'
+    );
+  });
+
+  test('a link with a former group name still opens the group', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/docs/api#tag/access-tokens');
+    await expect
+      .poll(() => decodeURIComponent(new URL(page.url()).hash))
+      .toBe('#tag/zugriffsschlüssel');
+  });
+
+  test('English operation names are short and free of internal terms', () => {
+    for (const pathItem of Object.values(loadEnOpenApiSpec().paths)) {
+      for (const { summary } of Object.values(pathItem)) {
+        expect(summary!.length, summary).toBeLessThanOrEqual(50);
+        expect(summary).not.toMatch(/\b(ABAC|ADR|SPARK|FTS|SSIM)\b/);
+      }
+    }
   });
 });

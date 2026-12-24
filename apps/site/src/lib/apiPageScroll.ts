@@ -26,9 +26,13 @@ export function parseScalarApiHash(hash: string): ParsedScalarHash {
   return {};
 }
 
+/** Lower edge of what covers the page: the site header, on small screens also the menu bar. */
 function siteHeaderBottom(): number {
   const header = document.querySelector('.site-header');
-  return header?.getBoundingClientRect().bottom ?? 0;
+  const menuBar = document.querySelector('.scalar-embed .references-mobile-header');
+  return (
+    (header?.getBoundingClientRect().bottom ?? 0) + (menuBar?.getBoundingClientRect().height ?? 0)
+  );
 }
 
 function sectionHeadingTop(section: HTMLElement): number {

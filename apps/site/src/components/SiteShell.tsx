@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, type Location } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { observeSiteHeaderHeight } from '../lib/siteHeaderHeight';
+import { isScalarApiHash } from '../lib/apiPageScroll';
 import { useLocale } from '../context/LocaleContext';
 import { switchLocalePath, type SiteLocale } from '../lib/routes';
 import { resolvePrimaryNavKey, type PrimaryNavKey } from '../lib/sitePrimaryNav';
@@ -13,10 +14,16 @@ import { SiteLogo } from './SiteLogo';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
 
+/** The API reference keeps its place; section names of other pages differ between the languages. */
+function localeSwitchHref(target: SiteLocale, { pathname, hash }: Location): string {
+  const path = switchLocalePath(target, pathname);
+  return isScalarApiHash(hash) ? `${path}${hash}` : path;
+}
+
 function LocaleSwitcher({ locale, onDarkHero }: { locale: SiteLocale; onDarkHero: boolean }) {
   const location = useLocation();
   const targetLocale: SiteLocale = locale === 'de' ? 'en' : 'de';
-  const href = switchLocalePath(targetLocale, location.pathname);
+  const href = localeSwitchHref(targetLocale, location);
   return (
     <Link
       className={`btn btn-ghost locale-switch${onDarkHero ? ' locale-switch-on-hero' : ''}`}
@@ -119,56 +126,56 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <footer
         className={`site-footer${onLanding ? ' site-footer-landing' : ''}${onLegal ? ' site-footer-legal' : ''}`}
       >
-        <div className="site-container site-footer-top">
+        <div className="site-container site-footer-grid">
           <div className="site-footer-brand">
             <Link className="site-brand site-footer-logo" to={localizePath('/')}>
               <SiteLogo />
             </Link>
             <p>{content.footer.tagline}</p>
           </div>
-          <div className="site-footer-groups">
-            <nav aria-labelledby="footer-product">
-              <strong id="footer-product">{content.footer.product}</strong>
-              <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
-              <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>
-              <Link to={localizePath('/vertrauen')}>{locale === 'de' ? 'Vertrauen' : 'Trust'}</Link>
-              <a href="/status/">Status</a>
-              <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
-            </nav>
-            <nav aria-labelledby="footer-developers">
-              <strong id="footer-developers">{content.footer.developers}</strong>
-              <Link to={localizePath('/docs/self-hosting')}>Self-Hosting</Link>
-              <Link to={localizePath('/docs/api')}>{content.nav.api}</Link>
-              <Link to={localizePath('/docs/sdks')}>{content.nav.sdks}</Link>
-              <a href={GITHUB_URL} target="_blank" rel="noreferrer">
-                {content.footer.github}
-              </a>
-            </nav>
-            <nav aria-labelledby="footer-assistants">
-              <strong id="footer-assistants">{content.footer.assistants}</strong>
-              <Link
-                to={localizePath(
-                  locale === 'de' ? '/docs/service-schluessel#mcp' : '/docs/service-api-keys#mcp'
-                )}
-              >
-                MCP
-              </Link>
-              <a href="/llms.txt">llms.txt</a>
-              <a href="/llms-full.txt">llms-full.txt</a>
-              <a href={locale === 'de' ? '/openapi.json' : '/openapi.en.json'}>OpenAPI</a>
-              <a href="/sitemap.xml">Sitemap</a>
-            </nav>
-          </div>
+          <nav aria-labelledby="footer-product">
+            <strong id="footer-product">{content.footer.product}</strong>
+            <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
+            <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>
+            <Link to={localizePath('/vertrauen')}>{locale === 'de' ? 'Vertrauen' : 'Trust'}</Link>
+            <a href="/status/">Status</a>
+            <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
+          </nav>
+          <nav aria-labelledby="footer-developers">
+            <strong id="footer-developers">{content.footer.developers}</strong>
+            <Link to={localizePath('/docs/self-hosting')}>Self-Hosting</Link>
+            <Link to={localizePath('/docs/api')}>{content.nav.api}</Link>
+            <Link to={localizePath('/docs/sdks')}>{content.nav.sdks}</Link>
+            <a href={GITHUB_URL} target="_blank" rel="noreferrer">
+              {content.footer.github}
+            </a>
+          </nav>
+          <nav aria-labelledby="footer-assistants">
+            <strong id="footer-assistants">{content.footer.assistants}</strong>
+            <Link
+              to={localizePath(
+                locale === 'de' ? '/docs/service-schluessel#mcp' : '/docs/service-api-keys#mcp'
+              )}
+            >
+              MCP
+            </Link>
+            <a href="/llms.txt">llms.txt</a>
+            <a href="/llms-full.txt">llms-full.txt</a>
+            <a href={locale === 'de' ? '/openapi.json' : '/openapi.en.json'}>OpenAPI</a>
+            <a href="/sitemap.xml">Sitemap</a>
+          </nav>
+          <nav aria-labelledby="footer-legal">
+            <strong id="footer-legal">{content.footer.legal}</strong>
+            <Link to={localizePath('/impressum')}>{content.footer.imprint}</Link>
+            <Link to={localizePath('/datenschutz')}>{content.footer.privacy}</Link>
+            <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
+            <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a>
+          </nav>
         </div>
         <div className="site-container site-footer-bottom footer-locale-links">
           <span>{content.footer.copyrightLine}</span>
-          <Link to={localizePath('/impressum')}>{content.footer.imprint}</Link>
-          <Link to={localizePath('/datenschutz')}>{content.footer.privacy}</Link>
-          <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
-          <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a>
           <Link
-            className="site-footer-locale"
-            to={switchLocalePath(locale === 'de' ? 'en' : 'de', location.pathname)}
+            to={localeSwitchHref(locale === 'de' ? 'en' : 'de', location)}
             hrefLang={locale === 'de' ? 'en' : 'de'}
             lang={locale === 'de' ? 'en' : 'de'}
           >

@@ -19,6 +19,7 @@ export const deContent: SiteContent = {
     product: 'Produkt',
     developers: 'Entwickler',
     assistants: 'Für KI',
+    legal: 'Rechtliches',
     privacy: 'Datenschutz',
     imprint: 'Impressum',
     license: 'Lizenz',
@@ -411,7 +412,14 @@ export const deContent: SiteContent = {
     pagesLabel: 'Seiten in diesem Bereich',
   },
   apiPage: {
-    lead: 'HTTP-Schnittstelle für Dokumente, Labels und Ordner. Vertrag: `GET /v1/openapi.json` auf Ihrer Instanz, dieselbe Beschreibung wie in der [interaktiven API-Referenz](/docs/api).',
+    lead: 'HTTP-Schnittstelle für Dokumente, Labels und Ordner, für Automatisierung und eigene Programme. Version 1 ist stabil. Ihre Instanz liefert dieselbe Beschreibung unter `GET /api/v1/openapi.json`.',
+    addressLabel: 'Adresse',
+    addressNote: 'Mit der Domain Ihrer Instanz.',
+    authLabel: 'Anmeldung',
+    authNote: 'Mit einem [Zugriffsschlüssel](/docs/service-schluessel) aus den Einstellungen.',
+    contractLabel: 'Beschreibung',
+    contractDownload: 'OpenAPI-Dokument herunterladen',
+    contractNote: 'OpenAPI 3.1 als JSON, auch für Codegeneratoren.',
   },
   designPage: { open: 'Im Storybook öffnen' },
   sdks: {
@@ -449,7 +457,7 @@ export const deContent: SiteContent = {
     introLead:
       'Offizielle Node- und Flutter-Clients für die Headless-API /v1. Vertrag und Codegenerierung folgen dem exportierten OpenAPI-Dokument.',
     introRuntimeSpec:
-      'Ihre Instanz liefert die OpenAPI-Beschreibung unter `GET /v1/openapi.json`, identisch mit der [interaktiven API-Referenz](/docs/api).',
+      'Ihre Instanz liefert die OpenAPI-Beschreibung unter `GET /api/v1/openapi.json`, identisch mit der [interaktiven API-Referenz](/docs/api).',
     introCodegenNote:
       'Nach API-Änderungen im Selbst-Hosting-Setup: OpenAPI exportieren und SDK-Code neu erzeugen (`pnpm openapi:export`, `pnpm sdk:codegen`).',
     copyCode: 'Kopieren',
@@ -459,7 +467,7 @@ export const deContent: SiteContent = {
       body: 'Für Skripte und Integrationen legen Sie einen Service-API-Schlüssel an. Der Schlüssel ist an einen Benutzer gebunden und kann Berechtigungen für Dokumente tragen.',
       steps: [
         'In `.env` die Variable `DOCUVATE_SERVICE_API_KEYS` als JSON-Array setzen (keyId, secret, tenantUserId, claims).',
-        'API unter `https://ihr-host/v1` ansprechen.',
+        'API unter `https://ihr-host/api/v1` ansprechen.',
         'Schlüssel im Header `Authorization: Bearer <secret>` oder `X-Docuvate-Api-Key` senden.',
       ],
     },
@@ -481,7 +489,7 @@ export const deContent: SiteContent = {
             "import { DocuvateClient } from '@docuvate/sdk';",
             '',
             'const client = new DocuvateClient({',
-            "  baseUrl: 'https://ihr-host/v1',",
+            "  baseUrl: 'https://ihr-host/api/v1',",
             '  apiKey: process.env.DOCUVATE_API_KEY,',
             '});',
             '',
@@ -520,7 +528,7 @@ export const deContent: SiteContent = {
           code: [
             'final client = DocuvateClient(',
             '  DocuvateClientConfig(',
-            "    baseUrl: 'https://ihr-host/v1',",
+            "    baseUrl: 'https://ihr-host/api/v1',",
             '    apiKey: apiKey,',
             '  ),',
             ');',
