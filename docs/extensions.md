@@ -79,8 +79,7 @@ so an extension can create invitations and attach its own data to the invitation
 changes. The module exports `settingsSections` (`{ id, label, icon, scope: 'all' | 'admin',
 mount(container, ctx) -> cleanup, available?(ctx) -> Promise<boolean> }`; a section that is not
 available stays out of the menu) and optionally `versions(ctx) -> Promise<[{ label, version, revision }]>`
-(its lines under “Version” in the settings), `helpActions` (`{ id, label, text, icon, run(ctx) }`,
-choices next to the tour when someone opens the page help), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
+(its lines under “Version” in the settings), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
 for the error keys of its API) and `startPage(ctx) -> Promise<mount | null>`, a
 page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx` is
 `{ api, toast, ask, user, errorText }`. Sections draw into their own container, so the extension does not need the

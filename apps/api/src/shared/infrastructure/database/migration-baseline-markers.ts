@@ -88,6 +88,7 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'MlPipelineProfiles20261222120000',
   'AutomationsAgents20261223090000',
   'UserPreferencesDocumentsView20261224090000',
+  'UserPreferencesSetupSeen20261224110000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -356,6 +357,8 @@ export async function migrationSchemaPresent(
       return regClassExists(runner, 'public.agent_jobs');
     case 'UserPreferencesDocumentsView20261224090000':
       return columnExists(runner, 'user_preferences', 'documents_view');
+    case 'UserPreferencesSetupSeen20261224110000':
+      return columnExists(runner, 'user_preferences', 'setup_seen');
     default:
       return false;
   }

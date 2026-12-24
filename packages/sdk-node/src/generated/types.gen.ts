@@ -1284,6 +1284,46 @@ export type SetMlModelLifecycleRequestDto = {
     lifecycle: 'failed' | 'active' | 'registered' | 'canary' | 'archived';
 };
 
+export type SetupLabelRequestDto = {
+    name: string;
+    color?: string;
+    description?: string;
+};
+
+export type SetupLabelResponseDto = {
+    id: string;
+    name: string;
+};
+
+export type SetupLabelsRequestDto = {
+    labels: Array<SetupLabelRequestDto>;
+};
+
+export type SetupLabelsResponseDto = {
+    items: Array<SetupLabelResponseDto>;
+};
+
+export type SetupOfferResponseDto = {
+    proposal: SetupProposalResponseDto;
+};
+
+export type SetupProposalRequestDto = {
+    documentIds: Array<string>;
+};
+
+export type SetupProposalResponseDto = {
+    labelSet: string;
+    folders: Array<string>;
+    schemas: Array<SetupProposalSchemaResponseDto>;
+    unknown: Array<string>;
+};
+
+export type SetupProposalSchemaResponseDto = {
+    id: string;
+    label: string;
+    documentIds: Array<string>;
+};
+
 export type SftpIngressCreateAccountBodyDto = {
     displayName: string;
     username?: string;
@@ -1481,6 +1521,7 @@ export type UpdateUserSettingsRequestDto = {
     themePreference?: 'light' | 'dark' | 'system';
     locale?: 'de' | 'en';
     documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
+    setupSeen?: boolean;
 };
 
 export type UpdateWorkspaceMlSettingsRequestDto = {
@@ -1500,6 +1541,7 @@ export type UserSettingsResponseDto = {
     themePreference?: 'system' | 'light' | 'dark';
     locale?: 'de' | 'en';
     documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
+    setupSeen?: boolean;
 };
 
 export type VersionResponseDto = {
@@ -6472,6 +6514,72 @@ export type UpdateWorkspaceMlSettingsResponses = {
 };
 
 export type UpdateWorkspaceMlSettingsResponse = UpdateWorkspaceMlSettingsResponses[keyof UpdateWorkspaceMlSettingsResponses];
+
+export type EnsureSetupLabelsData = {
+    body: SetupLabelsRequestDto;
+    path?: never;
+    query?: never;
+    url: '/setup/labels';
+};
+
+export type EnsureSetupLabelsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type EnsureSetupLabelsError = EnsureSetupLabelsErrors[keyof EnsureSetupLabelsErrors];
+
+export type EnsureSetupLabelsResponses = {
+    200: SetupLabelsResponseDto;
+};
+
+export type EnsureSetupLabelsResponse = EnsureSetupLabelsResponses[keyof EnsureSetupLabelsResponses];
+
+export type GetSetupOfferData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/setup/offer';
+};
+
+export type GetSetupOfferErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetSetupOfferError = GetSetupOfferErrors[keyof GetSetupOfferErrors];
+
+export type GetSetupOfferResponses = {
+    200: SetupOfferResponseDto;
+};
+
+export type GetSetupOfferResponse = GetSetupOfferResponses[keyof GetSetupOfferResponses];
+
+export type ProposeSetupData = {
+    body: SetupProposalRequestDto;
+    path?: never;
+    query?: never;
+    url: '/setup/proposals';
+};
+
+export type ProposeSetupErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ProposeSetupError = ProposeSetupErrors[keyof ProposeSetupErrors];
+
+export type ProposeSetupResponses = {
+    200: SetupProposalResponseDto;
+};
+
+export type ProposeSetupResponse = ProposeSetupResponses[keyof ProposeSetupResponses];
 
 export type ListSftpIngressAccountsData = {
     body?: never;
