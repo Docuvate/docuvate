@@ -66,7 +66,7 @@ Inbox, suggestion and label-preset colours have their own tokens (see the Storyb
 The web app's building blocks live in `apps/web-next/src/components/kit.js`, their styles in
 `apps/web-next/src/ui.css`. Use them instead of styling raw elements.
 
-- **Actions:** `Btn` (`kind`: primary, ghost, danger) and `IconBtn` for a symbol alone.
+- **Actions:** `Btn` (`kind`: primary, ghost, danger, or sm for a low one) and `IconBtn` for a symbol alone.
 - **Choices:** `Switch` for on and off, `Seg` for one of a few options.
 - **State:** `Badge` with a `tone`: ok, warn, err, info, acc, or none for neutral.
 - Each has exactly one style rule. Extensions of the hosted edition that build plain elements use the

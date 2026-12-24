@@ -298,6 +298,7 @@ select:where(.input, .status select) {
   padding: var(--dv-space-3xs) var(--dv-space-xs);
   border-radius: var(--dv-radius-sm);
   background: var(--dv-color-bg-muted);
+  color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-xs);
   font-weight: var(--dv-font-weight-semibold);
   white-space: nowrap;
