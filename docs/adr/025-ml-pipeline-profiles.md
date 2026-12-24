@@ -40,7 +40,7 @@ source units with page and box; without geometry nothing is invented. Artifacts 
 (`manifest.json`, `weights.json`) with checksum, encoder revision, licence and calibration; no
 pickle. Trainer and benchmark: `eval/prism/`.
 
-Two artifacts ship, both `not_approved`, so the release gate blocks them. No research weights ship.
+Three artifacts ship, all `not_approved`, so the release gate blocks them. No research weights ship.
 
 ### Fusion (`prism.fusion`, artifact `prism-fusion-1`)
 
@@ -68,6 +68,38 @@ Test: 1,248 documents from ten sources, average over sources, three confirmed ex
 
 On 260 real Portuguese receipts, added after training: Legacy 32 % and 10.9 %, Fusion 51 % and 1.9 %.
 "Legacy" is the bare ranker with its own limit, without the label search that follows it in the app.
+
+### `prism-fusion-3` (2026-12-24)
+
+Same path and network size, more to go by. A model file names its inputs, so `prism-fusion-1` keeps
+running and answers as before.
+
+- Options now include parts of sentences ("Der Mieter _Karl Brandt_ zahlt …"). Only models trained
+  with them are offered them.
+- Each option also carries the words to its right, the head of its table column, whether it serves as a
+  caption for other values, and whether it takes part in a sum on the page (net + tax = total). These
+  are facts about the page; which field they speak for is learned.
+- Name and description of a field are weighed separately, so a long description does not hide a
+  short name.
+- `matching.py` decides all fields of a document together: a value taken by one field is less likely
+  for another. Fields that ask for the same thing may share a value.
+- Training pages were also shown with their captions in other words and languages.
+- The acceptance limit comes from four models that each left out other sources and fields, and has to
+  hold when the mix of sources changes. Questions with and without a confirmed example have
+  separate limits.
+
+Test, 17 sources with at most 150 documents each, average over sources, asked through this worker:
+
+|                | No example: right | wrong | 3 examples: right | wrong |
+| -------------- | ----------------: | ----: | ----------------: | ----: |
+| Legacy         |               1 % | 3.7 % |              42 % | 5.8 % |
+| prism-fusion-1 |              25 % | 1.0 % |              57 % | 1.6 % |
+| prism-fusion-3 |              33 % | 1.1 % |              67 % | 2.8 % |
+
+On the seven sources of real documents alone, with three examples: 42 % right and 2.0 % wrong before,
+45 % and 3.1 % now. The gain there is small and the error is higher, so this model is for trying out
+and comparing, not for release. Median time per document on 2 x86 cores: 14 ms without examples, 24 ms
+with three (before: 8 and 14 ms).
 
 ### Synthetic (`prism-synthetic-1`)
 

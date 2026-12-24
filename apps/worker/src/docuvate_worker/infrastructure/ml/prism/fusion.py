@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Protocol
@@ -22,6 +22,7 @@ import numpy.typing as npt
 from .options import ELIGIBLE, KINDS, Option
 
 F32 = npt.NDArray[np.float32]
+Logits = npt.NDArray[np.float32] | npt.NDArray[np.float64]
 HASH_DIM = 4096
 FIELD_TYPES = ("date", "currency", "number", "text")
 
@@ -51,6 +52,14 @@ STATIC_FEATURES: tuple[str, ...] = (
     "amount_last",
     "date_first",
     "date_last",
+    "inner",
+    "has_right",
+    "has_head",
+    "caption",
+    "sum_total",
+    "tax_total",
+    "tax_base",
+    "tax_part",
 )
 PAIR_FEATURES: tuple[str, ...] = (
     *(f"type_{t}" for t in FIELD_TYPES),
@@ -67,6 +76,16 @@ PAIR_FEATURES: tuple[str, ...] = (
     "ex_shape",
     "ex_place",
     "ex_same_value",
+    "name_left",
+    "name_above",
+    "name_left_rank",
+    "name_above_rank",
+    "name_right",
+    "about_left",
+    "about_above",
+    "about_value",
+    "name_head",
+    "ex_head",
 )
 FEATURES = STATIC_FEATURES + PAIR_FEATURES
 NULL_FEATURES: tuple[str, ...] = (
@@ -76,11 +95,29 @@ NULL_FEATURES: tuple[str, ...] = (
     "best_lex",
     "ex_count",
     "best_ex_context",
+    "best_name",
 )
-#: Learned matches appended to FEATURES as network input, per embedding view.
+#: Learned matches appended to the features as network input, per embedding view.
+MATCHES = ("left", "above", "value", "context", "right", "head")
+#: What the first fusion models were trained with. A model names its inputs in its file, so older
+#: files keep working when inputs are added.
+FIRST_MATCHES = MATCHES[:4]
+_ADDED = {
+    "best_name",
+    *STATIC_FEATURES[STATIC_FEATURES.index("inner") :],
+    *PAIR_FEATURES[PAIR_FEATURES.index("name_left") :],
+}
+FIRST_FEATURES = tuple(f for f in FEATURES if f not in _ADDED)
+FIRST_NULL_FEATURES = tuple(f for f in NULL_FEATURES if f not in _ADDED)
 #: Similarity of two names (character n-grams) from which they count as the same field.
 FAMILIAR = 0.6
-MATCHES = ("left", "above", "value", "context")
+#: Similarity of two fields in the learned space from which they may share one value.
+SAME_MEANING = 0.7
+#: Weight of a field's description next to its name.
+ABOUT_WEIGHT = 0.5
+#: Amounts of a page, largest first, among which sums are looked for.
+_MAX_AMOUNTS = 80
+_CENT = 0.0101
 
 
 @lru_cache(maxsize=400_000)
@@ -144,6 +181,15 @@ def dense(texts: Sequence[str]) -> F32:
     return out
 
 
+def query_vector(label: str, about: str, together: bool) -> F32:
+    """(1, HASH_DIM) for one field. The first models read name and description as one text; later
+    ones weigh the description less, so a long description does not hide a short name."""
+    if together or not about:
+        return dense([f"{label} {about}".strip()])
+    vector = dense([label]) + ABOUT_WEIGHT * dense([about])
+    return np.asarray(vector / np.linalg.norm(vector), dtype=np.float32)
+
+
 def tail(text: str, words: int = 5) -> str:
     return " ".join(text.split()[-words:])
 
@@ -190,6 +236,7 @@ class Confirmed:
     text: str
     kind: str
     place: tuple[float, float]
+    head: str = ""
 
 
 @dataclass(frozen=True)
@@ -202,8 +249,37 @@ class Page:
     aboves: list[str]
     left_grams: Grams
     above_grams: Grams
+    right_grams: Grams
     value_grams: Grams
     shape_grams: Grams
+    head_grams: Grams
+
+
+def _tax_like(base: float, part: float) -> bool:
+    """Whether ``part`` is a whole or half percentage of ``base``, up to rounding to cents."""
+    halves = 200 * part / base
+    return 4 <= halves <= 60 and abs(halves - round(halves)) <= 200 * _CENT / base  # noqa: PLR2004
+
+
+def _mark_sums(options: list[Option], static: F32, col: dict[str, int]) -> None:
+    """Amounts that add up on this page, such as net, tax and total. Which field an amount
+    belongs to is learned; this only states the arithmetic."""
+    rows: dict[float, list[int]] = {}
+    for i, o in enumerate(options):
+        value = amount(o.text) if o.kind == "currency" else None
+        if value:
+            rows.setdefault(round(value, 2), []).append(i)
+    known = np.array(sorted(rows)[-_MAX_AMOUNTS:])
+    for j, base in enumerate(known):
+        sums = base + known[:j]
+        near = known[np.minimum(np.searchsorted(known, sums - _CENT), len(known) - 1)]
+        for k in np.flatnonzero(np.abs(near - sums) <= _CENT):
+            part, total = float(known[k]), float(near[k])
+            static[rows[total], col["sum_total"]] = 1
+            if _tax_like(float(base), part):
+                static[rows[total], col["tax_total"]] = 1
+                static[rows[float(base)], col["tax_base"]] = 1
+                static[rows[part], col["tax_part"]] = 1
 
 
 def describe(options: list[Option]) -> Page:
@@ -217,6 +293,10 @@ def describe(options: list[Option]) -> Page:
         counts: dict[str, int] = {}
         for o in options:
             counts[o.text] = counts.get(o.text, 0) + 1
+        captions: dict[str, int] = {}
+        for o in options:
+            for text in {o.left, o.above, o.head}:
+                captions[text] = captions.get(text, 0) + 1
         for i, o in enumerate(options):
             size = max(1, len(o.text))
             static[i, col[f"kind_{o.kind}"]] = 1
@@ -231,6 +311,10 @@ def describe(options: list[Option]) -> Page:
             static[i, col["left_length"]] = min(len(o.left), 80) / 80
             static[i, col["left_has_digit"]] = any(c.isdigit() for c in o.left)
             static[i, col["above_has_digit"]] = any(c.isdigit() for c in o.above)
+            static[i, col["inner"]] = o.inner
+            static[i, col["has_right"]] = bool(o.right)
+            static[i, col["has_head"]] = bool(o.head)
+            static[i, col["caption"]] = min(captions.get(o.text, 0), 4) / 4
             static[i, col["repeats"]] = min(counts[o.text] - 1, 4) / 4
         static[:, col["x"]] = boxes[:, 0]
         static[:, col["y"]] = boxes[:, 1]
@@ -250,6 +334,7 @@ def describe(options: list[Option]) -> Page:
             static[:, col["amount_max"]] = amounts == known[0]
             last = max(i for i, o in enumerate(options) if o.kind == "currency")
             static[last, col["amount_last"]] = 1
+        _mark_sums(options, static, col)
         keys = [_date_key(o.text) if o.kind == "date" else None for o in options]
         real = sorted({k for k in keys if k is not None})
         if real:
@@ -263,8 +348,10 @@ def describe(options: list[Option]) -> Page:
         aboves=aboves,
         left_grams=Grams.of(lefts),
         above_grams=Grams.of(aboves),
+        right_grams=Grams.of([o.right for o in options]),
         value_grams=Grams.of([o.text for o in options]),
         shape_grams=Grams.of([shape(o.text) for o in options]),
+        head_grams=Grams.of([o.head for o in options]),
     )
 
 
@@ -286,6 +373,7 @@ def pair_features(
     field_type: str,
     confirmed: Sequence[Confirmed],
     rows: npt.NDArray[np.intp],
+    about: str = "",
 ) -> tuple[F32, F32]:
     """(eligible options x FEATURES, NULL_FEATURES) for one field."""
     n = len(rows)
@@ -293,13 +381,28 @@ def pair_features(
     col = {name: i for i, name in enumerate(PAIR_FEATURES)}
     if field_type in FIELD_TYPES:
         out[:, col[f"type_{field_type}"]] = 1
-    query = dense([label]).T
+    query = dense([f"{label} {about}".strip()]).T
     near_left, near_above = page.left_grams.take(rows), page.above_grams.take(rows)
     left, above = near_left.dot(query)[:, 0], near_above.dot(query)[:, 0]
     out[:, col["lex_left"]], out[:, col["lex_above"]] = left, above
     if n:
         out[:, col["lex_left_rank"]], out[:, col["lex_above_rank"]] = _rank(left), _rank(above)
-    out[:, col["lex_value"]] = page.value_grams.take(rows).dot(query)[:, 0]
+    values = page.value_grams.take(rows)
+    out[:, col["lex_value"]] = values.dot(query)[:, 0]
+    name = dense([label]).T
+    name_left, name_above = near_left.dot(name)[:, 0], near_above.dot(name)[:, 0]
+    out[:, col["name_left"]], out[:, col["name_above"]] = name_left, name_above
+    out[:, col["name_right"]] = page.right_grams.take(rows).dot(name)[:, 0]
+    near_head = page.head_grams.take(rows)
+    out[:, col["name_head"]] = near_head.dot(name)[:, 0]
+    if n:
+        out[:, col["name_left_rank"]] = _rank(name_left)
+        out[:, col["name_above_rank"]] = _rank(name_above)
+    if about:
+        text = dense([about]).T
+        out[:, col["about_left"]] = near_left.dot(text)[:, 0]
+        out[:, col["about_above"]] = near_above.dot(text)[:, 0]
+        out[:, col["about_value"]] = values.dot(text)[:, 0]
     best_context = 0.0
     if confirmed and n:
         lefts = near_left.dot(dense([tail(c.left) for c in confirmed]).T)
@@ -325,6 +428,8 @@ def pair_features(
             "".join(page.options[i].text.split()).casefold() in known for i in rows
         ]
         best_context = float(context.max())
+        same_head = near_head.dot(dense([c.head for c in confirmed]).T)
+        out[:, col["ex_head"]] = (same_head * [bool(c.head) for c in confirmed]).max(1)
     null = np.zeros(len(NULL_FEATURES), dtype=np.float32)
     null[0] = 1
     if field_type in FIELD_TYPES:
@@ -333,7 +438,15 @@ def pair_features(
     null[6] = max(float(left.max()), float(above.max())) if n else 0
     null[7] = min(len(confirmed), 3) / 3
     null[8] = best_context
+    null[9] = max(float(name_left.max()), float(name_above.max())) if n else 0
     return np.concatenate([page.static[rows], out], axis=1), null
+
+
+def posterior(logits: Logits) -> F32:
+    """(options + 1,) probabilities; the last entry means the value is not in the document."""
+    full = np.append(logits, 0.0)
+    e = np.exp(full - full.max())
+    return np.asarray(e / e.sum(), dtype=np.float32)
 
 
 class Vectors(Protocol):
@@ -360,6 +473,23 @@ class FusionModel:
     #: Field names the model was trained on, and the stricter limit for all other names.
     names: tuple[str, ...] = ()
     accept_unfamiliar: float | None = None
+    #: The inputs this model was trained with, by name.
+    features: tuple[str, ...] = FEATURES
+    null_features: tuple[str, ...] = NULL_FEATURES
+    match_names: tuple[str, ...] = MATCHES
+    #: Whether its limits were measured with all fields of a document decided together.
+    joint: bool = False
+    #: Scale, shift and limit for questions without a confirmed example, where the same
+    #: probability means something else. None: the same as with examples.
+    first: tuple[float, float, float | None] | None = None
+
+    @property
+    def reads_sentences(self) -> bool:
+        """Whether the model was trained with parts of sentences as options."""
+        return "inner" in self.features
+
+    def query(self, label: str, about: str) -> F32:
+        return np.asarray(query_vector(label, about, together=not self.reads_sentences)[0])
 
     def familiar(self, label: str) -> bool:
         """Whether training covered a field of (nearly) this name."""
@@ -372,32 +502,47 @@ class FusionModel:
         """accept, review or none. A name the model does not know is never accepted on its own:
         its confidence was measured on known fields and says little about new ones."""
         limit = self.accept
+        if self.first is not None and not examples:
+            limit = self.first[2]
         if not self.familiar(label):
             limit = self.accept_unfamiliar if examples else None
         if limit is not None and confidence >= limit:
             return "accept"
         return "review" if confidence >= self.review else "none"
 
-    def matches(self, view: str, query: F32, left: Vectors, above: Vectors, value: Vectors) -> F32:
+    def matches(self, view: str, query: F32, sides: Mapping[str, Vectors]) -> F32:
         """Learned similarity of a field with each option's surroundings and value."""
         w = self.views[view]
         # A field is one vector, so the projections collapse to one direction per comparison.
         context = (w["context"] @ (query @ w["query"]))[:, None]
         content = (w["value"] @ (query @ w["query_value"]))[:, None]
-        s_left, s_above = left.dot(context)[:, 0], above.dot(context)[:, 0]
-        return np.stack(
-            [s_left, s_above, value.dot(content)[:, 0], np.maximum(s_left, s_above)], axis=1
-        )
+        got = {
+            side: vectors.dot(content if side == "value" else context)[:, 0]
+            for side, vectors in sides.items()
+        }
+        got["context"] = np.maximum(got["left"], got["above"])
+        return np.stack([got[name] for name in self.match_names], axis=1)
 
-    def posterior(self, features: F32, matches: Sequence[F32], null: F32) -> F32:
-        """(options + 1,) probabilities; the last entry means the value is not in the document."""
+    def logits(self, features: F32, matches: Sequence[F32], null: F32) -> F32:
+        """One value per option, relative to "not in the document"."""
+        if self.features != FEATURES:
+            features = features[:, [FEATURES.index(f) for f in self.features]]
+        if self.null_features != NULL_FEATURES:
+            null = null[[NULL_FEATURES.index(f) for f in self.null_features]]
         x = np.concatenate([(features - self.mean) / self.std, *matches], axis=1)
         h = np.maximum(x @ self.hidden + self.hidden_bias, 0)
-        logits = np.append(h @ self.out, float(null @ self.null))
-        e = np.exp(logits - logits.max())
-        return np.asarray(e / e.sum(), dtype=np.float32)
+        return np.asarray(h @ self.out - float(null @ self.null), dtype=np.float32)
 
-    def calibrate(self, probability: float) -> float:
+    def alike(self, queries: F32) -> npt.NDArray[np.bool_]:
+        """Which fields ask for nearly the same thing, by the learned meaning of their names."""
+        q = queries @ self.views["grams"]["query"]
+        q = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
+        return np.asarray(q @ q.T >= SAME_MEANING)
+
+    def calibrate(self, probability: float, examples: int = 1) -> float:
+        a, b = self.calib_a, self.calib_b
+        if self.first is not None and not examples:
+            a, b = self.first[:2]
         p = min(max(probability, 1e-7), 1 - 1e-7)
-        z = self.calib_a * float(np.log(p / (1 - p))) + self.calib_b
+        z = a * float(np.log(p / (1 - p))) + b
         return float(1 / (1 + np.exp(-max(min(z, 50.0), -50.0))))

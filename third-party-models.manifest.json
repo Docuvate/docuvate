@@ -144,6 +144,16 @@
       "sha256": "4d765257cb6b419112c5758f7c684e8feaeb95f157cb52afd9c56a9e2c169e45"
     },
     {
+      "id": "prism-fusion-3-manifest",
+      "path": "apps/worker/models/prism/prism-fusion-3/manifest.json",
+      "sha256": "6927c40ed17871965a221daddde5c9f8b2ed2b227c3d55b2d03c09368dedadb4"
+    },
+    {
+      "id": "prism-fusion-3-weights",
+      "path": "apps/worker/models/prism/prism-fusion-3/weights.json",
+      "sha256": "b70a3da1f649055ecfefadccf57688573a75e8948f042bbe2f5acde1552a93c9"
+    },
+    {
       "id": "prism-fusion-1-manifest",
       "path": "apps/worker/models/prism/prism-fusion-1/manifest.json",
       "sha256": "329be27bee9b03c2af8d48747f9e63ee4f3f633a853477b83acd10ca58a102f5"

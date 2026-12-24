@@ -31,10 +31,20 @@ ELIGIBLE = {
 }
 MAX_OPTIONS = 4000
 _ABOVE_MAX_GAP = 0.05
+_HEAD_MAX_GAP = 0.5
+_HEAD_MAX_LINES = 40
+_MAX_HEAD = 40
 _MIN_PHRASE = 2
 _MAX_PHRASE = 90
 _MAX_NUMBER_WORDS = 2
 _GAP_IN_CHARS = 1.8
+_RIGHT_WORDS = 4
+#: Parts of a sentence: from this many words on, up to this length, so many per document.
+_MIN_SENTENCE = 4
+_MAX_SPAN = 7
+_MAX_INNER = 1500
+_STOP = ".,;:)!?"
+_OPEN = "(\"'„“»["
 
 _MONTH = r"[^\W\d_]{3,10}\.?"
 _DATE = re.compile(
@@ -45,7 +55,7 @@ _DATE = re.compile(
     rf"|{_MONTH}\s\d{{1,2}}(?:st|nd|rd|th)?[\s,.]{{1,3}}\d{{4}}"
     r")(?![\w/-])"
 )
-_MARK = r"(?:EUR|CHF|USD|GBP|CZK|PLN|INR|IDR|Rp\.?|RM|Kč|zł|kr|€|\$|£|¥|₹|฿|₫|₱)"
+_MARK = r"(?:EUR|Euro|CHF|USD|GBP|CZK|PLN|INR|IDR|Rp\.?|RM|Kč|zł|kr|€|\$|£|¥|₹|฿|₫|₱)"
 _NUMBER = r"\d{1,3}(?:[.,'\u2019\s]\d{2,3})+(?:[.,]\d{1,2})?|\d+[.,]\d{1,2}|\d+"
 _AMOUNT = re.compile(
     rf"(?<![\w.,/-])(?:{_MARK}\s?[-(]?(?:{_NUMBER})(?:\s?-)?|[-(]?(?:{_NUMBER})\s?{_MARK}"
@@ -73,6 +83,12 @@ class Option:
     #: 0 for a phrase that starts its line, 1 for the next one, and so on.
     column: int
     marked: bool
+    #: Words that follow on the same phrase, e.g. "(tenant)" after a name.
+    right: str = ""
+    #: True for a part of a sentence, which only newer models are offered.
+    inner: bool = False
+    #: Nearest words above that are not a value themselves: the head of a table column.
+    head: str = ""
 
 
 def _box(words: list[Word]) -> Box:
@@ -109,6 +125,16 @@ def plain(text: str) -> str:
     return "".join(_CURRENCY.sub("", text).split()).casefold().strip(".,:;()")
 
 
+def _words(segment: list[Word]) -> str:
+    return " ".join(w.text for w in segment)
+
+
+def _is_head(text: str) -> bool:
+    """Words rather than a value: short and mostly letters."""
+    letters = sum(c.isalpha() for c in text)
+    return len(text) <= _MAX_HEAD and letters > 0.6 * len(text.replace(" ", ""))
+
+
 class _Above:
     """Nearest line above that overlaps a span horizontally (stacked labels, column heads)."""
 
@@ -117,6 +143,22 @@ class _Above:
         self.top = [ln.top for ln in lines]
         self.bottom = [ln.bottom for ln in lines]
         self.segments = [_segments(ln) for ln in lines]
+        #: Per line: (x0, x1, words) of the phrases that can head a column.
+        self.heads = [
+            [(g[0].x0, g[-1].x1, text) for g in found if _is_head(text := _words(g))]
+            for found in self.segments
+        ]
+
+    def head(self, line: Line, x0: float, x1: float) -> str:
+        """Nearest wording above in the same column, past any values in between."""
+        for i in range(line.index - 1, max(-1, line.index - 1 - _HEAD_MAX_LINES), -1):
+            other = self.lines[i]
+            if other.page != line.page or self.top[line.index] - self.bottom[i] > _HEAD_MAX_GAP:
+                break
+            for a, b, text in self.heads[i]:
+                if b >= x0 - 0.01 and a <= x1 + 0.01:
+                    return text
+        return ""
 
     def __call__(self, line: Line, x0: float, x1: float) -> str:
         for i in range(line.index - 1, -1, -1):
@@ -145,6 +187,37 @@ def _label_left(text: str, start: int, segments: list[tuple[int, str]]) -> str:
     return ""
 
 
+def _right_of(text: str, end: int, segments: list[tuple[int, str]]) -> str:
+    """The words after a value, up to the end of its own phrase."""
+    at, phrase = next(((a, p) for a, p in reversed(segments) if a < end), (0, ""))
+    return " ".join(text[end : at + len(phrase)].split()[:_RIGHT_WORDS])
+
+
+def _inner_spans(words: list[str]) -> list[tuple[int, int]]:
+    """Word ranges of a sentence that may be a value of their own.
+
+    A range starts at a capital or a digit after a small word or a stop, and ends before a small
+    word, a bracket or a stop. That is how names, places and terms stand in running text.
+    """
+    if len(words) < _MIN_SENTENCE:
+        return []
+    core = [w.strip(_OPEN) or w for w in words]
+    big = [c[0].isupper() or c[0].isdigit() for c in core]
+    out = []
+    for i in range(len(words)):
+        if not big[i] or (i and big[i - 1] and words[i - 1][-1] not in _STOP):
+            continue
+        for j in range(i, min(i + _MAX_SPAN, len(words))):
+            stop = words[j][-1] in _STOP
+            last = j == len(words) - 1
+            ends = last or stop or not big[j + 1] or words[j + 1][0] in _OPEN
+            if big[j] and ends and (i, j) != (0, len(words) - 1):
+                out.append((i, j))
+            if words[j][-1] in ".;:" and len(core[j]) > _MIN_SENTENCE:
+                break
+    return out
+
+
 def _span(line: Line, start: int, end: int) -> list[Word]:
     out, pos = [], 0
     for w in line.words:
@@ -168,7 +241,15 @@ class _Collector:
             at += sum(len(w.text) + 1 for w in segment)
         self.taken: list[tuple[int, int]] = []
 
-    def add(self, kind: str, value: str, start: int, end: int, left: str | None = None) -> None:
+    def add(
+        self,
+        kind: str,
+        value: str,
+        start: int,
+        end: int,
+        left: str | None = None,
+        inner: bool = False,
+    ) -> None:
         """``start`` and ``end`` are character positions of the value in the line."""
         value = value.strip().strip("()" if kind == "currency" else "").strip()
         words = _span(self.line, start, end)
@@ -189,6 +270,9 @@ class _Collector:
             line=self.line.index,
             column=sum(1 for at, _ in self.phrases if at <= start) - 1,
             marked=bool(_CURRENCY.search(value)),
+            right=_right_of(self.text, end, self.phrases),
+            inner=inner,
+            head=self.above.head(self.line, box[0], box[2]),
         )
 
     def typed(self) -> None:
@@ -219,15 +303,38 @@ class _Collector:
             if value != phrase and _MIN_PHRASE <= len(value) <= _MAX_PHRASE:
                 self.add(_kind(value), value, begin + at - len(value), begin + at, label)
 
+    def inside(self, begin: int, phrase: str) -> None:
+        words = phrase.split(" ")
+        starts = [begin]
+        for w in words:
+            starts.append(starts[-1] + len(w) + 1)
+        for i, j in _inner_spans(words):
+            raw = " ".join(words[i : j + 1])
+            value = raw.strip(_OPEN + _STOP)
+            start = starts[i] + raw.index(value) if value else starts[i]
+            end = start + len(value)
+            if len(value) < _MIN_PHRASE or any(a < end and start < b for a, b in self.taken):
+                continue
+            self.add(_kind(value), value, start, end, inner=True)
 
-def options_from_blocks(blocks: Iterable[BlockLike]) -> list[Option]:
+
+def options_from_blocks(blocks: Iterable[BlockLike], inner: bool = False) -> list[Option]:
+    """All options of a document; ``inner`` adds parts of sentences."""
     lines = group_lines(blocks_to_words(blocks))
     above = _Above(lines)
     found: dict[tuple[object, ...], Option] = {}
+    collectors = []
     for line in lines:
         collector = _Collector(line, above, found)
         collector.typed()
         collector.numbers()
         for begin, phrase in collector.phrases:
             collector.phrase(begin, phrase)
+        collectors.append(collector)
+    if inner:
+        most = min(MAX_OPTIONS, len(found) + _MAX_INNER)
+        for collector in collectors:
+            for begin, phrase in collector.phrases:
+                if len(found) < most:
+                    collector.inside(begin, phrase)
     return sorted(found.values(), key=lambda o: (o.page, o.box[1], o.box[0], o.text))

@@ -13,6 +13,7 @@ import pytest
 
 from docuvate_worker.infrastructure.ml.prism import artifact as artifacts
 from docuvate_worker.infrastructure.ml.prism import fusion, fusion_artifact, service
+from docuvate_worker.infrastructure.ml.prism.matching import match_fields
 from docuvate_worker.infrastructure.ml.prism.options import options_from_blocks
 from docuvate_worker.infrastructure.ml.schema_fields.features import FieldDef
 
@@ -151,5 +152,83 @@ def test_artifact_round_trip_and_broken_weights(tmp_path: Path) -> None:
     assert loaded.fusion.names == model().names
     weights = json.loads((path / "weights.json").read_text())
     weights["fusion"]["features"] = ["other"]
-    with pytest.raises(ValueError, match="feature layout"):
+    with pytest.raises(ValueError, match="does not have"):
         fusion_artifact.fusion_from_json(weights["fusion"], calibration)
+
+
+def test_older_models_are_not_offered_parts_of_sentences() -> None:
+    line = [Block("Der Mieter Karl Brandt zahlt an die Hausverwaltung Nord", 0.1, 0.1, 0.8)]
+    assert "Karl Brandt" not in {o.text.strip() for o in options_from_blocks(line)}
+    inner = [o for o in options_from_blocks(line, inner=True) if o.inner]
+    assert "Hausverwaltung Nord" in {o.text for o in inner}
+
+
+def test_column_head_is_found_past_the_values_in_between() -> None:
+    table = [
+        Block("This Pay", 0.4, 0.1, 0.1),
+        Block("YTD", 0.7, 0.1, 0.1),
+        *(Block(v, 0.4, y, 0.1) for v, y in (("10,00", 0.13), ("20,00", 0.16))),
+        *(Block(v, 0.7, y, 0.1) for v, y in (("30,00", 0.13), ("40,00", 0.16))),
+    ]
+    heads = {o.text: o.head for o in options_from_blocks(table) if o.kind == "currency"}
+    assert heads == {"10,00": "This Pay", "20,00": "This Pay", "30,00": "YTD", "40,00": "YTD"}
+
+
+def test_net_tax_and_total_are_recognised_as_a_sum() -> None:
+    rows = [("Netto", "100,00"), ("Steuer", "19,00"), ("Gesamt", "119,00"), ("Anzahlung", "7,77")]
+    blocks = [
+        b
+        for i, (name, value) in enumerate(rows)
+        for b in (Block(name, 0.1, 0.1 + i / 20), Block(value, 0.4, 0.1 + i / 20))
+    ]
+    page = fusion.describe(options_from_blocks(blocks))
+
+    def marked(feature: str) -> set[str]:
+        column = page.static[:, fusion.STATIC_FEATURES.index(feature)]
+        return {o.text for o, v in zip(page.options, column, strict=True) if v}
+
+    assert marked("tax_base") == {"100,00"}
+    assert marked("tax_part") == {"19,00"}
+    assert marked("tax_total") == marked("sum_total") == {"119,00"}
+    assert {"Netto", "Steuer", "Gesamt"} <= marked("caption")
+
+
+def test_two_fields_do_not_take_the_same_value_unless_they_mean_the_same() -> None:
+    logits = [np.array([4.0, 1.0]), np.array([3.0, 2.0])]
+    rows = [np.array([0, 1]), np.array([0, 1])]
+    apart = match_fields(logits, rows, 2, np.ones((2, 2), dtype=bool))
+    assert [int(np.argmax(s)) for s in apart] == [0, 1]
+    shared = match_fields(logits, rows, 2, np.zeros((2, 2), dtype=bool))
+    assert [int(np.argmax(s)) for s in shared] == [0, 0]
+    np.testing.assert_allclose(shared[0], logits[0])
+
+
+def test_matching_agrees_with_counting_all_matchings() -> None:
+    rng = np.random.default_rng(3)
+    for _ in range(20):
+        s = rng.normal(0, 2, (2, 3))
+        got = match_fields(list(s), [np.arange(3)] * 2, 3, np.ones((2, 2), dtype=bool))
+        w = np.exp(np.c_[s, np.zeros(2)])
+        joint = np.outer(w[0], w[1])
+        joint[np.arange(3), np.arange(3)] = 0
+        exact = joint.sum(1) / joint.sum()
+        assert np.abs(fusion.posterior(got[0]) - exact).max() < 0.06
+
+
+def test_questions_without_an_example_have_their_own_limit() -> None:
+    strict = model(first=(1.0, 0.0, None))
+    assert ask("Gesamtbetrag", "currency", strict).decision == "review"
+    assert strict.decide("Gesamtbetrag", 0.85, examples=1) == "accept"
+
+
+@pytest.mark.parametrize("name", ["prism-fusion-1", "prism-fusion-3"])
+def test_shipped_models_load_and_are_not_approved(name: str) -> None:
+    root = Path(__file__).parents[1] / "models" / "prism" / name
+    loaded = artifacts.load_artifact(root)
+    assert loaded.release_status == "not_approved"
+    fields = [
+        FieldDef("nr", "Rechnungsnummer", "text", ""),
+        FieldDef("sum", "Gesamtbetrag", "currency", ""),
+    ]
+    found = service.run_prism(BLOCKS, fields, loaded, "fusion", pages={}).results
+    assert [r.candidates[0].unit.text for r in found] == ["R-1001", "1.234,56 EUR"]

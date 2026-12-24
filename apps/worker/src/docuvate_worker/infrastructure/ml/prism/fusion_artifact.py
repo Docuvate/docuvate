@@ -14,7 +14,15 @@ import numpy as np
 
 from docuvate_worker.domain.representation.constants import EMBEDDING_DIM
 
-from .fusion import F32, FEATURES, HASH_DIM, MATCHES, NULL_FEATURES, FusionModel
+from .fusion import (
+    F32,
+    FEATURES,
+    FIRST_MATCHES,
+    HASH_DIM,
+    MATCHES,
+    NULL_FEATURES,
+    FusionModel,
+)
 
 VIEWS = {"grams": HASH_DIM, "e5": EMBEDDING_DIM}
 _MATRICES = ("query", "context", "query_value", "value")
@@ -49,13 +57,33 @@ def _array(data: dict[str, Any], key: str, shape: tuple[int, ...]) -> F32:
     return value
 
 
+def _names(given: object, known: tuple[str, ...]) -> tuple[str, ...]:
+    """Input names of a model. Every one must be known here, once, in this worker's order."""
+    if not isinstance(given, list) or not given or [n for n in known if n in given] != given:
+        raise ValueError("fusion: model needs inputs this worker does not have")
+    return tuple(given)
+
+
+def _finite(values: list[object]) -> None:
+    if not all(isinstance(v, (int, float)) and np.isfinite(v) for v in values):
+        raise ValueError("fusion: calibration values must be finite numbers")
+
+
+def _limits(data: dict[str, Any]) -> tuple[float, float, float | None]:
+    """Scale, shift and acceptance limit of a calibration."""
+    a, b, accept = data.get("a", 1.0), data.get("b", 0.0), data.get("accept")
+    _finite([a, b, accept or 0.0])
+    return float(a), float(b), None if accept is None else float(accept)
+
+
 def fusion_to_json(model: FusionModel) -> dict[str, Any]:
     def plain(a: F32) -> object:
         return np.round(a.astype(np.float64), 6).tolist()
 
     return {
-        "features": list(FEATURES),
-        "nullFeatures": list(NULL_FEATURES),
+        "features": list(model.features),
+        "nullFeatures": list(model.null_features),
+        "matches": list(model.match_names),
         "mean": plain(model.mean),
         "std": plain(model.std),
         "views": {v: {k: _pack(m) for k, m in w.items()} for v, w in model.views.items()},
@@ -64,46 +92,49 @@ def fusion_to_json(model: FusionModel) -> dict[str, Any]:
         "out": plain(model.out),
         "null": plain(model.null),
         "names": list(model.names),
+        "joint": model.joint,
     }
 
 
 def fusion_from_json(data: dict[str, Any], calibration: dict[str, Any]) -> FusionModel:
-    if data.get("features") != list(FEATURES) or data.get("nullFeatures") != list(NULL_FEATURES):
-        raise ValueError("fusion: feature layout differs from this worker; retrain")
+    features = _names(data.get("features"), FEATURES)
+    null_features = _names(data.get("nullFeatures"), NULL_FEATURES)
+    matches = _names(data.get("matches", list(FIRST_MATCHES)), MATCHES)
     views = {
         name: {k: _unpack(packed[k], VIEWS[name]) for k in _MATRICES}
         for name, packed in data["views"].items()
     }
     if not views:
         raise ValueError("fusion: no embedding view")
-    n, width = len(FEATURES), len(data["hiddenBias"])
+    n, width = len(features), len(data["hiddenBias"])
     if not 0 < width <= _MAX_SIDE:
         raise ValueError("fusion: hidden layer has an unexpected size")
     std = _array(data, "std", (n,))
     if (std <= 0).any():
         raise ValueError("fusion: std must be positive")
-    accept = calibration.get("accept")
-    stricter = calibration.get("acceptUnfamiliar")
-    numbers = [calibration.get("a", 1.0), calibration.get("b", 0.0), calibration.get("review", 0.0)]
-    if not all(
-        isinstance(v, (int, float)) and np.isfinite(v)
-        for v in [*numbers, accept or 0.0, stricter or 0.0]
-    ):
-        raise ValueError("fusion: calibration values must be finite numbers")
+    first = calibration.get("withoutExamples")
+    a, b, accept = _limits(calibration)
+    stricter, review = calibration.get("acceptUnfamiliar"), calibration.get("review", 0.0)
+    _finite([stricter or 0.0, review])
     return FusionModel(
         mean=_array(data, "mean", (n,)),
         std=std,
         views=views,
-        hidden=_array(data, "hidden", (n + len(MATCHES) * len(views), width)),
+        hidden=_array(data, "hidden", (n + len(matches) * len(views), width)),
         hidden_bias=_array(data, "hiddenBias", (width,)),
         out=_array(data, "out", (width,)),
-        null=_array(data, "null", (len(NULL_FEATURES),)),
-        calib_a=float(numbers[0]),
-        calib_b=float(numbers[1]),
-        accept=None if accept is None else float(accept),
-        review=float(numbers[2]),
+        null=_array(data, "null", (len(null_features),)),
+        calib_a=a,
+        calib_b=b,
+        accept=accept,
+        review=float(review),
         names=tuple(str(n) for n in data.get("names", [])),
         accept_unfamiliar=None if stricter is None else float(stricter),
+        features=features,
+        null_features=null_features,
+        match_names=matches,
+        joint=data.get("joint") is True,
+        first=None if first is None else _limits(first),
     )
 
 
