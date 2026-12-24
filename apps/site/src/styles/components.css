@@ -1,7 +1,7 @@
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--dv-z-sticky);
   border-bottom: 1px solid var(--landing-header-border);
   background: var(--landing-header-bg);
   backdrop-filter: blur(16px) saturate(1.15);
@@ -58,7 +58,7 @@
   align-items: center;
   flex-shrink: 0;
   gap: var(--dv-space-xs);
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   padding-block: var(--dv-space-2xs);
   box-sizing: border-box;
   color: var(--dv-color-text);
@@ -92,9 +92,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   min-width: 2.5rem;
-  padding: 0.35rem var(--dv-space-xs);
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
   color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-sm);
   font-weight: var(--dv-font-weight-medium);
@@ -115,7 +115,7 @@
 .btn {
   border: 1px solid transparent;
   border-radius: var(--dv-radius-md);
-  min-height: 2.75rem;
+  min-height: var(--dv-control-height-lg);
   padding: var(--dv-space-xs) var(--dv-space-md);
   font: inherit;
   font-weight: var(--dv-font-weight-medium);
@@ -170,7 +170,7 @@
   width: 2.5rem;
   height: 2.5rem;
   min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   padding: 0;
 }
 
@@ -191,7 +191,7 @@
 /* one grid: two columns on phones, four on tablets, the brand beside them on desktops */
 .site-footer {
   position: relative;
-  z-index: 20;
+  z-index: 2;
   margin-top: var(--dv-space-xl);
   padding-block: var(--dv-space-2xl) var(--dv-space-md);
   border-top: 1px solid var(--dv-color-border);
@@ -219,7 +219,7 @@
 .site-footer-logo {
   display: inline-flex;
   align-items: center;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
 }
 
 .site-footer-grid nav {
@@ -242,7 +242,7 @@
   align-items: center;
   min-width: 2.5rem;
   max-width: 100%;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   color: var(--dv-color-text-muted);
   text-decoration: none;
 }
@@ -332,7 +332,7 @@
 .mobile-nav-root {
   position: fixed;
   inset: 0;
-  z-index: 28;
+  z-index: calc(var(--dv-z-sticky) - 1);
   pointer-events: none;
 }
 
@@ -461,7 +461,7 @@ body.mobile-nav-open {
 
   .locale-switch {
     min-width: 2.5rem;
-    min-height: 2.5rem;
+    min-height: var(--dv-control-height);
     padding-inline: var(--dv-space-xs);
   }
 }

@@ -1,7 +1,8 @@
 /* Docs and content pages in the look of the landing page: warm surfaces, copper accents, drawn figures. */
 
 .docs-layout {
-  padding-block: clamp(1.5rem, 4vw, 3rem) clamp(3rem, 6vw, 5rem);
+  padding-block: clamp(var(--dv-space-lg), 4vw, var(--dv-space-2xl))
+    clamp(var(--dv-space-2xl), 6vw, var(--dv-space-3xl));
 }
 
 /* the two docs areas: using Docuvate, and self-hosting with development */
@@ -16,7 +17,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--dv-space-xs);
-  min-height: 2.75rem;
+  min-height: var(--dv-control-height-lg);
   margin-bottom: -1px;
   border-bottom: 2px solid transparent;
   color: var(--dv-color-text-muted);
@@ -54,9 +55,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--dv-space-xs);
-  min-height: 2.75rem;
+  min-height: var(--dv-control-height-lg);
   margin-top: var(--dv-space-lg);
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   text-underline-offset: 3px;
 }
 
@@ -73,7 +74,7 @@
 @media (max-width: 767px) {
   .docs-areas {
     gap: var(--dv-space-md);
-    font-size: 0.92rem;
+    font-size: var(--dv-font-size-sm);
   }
 
   .docs-areas svg {
@@ -84,18 +85,18 @@
     display: block;
     margin-bottom: var(--dv-space-md);
     border: 1px solid var(--landing-card-border);
-    border-radius: 10px;
+    border-radius: var(--dv-radius-md);
     background: var(--landing-card-bg);
   }
 
   .docs-mobile-nav summary {
-    padding: 0.7rem 0.9rem;
+    padding: var(--dv-space-sm) var(--dv-space-md);
     font-weight: var(--dv-font-weight-semibold);
     cursor: pointer;
   }
 
   .docs-mobile-nav nav {
-    padding: 0 0.9rem var(--dv-space-xs);
+    padding: 0 var(--dv-space-md) var(--dv-space-xs);
   }
 
   .docs-mobile-nav a {
@@ -114,10 +115,10 @@
 
 /* sidebar */
 .docs-sidebar-group-title {
-  margin: 1.1rem 0 0.35rem;
-  font-size: 0.72rem;
+  margin: var(--dv-space-md) 0 var(--dv-space-2xs);
+  font-size: var(--dv-font-size-xs);
   font-weight: var(--dv-font-weight-bold);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--dv-font-tracking-caps);
   text-transform: uppercase;
   color: var(--landing-vivid-link);
 }
@@ -129,10 +130,10 @@
 .docs-sidebar a {
   min-height: 2.1rem;
   border-left-width: 2px;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--dv-radius-sm) var(--dv-radius-sm) 0;
   transition:
-    background-color 120ms ease,
-    color 120ms ease;
+    background-color var(--dv-motion-duration-fast) ease,
+    color var(--dv-motion-duration-fast) ease;
 }
 
 .docs-sidebar a:hover {
@@ -147,49 +148,49 @@
 
 /* page header */
 .docs-page-header {
-  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
-  padding-bottom: clamp(1.25rem, 2.5vw, 1.75rem);
+  margin-bottom: clamp(var(--dv-space-lg), 3vw, var(--dv-space-xl));
+  padding-bottom: clamp(var(--dv-space-md), 2.5vw, var(--dv-space-lg));
   border-bottom: 1px solid var(--dv-color-border);
 }
 
 .docs-page-kicker {
-  margin: 0 0 0.6rem;
-  font-size: 0.78rem;
+  margin: 0 0 var(--dv-space-xs);
+  font-size: var(--dv-font-size-xs);
   font-weight: var(--dv-font-weight-bold);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--dv-font-tracking-caps);
   text-transform: uppercase;
   color: var(--landing-vivid-link);
 }
 
 .docs-page-title {
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  letter-spacing: -0.03em;
+  font-size: clamp(var(--dv-font-size-xl), 4vw, var(--dv-font-size-2xl));
+  letter-spacing: var(--dv-font-tracking-tighter);
   text-wrap: balance;
 }
 
 .docs-page-lead {
-  font-size: clamp(1.02rem, 1.3vw, 1.15rem);
-  line-height: 1.6;
+  font-size: clamp(var(--dv-font-size-md), 1.3vw, var(--dv-font-size-lg));
+  line-height: var(--dv-font-line-height-relaxed);
   text-wrap: pretty;
 }
 
 /* prose */
 .docs-article {
   max-width: 46rem;
-  line-height: 1.7;
+  line-height: var(--dv-font-line-height-relaxed);
 }
 
 .docs-prose h2,
 .docs-prose .docs-heading[data-level='2'],
 .docs-prose h2.docs-heading {
-  margin-top: clamp(2.5rem, 5vw, 3.5rem);
-  font-size: clamp(1.35rem, 2.2vw, 1.6rem);
-  letter-spacing: -0.02em;
+  margin-top: clamp(var(--dv-space-xl), 5vw, var(--dv-space-2xl));
+  font-size: clamp(var(--dv-font-size-lg), 2.2vw, var(--dv-font-size-title));
+  letter-spacing: var(--dv-font-tracking-tighter);
 }
 
 .docs-prose h3 {
-  margin-top: 1.75rem;
-  font-size: 1.1rem;
+  margin-top: var(--dv-space-lg);
+  font-size: var(--dv-font-size-md);
 }
 
 .docs-prose p {
@@ -198,11 +199,11 @@
 
 .docs-prose ul,
 .docs-prose ol {
-  padding-left: 1.25rem;
+  padding-left: var(--dv-space-lg);
 }
 
 .docs-prose li {
-  margin: 0.35rem 0;
+  margin: var(--dv-space-2xs) 0;
 }
 
 .docs-prose ul > li::marker {
@@ -215,7 +216,7 @@
 }
 
 .docs-prose strong {
-  font-weight: 650;
+  font-weight: var(--dv-font-weight-semibold);
 }
 
 .docs-prose a:not(.btn) {
@@ -225,11 +226,11 @@
 
 /* figures */
 .docs-figure {
-  margin: var(--dv-space-lg) 0 1.25rem;
+  margin: var(--dv-space-lg) 0 var(--dv-space-md);
 }
 
 .docs-figure-canvas {
-  padding: clamp(0.75rem, 2vw, 1.25rem);
+  padding: clamp(var(--dv-space-sm), 2vw, var(--dv-space-md));
   border: 1px solid var(--landing-card-border);
   border-radius: var(--dv-radius-lg);
   background:
@@ -240,9 +241,9 @@
 }
 
 .docs-figure figcaption {
-  margin-top: 0.6rem;
-  font-size: 0.88rem;
-  line-height: 1.5;
+  margin-top: var(--dv-space-xs);
+  font-size: var(--dv-font-size-sm);
+  line-height: var(--dv-font-line-height-normal);
   color: var(--dv-color-text-muted);
 }
 
@@ -273,12 +274,12 @@
 .df-title {
   fill: var(--landing-hero-fg);
   font-size: var(--dv-font-size-sm);
-  font-weight: 650;
+  font-weight: var(--dv-font-weight-semibold);
 }
 
 .df-sub {
   fill: var(--landing-card-fg-muted);
-  font-size: 11.5px;
+  font-size: var(--dv-font-size-2xs);
 }
 
 .df-edge path,
@@ -298,7 +299,7 @@
 
 .df-edge-label {
   fill: var(--landing-vivid-link);
-  font-size: 11.5px;
+  font-size: var(--dv-font-size-2xs);
   font-weight: var(--dv-font-weight-semibold);
 }
 
@@ -315,17 +316,17 @@
 .docs-cards a {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: var(--dv-space-sm);
   height: 100%;
-  padding: 0.9rem var(--dv-space-md);
+  padding: var(--dv-space-md) var(--dv-space-md);
   border: 1px solid var(--landing-card-border);
   border-radius: var(--dv-radius-lg);
   background: var(--landing-card-bg);
   color: inherit;
   text-decoration: none;
   transition:
-    border-color 120ms ease,
-    transform 120ms ease;
+    border-color var(--dv-motion-duration-fast) ease,
+    transform var(--dv-motion-duration-fast) ease;
 }
 
 .docs-cards a:hover {
@@ -339,7 +340,7 @@
   place-items: center;
   width: 2.3rem;
   height: 2.3rem;
-  border-radius: 9px;
+  border-radius: var(--dv-radius-md);
   color: var(--landing-vivid-link);
   background: color-mix(in oklch, var(--landing-vivid) 13%, transparent);
 }
@@ -350,16 +351,16 @@
 }
 
 .docs-card-text small {
-  font-size: 0.72rem;
+  font-size: var(--dv-font-size-xs);
   font-weight: var(--dv-font-weight-semibold);
-  letter-spacing: 0.05em;
+  letter-spacing: var(--dv-font-tracking-caps);
   text-transform: uppercase;
   color: var(--dv-color-text-muted);
 }
 
 .docs-card-text strong {
-  font-size: 0.98rem;
-  line-height: 1.3;
+  font-size: var(--dv-font-size-md);
+  line-height: var(--dv-font-line-height-snug);
 }
 
 .docs-card-arrow {
@@ -371,12 +372,12 @@
 /* tables and callouts */
 .docs-prose .env-table-wrap,
 .docs-prose table {
-  border-radius: 10px;
+  border-radius: var(--dv-radius-md);
 }
 
 .env-table th {
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
+  font-size: var(--dv-font-size-xs);
+  letter-spacing: var(--dv-font-tracking-caps);
   text-transform: uppercase;
 }
 
@@ -413,21 +414,21 @@
 .docs-paths {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
+  gap: var(--dv-space-md);
   margin-bottom: var(--dv-space-md);
 }
 
 .docs-prose .docs-path {
   display: grid;
-  gap: 0.4rem;
+  gap: var(--dv-space-xs);
   align-content: start;
-  padding: 1.25rem 1.3rem;
+  padding: var(--dv-space-md) var(--dv-space-lg);
   border: 1px solid var(--landing-card-border);
   border-radius: var(--dv-radius-lg);
   background: var(--landing-card-bg);
   color: var(--landing-hero-fg);
   text-decoration: none;
-  transition: border-color 120ms ease;
+  transition: border-color var(--dv-motion-duration-fast) ease;
 }
 
 .docs-prose .docs-path:hover {
@@ -449,27 +450,27 @@
   place-items: center;
   width: 2.4rem;
   height: 2.4rem;
-  margin-bottom: 0.3rem;
-  border-radius: 9px;
+  margin-bottom: var(--dv-space-2xs);
+  border-radius: var(--dv-radius-md);
   color: var(--landing-vivid-link);
   background: color-mix(in oklch, var(--landing-vivid) 13%, transparent);
 }
 
 .docs-path strong {
-  font-size: 1.15rem;
+  font-size: var(--dv-font-size-lg);
 }
 
 .docs-path > span:not(.docs-path-icon) {
   color: var(--dv-color-text-muted);
-  font-size: 0.95rem;
-  line-height: 1.5;
+  font-size: var(--dv-font-size-md);
+  line-height: var(--dv-font-line-height-normal);
 }
 
 .docs-path em {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  margin-top: 0.4rem;
+  gap: var(--dv-space-2xs);
+  margin-top: var(--dv-space-xs);
   font-style: normal;
   font-weight: var(--dv-font-weight-semibold);
   color: var(--landing-vivid-link);
@@ -488,9 +489,9 @@
   position: relative;
   display: grid;
   grid-template-columns: 2.2rem minmax(0, 1fr);
-  gap: 0.9rem;
+  gap: var(--dv-space-md);
   margin: 0;
-  padding-bottom: 1.25rem;
+  padding-bottom: var(--dv-space-md);
 }
 
 .docs-steps li:not(:last-child)::before {
@@ -516,22 +517,22 @@
 
 .docs-step-body {
   min-width: 0;
-  padding-top: 0.2rem;
+  padding-top: var(--dv-space-2xs);
 }
 
 .docs-step-body p {
-  margin: 0.2rem 0 var(--dv-space-xs);
+  margin: var(--dv-space-2xs) 0 var(--dv-space-xs);
 }
 
 .docs-step-code {
   margin: 0;
-  padding: 0.7rem 0.9rem;
+  padding: var(--dv-space-sm) var(--dv-space-md);
   border: 1px solid var(--dv-color-border);
   border-radius: var(--dv-radius-md);
   background: var(--dv-color-bg-overlay);
   font-family: var(--dv-font-family-mono);
-  font-size: 0.85rem;
-  line-height: 1.6;
+  font-size: var(--dv-font-size-sm);
+  line-height: var(--dv-font-line-height-relaxed);
   overflow-x: auto;
   white-space: pre;
 }

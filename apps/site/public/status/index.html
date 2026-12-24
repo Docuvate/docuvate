@@ -9,12 +9,13 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #faf8f5; --card: #ffffff; --text: #1c1917; --muted: #6b6560; --line: #e7e2dc;
-    --ok: #15803d; --warn: #b45309; --down: #b91c1c; --none: #d6d0c8; --accent: #c2410c;
+    /* Copies of the shared colours in packages/tokens, because this page loads no stylesheet. */
+    --bg: #f3f3f0; --card: #ffffff; --text: #1f2226; --muted: #4c5258; --line: #d8dad6;
+    --ok: #065f46; --warn: #b45309; --down: #b91c1c; --none: #d8dad6; --accent: #9c3f18; --on: #ffffff;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #171412; --card: #1f1b18; --text: #f5f1ec; --muted: #a59d94; --line: #342e29;
-      --ok: #22c55e; --warn: #f59e0b; --down: #ef4444; --none: #3a332d; --accent: #f97316; }
+    :root { --bg: #181a1d; --card: #1f2226; --text: #f1f0ec; --muted: #b3b8be; --line: #363b41;
+      --ok: #72c9a6; --warn: #e0b56a; --down: #e18c89; --none: #363b41; --accent: #e48b5e; --on: #181a1d; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
@@ -24,7 +25,7 @@
   header a { color: inherit; text-decoration: none; font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
   header img { width: 26px; height: 26px; }
   header span { color: var(--muted); font-weight: 400; }
-  .banner { border-radius: 12px; padding: 18px 20px; font-weight: 650; font-size: 17px; display: flex; gap: 12px; align-items: center; margin-bottom: 22px; color: #fff; }
+  .banner { border-radius: 12px; padding: 18px 20px; font-weight: 650; font-size: 17px; display: flex; gap: 12px; align-items: center; margin-bottom: 22px; color: var(--on); }
   .banner.up { background: var(--ok); } .banner.degraded { background: var(--warn); } .banner.down { background: var(--down); }
   .banner.unknown { background: var(--none); color: var(--text); }
   .banner small { display: block; font-weight: 400; font-size: 13px; opacity: .9; }

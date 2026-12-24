@@ -1,44 +1,44 @@
 /* Schema gallery showcase (/schemas) */
 .schemas-page {
-  padding-block: 2.5rem 4rem;
+  padding-block: var(--dv-space-xl) var(--dv-space-3xl);
 }
 
 .schemas-hero {
   max-width: 46rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: var(--dv-space-lg);
 }
 
 .schemas-kicker {
-  margin: 0 0 0.4rem;
+  margin: 0 0 var(--dv-space-xs);
   color: var(--landing-vivid-link);
-  font-size: 0.8rem;
+  font-size: var(--dv-font-size-compact);
   font-weight: var(--dv-font-weight-bold);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--dv-font-tracking-caps);
   text-transform: uppercase;
 }
 
 .schemas-page h1 {
   margin: 0 0 var(--dv-space-sm);
-  font-size: clamp(1.8rem, 3.4vw, 2.5rem);
-  line-height: 1.15;
+  font-size: clamp(var(--dv-font-size-xl), 3.4vw, var(--dv-font-size-2xl));
+  line-height: var(--dv-font-line-height-tight);
 }
 
 .schemas-page h2 {
-  margin: 2.25rem 0 0.9rem;
-  font-size: 1.3rem;
+  margin: var(--dv-space-xl) 0 var(--dv-space-md);
+  font-size: var(--dv-font-size-lg);
 }
 
 .schemas-lead {
-  margin: 0 0 0.6rem;
-  font-size: 1.05rem;
-  line-height: 1.6;
+  margin: 0 0 var(--dv-space-xs);
+  font-size: var(--dv-font-size-md);
+  line-height: var(--dv-font-line-height-relaxed);
 }
 
 .schemas-note {
   margin: var(--dv-space-sm) 0 0;
   color: var(--text-muted, inherit);
-  font-size: 0.9rem;
-  line-height: 1.55;
+  font-size: var(--dv-font-size-sm);
+  line-height: var(--dv-font-line-height-normal);
   opacity: 0.85;
 }
 
@@ -47,7 +47,7 @@
   flex-wrap: wrap;
   gap: var(--dv-space-sm);
   align-items: center;
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--dv-space-md);
 }
 
 .schemas-search {
@@ -75,11 +75,11 @@
 .schemas-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--dv-space-xs);
 }
 
 .schemas-chips button {
-  padding: 0.35rem 0.8rem;
+  padding: var(--dv-space-2xs) var(--dv-space-sm);
   border: 1px solid var(--landing-card-border);
   border-radius: var(--dv-radius-chip);
   background: transparent;
@@ -99,7 +99,7 @@
 .schemas-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 0.8rem;
+  gap: var(--dv-space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -107,7 +107,7 @@
 
 .schemas-card {
   display: flex;
-  gap: 0.85rem;
+  gap: var(--dv-space-sm);
   height: 100%;
   padding: var(--dv-space-md);
   border: 1px solid var(--landing-card-border);
@@ -116,8 +116,8 @@
   color: inherit;
   text-decoration: none;
   transition:
-    border-color 120ms ease,
-    transform 120ms ease;
+    border-color var(--dv-motion-duration-fast) ease,
+    transform var(--dv-motion-duration-fast) ease;
 }
 
 .schemas-card:hover {
@@ -131,26 +131,26 @@
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 10px;
+  border-radius: var(--dv-radius-md);
   color: var(--landing-vivid-link);
   background: color-mix(in oklch, var(--landing-vivid) 13%, transparent);
 }
 
 .schemas-card-body {
   display: grid;
-  gap: 0.2rem;
+  gap: var(--dv-space-2xs);
   align-content: start;
 }
 
 .schemas-card-meta {
-  font-size: 0.8rem;
+  font-size: var(--dv-font-size-compact);
   opacity: 0.75;
 }
 
 .schemas-card-desc {
   margin-top: var(--dv-space-2xs);
-  font-size: 0.9rem;
-  line-height: 1.45;
+  font-size: var(--dv-font-size-sm);
+  line-height: var(--dv-font-line-height-normal);
 }
 
 .schemas-empty {
@@ -161,7 +161,7 @@
 .schemas-crumbs {
   display: flex;
   gap: var(--dv-space-xs);
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--dv-space-md);
   font-size: var(--dv-font-size-sm);
 }
 
@@ -185,27 +185,27 @@
 .schemas-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1.25rem;
+  gap: var(--dv-space-xs);
+  margin-top: var(--dv-space-md);
 }
 
 .schemas-fields {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.925rem;
+  font-size: var(--dv-font-size-sm);
 }
 
 .schemas-fields th,
 .schemas-fields td {
-  padding: 0.6rem var(--dv-space-sm);
+  padding: var(--dv-space-xs) var(--dv-space-sm);
   border-bottom: 1px solid var(--landing-card-border);
   text-align: left;
   vertical-align: top;
 }
 
 .schemas-fields thead th {
-  font-size: 0.8rem;
-  letter-spacing: 0.03em;
+  font-size: var(--dv-font-size-compact);
+  letter-spacing: var(--dv-font-tracking-caps);
   text-transform: uppercase;
   opacity: 0.75;
 }
@@ -222,8 +222,8 @@
 
 .schemas-fields code {
   display: block;
-  margin-top: 0.15rem;
-  font-size: 0.78rem;
+  margin-top: var(--dv-space-3xs);
+  font-size: var(--dv-font-size-xs);
   font-weight: var(--dv-font-weight-regular);
   opacity: 0.7;
 }
@@ -231,53 +231,50 @@
 .schemas-tabs {
   display: flex;
   gap: var(--dv-space-2xs);
-  margin: 0 0 1.25rem;
+  margin: 0 0 var(--dv-space-md);
   border-bottom: 1px solid var(--landing-card-border);
 }
 
 .schemas-tabs a {
   margin-bottom: -1px;
-  padding: 0.55rem 0.9rem;
+  padding: var(--dv-space-xs) var(--dv-space-md);
   border-bottom: 2px solid transparent;
-  color: inherit;
+  color: var(--dv-color-text-muted);
   font-weight: var(--dv-font-weight-semibold);
   text-decoration: none;
   white-space: nowrap;
-  opacity: 0.75;
 }
 
 .schemas-tabs a[aria-current='page'] {
   border-bottom-color: var(--landing-vivid);
   color: var(--landing-vivid-link);
-  opacity: 1;
 }
 
 .schemas-tabs span {
   margin-left: var(--dv-space-2xs);
   font-weight: var(--dv-font-weight-regular);
-  opacity: 0.7;
 }
 
 .labels-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-top: 0.45rem;
+  gap: var(--dv-space-2xs);
+  margin-top: var(--dv-space-xs);
 }
 
 .labels-chip {
   display: inline-flex;
-  gap: 0.35rem;
+  gap: var(--dv-space-2xs);
   align-items: center;
-  padding: 0.1rem var(--dv-space-xs);
+  padding: var(--dv-space-3xs) var(--dv-space-xs);
   border: 1px solid var(--landing-card-border);
   border-radius: var(--dv-radius-chip);
-  font-size: 0.78rem;
+  font-size: var(--dv-font-size-xs);
 }
 
 .labels-more {
   align-self: center;
-  font-size: 0.78rem;
+  font-size: var(--dv-font-size-xs);
   opacity: 0.7;
 }
 
@@ -298,7 +295,7 @@
 }
 
 .trust-card {
-  padding: 1.25rem;
+  padding: var(--dv-space-md);
   border: 1px solid var(--landing-card-border);
   border-radius: var(--dv-radius-lg);
   background: var(--landing-card-bg);
@@ -307,21 +304,21 @@
 
 .trust-card h2 {
   margin: var(--dv-space-sm) 0 var(--dv-space-xs);
-  font-size: 1.1rem;
+  font-size: var(--dv-font-size-md);
 }
 
 .trust-card ul {
   display: grid;
-  gap: 0.45rem;
+  gap: var(--dv-space-xs);
   margin: 0;
-  padding-left: 1.1rem;
-  font-size: 0.94rem;
-  line-height: 1.55;
+  padding-left: var(--dv-space-lg);
+  font-size: var(--dv-font-size-md);
+  line-height: var(--dv-font-line-height-normal);
 }
 
 .trust-page .schemas-actions .btn {
   display: inline-flex;
-  gap: 0.4rem;
+  gap: var(--dv-space-xs);
   align-items: center;
 }
 
@@ -334,8 +331,8 @@
 
 .automation-flow > div {
   display: grid;
-  gap: 0.35rem;
-  padding: var(--dv-space-md) 1.15rem;
+  gap: var(--dv-space-2xs);
+  padding: var(--dv-space-md) var(--dv-space-md);
   border: 1px solid var(--landing-card-border);
   border-radius: var(--dv-radius-lg);
   background: var(--landing-card-bg);
@@ -348,12 +345,12 @@
 
 .automation-flow dd {
   margin: 0;
-  line-height: 1.5;
+  line-height: var(--dv-font-line-height-normal);
 }
 
 @media (max-width: 480px) {
   .schemas-tabs a {
     padding-inline: var(--dv-space-xs);
-    font-size: 0.9rem;
+    font-size: var(--dv-font-size-sm);
   }
 }
