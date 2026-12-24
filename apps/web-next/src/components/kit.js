@@ -27,8 +27,8 @@ export const Page = ({ crumbs, cls = '', children }) =>
   html`<${Fragment}><${Topbar} crumbs=${crumbs} /><div class="content ui"><div class=${'page ' + cls}>${children}</div></div></${Fragment}>`;
 
 /** Symbols a person can choose for schemas and automations. */
-export function IconPick({ value, set, onClose, icons }) {
-  return html`<${Dialog} title="Symbol wählen" onClose=${onClose}><div class="icons" role="group" aria-label="Symbole">${icons.map(
+export function IconPick({ value, set, onClose, icons, title = 'Symbol wählen' }) {
+  return html`<${Dialog} title=${title} onClose=${onClose}><div class="icons" role="group" aria-label=${title}>${icons.map(
     (n) =>
       html`<button
         type="button"

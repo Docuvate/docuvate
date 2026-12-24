@@ -3,7 +3,8 @@
 /* All documents as a list: search, filters, sorting, actions on many. */
 import { Fragment, useEffect, useMemo, useState } from 'react';
 
-import { Btn, Dot, Empty, Head, Menu, Page, useNarrow } from '../components/kit.js';
+import { Btn, Empty, Head, Menu, Page, useNarrow } from '../components/kit.js';
+import { Search, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { NotFound } from '../components/ui.js';
 import { downloadCsv } from '../lib-csv.js';
@@ -159,8 +160,7 @@ export function Library({ scope, id }) {
     ${labels.length ? html`<${Menu} label="Label vergeben" align="left" tcls="btn" trigger=${html`<${Fragment}><${Icon} n="tag" />Label</${Fragment}>`} items=${labels.map((t) => ({ t: t.name, dot: t.color || 'var(--dv-color-text-subtle)', run: () => A.addLabelTo(picked, t) }))} />` : null}
     <${Btn} icon="refresh-cw" onClick=${() => A.retryMany(picked).then(done)}>Neu lesen</${Btn}><${Btn} icon="download" onClick=${() => csv(S.docs.filter((d) => picked.includes(d.id)))}>CSV</${Btn}><${Btn} icon="trash-2" kind="danger" onClick=${() => A.askDeleteDocs(picked, done)}>Löschen</${Btn}><${Btn} kind="ghost" onClick=${done}>Auswahl aufheben</${Btn}>`;
 
-  const filters =
-    () => html`<label class="search"><${Icon} n="search" /><input type="search" aria-label=${`In „${name}“ suchen`} placeholder="Suchen" value=${q} onChange=${(e) => setQ(e.target.value)} /></label>
+  const filters = () => html`<${Search} label=${`In „${name}“ suchen`} value=${q} set=${setQ} />
     ${narrow ? html`<${Btn} icon="list-filter" aria-expanded=${filterOpen} onClick=${() => setFilterOpen(!filterOpen)}>Filter${set ? ` (${set})` : ''}</${Btn}>` : null}
     ${
       !narrow || filterOpen
@@ -218,7 +218,7 @@ export function Library({ scope, id }) {
         ></a
       >
       <span class="c-l"
-        >${labels.filter((t) => d.labelIds.includes(t.id)).map((t) => html`<span key=${t.id} class="tagc"><${Dot} c=${t.color || 'var(--dv-color-text-subtle)'} />${t.name}</span>`)}</span
+        >${labels.filter((t) => d.labelIds.includes(t.id)).map((t) => html`<${Tag} key=${t.id} c=${t.color || 'var(--dv-color-text-subtle)'}>${t.name}</${Tag}>`)}</span
       ><span class="c-d num">${showDate(d.date)}</span
       ><span class="c-a num">${a ? showMoney(a.v, a.cur) : ''}</span>
       <span class="c-s"

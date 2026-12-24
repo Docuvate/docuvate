@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Sidebar, top bar, search and import. */
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import { api } from '../api/client.js';
 import { initials } from '../api/session.js';
@@ -16,7 +16,9 @@ import { useApp } from '../state/context.js';
 import { STAGES } from '../state/fieldTypes.js';
 import { documentsPath, folderPath, folderTree, isBusy } from '../state/model.js';
 import { Btn, Dialog, IconBtn, Menu } from './kit.js';
+import { DropZone, Note } from './parts.js';
 import { Select } from './select.js';
+import { Commands } from './commands.js';
 
 const STRUCTURE = [
   ['schemas', 'Schemas', 'blocks'],
@@ -134,9 +136,7 @@ export function Topbar({ crumbs }) {
 export function Palette() {
   const { S, A } = useApp();
   const [q, setQ] = useState('');
-  const [i, setI] = useState(0);
   const [hits, setHits] = useState([]);
-  const box = useRef(null);
   const close = () => A.setPalette(false);
   const t = q.trim().toLowerCase();
   const commands = [
@@ -196,43 +196,7 @@ export function Palette() {
         why: folderPath(S, h.id) || h.path,
       });
   }
-  const shown = results.slice(0, 15);
-  const run = (r) => {
-    close();
-    r.run();
-  };
-  const key = (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      const n = Math.max(0, Math.min(shown.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
-      setI(n);
-      box.current.children[n]?.scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'Enter' && shown[i]) {
-      e.preventDefault();
-      run(shown[i]);
-    }
-  };
-  return html`<${Dialog} bare title="Suche und Befehle" onClose=${close}>
-    <div class="pal-q"><${Icon} n="search" s=${18} /><input type="text" autoFocus aria-label="Suchbegriff" placeholder="Dokumente, Werte, Labels, Befehle" value=${q} onChange=${(
-      e
-    ) => {
-      setQ(e.target.value);
-      setI(0);
-    }} onKeyDown=${key} /><button type="button" class="esc" aria-label="Suche schließen" onClick=${close}><kbd>Esc</kbd></button></div>
-    <div class="pal-r" ref=${box}>${shown.map(
-      (r, k) =>
-        html`<button
-          type="button"
-          key=${k}
-          class=${k === i ? 'on' : ''}
-          onMouseMove=${() => i !== k && setI(k)}
-          onClick=${() => run(r)}
-        >
-          <${Icon} n=${r.icon} /><span><span>${r.t}</span><small>${r.why}</small></span>
-        </button>`
-    )}</div>
-    ${shown.length ? null : html`<p class="soft pal-0">Keine Treffer für „${q}“.</p>`}
-    <div class="pal-f">↑↓ wählen · Enter öffnen</div></${Dialog}>`;
+  return html`<${Commands} title="Suche und Befehle" label="Suchbegriff" placeholder="Dokumente, Werte, Labels, Befehle" q=${q} setQ=${setQ} results=${results} close=${close} />`;
 }
 
 /* ---------- import ---------- */
@@ -269,7 +233,6 @@ export function ImportDrawer() {
   const [folder, setFolder] = useState(openFolder(S) ?? '');
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState(S.importOpen.failed ?? []);
-  const pick = useRef(null);
   const close = () => A.setImportOpen(false);
   const run = async (files) => {
     if (!files.length || busy) return;
@@ -281,19 +244,10 @@ export function ImportDrawer() {
   };
   const drag = useFileDrop(run);
   return html`<${Dialog} drawer title="Importieren" onClose=${close}>
-    <div class=${'dropz' + (drag ? ' on' : '')} aria-busy=${busy}><${Icon} n=${busy ? 'loader' : 'file-up'} s=${28} /><b>${busy ? 'Wird hochgeladen …' : 'Dateien hierher ziehen'}</b><span>PDF, Bilder, Office und E-Mail, mehrere gleichzeitig</span><${Btn} kind="primary" disabled=${busy} onClick=${() => pick.current.click()}>Dateien auswählen</${Btn}><input ref=${pick} type="file" multiple hidden onChange=${(
-      e
-    ) => {
-      const files = [...e.target.files];
-      e.target.value = '';
-      run(files);
-    }} /></div>
+    <${DropZone} over=${drag} busy=${busy} title="Dateien hierher ziehen" busyTitle="Wird hochgeladen …" hint="PDF, Bilder, Office und E-Mail, mehrere gleichzeitig" action="Dateien auswählen" add=${run} />
     ${
       bad.length
-        ? html`<div class="note err-n" role="alert">
-            <${Icon} n="triangle-alert" />
-            <div><b>Nicht importiert</b>${bad.map((b) => html`<div key=${b}>${b}</div>`)}</div>
-          </div>`
+        ? html`<${Note} tone="err"><b>Nicht importiert</b>${bad.map((b) => html`<div key=${b}>${b}</div>`)}</${Note}>`
         : null
     }
     <label class="field"><span>Ablegen in</span><${Select} value=${folder} set=${setFolder} options=${[['', 'Kein Ordner'], ...folderTree(S).map((f) => [f.id, '\u00a0'.repeat(f.depth * 3) + f.name])]} /></label>

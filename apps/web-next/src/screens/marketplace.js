@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Marketplace for schemas and label sets. */
 import { AUTOMATION_TEMPLATES, MARKETPLACE_REJECTION_MIN_LENGTH } from '@docuvate/contracts';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
-import { Badge, Btn, Dialog, Dot, Empty, Field, Head, Page, Seg } from '../components/kit.js';
+import { Badge, Btn, Dialog, Empty, Field, Head, Page, Seg } from '../components/kit.js';
+import { Filter, Note, Search, Tabs, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { fmtNum } from '../lib/format.js';
 import { BASE, Icon, Swatch, html } from '../lib/html.js';
@@ -155,9 +156,7 @@ export function SubmitDialog({
   return html`<${Dialog} title="Für den Marktplatz einreichen" onClose=${() => onClose(false)} foot=${html`<${Btn} onClick=${() => onClose(false)}>Abbrechen</${Btn}><${Btn} kind="primary" icon="send" disabled=${busy || !ready} onClick=${send}>Einreichen</${Btn}>`}>
     ${
       again?.reviewNote
-        ? html`<p class="note warn-n">
-            <${Icon} n="info" /><span><b>Grund der Ablehnung:</b> ${again.reviewNote}</span>
-          </p>`
+        ? html`<${Note} tone="warn" icon="info"><b>Grund der Ablehnung:</b> ${again.reviewNote}</${Note}>`
         : null
     }
     <div class="cs-form">
@@ -230,7 +229,7 @@ function MySubmissions({ refresh, onAgain }) {
     <div class="subs">
       ${list.map((x) => {
         const [text, tone] = SUBMISSION_STATUS[x.status];
-        return html`<div class="note" key=${x.id}><${Icon} n=${x.kind === 'labels' ? 'tags' : 'blocks'} /><span><b>${x.name}</b> <small class="soft">${x.kind === 'labels' ? 'Label-Set' : 'Schema'} · ${new Date(x.createdAt).toLocaleDateString('de-DE')}</small>${x.reviewNote ? html`<small class="why">${x.status === 'rejected' ? html`<b>Grund:</b> ` : null}${x.reviewNote}</small>` : null}</span><${Badge} tone=${tone}>${text}</${Badge}>${x.status === 'rejected' ? html`<${Btn} onClick=${() => onAgain(x)}>Neu einreichen</${Btn}>` : null}</div>`;
+        return html`<${Note} key=${x.id} icon=${x.kind === 'labels' ? 'tags' : 'blocks'} acts=${html`<${Fragment}><${Badge} tone=${tone}>${text}</${Badge}>${x.status === 'rejected' ? html`<${Btn} onClick=${() => onAgain(x)}>Neu einreichen</${Btn}>` : null}</${Fragment}>`}><b>${x.name}</b> <small class="soft">${x.kind === 'labels' ? 'Label-Set' : 'Schema'} · ${new Date(x.createdAt).toLocaleDateString('de-DE')}</small>${x.reviewNote ? html`<small class="why">${x.status === 'rejected' ? html`<b>Grund:</b> ` : null}${x.reviewNote}</small>` : null}</${Note}>`;
       })}
     </div>`;
 }
@@ -290,7 +289,7 @@ export function MarketReview() {
             >${x.replacesEntryId ? html`<${Badge} style=${{ marginLeft: 'auto' }}>Neue Version</${Badge}>` : null}
           </div>
           ${x.description ? html`<div class="t2" style=${{ fontSize: 'var(--dv-font-size-compact)' }}>${x.description}</div>` : null}
-          ${x.note ? html`<div class="reason"><${Icon} n="message-square" /><span>${x.note}</span></div>` : null}
+          ${x.note ? html`<${Note} icon="message-square">${x.note}</${Note}>` : null}
           ${
             x.kind === 'labels'
               ? html`<table class="gal-fields">
@@ -463,36 +462,32 @@ export function Marketplace({ tab = 'schemas' }) {
         ><span class="tc-n"><b>${c.name}</b><small>${info(c)}</small></span
         >${badge(c)}</span
       ><span>${c.description ?? c.desc}</span>
-      ${c.labels ? html`<span class="chips">${c.labels.slice(0, 6).map((l) => html`<span key=${l.name} class="tagc"><${Dot} c=${l.color} />${l.name}</span>`)}${c.labels.length > 6 ? html`<span class="soft">+${c.labels.length - 6}</span>` : null}</span>` : null}
+      ${c.labels ? html`<span class="chips">${c.labels.slice(0, 6).map((l) => html`<${Tag} key=${l.name} c=${l.color}>${l.name}</${Tag}>`)}${c.labels.length > 6 ? html`<span class="soft">+${c.labels.length - 6}</span>` : null}</span>` : null}
       ${c.tags?.length || c.adoptions ? html`<span class="chips">${(c.tags ?? []).map((t) => html`<${Badge} key=${t}>${t}</${Badge}>`)}${c.adoptions ? html`<span class="soft num">in ${usesLabel(c.adoptions)}</span>` : null}</span>` : null}
     </button>`;
   return html`<${Page} crumbs=${[{ t: 'Marktplatz' }]}><${Head} title="Marktplatz" text="Fertige Schemas, Label-Sets und Automationen. Übernehmen, anpassen, fertig. Alles landet als Kopie bei Ihnen; neue Versionen bietet Docuvate Ihnen an."><${Btn} icon="share-2" disabled=${!market} onClick=${() => setSubmit({})}>Eigenes einreichen</${Btn}></${Head}>
-    <div class="tabs" role="tablist">${[
+    <${Tabs} label="Teile des Marktplatzes" value=${tab} items=${[
       ['schemas', 'Schemas', ''],
       ['labels', 'Label-Sets', '/labels'],
       ['automations', 'Automationen', '/automations'],
-    ].map(
-      ([k, l, path]) =>
-        html`<a key=${k} role="tab" aria-selected=${tab === k} href=${BASE + 'marketplace' + path}
-          >${l} <span class="soft num">${counts[k]}</span></a
-        >`
-    )}</div>
+    ].map(([k, l, path]) => [k, l, BASE + 'marketplace' + path, counts[k]])} />
     ${tab === 'automations' ? null : html`<${MySubmissions} refresh=${subRefresh} onAgain=${setSubmit} />`}
-    ${error ? html`<div class="note err-n" role="alert"><${Icon} n="triangle-alert" /><span>${error}</span></div>` : null}${!market && !error ? html`<p class="soft">Wird geladen …</p>` : null}
+    ${error ? html`<${Note} tone="err">${error}</${Note}>` : null}${!market && !error ? html`<p class="soft">Wird geladen …</p>` : null}
     ${
       market
         ? html`<div class="bar-t">
-              <label class="search"
-                ><${Icon} n="search" /><input
-                  type="search"
-                  aria-label="Marktplatz durchsuchen"
-                  placeholder=${{ labels: 'Suchen, z. B. Steuer oder Vermietung', schemas: 'Suchen, z. B. Rechnung oder Zählerstand', automations: 'Suchen, z. B. Fristen' }[tab]}
-                  value=${q}
-                  onChange=${(e) => setQ(e.target.value)}
-              /></label>
-              <div class="chips">
-                ${[{ id: 'all', label: 'Alle' }, ...categories].map((c) => html`<button type="button" key=${c.id} class="fchip" aria-pressed=${filter === c.id} onClick=${() => setFilter(c.id)}>${c.label}</button>`)}
-              </div>
+              <${Search}
+                label="Marktplatz durchsuchen"
+                placeholder=${{ labels: 'Suchen, z. B. Steuer oder Vermietung', schemas: 'Suchen, z. B. Rechnung oder Zählerstand', automations: 'Suchen, z. B. Fristen' }[tab]}
+                value=${q}
+                set=${setQ}
+              />
+              <${Filter}
+                label="Kategorie"
+                value=${filter}
+                set=${setFilter}
+                items=${[['all', 'Alle'], ...categories.map((c) => [c.id, c.label])]}
+              />
             </div>
             ${
               list.length
@@ -550,7 +545,9 @@ export function Marketplace({ tab = 'schemas' }) {
               <${Swatch} c=${l.color} />
               <b>${l.name}</b>${exists ? html` <${Badge} tone="ok">vorhanden</${Badge}>` : null}
             </div>
-            <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${l.description}</div>
+            <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>
+              ${l.description}
+            </div>
           </div></label
         >`;
       })}</div>

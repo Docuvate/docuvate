@@ -194,6 +194,42 @@
           "title": "Date field",
           "lead": "Type a date or pick it in the calendar."
         }
+      },
+      {
+        "slug": "search",
+        "id": "forms-search",
+        "de": {
+          "title": "Suche und Filter",
+          "lead": "Eine Liste auf der Seite eingrenzen."
+        },
+        "en": {
+          "title": "Search and filter",
+          "lead": "Narrowing down a list on the page."
+        }
+      },
+      {
+        "slug": "icon-picker",
+        "id": "forms-iconpicker",
+        "de": {
+          "title": "Symbolauswahl",
+          "lead": "Ein Symbol für etwas Eigenes wählen."
+        },
+        "en": {
+          "title": "Icon picker",
+          "lead": "Choosing an icon for something of your own."
+        }
+      },
+      {
+        "slug": "drop-zone",
+        "id": "forms-dropzone",
+        "de": {
+          "title": "Dateiablage",
+          "lead": "Dateien hineinziehen oder auswählen."
+        },
+        "en": {
+          "title": "Drop zone",
+          "lead": "Dragging files in or choosing them."
+        }
       }
     ]
   },
@@ -223,6 +259,66 @@
         "en": {
           "title": "Status",
           "lead": "Shows the state of a document, a value or a setting."
+        }
+      },
+      {
+        "slug": "notice",
+        "id": "information-notice",
+        "de": {
+          "title": "Hinweis",
+          "lead": "Etwas, das man an dieser Stelle wissen sollte."
+        },
+        "en": {
+          "title": "Notice",
+          "lead": "Something to know at this place."
+        }
+      },
+      {
+        "slug": "message",
+        "id": "information-message",
+        "de": {
+          "title": "Meldung",
+          "lead": "Die kurze Antwort nach einer Aktion."
+        },
+        "en": {
+          "title": "Message",
+          "lead": "The short answer after an action."
+        }
+      },
+      {
+        "slug": "tag",
+        "id": "information-tag",
+        "de": {
+          "title": "Label",
+          "lead": "Ein Wort, das an einem Dokument hängt."
+        },
+        "en": {
+          "title": "Label",
+          "lead": "A word attached to a document."
+        }
+      },
+      {
+        "slug": "progress",
+        "id": "information-progress",
+        "de": {
+          "title": "Fortschritt",
+          "lead": "Ein Anteil als Balken."
+        },
+        "en": {
+          "title": "Progress",
+          "lead": "A share as a bar."
+        }
+      },
+      {
+        "slug": "table",
+        "id": "information-table",
+        "de": {
+          "title": "Tabelle",
+          "lead": "Viele gleiche Dinge im Vergleich."
+        },
+        "en": {
+          "title": "Table",
+          "lead": "Many things of one kind, side by side."
         }
       }
     ]
@@ -254,6 +350,30 @@
           "title": "Menu",
           "lead": "Several actions for one thing, behind one button."
         }
+      },
+      {
+        "slug": "commands",
+        "id": "overlays-commands",
+        "de": {
+          "title": "Suche und Befehle",
+          "lead": "Der schnellste Weg zu allem."
+        },
+        "en": {
+          "title": "Search and commands",
+          "lead": "The quickest way to everything."
+        }
+      },
+      {
+        "slug": "popover",
+        "id": "overlays-popover",
+        "de": {
+          "title": "Popover",
+          "lead": "Ein kleiner Bereich, der an einem Element aufgeht."
+        },
+        "en": {
+          "title": "Popover",
+          "lead": "A small area that opens at an element."
+        }
       }
     ]
   },
@@ -271,6 +391,30 @@
         "en": {
           "title": "Page",
           "lead": "A page starts with one title, one sentence and its actions."
+        }
+      },
+      {
+        "slug": "tabs",
+        "id": "layout-tabs",
+        "de": {
+          "title": "Reiter",
+          "lead": "Die Teile einer Seite."
+        },
+        "en": {
+          "title": "Tabs",
+          "lead": "The parts of a page."
+        }
+      },
+      {
+        "slug": "list",
+        "id": "layout-list",
+        "de": {
+          "title": "Liste",
+          "lead": "Einträge untereinander, jeder mit seinen Aktionen."
+        },
+        "en": {
+          "title": "List",
+          "lead": "Entries below each other, each with its actions."
         }
       },
       {

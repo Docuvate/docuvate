@@ -4,11 +4,12 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
+import { Note } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
 import { api } from '../../api/client.js';
 import { errorText } from '../../i18n.js';
 import { fmtDate } from '../../lib/format.js';
-import { Icon, html } from '../../lib/html.js';
+import { html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
 
 export function ApiAccess() {
@@ -69,14 +70,13 @@ export function ApiAccess() {
     <div class="field-copy"><label for="mcp-url">MCP-Adresse</label><div><input id="mcp-url" class="input num" readonly value=${mcpUrl} onFocus=${(e) => e.target.select()} /><${Btn} kind="sm" icon="copy" onClick=${() => copy(mcpUrl, 'Adresse')}>Kopieren</${Btn}></div></div>
     ${
       created
-        ? html`<div class="reason" style=${{ margin: 'var(--dv-space-sm) 0', alignItems: 'start' }}><${Icon} n="key-round" /><div style=${{ flex: 1, minWidth: 0 }}>
+        ? html`<${Note} tone="warn" icon="key-round" style=${{ alignItems: 'start' }} acts=${html`<${IconBtn} n="x" label="Schließen" onClick=${() => setCreated(null)} />`}>
         <b>Schlüssel „${created.item.name}“</b> – nur jetzt sichtbar. Bewahren Sie ihn wie ein Passwort auf.
         <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', margin: 'var(--dv-space-xs) 0' }}><input class="input num" readonly value=${created.token} aria-label="Zugriffsschlüssel" onFocus=${(e) => e.target.select()} /><${Btn} kind="sm" onClick=${() => copy(created.token, 'Schlüssel')}>Kopieren</${Btn}></div>
         <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Claude Code:</div>
         <pre class="code">${claudeCmd(created.token)}</pre>
         <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Andere MCP-Clients (JSON):</div>
-        <pre class="code">${jsonCfg(created.token)}</pre></div>
-      <${IconBtn} n="x" label="Schließen" onClick=${() => setCreated(null)} /></div>`
+        <pre class="code">${jsonCfg(created.token)}</pre></${Note}>`
         : null
     }
     <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Zugriffsschlüssel${form ? null : html`<${Btn} kind="sm" icon="plus" style=${{ marginLeft: 'auto' }} onClick=${() => setForm({ name: '', scope: 'read', days: '90' })}>Schlüssel anlegen</${Btn}>`}</div>
