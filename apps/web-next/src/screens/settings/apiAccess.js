@@ -3,6 +3,7 @@
 /* Personal access tokens and MCP. */
 import { Fragment, useEffect, useState } from 'react';
 
+import { CodeBlock } from '../../components/codeBlock.js';
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
 import { api } from '../../api/client.js';
 import { errorText } from '../../i18n.js';
@@ -71,10 +72,10 @@ export function ApiAccess() {
         ? html`<div class="reason" style=${{ margin: 'var(--dv-space-sm) 0', alignItems: 'start' }}><${Icon} n="key-round" /><div style=${{ flex: 1, minWidth: 0 }}>
         <b>Schlüssel „${created.item.name}“</b> – nur jetzt sichtbar. Bewahren Sie ihn wie ein Passwort auf.
         <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', margin: 'var(--dv-space-xs) 0' }}><input class="input num" readonly value=${created.token} aria-label="Zugriffsschlüssel" onFocus=${(e) => e.target.select()} /><${Btn} kind="sm" onClick=${() => copy(created.token, 'Schlüssel')}>Kopieren</${Btn}></div>
-        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Claude Code:</div>
-        <pre class="code">${claudeCmd(created.token)}</pre>
-        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Andere MCP-Clients (JSON):</div>
-        <pre class="code">${jsonCfg(created.token)}</pre></div>
+        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 'var(--dv-space-xs) 0 var(--dv-space-3xs)' }}>Claude Code:</div>
+        <${CodeBlock} code=${claudeCmd(created.token)} command />
+        <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 'var(--dv-space-xs) 0 var(--dv-space-3xs)' }}>Andere MCP-Clients (JSON):</div>
+        <${CodeBlock} code=${jsonCfg(created.token)} name="JSON" /></div>
       <${IconBtn} n="x" label="Schließen" onClick=${() => setCreated(null)} /></div>`
         : null
     }

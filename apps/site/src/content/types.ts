@@ -142,7 +142,7 @@ export type SdkOverviewRow = {
   preview: boolean;
 };
 
-export type SdkInstallSnippetLanguage = 'typescript' | 'dart' | 'yaml';
+export type SdkInstallSnippetLanguage = 'shell' | 'yaml';
 
 export type SdkPackageContent = {
   id: string;
@@ -169,8 +169,6 @@ export type SdkContent = {
   introRuntimeSpec: string;
   introCodegenNote: string;
   serviceCredentials: { heading: string; body: string; steps: string[] };
-  copyCode: string;
-  copiedCode: string;
   node: SdkPackageContent;
   flutter: SdkPackageContent;
 };

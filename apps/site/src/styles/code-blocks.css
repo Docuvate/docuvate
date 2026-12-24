@@ -19,7 +19,7 @@
 }
 
 .inline-code-chip,
-.docs-prose code:not(.shiki code, .docs-step-code code, .inline-code-chip) {
+.docs-prose code:not(pre code, .inline-code-chip) {
   font-family: var(--dv-font-family-mono);
   font-size: 0.88em;
   padding: 0.12em 0.38em;
@@ -27,10 +27,6 @@
   background: var(--dv-color-bg-overlay);
   border: 1px solid var(--dv-color-border);
   color: var(--dv-color-text);
-}
-
-.docs-prose code:not(.shiki code, .docs-step-code code) {
-  font-size: 0.88em;
 }
 
 .docs-callout {
@@ -74,162 +70,18 @@
   margin: 0;
 }
 
-.code-panel {
-  margin: var(--dv-space-md) 0 var(--dv-space-lg);
+.docs-code {
   max-width: 100%;
+  margin: var(--dv-space-md) 0 var(--dv-space-lg);
 }
 
-.code-panel-example-title {
+.docs-code figcaption {
   margin: 0 0 var(--dv-space-2xs);
+  color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-sm);
   font-weight: var(--dv-font-weight-medium);
-  color: var(--dv-color-text-muted);
 }
 
-.code-panel-shell {
-  position: relative;
-  border: 1px solid var(--dv-color-border);
-  border-radius: var(--dv-radius-md);
-  overflow: hidden;
-  background: var(--dv-color-bg-overlay);
-}
-
-.code-panel-shell::after {
-  content: '';
-  position: absolute;
-  top: 2.25rem;
-  right: 0;
-  bottom: 0;
-  width: 1.25rem;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(to left, var(--dv-color-bg-overlay), transparent);
-  transition: opacity var(--dv-motion-duration-fast) ease;
-}
-
-.code-panel-shell[data-scrollable-x='true']::after {
-  opacity: 1;
-}
-
-.code-panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--dv-space-sm);
-  min-height: var(--dv-control-height-md);
-  padding: var(--dv-space-2xs) var(--dv-space-2xs) var(--dv-space-2xs) var(--dv-space-xs);
-  border-bottom: 1px solid var(--dv-color-border);
-  background: color-mix(in srgb, var(--dv-color-bg-raised) 92%, var(--dv-color-bg-overlay));
-}
-
-.code-panel-file {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--dv-space-2xs);
-  min-width: 0;
-  color: var(--dv-color-text-muted);
-}
-
-.code-panel-filename {
-  font-family: var(--dv-font-family-mono);
-  font-size: var(--dv-font-size-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.code-panel-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  min-width: 2.5rem;
-  min-height: var(--dv-control-height);
-  padding: 0;
-  border: none;
-  border-radius: var(--dv-radius-sm);
-  background: transparent;
-  color: var(--dv-color-text-muted);
-  cursor: pointer;
-}
-
-.code-panel-copy:hover {
-  background: color-mix(in srgb, var(--dv-color-accent) 10%, transparent);
-  color: var(--dv-color-accent-text);
-}
-
-.code-panel-copy:focus-visible {
-  outline: 2px solid var(--dv-color-accent);
-  outline-offset: 2px;
-}
-
-.code-panel-body {
+.docs-step-body .docs-code {
   margin: 0;
-  padding: var(--dv-space-xs) var(--dv-space-sm);
-  overflow-x: auto;
-  max-width: 100%;
-  font-size: var(--dv-font-size-xs);
-  line-height: var(--dv-font-line-height-normal);
-  tab-size: 2;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-}
-
-@media (max-width: 767px) {
-  .code-panel-body {
-    scrollbar-color: color-mix(in srgb, var(--dv-color-text-muted) 55%, transparent) transparent;
-  }
-
-  .docs-prose .code-panel-shell .code-panel-body,
-  .docs-prose .code-panel-shell .code-panel-body pre,
-  .docs-prose .code-panel-shell .code-panel-body pre code,
-  .docs-prose .code-panel-shell .shiki-host .shiki {
-    overflow-x: visible !important;
-    white-space: pre-wrap !important;
-    overflow-wrap: anywhere !important;
-    word-break: break-word;
-  }
-}
-
-.code-panel-body pre,
-.code-panel-body pre.shiki {
-  margin: 0;
-  padding: 0;
-  white-space: pre;
-  overflow-x: auto;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-.code-panel-body pre code {
-  border: none !important;
-  box-shadow: none !important;
-}
-
-.code-panel-body pre code {
-  display: block;
-  font-family: var(--dv-font-family-mono);
-  font-size: inherit;
-  line-height: inherit;
-  white-space: pre;
-}
-
-.shiki-host .shiki {
-  background: transparent !important;
-  margin: 0;
-  padding: 0;
-}
-
-.landing-code-slot .code-panel {
-  margin: 0;
-}
-
-.landing-code-slot .code-panel + .code-panel {
-  margin-top: var(--dv-space-sm);
-}
-
-.landing-code-slot .code-panel-shell {
-  box-shadow: var(--dv-shadow-md);
 }

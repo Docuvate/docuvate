@@ -10,7 +10,8 @@ export default defineConfig({
     emptyOutDir: true,
   },
   ssr: {
-    noExternal: ['@scalar/api-reference-react', '@scalar/api-reference'],
+    // htm and lucide belong to the shared components of @docuvate/web-next.
+    noExternal: ['@scalar/api-reference-react', '@scalar/api-reference', 'htm', 'lucide'],
   },
   resolve: {
     alias: {

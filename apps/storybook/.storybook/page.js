@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { docuvateThemeAttribute } from '@docuvate/tokens';
+import { CodeBlock } from '@docuvate/web-next/src/components/codeBlock.js';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 import { DocsContext, Story } from '@storybook/addon-docs/blocks';
 import { useContext, useEffect, useState } from 'react';
@@ -8,6 +9,7 @@ import { STORY_ARGS_UPDATED, UPDATE_STORY_ARGS } from 'storybook/internal/core-e
 import { SNIPPET_RENDERED } from 'storybook/internal/docs-tools';
 
 import catalog from '../catalog.json';
+import { highlight } from '../highlight.js';
 import { embedded, useGlobals } from './globals.js';
 import { readable } from './snippet.js';
 
@@ -15,7 +17,42 @@ const PAGES = catalog.flatMap((group) => group.pages);
 const TEXTS = import.meta.glob('../texts/*.mdx', { eager: true, import: 'default' });
 
 // Plain elements in place of Storybook's, which need its own theme.
-const PLAIN = Object.fromEntries(['a', 'code', 'pre', 'h2', 'h3'].map((tag) => [tag, tag]));
+const PLAIN = Object.fromEntries(['a', 'code', 'h2', 'h3'].map((tag) => [tag, tag]));
+const LANGUAGES = { bash: ['shell', 'Terminal'], json: ['json', 'JSON'] };
+
+/** The code block of the app, coloured. */
+function Code({ code, language, ...rest }) {
+  const { locale } = useGlobals();
+  const [done, setDone] = useState({});
+  useEffect(() => {
+    let current = true;
+    highlight(code, language).then((lines) => current && setDone({ code, lines }));
+    return () => {
+      current = false;
+    };
+  }, [code, language]);
+  return html`<${CodeBlock}
+    code=${code}
+    lines=${done.code === code ? done.lines : undefined}
+    locale=${locale}
+    ...${rest}
+  />`;
+}
+
+/** A code fence in one of the texts. */
+function Fence({ children }) {
+  const { className, children: text } = children.props;
+  const [language, name] = LANGUAGES[className.replace('language-', '')];
+  const code = text.trimEnd();
+  return html`<div class="doc-fence">
+    <${Code}
+      code=${code}
+      language=${language}
+      name=${name}
+      command=${language === 'shell' && !code.includes('\n')}
+    />
+  </div>`;
+}
 
 const UI = {
   de: {
@@ -35,6 +72,8 @@ const UI = {
     standard: 'default',
   },
 };
+
+const COMPONENTS = { ...PLAIN, pre: Fence };
 
 /** Frame of every documentation page, in place of Storybook's own. */
 export function DocsFrame({ context, children }) {
@@ -89,10 +128,9 @@ function Example({ story, ui, globals, channel }) {
     </div>
     ${
       code &&
-      html`<details class="doc-code">
-        <summary>${ui.code}</summary>
-        <pre tabindex="0"><code>${code}</code></pre>
-      </details>`
+      html`<div class="doc-code">
+        <${Code} code=${code} language="template" name=${ui.code} collapsed />
+      </div>`
     }
   </section>`;
 }
@@ -186,7 +224,7 @@ export function Page({ title }) {
         <p class="doc-lead">${page[globals.locale].lead}</p>
       </header>`
     }
-    <${Text} components=${PLAIN} />
+    <${Text} components=${COMPONENTS} />
     ${stories.map(
       (story, i) =>
         html`<${Example} key=${story.id} story=${story} ...${shared} />${

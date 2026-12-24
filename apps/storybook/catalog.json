@@ -190,6 +190,18 @@
     "en": "Information",
     "pages": [
       {
+        "slug": "code-block",
+        "id": "information-code-block",
+        "de": {
+          "title": "Codeblock",
+          "lead": "Zeigt Befehle und Code zum Lesen und Kopieren."
+        },
+        "en": {
+          "title": "Code block",
+          "lead": "Shows commands and code to read and copy."
+        }
+      },
+      {
         "slug": "empty-state",
         "id": "information-empty-state",
         "de": {

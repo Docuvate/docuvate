@@ -457,8 +457,6 @@ export const enContent: SiteContent = {
       'Your instance serves the OpenAPI description at `GET /api/v1/openapi.json`, matching the [interactive API reference](/docs/api).',
     introCodegenNote:
       'After API changes in your self-hosted setup: export OpenAPI and regenerate SDKs (`pnpm openapi:export`, `pnpm sdk:codegen`).',
-    copyCode: 'Copy',
-    copiedCode: 'Copied',
     serviceCredentials: {
       heading: 'Set up service access',
       body: 'Scripts and integrations use a service API key. The key is bound to a user and can carry document permissions.',
@@ -476,7 +474,7 @@ export const enContent: SiteContent = {
       installHeading: 'Install Node.js SDK',
       installBody: 'Install `@docuvate/sdk` from the public Git repository:',
       installSnippet: SDK_NODE_INSTALL_PNPM,
-      installSnippetLanguage: 'typescript',
+      installSnippetLanguage: 'shell',
       auth: '`DocuvateClient` with `baseUrl` and `apiKey` (service API key). Configure keys in the Service access section on this page.',
       examples: [
         {

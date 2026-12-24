@@ -1,0 +1,216 @@
+/* SPDX-FileCopyrightText: 2026 Thomas Faust */
+/* SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0 */
+
+/* Code with a copy button (codeBlock.js), in the app, the Storybook and on the website. */
+:root,
+[data-docuvate-theme] {
+  --code-keyword: var(--dv-color-accent-text);
+  --code-string: var(--dv-color-ok);
+  --code-name: var(--dv-color-inbox);
+  --code-value: var(--dv-color-suggest);
+  --code-comment: var(--dv-color-text-subtle);
+  --code-mark: var(--dv-color-text-muted);
+}
+
+.code-block {
+  min-width: 0;
+  overflow: hidden;
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border);
+  border-radius: var(--dv-radius-lg);
+  background: var(--dv-color-bg-overlay);
+  color: var(--dv-color-text);
+  font-family: var(--dv-font-family-sans);
+}
+
+.code-block-head {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-3xs);
+  padding: var(--dv-space-3xs) var(--dv-space-2xs);
+  background: var(--dv-color-bg-raised);
+}
+
+.code-block-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-space-2xs);
+  min-width: 0;
+  padding-left: var(--dv-space-xs);
+  color: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-compact);
+}
+
+.code-block-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-block-name > svg {
+  flex-shrink: 0;
+}
+
+.code-block-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dv-space-2xs);
+  min-height: var(--dv-control-height-sm);
+  padding: 0 var(--dv-space-xs);
+  border: 0;
+  border-radius: var(--dv-radius-control);
+  background: none;
+  color: var(--dv-color-text-muted);
+  font: var(--dv-font-weight-medium) var(--dv-font-size-compact) / 1 var(--dv-font-family-sans);
+  cursor: pointer;
+}
+
+.code-block-button:hover {
+  background: var(--dv-color-bg-muted);
+  color: var(--dv-color-text);
+}
+
+.code-block-button:focus-visible {
+  outline: var(--dv-focus-ring-width) solid var(--dv-color-focus);
+  outline-offset: calc(-1 * var(--dv-focus-ring-width));
+}
+
+/* The width of the longest word, so that nothing moves when it changes. */
+.code-block-copy {
+  min-width: 6.75rem;
+}
+
+.code-block-head > :is(.code-block-wrap, .code-block-copy:not(.code-block-wrap + *)) {
+  margin-left: auto;
+}
+
+.code-block-copy[data-state='copied'] {
+  color: var(--dv-color-ok);
+}
+
+.code-block-copy[data-state='marked'] {
+  color: var(--dv-color-warn);
+}
+
+.code-block-wrap[aria-pressed='true'] {
+  background: var(--dv-color-accent-soft);
+  color: var(--dv-color-accent-text);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: var(--dv-space-sm);
+  overflow-x: auto;
+  border: 0;
+  border-top: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
+  border-radius: 0;
+  background: none;
+  font: var(--dv-font-size-compact) / var(--dv-font-line-height-relaxed) var(--dv-font-family-mono);
+  tab-size: 2;
+  scrollbar-color: var(--dv-color-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.code-block pre:focus-visible {
+  outline: var(--dv-focus-ring-width) solid var(--dv-color-focus);
+  outline-offset: calc(-1 * var(--dv-focus-ring-width));
+}
+
+.code-block code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  white-space: pre;
+}
+
+/* What does not fit in a line continues indented below it. */
+.code-line {
+  display: block;
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
+.code-block[data-wrap='true'] code,
+.code-block-command code {
+  width: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.code-word {
+  white-space: nowrap;
+}
+
+.code-block-command {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  padding: var(--dv-space-3xs) var(--dv-space-2xs) var(--dv-space-3xs) var(--dv-space-sm);
+}
+
+.code-block-command pre {
+  flex: 1;
+  min-width: 0;
+  padding: var(--dv-space-2xs) 0;
+  border: 0;
+}
+
+/* Beside the button there can be less room than one word needs: then it breaks instead of being cut. */
+.code-block-command .code-word {
+  display: inline-block;
+  text-indent: 0;
+  white-space: pre-wrap;
+}
+
+/* Drawn only, so that nobody copies it. */
+.code-block-command .code-line::before {
+  content: '$ ';
+  color: var(--code-comment);
+}
+
+.code-keyword {
+  color: var(--code-keyword);
+}
+
+.code-string {
+  color: var(--code-string);
+}
+
+.code-name {
+  color: var(--code-name);
+}
+
+.code-value {
+  color: var(--code-value);
+}
+
+.code-comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.code-mark {
+  color: var(--code-mark);
+}
+
+@media (max-width: 767px) {
+  .code-block-button {
+    min-width: var(--dv-control-touch-target);
+    min-height: var(--dv-control-touch-target);
+  }
+
+  .code-block-copy {
+    min-width: 6.75rem;
+  }
+
+  .code-block:not([data-wrap]) code {
+    width: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}

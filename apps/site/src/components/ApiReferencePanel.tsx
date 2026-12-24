@@ -8,6 +8,7 @@ import { localizeApiHash } from '../lib/apiHashLocale';
 import { scheduleApiPageScrollSync } from '../lib/apiPageScroll';
 import '../styles/scalar-site-overrides.css';
 import { useLocale } from '../context/LocaleContext';
+import { observeScalarCopyButtons } from '../lib/scalarCopyButtons';
 import { observeScalarDeChrome } from '../lib/scalarDeDomPatch';
 import { observeScalarSidebarAccordion } from '../lib/scalarSidebarAccordion';
 import { useDocuvateTheme } from '../lib/useDocuvateTheme';
@@ -56,9 +57,11 @@ export function ApiReferencePanel() {
       return undefined;
     }
     const stopAccordion = observeScalarSidebarAccordion(root);
+    const stopCopy = observeScalarCopyButtons(root, locale);
     const stopChrome = locale === 'de' ? observeScalarDeChrome(root) : () => undefined;
     return () => {
       stopAccordion();
+      stopCopy();
       stopChrome();
     };
   }, [locale]);

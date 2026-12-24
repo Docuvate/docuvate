@@ -2,6 +2,7 @@
 @import './palettes.css';
 @import './components.css';
 @import './pages.css';
+@import '@docuvate/web-next/src/components/codeBlock.css';
 @import './code-blocks.css';
 @import './docs-toc.css';
 @import './docs-refresh.css';

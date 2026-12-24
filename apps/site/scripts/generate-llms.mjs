@@ -27,6 +27,7 @@ function markdown(html) {
   const code = [];
   const marked = article
     .replace(/<(svg|button)[\s\S]*?<\/\1>/g, '')
+    .replace(/<span>Terminal<\/span>/g, '')
     .replace(/<pre[^>]*>([\s\S]*?)<\/pre>/g, (_, body) => {
       code.push(plain(body));
       return `\n\n@@CODE${code.length - 1}@@\n\n`;

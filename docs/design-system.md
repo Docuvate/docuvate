@@ -69,6 +69,12 @@ The web app's building blocks live in `apps/web-next/src/components/kit.js`, the
 - **Actions:** `Btn` (`kind`: primary, ghost, danger, or sm for a low one) and `IconBtn` for a symbol alone.
 - **Choices:** `Switch` for on and off, `Seg` for one of a few options.
 - **State:** `Badge` with a `tone`: ok, warn, err, info, acc, or none for neutral.
+- **Code:** `CodeBlock` (`components/codeBlock.js`) for every example, command and response, with a copy
+  button and an optional line wrap. `highlight()` in `apps/storybook/highlight.js` prepares the colours
+  at build time; without them the code is plain. New languages are added there.
+- **On the website too:** a shared component has its own CSS file and a small `.d.ts` next to it, takes
+  its language as a property and imports only the symbols it shows (`Glyph`). The website imports it from
+  `@docuvate/web-next/src/components/`.
 - Each has exactly one style rule. Extensions of the hosted edition that build plain elements use the
   same class names (`btn`, `icon`, `switch`, `seg`, `badge` plus tone).
 

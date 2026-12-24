@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { AppShot } from '../components/AppShot';
+import { CodeBlock } from '../components/CodeBlock';
 import { DocsCallout } from '../components/DocsCallout';
 import { DocsCards } from '../components/DocsCards';
 import { DocsPageLayout } from '../components/DocsPageLayout';
@@ -49,21 +50,13 @@ export function DocsGuidePage({ guide }: { guide: DocsGuideKey }) {
                     <p>
                       <RichText text={step.body} />
                     </p>
-                    {step.code ? (
-                      <pre className="docs-step-code">
-                        <code>{step.code}</code>
-                      </pre>
-                    ) : null}
+                    {step.code ? <CodeBlock code={step.code} /> : null}
                   </div>
                 </li>
               ))}
             </ol>
           ) : null}
-          {section.code ? (
-            <pre className="docs-step-code">
-              <code>{section.code}</code>
-            </pre>
-          ) : null}
+          {section.code ? <CodeBlock code={section.code} /> : null}
           {section.vars?.length ? (
             <div className="env-table-wrap">
               <table className="env-table">
