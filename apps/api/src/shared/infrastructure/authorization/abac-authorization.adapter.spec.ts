@@ -92,9 +92,9 @@ describe('AbacAuthorizationAdapter', () => {
       { ...serviceRead, tenantId: 'member-2', dataOwnerId: 'user-1' },
     ];
     for (const subject of subjects) {
-      await expect(
-        adapter.authorize({ subject, action: 'document:read', resource })
-      ).resolves.toBe('allow');
+      await expect(adapter.authorize({ subject, action: 'document:read', resource })).resolves.toBe(
+        'allow'
+      );
       await expect(
         adapter.authorize({
           subject,

@@ -84,9 +84,7 @@ export class AbacAuthorizationAdapter implements AuthorizationPort {
 
   private isReadFamily(action: AuthorizationAction): boolean {
     return (
-      action === 'document:read' ||
-      action === 'document:list' ||
-      action === 'document:content:read'
+      action === 'document:read' || action === 'document:list' || action === 'document:content:read'
     );
   }
 }
