@@ -252,6 +252,9 @@ const optional = (promise, fallback) => promise.catch(() => fallback);
 export const loadTasks = (locale) =>
   optional(api('/automations/tasks?locale=' + (locale === 'en' ? 'en' : 'de')), []);
 
+/** Label sets of the marketplace that fit documents without a label. */
+export const loadLabelSetOffers = () => optional(api('/marketplace/label-set-offers'), []);
+
 /** Everything the screens need right after sign-in. */
 export async function loadWorkspace() {
   const settings = optional(api('/settings'), {});

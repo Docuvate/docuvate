@@ -161,3 +161,18 @@ test('Dokumente opens the view chosen last, and the list when there is none', ()
   assert.equal(documentsPath({}), 'documents');
   assert.equal(documentsPath({ documentsView: 'grid' }), 'documents');
 });
+
+test('an offered label set is one task, however many documents it fits', () => {
+  const offer = {
+    setId: 'personal',
+    name: 'Personal',
+    labels: ['Urlaub'],
+    documents: [1, 2, 3].map((n) => ({ documentId: String(n), label: 'Urlaub' })),
+  };
+  const S = { serverTasks: [], docs: [], schemas: [], labelSetOffers: [offer] };
+  const [task, ...more] = tasks(S);
+  assert.deepEqual(more, []);
+  assert.equal(task.kind, 'labelset');
+  assert.equal(task.doc, null);
+  assert.match(task.sub, /3 Dokumenten/);
+});

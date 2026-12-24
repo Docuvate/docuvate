@@ -112,8 +112,8 @@ export function within(S, id) {
 
 /* ---------- tasks ---------- */
 /**
- * Everything a person has to decide, most urgent first: automations and agents, unreadable files,
- * duplicates, unknown kinds of document, then single values (those with a near date first).
+ * Everything a person has to decide, most urgent first: automations and agents, label sets that would
+ * sort several documents at once, unreadable files, duplicates, unknown kinds of document, then single values (those with a near date first).
  */
 export function tasks(S) {
   const out = S.serverTasks.map((t) => ({
@@ -124,6 +124,15 @@ export function tasks(S) {
     sub: t.documentTitle ?? t.text,
     task: t,
   }));
+  for (const offer of S.labelSetOffers ?? [])
+    out.push({
+      id: `set~${offer.setId}`,
+      kind: 'labelset',
+      doc: null,
+      short: `Label-Set „${offer.name}“?`,
+      sub: `passt zu ${offer.documents.length} Dokumenten`,
+      offer,
+    });
   const values = [];
   for (const d of S.docs) {
     const add = (kind, short, extra) =>

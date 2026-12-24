@@ -149,6 +149,11 @@
       "sha256": "329be27bee9b03c2af8d48747f9e63ee4f3f633a853477b83acd10ca58a102f5"
     },
     {
+      "id": "prism-labels-model",
+      "path": "apps/worker/models/prism_labels/model.json",
+      "sha256": "0d086ecc8aa1e338d51460b0705f57897deb4f173b65b63d209fdb39253f509e"
+    },
+    {
       "id": "prism-tables-model",
       "path": "apps/worker/models/prism_tables/model.json",
       "sha256": "8c5455bce1301c143e22807cd9363347a5f7b1bbbd44ed428f4a1a096c031321"

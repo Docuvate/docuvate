@@ -93,6 +93,22 @@ export interface AdoptLabelSetRequest {
   labels?: string[];
 }
 
+/** A label set of the marketplace that fits documents of the workspace. */
+export interface LabelSetOfferDto {
+  setId: string;
+  name: string;
+  icon: ExtractionSchemaIcon;
+  description: string;
+  labels: string[];
+  /** The documents it fits, each with the label it would get suggested. */
+  documents: { documentId: string; label: string }[];
+}
+
+export interface AcceptLabelSetOfferResultDto extends AdoptLabelSetResultDto {
+  /** Documents that received a suggestion. */
+  suggested: number;
+}
+
 export interface AdoptLabelSetResultDto {
   created: number;
   /** Existing labels that received the set's description because theirs was empty. */

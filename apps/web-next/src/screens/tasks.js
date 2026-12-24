@@ -86,6 +86,8 @@ export function Tasks({ docId, only }) {
     return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Aufgaben' }]} /><div class="content ui"><div class="page"><${Empty} icon="circle-check" title=${did.current ? 'Alles erledigt' : 'Keine Aufgaben'}><p>${did.current ? 'Docuvate meldet sich, sobald es wieder etwas nicht sicher weiß.' : 'Docuvate meldet sich, sobald es etwas nicht sicher weiß.'}</p><${Btn} kind="primary" onClick=${() => nav('documents')}>Zu den Dokumenten</${Btn}></${Empty}></div></div></${Fragment}>`;
   const d = task.doc;
   const schema = d && schemaOf(S, d);
+  // An offered label set is about several documents; the first one stands for them.
+  const sample = d ?? S.docs.find((x) => x.id === task.offer?.documents[0]?.documentId);
   const View = {
     value: ValueTask,
     type: TypeTask,
@@ -93,10 +95,11 @@ export function Tasks({ docId, only }) {
     failed: FailedTask,
     automation: AutomationTask,
     agent: AgentTask,
+    labelset: LabelSetTask,
   }[task.kind];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Aufgaben' }]} /><div class="content ui qa-c"><div class="qa">
     <nav class="qa-l" aria-label="Aufgaben">${queue.map((t) => html`<button type="button" key=${t.id} aria-current=${t === task ? 'true' : undefined} onClick=${() => setCurrent(t.id)}><b>${t.short}</b><small>${t.sub}${skipped.includes(t.id) ? ' · übersprungen' : ''}</small></button>`)}</nav>
-    <div class="qa-d" tabIndex="0" role="region" aria-label="Dokument">${task.kind === 'dup' ? html`<${Pair} key=${task.id} d=${d} />` : d && isRead(d) ? html`<${Evidence} key=${d.id} doc=${d} fieldKey=${task.key} />` : html`<${Empty} icon="file-x" title=${d?.file ?? task.sub} />`}</div>
+    <div class="qa-d" tabIndex="0" role="region" aria-label="Dokument">${task.kind === 'dup' ? html`<${Pair} key=${task.id} d=${d} />` : sample && isRead(sample) ? html`<${Evidence} key=${sample.id} doc=${sample} fieldKey=${task.key} />` : html`<${Empty} icon="file-x" title=${d?.file ?? task.sub} />`}</div>
     <section class="qa-r" data-tour="question" aria-label="Aufgabe" aria-live="polite" aria-busy=${busy}>${d ? html`<small>${d.title}${schema ? ' · ' + schema.name : ''}</small>` : null}
       <${View} key=${task.id} task=${task} settle=${settle} busy=${busy} />
       <div class="qa-f"><${Btn} kind="ghost" onClick=${later} disabled=${queue.length < 2}>Überspringen<${Key} k="S" /></${Btn}>${d ? html`<a href=${BASE + 'doc/' + d.id + (task.key ? '/' + task.key : '')}>Dokument öffnen</a>` : null}<span class="num soft">${at + 1} von ${queue.length}</span></div></section></div></div></${Fragment}>`;
@@ -154,7 +157,14 @@ function ValueTask({ task, settle, busy }) {
               ><span>${f.label} (${FIELD_TYPES.find((t) => t.id === f.type)?.label ?? 'Text'})</span
               >${
                 f.type === 'date'
-                  ? html`<${DateField} label=${f.label} value=${parseDate(text)} error=${error} set=${(_, t) => edit(t)} autoFocus onKeyDown=${leave} />`
+                  ? html`<${DateField}
+                      label=${f.label}
+                      value=${parseDate(text)}
+                      error=${error}
+                      set=${(_, t) => edit(t)}
+                      autoFocus
+                      onKeyDown=${leave}
+                    />`
                   : html`<input
                         autofocus
                         aria-invalid=${!!error}
@@ -240,7 +250,8 @@ function Pair({ d }) {
         <figcaption>
           <b>${doc?.title ?? (m.title || m.filename)}</b
           ><small
-            >${i ? 'Neuer' : 'Schon da'} · importiert am ${showDate(m.createdAt.slice(0, 10))}</small
+            >${i ? 'Neuer' : 'Schon da'} · importiert am
+            ${showDate(m.createdAt.slice(0, 10))}</small
           >
         </figcaption>
         ${doc ? html`<${Evidence} doc=${doc} />` : null}
@@ -287,6 +298,26 @@ function AutomationTask({ task, settle, busy }) {
 }
 
 /* ---------- result of an agent ---------- */
+/** A label set of the marketplace that fits several documents. Nothing is created before the answer. */
+function LabelSetTask({ task, settle, busy }) {
+  const { S, A } = useApp();
+  const { offer } = task;
+  const accept = () => settle(() => A.takeLabelSet(offer.setId));
+  useKeydown((e) => {
+    if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest('button,a,input,textarea,select,[role=dialog],[role=menu]')) return;
+    e.preventDefault();
+    accept();
+  });
+  const rows = offer.documents.flatMap((x) => {
+    const doc = S.docs.find((d) => d.id === x.documentId);
+    return doc ? [{ ...x, title: doc.title }] : [];
+  });
+  return html`<${Fragment}><h1>Label-Set „${offer.name}“ laden?</h1><p class="soft">${offer.documents.length} Ihrer Dokumente passen dazu. Das Set bringt diese Labels mit: ${offer.labels.join(', ')}. Den Dokumenten werden sie nur vorgeschlagen.</p>
+    <ul class="offer-l">${rows.slice(0, 6).map((r) => html`<li key=${r.documentId}><a href=${BASE + 'doc/' + r.documentId}>${r.title}</a><small>${r.label}</small></li>`)}${rows.length > 6 ? html`<li class="soft">und ${rows.length - 6} weitere</li>` : null}</ul>
+    <div class="btns col"><${Btn} kind="primary" disabled=${busy} onClick=${accept}>Set laden<${Key} k="Enter" /></${Btn}><${Btn} disabled=${busy} onClick=${() => settle(() => A.declineLabelSet(offer.setId))}>Nicht mehr vorschlagen</${Btn}></div>
+    </${Fragment}>`;
+}
 function AgentTask({ task, settle, busy }) {
   const { A } = useApp();
   const t = task.task;

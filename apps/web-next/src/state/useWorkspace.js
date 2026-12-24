@@ -10,6 +10,7 @@ import { applySetup, record } from '../api/setup.js';
 import {
   changeMark,
   loadDocument,
+  loadLabelSetOffers,
   loadTasks,
   loadWorkspace,
   mapSchema,
@@ -21,7 +22,7 @@ import { uid } from '../lib/format.js';
 import { freeName } from '../lib/values.js';
 import { catalogFrom, loadMarketplace } from '../screens/marketplace.js';
 import { automationActions } from './automationActions.js';
-import { isBusy, tasks } from './model.js';
+import { isBusy, isRead, tasks } from './model.js';
 import { areaPlan, chosen } from './setup.js';
 import { SCHEMA_ICONS, setLabelNames, setSchemaGlobals } from './workspace.js';
 
@@ -67,6 +68,7 @@ export function useWorkspace(workspace, onSignedOut) {
     return () => clearTimeout(t);
   }, [toast]);
   const [settings, setSettings] = useState(workspace.settings);
+  const [labelSetOffers, setLabelSetOffers] = useState([]);
   const refreshTasks = async (locale = settings.locale) => setServerTasks(await loadTasks(locale));
   const refreshFolders = async () => setFolders((await Api.listFolders()).items ?? []);
   const refreshTags = async () => setTags((await Api.listTags()).items ?? []);
@@ -142,6 +144,23 @@ export function useWorkspace(workspace, onSignedOut) {
     }, 4000);
     return () => clearInterval(t);
   }, [busyIds]);
+  // An offer depends on the documents without a label and on the labels there are.
+  const unlabelled = docs.filter((d) => isRead(d) && !d.labels.length).length;
+  useEffect(() => {
+    if (unlabelled < 3) {
+      setLabelSetOffers([]);
+      return undefined;
+    }
+    let gone = false;
+    const t = setTimeout(async () => {
+      const offers = await loadLabelSetOffers();
+      if (!gone) setLabelSetOffers(offers);
+    }, 1500);
+    return () => {
+      gone = true;
+      clearTimeout(t);
+    };
+  }, [unlabelled, tags.length]);
   // Automations, agents and connectors work on the server: look for their results now and then, and
   // when the person comes back to this window.
   const seen = useRef(null);
@@ -372,6 +391,24 @@ export function useWorkspace(workspace, onSignedOut) {
         await Api.deleteFolder(id);
         await refreshAll();
         showToast('Ordner gelöscht. Die Dokumente sind noch da.');
+      });
+    },
+    async takeLabelSet(id) {
+      return guard(async () => {
+        const r = await Api.acceptLabelSetOffer(id);
+        setLabelSetOffers((x) => x.filter((o) => o.setId !== id));
+        await refreshAll();
+        showToast(
+          r.suggested
+            ? `Label-Set geladen, Labels für ${r.suggested} Dokument${r.suggested === 1 ? '' : 'e'} vorgeschlagen.`
+            : 'Label-Set geladen.'
+        );
+      });
+    },
+    async declineLabelSet(id) {
+      return guard(async () => {
+        await Api.dismissLabelSetOffer(id);
+        setLabelSetOffers((x) => x.filter((o) => o.setId !== id));
       });
     },
     async adoptLabelSet(id, names) {
@@ -635,11 +672,12 @@ export function useWorkspace(workspace, onSignedOut) {
     tags,
     dupSets,
     serverTasks,
+    labelSetOffers,
     automations: automations.items,
     references: automations.references,
     agents,
     settings,
   };
-  S.open = useMemo(() => tasks(S), [docs, schemas, serverTasks]);
+  S.open = useMemo(() => tasks(S), [docs, schemas, serverTasks, labelSetOffers]);
   return { S, A, toast, setToast, question, setQuestion, reload };
 }

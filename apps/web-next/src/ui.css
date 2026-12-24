@@ -2668,6 +2668,28 @@ body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
 .order .err {
   grid-column: 1/-1;
 }
+.offer-l {
+  margin: var(--dv-space-sm) 0;
+  padding: 0;
+  list-style: none;
+}
+.offer-l li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--dv-space-sm);
+  padding: var(--dv-space-2xs) 0;
+  border-bottom: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
+}
+.offer-l small {
+  flex: none;
+  max-width: 45%;
+}
+.offer-l a {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .res-t {
   margin: var(--dv-space-sm) 0 var(--dv-space-2xs);
   padding: var(--dv-space-sm);

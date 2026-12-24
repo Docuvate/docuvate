@@ -729,6 +729,48 @@ class CeLabelPropagationResponse(BaseModel):
     scores: list[CeLabelPropagationScore]
 
 
+class LabelSetPaperBlock(BaseModel):
+    text: str
+    page: int = 1
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+class LabelSetPaper(BaseModel):
+    document_id: str
+    page_ratio: float = Field(gt=0.0, allow_inf_nan=False)
+    page_count: int = Field(ge=1)
+    blocks: list[LabelSetPaperBlock] = Field(max_length=2000)
+
+
+class MatchableLabel(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=2000)
+
+
+class MatchableLabelSet(BaseModel):
+    id: str
+    labels: list[MatchableLabel] = Field(min_length=1, max_length=100)
+
+
+class LabelSetMatchRequest(BaseModel):
+    documents: list[LabelSetPaper] = Field(max_length=100)
+    label_sets: list[MatchableLabelSet] = Field(max_length=100)
+
+
+class LabelSetMatch(BaseModel):
+    document_id: str
+    set_id: str
+    label: str
+    probability: float
+
+
+class LabelSetMatchResponse(BaseModel):
+    matches: list[LabelSetMatch]
+
+
 class CeFieldDiscoveryBlock(BaseModel):
     text: str
     page: int = 1
