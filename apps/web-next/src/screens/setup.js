@@ -158,7 +158,7 @@ function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
     }
   };
   return html`<${Mascot} small />
-    <${Say} head="Mein Vorschlag für Ihr Archiv">${
+    <${Say} head="Mein Vorschlag für Sie">${
       choice.schemas.some((s) => s.documentIds.length)
         ? 'Wenn Sie zustimmen, lege ich alles an und ordne die erkannten Dokumente zu. Sie können es später ändern.'
         : 'Angelegt wird erst etwas, wenn Sie zustimmen. Sie können alles später ändern.'
@@ -257,7 +257,7 @@ function Finish({ docs, entries, leave, undo }) {
     }
   };
   return html`<${Mascot} pose="unreachable" />
-    <${Say} head="Ihr Archiv ist eingerichtet">Ich melde mich, wenn Sie eine Angabe prüfen sollten.</${Say}>
+    <${Say} head="Ihr Docuvate ist eingerichtet">Ich melde mich, wenn Sie eine Angabe prüfen sollten.</${Say}>
     <div class="gs-cards">
       ${
         next
@@ -273,7 +273,7 @@ function Finish({ docs, entries, leave, undo }) {
       <div class="gs-card"><div><b>Neue Dokumente automatisch abholen</b><small>Aus einem E-Mail-Postfach, von einem Scanner oder aus Paperless‑ngx.</small></div><${Btn} onClick=${() => leave('connectors')}>Einrichten</${Btn}></div>
     </div>
     <div class="gs-acts">
-      <${Btn} kind="primary big" onClick=${() => leave('overview')}>Zum Archiv</${Btn}>
+      <${Btn} kind="primary big" onClick=${() => leave('overview')}>Zur Übersicht</${Btn}>
       <${Problem}>${state?.error}</${Problem}>
       <${Btn} kind="ghost" disabled=${state?.busy} onClick=${back}>Einrichtung rückgängig machen</${Btn}>
     </div>`;
