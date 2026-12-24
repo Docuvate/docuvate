@@ -5,12 +5,10 @@
  * the page up. */
 import { useEffect, useRef, useState } from 'react';
 
-import { api } from '../api/client.js';
-import { loadWebExtension } from '../extensions.js';
-import { errorText } from '../i18n.js';
 import { Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
+import { useExtension } from '../state/extension.js';
 import { hintAfterTour, tourOffer, tourSteps } from '../state/tour.js';
 import { Btn, IconBtn } from './kit.js';
 
@@ -164,11 +162,15 @@ export function Help({ toast, onCloseToast }) {
   const { S, A, route } = useApp();
   const [help, setHelp] = useState(false);
   const [tour, setTour] = useState(null);
-  const [actions, setActions] = useState([]);
+  const [extension, ctx] = useExtension();
+  const [note, setNote] = useState(null);
   const button = useRef(null);
   useEffect(() => {
-    loadWebExtension().then((m) => setActions(m?.helpActions ?? []));
-  }, []);
+    extension
+      ?.helpHint?.(ctx)
+      .then(setNote)
+      .catch(() => {});
+  }, [extension]);
   const step = tour?.steps[tour.i] ?? null;
   const spot = useSpotlight(step);
   const [title, text] = HELP[HELP_OF[route[0]] ?? route[0]] ?? HELP.overview;
@@ -185,7 +187,7 @@ export function Help({ toast, onCloseToast }) {
     close();
     // What opens now gives the focus back to the mascot when it closes.
     button.current?.focus();
-    action.run({ api, toast: A.toast, ask: A.ask, user: S.user, errorText });
+    action.run(ctx);
   };
   const finish = () => {
     A.setHint(hintAfterTour(S));
@@ -228,6 +230,21 @@ export function Help({ toast, onCloseToast }) {
     return () => window.removeEventListener('keydown', esc);
   }, [!!step, help]);
   const offer = tourOffer(S);
+  // What the extension has noticed is more specific than the tour.
+  const hint = note
+    ? {
+        text: note.text,
+        label: note.label,
+        run: () => {
+          setNote(null);
+          run(note);
+        },
+        hide: () => {
+          setNote(null);
+          note.dismiss();
+        },
+      }
+    : offer && { text: offer, label: 'Tour starten', run: start, hide: () => A.setHint(false) };
   const mascot = () => {
     // The last step points here: opening the help ends the tour.
     if (step) finish();
@@ -257,7 +274,7 @@ export function Help({ toast, onCloseToast }) {
               <h2>${title}</h2>
               <p>${text}</p>
               <div class="picks">
-                ${actions.map((x) => html`<${Choice} key=${x.id} ...${x} onClick=${() => run(x)} />`)}
+                ${(extension?.helpActions ?? []).map((x) => html`<${Choice} key=${x.id} ...${x} onClick=${() => run(x)} />`)}
                 <${Choice} icon="route" label="Tour" text="Zeigt Ihnen die wichtigsten Bereiche der App." onClick=${start} />
               </div>
               <div class="talk-b">
@@ -266,7 +283,7 @@ export function Help({ toast, onCloseToast }) {
             </section>`
           : null
       }
-      ${offer && !toast && route[0] === 'overview' && !help && !step ? html`<span class="hint">${offer} <button type="button" class="lnk" onClick=${start}>Tour starten</button><${IconBtn} n="x" s=${14} label="Hinweis ausblenden" onClick=${() => A.setHint(false)} /></span>` : null}
+      ${hint && !toast && route[0] === 'overview' && !help && !step ? html`<span class="hint"><span>${hint.text}</span> <button type="button" class="lnk" onClick=${hint.run}>${hint.label}</button><${IconBtn} n="x" s=${14} label="Hinweis ausblenden" onClick=${hint.hide} /></span>` : null}
       <button
         ref=${button}
         type="button"

@@ -1014,7 +1014,12 @@ label.row {
   gap: var(--dv-space-2xs);
   padding: var(--dv-space-2xs) var(--dv-space-2xs) var(--dv-space-2xs) var(--dv-space-sm);
   color: var(--dv-color-text-muted);
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 88px));
+}
+.corner .hint .lnk,
+.corner .hint .icon {
+  flex: none;
 }
 .corner .talk {
   bottom: 68px;

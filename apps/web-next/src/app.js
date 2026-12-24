@@ -12,6 +12,7 @@ import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.j
 import { StartPage } from './components/startPage.js';
 import { NotFound } from './components/ui.js';
 import { reportError } from './error-reporting.js';
+import { loadWebExtension } from './extensions.js';
 import { BASE, html } from './lib/html.js';
 import { nav, useRoute } from './lib/router.js';
 import { usePersisted } from './lib/store.js';
@@ -55,6 +56,8 @@ export function Root() {
   useEffect(() => {
     if (!session) return;
     setLoadError(null);
+    // Looked up meanwhile, because the start page waits for it.
+    loadWebExtension();
     loadWorkspace()
       .then((w) => {
         applyWorkspace(w);
