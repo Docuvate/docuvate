@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { expect, test, type Page } from '@playwright/test';
 
-const frame = (page: Page) => page.frameLocator('.docs-design-frame');
+const frame = (page: Page) => page.frameLocator('iframe.docs-design-frame');
 
 test.describe('design pages', () => {
   test('are the third area of the docs, in the navigation of the site', async ({ page }) => {
@@ -47,9 +47,22 @@ test.describe('design pages', () => {
     await expect(frame(page).getByRole('button', { name: 'Ablegen' })).toBeVisible();
   });
 
+  test('load the examples from this site only', async ({ page, baseURL }) => {
+    const foreign: string[] = [];
+    page.on('request', (request) => {
+      const url = request.url();
+      const inFrame = request.frame() !== page.mainFrame();
+      if (inFrame && /^https?:/.test(url) && !url.startsWith(baseURL ?? '')) foreign.push(url);
+    });
+    await page.goto('/docs/design/dialog');
+    const inner = frame(page).locator('.doc-canvas iframe').first().contentFrame();
+    await expect(inner.getByRole('dialog')).toBeVisible();
+    expect(foreign).toEqual([]);
+  });
+
   test('do not scroll inside the frame', async ({ page }) => {
     await page.goto('/docs/design/field');
-    await expect(page.locator('.docs-design-frame')).toHaveAttribute('data-ready', 'true');
+    await expect(page.locator('iframe.docs-design-frame')).toHaveAttribute('data-ready', 'true');
     await expect
       .poll(() =>
         frame(page)
@@ -62,7 +75,7 @@ test.describe('design pages', () => {
   for (const slug of ['field', 'dialog', 'menu'])
     test(`stay at the top while the examples load: ${slug}`, async ({ page }) => {
       await page.goto(`/docs/design/${slug}`);
-      await expect(page.locator('.docs-design-frame')).toHaveAttribute('data-ready', 'true');
+      await expect(page.locator('iframe.docs-design-frame')).toHaveAttribute('data-ready', 'true');
       const inner = frame(page).locator('.doc-canvas iframe').first();
       if (slug === 'field') await expect(frame(page).getByLabel('Name des Ordners')).toBeVisible();
       else
