@@ -100,5 +100,5 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 ## Open
 
 - The website uses the app's colours: `apps/site/src/styles/palettes.css` maps its roles to the shared tokens and only adds the API method colours and the bands that are dark in both themes. The glow and the paper on the landing page are artwork with their own colours. Stylelint (`apps/site/stylelint.config.js`) fails on hard-coded type sizes, weights, spacing, radii and layers.
-- The API reference on the website takes its colours, type and radii from the same tokens (`apps/site/src/styles/scalar-site-overrides.css`). Descriptions of individual schema fields are still English on the German page.
+- The API reference on the website takes its colours, type and radii from the same tokens (`apps/site/src/styles/scalar-site-overrides.css`).
 - The app offers only light and dark. The design page „Themes“ (`/docs/design/themes`) lists what is needed to offer more.

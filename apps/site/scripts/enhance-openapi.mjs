@@ -163,6 +163,34 @@ function patchLabelMapSchema(spec) {
   };
 }
 
+/** Every description in a spec, except of a field that is itself called "description". */
+function visitDescriptions(node, visit, isFieldMap = false) {
+  if (!node || typeof node !== 'object') return;
+  if (!isFieldMap && typeof node.description === 'string') visit(node);
+  for (const [key, value] of Object.entries(node)) {
+    visitDescriptions(value, visit, key === 'properties' && !isFieldMap);
+  }
+}
+
+/** Fails for a text that would stay English on the German page. */
+function translateDescriptions(spec, source, texts) {
+  const exported = new Set();
+  visitDescriptions(source, (node) => exported.add(node.description));
+  const missing = new Set();
+  visitDescriptions(spec, (node) => {
+    const text = texts[node.description];
+    if (text) node.description = text;
+    else if (exported.has(node.description) && !['', 'OK'].includes(node.description)) {
+      missing.add(node.description);
+    }
+  });
+  if (missing.size > 0) {
+    throw new Error(
+      `Descriptions without a German text in site-public-metadata.mjs:\n${[...missing].join('\n')}`
+    );
+  }
+}
+
 function enhanceSpec(spec, meta, locale) {
   const next = structuredClone(spec);
   next.info = { ...next.info, ...meta.info };
@@ -181,10 +209,6 @@ function enhanceSpec(spec, meta, locale) {
       if (summaryOverride) method.summary = summaryOverride;
       else if (locale === 'de') untranslated.push(method.operationId);
       if (descriptionOverride) method.description = descriptionOverride;
-      for (const param of method.parameters ?? []) {
-        const text = meta.parameterDescriptions?.[param.description];
-        if (text) param.description = text;
-      }
     }
   }
 
@@ -236,6 +260,7 @@ function enhanceSpec(spec, meta, locale) {
   patchBinarySchemaDescriptions(next, locale);
   patchAdminLocaleCopy(next, locale);
   applyResponseDescriptions(next, locale);
+  if (meta.descriptions) translateDescriptions(next, spec, meta.descriptions);
 
   return next;
 }
