@@ -3,6 +3,7 @@
 /* Sign-in, invitation, password reset. */
 import { useEffect, useState } from 'react';
 
+import { Btn } from '../components/kit.js';
 import {
   authClient,
   getSession,
@@ -10,7 +11,7 @@ import {
   signInWithPasskey,
   verifySecondFactor,
 } from '../api/session.js';
-import { BASE, Icon, html } from '../lib/html.js';
+import { BASE, html } from '../lib/html.js';
 import { nav, queryParam } from '../lib/router.js';
 import { useTheme } from '../lib/theme.js';
 
@@ -113,12 +114,12 @@ export function SignIn({ onSignedIn }) {
     return html`<${AuthCard} title="Bestätigungscode" lead=${backup ? 'Geben Sie einen Ihrer Wiederherstellungscodes ein.' : 'Geben Sie den Code aus Ihrer Authenticator-App ein.'} onSubmit=${submitCode}>
       <div class="si-f"><label for="signin-code">${backup ? 'Wiederherstellungscode' : 'Code'}</label><input id="signin-code" class="input" autocomplete="one-time-code" inputmode=${backup ? 'text' : 'numeric'} autoFocus required value=${code} onInput=${(e) => setCode(e.target.value)} /></div>
       <label class="si-c"><input type="checkbox" checked=${trust} onChange=${(e) => setTrust(e.target.checked)} />Diesem Gerät 30 Tage vertrauen</label>
-      ${err}<button class="btn primary" type="submit" disabled=${busy}>${busy ? 'Wird geprüft …' : 'Bestätigen'}</button>
-      <button type="button" class="btn ghost" onClick=${() => {
+      ${err}<${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird geprüft …' : 'Bestätigen'}</${Btn}>
+      <${Btn} kind="ghost" onClick=${() => {
         setBackup(!backup);
         setCode('');
         setError(null);
-      }}>${backup ? 'Code aus der App verwenden' : 'Wiederherstellungscode verwenden'}</button>
+      }}>${backup ? 'Code aus der App verwenden' : 'Wiederherstellungscode verwenden'}</${Btn}>
     </${AuthCard}>`;
   if (mode === 'forgot' || mode === 'sent')
     return html`<${AuthCard} title="Passwort zurücksetzen" onSubmit=${forgot}>
@@ -126,12 +127,12 @@ export function SignIn({ onSignedIn }) {
         mode === 'sent'
           ? html`<p>Wenn ein Konto zu dieser Adresse existiert, ist eine E-Mail mit einem Link unterwegs. Der Link gilt eine Stunde.</p>`
           : html`<div class="si-f"><label for="forgot-email">E-Mail</label><input id="forgot-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>${err}
-        <button class="btn primary" type="submit" disabled=${busy}>${busy ? 'Wird gesendet …' : 'Link senden'}</button>`
+        <${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird gesendet …' : 'Link senden'}</${Btn}>`
       }
-      <button type="button" class="btn ghost" onClick=${() => {
+      <${Btn} kind="ghost" onClick=${() => {
         setMode('password');
         setError(null);
-      }}>Zur Anmeldung</button>
+      }}>Zur Anmeldung</${Btn}>
     </${AuthCard}>`;
   return html`<${AuthCard} title="Willkommen zurück" lead="Melden Sie sich bei Docuvate an." onSubmit=${submitPassword}>
       <div class="si-f"><label for="signin-email">E-Mail</label><input id="signin-email" class="input" type="email" autocomplete="username webauthn" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
@@ -141,9 +142,9 @@ export function SignIn({ onSignedIn }) {
           setError(null);
         }}>Passwort vergessen?</button></div>
       ${err}
-      <button class="btn primary" type="submit" disabled=${busy}>${busy ? 'Wird angemeldet …' : 'Anmelden'}</button>
+      <${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird angemeldet …' : 'Anmelden'}</${Btn}>
       <div class="si-or">oder</div>
-      <button type="button" class="btn" disabled=${busy} onClick=${passkey}><${Icon} n="fingerprint" s=${18} />Mit Passkey anmelden</button>
+      <${Btn} icon="fingerprint" disabled=${busy} onClick=${passkey}>Mit Passkey anmelden</${Btn}>
     </${AuthCard}>`;
 }
 
@@ -190,7 +191,7 @@ export function Invite() {
           : html`<div class="si-f"><label for="inv-1">Passwort</label><input id="inv-1" class="input" type="password" autocomplete="new-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
       <div class="si-f"><label for="inv-2">Wiederholen</label><input id="inv-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
       ${error && html`<p class="err" role="alert">${error}</p>`}
-      <button class="btn primary" type="submit">Konto einrichten</button>`
+      <${Btn} kind="primary" type="submit">Konto einrichten</${Btn}>`
     }
     <a class="btn ghost" href=${BASE} onClick=${() => nav('', { replace: true })}>Zur Anmeldung</a>
   </${AuthCard}>`;
@@ -245,7 +246,7 @@ export function ResetPassword() {
       <div class="si-f"><label for="rp-2">Wiederholen</label><input id="rp-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
       <p class="soft">Mindestens ${minLength} Zeichen.</p>
       ${error && html`<p class="err" role="alert">${error}</p>`}
-      <button class="btn primary" type="submit">Passwort speichern</button>`
+      <${Btn} kind="primary" type="submit">Passwort speichern</${Btn}>`
     }
     <a class="btn ghost" href=${BASE} onClick=${() => nav('', { replace: true })}>Zur Anmeldung</a>
   </${AuthCard}>`;

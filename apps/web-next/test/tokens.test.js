@@ -18,6 +18,11 @@ const RULES = [
   [/^(?:font|font-size|(?:row-|column-)?gap|margin|padding)(?:-[a-z]+)*$/, LENGTH],
   [/^border(?:-[a-z]+)*-radius$/, LENGTH],
   [/^font-weight$/, /\d/],
+  [
+    /^(?:border|outline)(?:-(?:top|right|bottom|left|width|offset))*$/,
+    /(?<![\w.-])-?[\d.]+(?:px|rem)\b/,
+  ],
+  [/^box-shadow$/, /(?<![\w.-])-?[\d.]+(?:px|rem)\b/],
   // 1 and 2 order the parts of one component; everything above is a layer of the page.
   [/^z-index$/, /^(?:[3-9]|\d\d+)/],
 ];
@@ -54,11 +59,29 @@ test('inline styles take their values from the tokens', () => {
   assert.deepEqual(raw, []);
 });
 
-test('every token used exists', () => {
+test('screens use the components instead of building them again', () => {
+  const own = read('.js')
+    .filter(([file]) => file !== 'components/kit.js')
+    .flatMap(([file, js]) =>
+      [
+        ...js.matchAll(
+          /<button[^>]*?class=["$]\{?['"`]?(?:btn|icon)\b|<span\s+class=(?:"|\$\{')badge\b|<\w+\s+class="seg\b|role="switch"/g
+        ),
+      ].map((m) => `${file}: ${m[0].replace(/\s+/g, ' ')}`)
+    );
+  assert.deepEqual(own, []);
+});
+
+test('every variable used exists', () => {
   const css = readFileSync(createRequire(import.meta.url).resolve('@docuvate/tokens/css'), 'utf8');
-  const known = new Set([...css.matchAll(/(--dv-[\w-]+):/g)].map((m) => m[1]));
-  const missing = [...read('.css'), ...read('.js')].flatMap(([file, text]) =>
-    [...text.matchAll(/var\((--dv-[\w-]+)/g)]
+  const files = [...read('.css'), ...read('.js')];
+  const known = new Set(
+    [css, ...files.map(([, text]) => text)].flatMap((text) =>
+      [...text.matchAll(/(--[\w-]+)['"]?\s*:/g)].map((m) => m[1])
+    )
+  );
+  const missing = files.flatMap(([file, text]) =>
+    [...text.matchAll(/var\((--[\w-]+)/g)]
       .filter((m) => !known.has(m[1]))
       .map((m) => `${file}: ${m[1]}`)
   );

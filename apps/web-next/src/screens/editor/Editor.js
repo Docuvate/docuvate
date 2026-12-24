@@ -4,8 +4,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '../../api/client.js';
-import { IconBtn, useKeydown } from '../../components/kit.js';
-import { Badge, ValState, fmtVal } from '../../components/ui.js';
+import { Badge, Btn, IconBtn, Seg, useKeydown } from '../../components/kit.js';
+import { StateBadge, ValState, fmtVal } from '../../components/ui.js';
 import { NoPreviewError, loadLayout, loadPages } from '../../editor/documentLayout.js';
 import { overlap } from '../../editor/geometry.js';
 import { buildObjects, pageText } from '../../editor/objects.js';
@@ -627,19 +627,13 @@ export function Editor({ docId, focusKey }) {
     html`<div class="grp"><div class="items">${children}</div><div class="cap">${cap}</div></div>`;
   const tools = html`<${G} cap="Werkzeug"><${RB} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${() => setTool('select')} /><${RB} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => setTool('pan')} /><${RB} ic="square-dashed" l="Bereich" k="B" on=${tool === 'draw'} run=${() => setTool('draw')} /></${G}>`;
   const history = html`<${G} cap="Verlauf"><div class="rcol"><${RS} ic="undo-2" l="Rückgängig" dis=${!hist.past.length} why="Nichts rückgängig zu machen" run=${undo} /><${RS} ic="redo-2" l="Wiederholen" dis=${!hist.future.length} why="Nichts zu wiederholen" run=${redo} /></div></${G}>`;
-  const drawAs = html`<${G} cap="Neuer Bereich als"><div class="seg">${[
-    'heading',
-    'text',
-    'field',
-    'table',
-    'image',
-  ].map(
-    (t) =>
-      html`<button key=${t} class=${drawType === t ? 'on' : ''} onClick=${() => {
-        setDrawType(t);
-        setTool('draw');
-      }}><span class="state-dot" style=${{ background: TYPE_COLOR[t] }}></span>${TYPE_NAME[t]}</button>`
-  )}</div></${G}>`;
+  const drawAs = html`<${G} cap="Neuer Bereich als"><${Seg} label="Neuer Bereich als" value=${drawType} set=${(t) => {
+    setDrawType(t);
+    setTool('draw');
+  }} items=${['heading', 'text', 'field', 'table', 'image'].map((t) => [
+    t,
+    html`<span class="state-dot" style=${{ background: TYPE_COLOR[t] }}></span>${TYPE_NAME[t]}`,
+  ])} /></${G}>`;
   const isTable = selObj?.type === 'table';
   const fieldOpen = field && !['confirmed', 'corrected'].includes(field.st);
   const bands = {
@@ -738,25 +732,25 @@ export function Editor({ docId, focusKey }) {
   <div class="ed">
     <div class="edhead">
       <${IconBtn} n="menu" label="Menü öffnen" class="only-s" onClick=${() => A.setNavOpen(true)} />
-      <a class="icon-btn" href=${BASE + documentsPath(S.settings)} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
-      <h2>${doc.title}</h2><${Badge} state=${doc.state} />
-      ${doc.state === 'published' && hist.past.length ? html`<span class="badge b-warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</span>` : null}
+      <a class="icon" href=${BASE + documentsPath(S.settings)} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
+      <h2>${doc.title}</h2><${StateBadge} state=${doc.state} />
+      ${doc.state === 'published' && hist.past.length ? html`<${Badge} tone="warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</${Badge}>` : null}
       <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
         setSel(null);
         setRightOpen(true);
       }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
         ${firstOpen ? html`<a class="btn sm" href=${`${BASE}tasks/${doc.id}/${firstOpen.key}`}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
-        ${doc.state === 'ready' && docSchema ? html`<button class="btn sm primary" onClick=${() => A.publish(doc.id)}><${Icon} n="send" s=${14} />Veröffentlichen</button>` : null}
-        <button class="btn sm" aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
+        ${doc.state === 'ready' && docSchema ? html`<${Btn} kind="sm primary" icon="send" onClick=${() => A.publish(doc.id)}>Veröffentlichen</${Btn}>` : null}
+        <${Btn} kind="sm" icon=${expert ? 'check' : 'pencil-ruler'} aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
           setExpert(!expert);
           setTool('select');
           if (expert && selObj && selObj.type !== 'field') setSel(null);
-        }}><${Icon} n=${expert ? 'check' : 'pencil-ruler'} s=${14} />${expert ? 'Fertig' : 'Bearbeiten'}</button>
-        ${expert ? null : html`<button class="icon-btn" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} aria-label="Werte ein/aus" title="Werte ( ] )"><${Icon} n="panel-right" /></button>`}
-        <button class="icon-btn" title="Dokument löschen" aria-label="Dokument löschen" onClick=${() => {
+        }}>${expert ? 'Fertig' : 'Bearbeiten'}</${Btn}>
+        ${expert ? null : html`<${IconBtn} n="panel-right" label="Werte ein/aus" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} title="Werte ( ] )" />`}
+        <${IconBtn} n="trash-2" label="Dokument löschen" onClick=${() => {
           A.askDeleteDocs([doc.id], () => nav(documentsPath(S.settings)));
-        }}><${Icon} n="trash-2" /></button>
+        }} />
       </span>
     </div>
     ${
@@ -771,9 +765,9 @@ export function Editor({ docId, focusKey }) {
             }}>${l}${n ? html`<span class="n num">${n}</span>` : null}</button>`
         )}
         <span class="r">
-          <button class="icon-btn" aria-pressed=${leftOpen} onClick=${() => setLeftOpen(!leftOpen)} aria-label="Strukturbereich ein/aus" title="Struktur ( [ )"><${Icon} n="panel-left" /></button>
-          <button class="icon-btn" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} aria-label="Inspektor ein/aus" title="Inspektor ( ] )"><${Icon} n="panel-right" /></button>
-          <button class="icon-btn" onClick=${() => setRibbonOpen(!ribbonOpen)} aria-label=${ribbonOpen ? 'Ribbon einklappen' : 'Ribbon ausklappen'} title="Ribbon ein/aus"><${Icon} n=${ribbonOpen ? 'chevron-up' : 'chevron-down'} /></button>
+          <${IconBtn} n="panel-left" label="Strukturbereich ein/aus" aria-pressed=${leftOpen} onClick=${() => setLeftOpen(!leftOpen)} title="Struktur ( [ )" />
+          <${IconBtn} n="panel-right" label="Inspektor ein/aus" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} title="Inspektor ( ] )" />
+          <${IconBtn} n=${ribbonOpen ? 'chevron-up' : 'chevron-down'} label=${ribbonOpen ? 'Ribbon einklappen' : 'Ribbon ausklappen'} onClick=${() => setRibbonOpen(!ribbonOpen)} title="Ribbon ein/aus" />
         </span>
       </div>
       <div class="band" role="tabpanel">${bands[tab]}</div>
@@ -785,14 +779,14 @@ export function Editor({ docId, focusKey }) {
         ? html`<div class="proc" role="status">
       <span class="stages" style=${{ width: 220, flex: 'none' }}>${STAGES.map((s, i) => html`<span key=${s} title=${s} class=${doc.state === 'failed' && i === procIdx ? 'fail' : i < procIdx ? 'done' : i === procIdx && doc.state === 'processing' ? 'run' : ''}></span>`)}</span>
       <span>${doc.state === 'failed' ? doc.note : doc.state === 'partial' ? doc.note || 'Text und Layout fertig; Felder nur teilweise.' : doc.state === 'processing' ? `Analyse läuft: ${STAGES[procIdx]}. Sie können weiterarbeiten; manuelle Bereiche bleiben erhalten.` : 'Wartet auf einen freien Analyse-Platz.'}</span>
-      ${doc.state === 'failed' ? html`<button class="btn sm" style=${{ marginLeft: 'auto' }} onClick=${() => A.retry(doc.id)}>Erneut versuchen</button>` : null}
+      ${doc.state === 'failed' ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => A.retry(doc.id)}>Erneut versuchen</${Btn}>` : null}
       ${
         doc.state === 'partial'
-          ? html`<button class="btn sm" style=${{ marginLeft: 'auto' }} onClick=${() => {
+          ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => {
               setExpert(true);
               setTab('structure');
               setTool('draw');
-            }}>Manuell strukturieren</button>`
+            }}>Manuell strukturieren</${Btn}>`
           : null
       }</div>`
         : null
@@ -824,10 +818,10 @@ export function Editor({ docId, focusKey }) {
                             setTab('fields');
                           }}><${ValState} st=${fl.st} conf=${fl.conf} /><span style=${{ flex: 1 }}>${fl.label}</span><span class="muted num" style=${{ fontSize: 'var(--dv-font-size-xs)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>${fmtVal(fl)}</span></button>`
                       )
-                    : html`<div class="empty" style=${{ padding: 'var(--dv-space-lg)' }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><button class="btn sm" onClick=${() => {
+                    : html`<div class="empty" style=${{ padding: 'var(--dv-space-lg)' }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><${Btn} kind="sm" onClick=${() => {
                         setDrawType('field');
                         setTool('draw');
-                      }}>Feld markieren</button></div>`
+                      }}>Feld markieren</${Btn}></div>`
                 }</div>`
               : html`<${Outline} objs=${allObjs} count=${source.count} page=${pg} sel=${sel} onPage=${goTo} onPick=${(
                   o
@@ -970,10 +964,10 @@ export function Editor({ docId, focusKey }) {
     <footer class="status" aria-label="Ansicht">
       <select aria-label="Darstellung" value=${rep} onChange=${(e) => setRep(e.target.value)}><option value="original">Original</option><option value="text">Erkannter Text</option></select>
       <span class="sep"></span>
-      <button class="icon-btn" aria-label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)}><${Icon} n="chevron-left" s=${14} /></button><span class="num">Seite ${pg} von ${source.count}</span><button class="icon-btn" aria-label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)}><${Icon} n="chevron-right" s=${14} /></button>
+      <${IconBtn} n="chevron-left" s=${14} label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)} /><span class="num">Seite ${pg} von ${source.count}</span><${IconBtn} n="chevron-right" s=${14} label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)} />
       <span class="sep"></span>
-      <button class="icon-btn" aria-label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))}><${Icon} n="minus" s=${14} /></button><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><button class="icon-btn" aria-label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))}><${Icon} n="plus" s=${14} /></button>
-      <button class="btn sm ghost" onClick=${() => fit('page')}>Ganze Seite</button><button class="btn sm ghost" onClick=${() => fit('width')}>Seitenbreite</button>
+      <${IconBtn} n="minus" s=${14} label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))} /><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><${IconBtn} n="plus" s=${14} label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))} />
+      <${Btn} kind="sm ghost" onClick=${() => fit('page')}>Ganze Seite</${Btn}><${Btn} kind="sm ghost" onClick=${() => fit('width')}>Seitenbreite</${Btn}>
       <span class="r muted">${saving ? 'Speichert … · ' : ''}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : expert ? 'V Auswahl · B Bereich · [ ] Bereiche' : ''}</span>
     </footer>
   </div></${Fragment}>`;

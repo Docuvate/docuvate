@@ -22,7 +22,6 @@ export function useTheme() {
     const root = document.documentElement.dataset;
     root.docuvateTheme = dark ? 'dark' : 'light';
     // Extensions of the hosted edition still read this name.
-    root.theme = root.docuvateTheme;
   }, [dark]);
   return { theme, dark, setTheme };
 }

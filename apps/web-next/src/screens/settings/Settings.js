@@ -3,9 +3,10 @@
 /* Settings and administration pages. */
 import { Fragment, useEffect, useRef, useState } from 'react';
 
+import { Seg, Switch } from '../../components/kit.js';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
-import { NotFound, Toggle } from '../../components/ui.js';
+import { NotFound } from '../../components/ui.js';
 import { availableSections, loadWebExtension } from '../../extensions.js';
 import { errorText } from '../../i18n.js';
 import { utcOffset } from '../../lib/format.js';
@@ -149,22 +150,12 @@ export function Settings({ sub, area = 'settings' }) {
   const body =
     {
       general: html`<${Row} n="Sprache" d="Oberfläche und Datumsformate." scope="me"><select class="input" value=${cfg.locale || 'de'} onChange=${(e) => save({ locale: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></${Row}>
-      <${Row} n="Darstellung" d="„System“ folgt der Einstellung Ihres Geräts." scope="me"><div class="seg">${[
+      <${Row} n="Darstellung" d="„System“ folgt der Einstellung Ihres Geräts." scope="me"><${Seg} label="Darstellung" value=${S.theme} set=${A.setTheme} items=${[
         ['light', 'Hell'],
         ['dark', 'Dunkel'],
         ['system', 'System'],
-      ].map(
-        ([k, l]) =>
-          html`<button
-            key=${k}
-            class=${S.theme === k ? 'on' : ''}
-            aria-pressed=${S.theme === k}
-            onClick=${() => A.setTheme(k)}
-          >
-            ${l}
-          </button>`
-      )}</div></${Row}><${TimeZoneRow} Row=${Row} />`,
-      analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle werden zu Aufgaben, statt direkt in die Daten zu gehen." scope="ws"><${Toggle} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
+      ]} /></${Row}><${TimeZoneRow} Row=${Row} />`,
+      analysis: html`<${Row} n="Unsichere Werte zurückhalten" d="Werte unter der kalibrierten Schwelle werden zu Aufgaben, statt direkt in die Daten zu gehen." scope="ws"><${Switch} on=${cfg.fieldExtractionConfidenceGateEnabled !== false} set=${(v) => save({ fieldExtractionConfidenceGateEnabled: v })} label="Schwelle" /></${Row}>
       <${Row} n="Hardware" d="Docuvate rechnet lokal; eine GPU ist nicht nötig." scope="ws"><span class="num">${hw ? (hw.gpuAvailable ? 'GPU verfügbar' : 'CPU') : '—'}</span></${Row}>`,
       account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
       <${AccountSecurity} />`,

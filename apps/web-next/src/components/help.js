@@ -266,7 +266,7 @@ export function Help({ toast, onCloseToast }) {
                 <p>${step.b}</p>
               </div>
               <div class="talk-b">
-                <span class="soft num">${tour.done ? html`<${Icon} n="circle-check" c="var(--ok)" />Erledigt` : `${tour.i + 1} von ${tour.steps.length}`}</span>${tour.i > 0 ? html`<${Btn} onClick=${() => move(-1)}>Zurück</${Btn}>` : null}${last ? null : html`<${Btn} onClick=${close}>Beenden</${Btn}>`}<${Btn} kind="primary" onClick=${last ? finish : () => move(1)}>${last ? 'Fertig' : 'Weiter'}</${Btn}>
+                <span class="soft num">${tour.done ? html`<${Icon} n="circle-check" c="var(--dv-color-ok)" />Erledigt` : `${tour.i + 1} von ${tour.steps.length}`}</span>${tour.i > 0 ? html`<${Btn} onClick=${() => move(-1)}>Zurück</${Btn}>` : null}${last ? null : html`<${Btn} onClick=${close}>Beenden</${Btn}>`}<${Btn} kind="primary" onClick=${last ? finish : () => move(1)}>${last ? 'Fertig' : 'Weiter'}</${Btn}>
               </div>
             </section>`
         : null

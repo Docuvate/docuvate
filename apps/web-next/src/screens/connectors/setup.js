@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
-import { Dialog } from '../../components/kit.js';
+import { Btn, Dialog, IconBtn } from '../../components/kit.js';
 import { errorText, t } from '../../i18n.js';
 import { BASE, Icon, html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
@@ -109,13 +109,8 @@ function OAuthAppForm({ plugin, onSaved }) {
           readonly
           value=${oauth.redirectUri || ''}
           onFocus=${(e) => e.target.select()}
-        /><button
-          type="button"
-          class="btn sm"
-          onClick=${() => A.copy(oauth.redirectUri || '', 'Adresse')}
-        >
-          <${Icon} n="copy" s=${13} />Kopieren
-        </button>
+        /><${Btn} kind="sm" icon="copy" onClick=${() => A.copy(oauth.redirectUri || '', 'Adresse')}>Kopieren
+        </${Btn}>
       </div>
     </div>
     <div class="form-row">
@@ -143,8 +138,7 @@ function OAuthAppForm({ plugin, onSaved }) {
     </div>
     ${error && html`<p class="error-t" role="alert">${error}</p>`}
     <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
-      <button class="btn primary" disabled=${busy}>Speichern</button
-      >${oauth.source === 'app' ? html`<button type="button" class="btn danger" onClick=${() => A.ask('Zugangsdaten entfernen?', 'Niemand auf diesem Server kann sich danach noch über diesen Anbieter verbinden.', remove, 'Entfernen')}>Entfernen</button>` : null}
+      <${Btn} kind="primary" type="submit" disabled=${busy}>Speichern</${Btn}>${oauth.source === 'app' ? html`<${Btn} kind="danger" onClick=${() => A.ask('Zugangsdaten entfernen?', 'Niemand auf diesem Server kann sich danach noch über diesen Anbieter verbinden.', remove, 'Entfernen')}>Entfernen</${Btn}>` : null}
     </div>
   </form>`;
 }
@@ -350,20 +344,17 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                                       onInput=${(e) => set(f.key, e.target.value)}
                                     />`
                         }
-                        ${f.key === 'host_key_fingerprint' ? html`<button type="button" class="btn sm" style=${{ marginTop: 'var(--dv-space-xs)' }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</button>` : null}
+                        ${f.key === 'host_key_fingerprint' ? html`<${Btn} kind="sm" style=${{ marginTop: 'var(--dv-space-xs)' }} disabled=${busy || !vals.host || !vals.username} onClick=${probe}>Fingerabdruck vom Server holen</${Btn}>` : null}
                         ${!preset && (FIELD_HELP[f.key] || f.helpKey) ? html`<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', marginTop: 'var(--dv-space-2xs)' }}>${FIELD_HELP[f.key] ?? t(f.helpKey)}</div>` : null}
                       </div>
                     </div>`
                 )}
                 ${error && html`<p class="error-t" role="alert">${error}</p>`}
-                <button
-                  class="btn primary"
-                  disabled=${busy || (plugin.id === 'sftp_fetch' && !vals.host_key_fingerprint)}
-                >
+                <${Btn} kind="primary" type="submit" disabled=${busy || (plugin.id === 'sftp_fetch' && !vals.host_key_fingerprint)}>
                   ${oauth ? 'Anmelden und verbinden' : busy ? 'Wird geprüft …' : 'Verbinden'}
-                </button>
-                ${oauth && admin ? html`<button type="button" class="btn ghost sm" onClick=${() => setEditApp(true)}>Client-Zugangsdaten ändern</button>` : null}
-                ${preset && plugin.oauthAlternative?.auth?.oauth?.configured ? html`<button type="button" class="btn ghost sm" onClick=${() => setPlugin(plugin.oauthAlternative)}>Stattdessen mit Google anmelden</button>` : null}
+                </${Btn}>
+                ${oauth && admin ? html`<${Btn} kind="ghost sm" onClick=${() => setEditApp(true)}>Client-Zugangsdaten ändern</${Btn}>` : null}
+                ${preset && plugin.oauthAlternative?.auth?.oauth?.configured ? html`<${Btn} kind="ghost sm" onClick=${() => setPlugin(plugin.oauthAlternative)}>Stattdessen mit Google anmelden</${Btn}>` : null}
                 ${plugin.category === 'mail' || ['gmail', 'outlook', 'imap'].includes(plugin.id) ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Docuvate liest nur neue Mails ab dem Verbindungsdatum und nur deren Anhänge. Nachrichten werden nie verändert oder gelöscht. Sie können beliebig viele Postfächer verbinden.</p>` : null}
                 ${plugin.id === 'sftp_fetch' ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Docuvate verbindet sich nur mit öffentlich erreichbaren Servern und prüft den Fingerabdruck bei jeder Verbindung.</p>` : null}`
       }
@@ -440,12 +431,8 @@ export function SftpInbox() {
                     ${server.host}:${server.port}${server.hostKeyFingerprintSha256 ? ' · ' + server.hostKeyFingerprintSha256 : ''}
                   </div>
                 </div>
-                <button
-                  class="btn sm"
-                  onClick=${() => setForm({ name: '', username: '', folder: 'all', labels: [] })}
-                >
-                  <${Icon} n="plus" s=${14} />Zugang anlegen
-                </button>
+                <${Btn} kind="sm" icon="plus" onClick=${() => setForm({ name: '', username: '', folder: 'all', labels: [] })}>Zugang anlegen
+                </${Btn}>
               </div>
               ${
                 created
@@ -453,15 +440,9 @@ export function SftpInbox() {
                       <${Icon} n="key-round" /><span
                         >Zugang „${created.account.displayName}“: Benutzer
                         <b class="num">${created.account.username}</b
-                        >${created.passwordPlain ? html`, Passwort <b class="num">${created.passwordPlain}</b> <button class="btn sm" onClick=${() => A.copy(created.passwordPlain, 'Passwort')}>Kopieren</button>` : null}.
+                        >${created.passwordPlain ? html`, Passwort <b class="num">${created.passwordPlain}</b> <${Btn} kind="sm" onClick=${() => A.copy(created.passwordPlain, 'Passwort')}>Kopieren</${Btn}>` : null}.
                         Das Passwort wird nur jetzt angezeigt.</span
-                      ><button
-                        class="icon-btn"
-                        aria-label="Schließen"
-                        onClick=${() => setCreated(null)}
-                      >
-                        <${Icon} n="x" />
-                      </button>
+                      ><${IconBtn} n="x" label="Schließen" onClick=${() => setCreated(null)} />
                     </div>`
                   : null
               }
@@ -506,10 +487,9 @@ export function SftpInbox() {
                         </select>
                       </div>
                       <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
-                        <button class="btn primary">Anlegen</button
-                        ><button type="button" class="btn" onClick=${() => setForm(null)}>
+                        <${Btn} kind="primary" type="submit">Anlegen</${Btn}><${Btn} onClick=${() => setForm(null)}>
                           Abbrechen
-                        </button>
+                        </${Btn}>
                       </div>
                     </form>`
                   : null
@@ -526,13 +506,9 @@ export function SftpInbox() {
                         </div>
                       </div>
                       <span style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}
-                        ><button class="btn sm" onClick=${() => showEvents(a)}>Verlauf</button
-                        ><button
-                          class="btn sm danger"
-                          onClick=${() => A.ask(`Zugang „${a.displayName}“ sperren?`, 'Der Scanner kann danach nichts mehr senden. Importierte Dokumente bleiben.', () => revoke(a), 'Sperren')}
-                        >
+                        ><${Btn} kind="sm" onClick=${() => showEvents(a)}>Verlauf</${Btn}><${Btn} kind="sm danger" onClick=${() => A.ask(`Zugang „${a.displayName}“ sperren?`, 'Der Scanner kann danach nichts mehr senden. Importierte Dokumente bleiben.', () => revoke(a), 'Sperren')}>
                           Sperren
-                        </button></span
+                        </${Btn}></span
                       >
                     </div>
                     ${events[a.id] ? html`<div style=${{ padding: '0 var(--dv-space-sm) var(--dv-space-xs) calc(var(--dv-space-2xl) + var(--dv-space-2xs))', fontSize: 'var(--dv-font-size-xs)' }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}

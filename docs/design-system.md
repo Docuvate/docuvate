@@ -66,6 +66,12 @@ Inbox, suggestion and label-preset colours have their own tokens (see the Storyb
 The web app's building blocks live in `apps/web-next/src/components/kit.js`, their styles in
 `apps/web-next/src/ui.css`. Use them instead of styling raw elements.
 
+- **Actions:** `Btn` (`kind`: primary, ghost, danger) and `IconBtn` for a symbol alone.
+- **Choices:** `Switch` for on and off, `Seg` for one of a few options.
+- **State:** `Badge` with a `tone`: ok, warn, err, info, acc, or none for neutral.
+- Each has exactly one style rule. Extensions of the hosted edition that build plain elements use the
+  same class names (`btn`, `icon`, `switch`, `seg`, `badge` plus tone).
+
 ### Fields
 
 Text, date, list and long text share one rule in `ui.css` ("fields"): same height, padding, border,
@@ -80,7 +86,7 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 
 - **Colour is frozen.** Changing a colour requires updating `color-freeze.json` in the same PR with design sign-off.
 - **New tokens need a reason.** Add the value to `packages/tokens/tokens/*.json` with a `comment`; the build rejects duplicate names and the tests reject duplicate primitive values, off-grid spacing, radii above 12px and touch targets below 44px.
-- **No raw values.** `apps/web-next/test/tokens.test.js` fails on hard-coded colours, font sizes, weights, spacing, radii and layers in the app, and on tokens that do not exist.
+- **No raw values.** `apps/web-next/test/tokens.test.js` fails on hard-coded colours, font sizes, weights, spacing, radii, borders, shadows and layers in the app, on variables that do not exist, and on buttons, badges, segments or switches a page builds by hand.
 - **Storybook coverage.** `pnpm --filter @docuvate/storybook test:browser` opens every story in every theme, runs its interactions and checks accessibility (axe).
 - **Regression coverage.** `e2e/tests/smoke/web-app.spec.ts` opens every page in both themes, on a desktop and a phone, and checks contrast (axe) and side scrolling.
 
@@ -95,5 +101,4 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 
 - The website keeps its own colours (`apps/site/src/styles/palettes.css`) and still has spacing and type sizes between the steps of the scale.
 - The API reference on the website takes its colours, type and radii from the same tokens (`apps/site/src/styles/scalar-site-overrides.css`). Descriptions of individual schema fields are still English on the German page.
-- No page needs the short variable names (`--accent`, `--surface`, …) in `styles.css` or `data-theme` any more. Remove both.
 - The app offers only light and dark. The design page „Themes“ (`/docs/design/themes`) lists what is needed to offer more.

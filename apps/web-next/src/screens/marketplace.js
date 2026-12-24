@@ -5,7 +5,7 @@ import { AUTOMATION_TEMPLATES, MARKETPLACE_REJECTION_MIN_LENGTH } from '@docuvat
 import { useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
-import { Badge, Btn, Dialog, Dot, Empty, Field, Head, Page } from '../components/kit.js';
+import { Badge, Btn, Dialog, Dot, Empty, Field, Head, Page, Seg } from '../components/kit.js';
 import { fmtNum } from '../lib/format.js';
 import { BASE, Icon, Swatch, html } from '../lib/html.js';
 import { nav, queryParam } from '../lib/router.js';
@@ -160,20 +160,15 @@ export function SubmitDialog({
         : null
     }
     <div class="cs-form">
-      <div class="seg" role="group" aria-label="Art">${[
-        ['schema', 'Schema'],
-        ['labels', 'Label-Set'],
-      ].map(
-        ([k, l]) =>
-          html`<button
-            key=${k}
-            class=${kind === k ? 'on' : ''}
-            aria-pressed=${kind === k}
-            onClick=${() => setKind(k)}
-          >
-            ${l}
-          </button>`
-      )}</div>
+      <${Seg}
+        label="Art"
+        value=${kind}
+        set=${setKind}
+        items=${[
+          ['schema', 'Schema'],
+          ['labels', 'Label-Set'],
+        ]}
+      />
       ${
         kind === 'schema'
           ? html` <div class="form-row">
@@ -293,7 +288,7 @@ export function MarketReview() {
               >${x.kind === 'labels' ? 'Label-Set' : 'Schema'} · ${catLabel(x.category)} · von
               ${x.authorName || 'ohne Namen'} ·
               ${new Date(x.createdAt).toLocaleDateString('de-DE')}</span
-            >${x.replacesEntryId ? html`<span class="badge b-neutral" style=${{ marginLeft: 'auto' }}>Neue Version</span>` : null}
+            >${x.replacesEntryId ? html`<${Badge} style=${{ marginLeft: 'auto' }}>Neue Version</${Badge}>` : null}
           </div>
           ${x.description ? html`<div class="t2" style=${{ fontSize: 'var(--dv-font-size-compact)' }}>${x.description}</div>` : null}
           ${x.note ? html`<div class="reason"><${Icon} n="message-square" /><span>${x.note}</span></div>` : null}
@@ -330,10 +325,8 @@ export function MarketReview() {
                 </table>`
           }
           <div style=${{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--dv-space-xs)' }}>
-            <button class="btn" onClick=${() => setRejecting(x)}>Ablehnen …</button
-            ><button class="btn primary" onClick=${() => decide(x, 'publish')}>
-              <${Icon} n="check" s=${14} />Veröffentlichen
-            </button>
+            <${Btn} onClick=${() => setRejecting(x)}>Ablehnen …</${Btn}><${Btn} kind="primary" icon="check" onClick=${() => decide(x, 'publish')}>Veröffentlichen
+            </${Btn}>
           </div>
         </div>`
     )}${
@@ -532,7 +525,7 @@ export function Marketplace({ tab = 'schemas' }) {
       )}</tbody></table>
       <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>* Pflichtfeld. Felder können Sie nach dem Übernehmen umbenennen, ergänzen oder löschen. Lizenz: ${CC_BY}.</p>
     </div>
-    <div class="btns mk-f">${existing(open) ? html`<a class="btn" href=${BASE + 'schema/' + existing(open).id}>Vorhandenes öffnen</a>` : null}<button class="btn primary" disabled=${busy} onClick=${() => adoptSchema(open)}>${existing(open) ? 'Noch einmal übernehmen' : 'Übernehmen'}</button></div></${Dialog}>`
+    <div class="btns mk-f">${existing(open) ? html`<a class="btn" href=${BASE + 'schema/' + existing(open).id}>Vorhandenes öffnen</a>` : null}<${Btn} kind="primary" disabled=${busy} onClick=${() => adoptSchema(open)}>${existing(open) ? 'Noch einmal übernehmen' : 'Übernehmen'}</${Btn}></div></${Dialog}>`
   }
   ${
     open &&
@@ -556,7 +549,7 @@ export function Marketplace({ tab = 'schemas' }) {
           <div>
             <div style=${{ display: 'flex', alignItems: 'center', gap: 'var(--dv-space-xs)' }}>
               <${Swatch} c=${l.color} />
-              <b>${l.name}</b>${exists ? html` <span class="badge b-ok">vorhanden</span>` : null}
+              <b>${l.name}</b>${exists ? html` <${Badge} tone="ok">vorhanden</${Badge}>` : null}
             </div>
             <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${l.description}</div>
           </div></label
@@ -564,7 +557,7 @@ export function Marketplace({ tab = 'schemas' }) {
       })}</div>
       <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Die Beschreibung sagt Docuvate, wofür ein Label steht. So kommen erste Vorschläge, bevor Sie Dokumente bestätigt haben. Vorhandene Labels behalten Namen und Farbe. Lizenz: ${CC_BY}.</p>
     </div>
-    <div class="btns mk-f">${st.outdated ? html`<button class="btn" disabled=${busy} onClick=${() => adoptLabels(open)}>Auf Version ${open.version} aktualisieren</button>` : null}<button class="btn primary" disabled=${busy || !pick.length} onClick=${() => adoptLabels(open, pick)}>${pick.length ? `${pick.length} Label${pick.length === 1 ? '' : 's'} übernehmen` : 'Alles vorhanden'}</button></div></${Dialog}>`;
+    <div class="btns mk-f">${st.outdated ? html`<${Btn} disabled=${busy} onClick=${() => adoptLabels(open)}>Auf Version ${open.version} aktualisieren</${Btn}>` : null}<${Btn} kind="primary" disabled=${busy || !pick.length} onClick=${() => adoptLabels(open, pick)}>${pick.length ? `${pick.length} Label${pick.length === 1 ? '' : 's'} übernehmen` : 'Alles vorhanden'}</${Btn}></div></${Dialog}>`;
     })()
   }
   ${

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { useEffect, useState } from 'react';
 
+import { Btn } from '../../components/kit.js';
 import { api } from '../../api/client.js';
 import { html } from '../../lib/html.js';
 
@@ -49,15 +50,15 @@ export function MlSuggestions({ docId, docState, fieldLabel, toast, onShow, onAc
             <span class="muted">${globalLabels[s.fieldKey] ?? fieldLabel(s.fieldKey)}</span>${' '}<b class="num">${s.value}</b>
           </div>
           <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button class="btn sm ghost" onClick=${() => onShow(s)}>
+            <${Btn} kind="sm ghost" onClick=${() => onShow(s)}>
               Fundstelle · Seite ${s.page}
-            </button>
-            <button class="btn sm primary" disabled=${busy} onClick=${() => decide(s, 'accept')}>
+            </${Btn}>
+            <${Btn} kind="sm primary" disabled=${busy} onClick=${() => decide(s, 'accept')}>
               Übernehmen
-            </button>
-            <button class="btn sm" disabled=${busy} onClick=${() => decide(s, 'reject')}>
+            </${Btn}>
+            <${Btn} kind="sm" disabled=${busy} onClick=${() => decide(s, 'reject')}>
               Verwerfen
-            </button>
+            </${Btn}>
           </div>
         </div>`
     )}

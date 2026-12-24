@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Badge, Dot } from '@docuvate/web-next/src/components/kit.js';
-import { Badge as StateBadge, ValState } from '@docuvate/web-next/src/components/ui.js';
+import { StateBadge, ValState } from '@docuvate/web-next/src/components/ui.js';
 import { Icon, html } from '@docuvate/web-next/src/lib/html.js';
 import { STATE } from '@docuvate/web-next/src/state/fieldTypes.js';
 

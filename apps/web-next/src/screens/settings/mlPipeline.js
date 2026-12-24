@@ -3,6 +3,7 @@
 /* Administration "ML-Pipeline": framework presets, revisions, trial runs (ADR 025). */
 import { Fragment, useEffect, useState } from 'react';
 
+import { Badge, Btn, Seg } from '../../components/kit.js';
 import { api } from '../../api/client.js';
 import { html } from '../../lib/html.js';
 import {
@@ -112,25 +113,21 @@ export function MlPipelineAdmin({ toast }) {
             <div style=${{ flex: '1 1 260px' }}>
               <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center', flexWrap: 'wrap' }}>
                 <b>${row.name}</b
-                >${row.active ? html`<span class="badge b-ok">aktiv</span>` : null}${row.trying ? html`<span class="badge b-info">wird ausprobiert</span>` : null}
+                >${row.active ? html`<${Badge} tone="ok">aktiv</${Badge}>` : null}${row.trying ? html`<${Badge} tone="info">wird ausprobiert</${Badge}>` : null}
               </div>
               <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', marginTop: 'var(--dv-space-2xs)' }}>${row.text}</div>
             </div>
             ${
               row.trying
-                ? html`<button class="btn" disabled=${busy} onClick=${stop}>Beenden</button>`
+                ? html`<${Btn} disabled=${busy} onClick=${stop}>Beenden</${Btn}>`
                 : row.can === 'activate'
-                  ? html`<button
-                      class="btn primary"
-                      disabled=${busy}
-                      onClick=${() => activate(row)}
-                    >
+                  ? html`<${Btn} kind="primary" disabled=${busy} onClick=${() => activate(row)}>
                       Aktivieren
-                    </button>`
+                    </${Btn}>`
                   : row.can === 'try'
-                    ? html`<button class="btn" disabled=${busy} onClick=${() => tryOut(row)}>
+                    ? html`<${Btn} disabled=${busy} onClick=${() => tryOut(row)}>
                         Ausprobieren
-                      </button>`
+                      </${Btn}>`
                     : null
             }
           </div>`
@@ -205,7 +202,7 @@ function Advanced({ state, busy, run, toast }) {
 
     <section class="panel" aria-label="Produktiv" style=${{ marginTop: 'var(--dv-space-sm)' }}>
       <div class="panel-h">Produktiv: Revision ${state.activeRevision} (${active?.preset === 'prism' ? 'Prism' : 'Legacy'})
-        <span class="r">${state.activeRevision === 0 ? null : html`<button class="btn sm" disabled=${busy} onClick=${() => activate(0)}>Auf Legacy zurücksetzen</button>`}</span></div>
+        <span class="r">${state.activeRevision === 0 ? null : html`<${Btn} kind="sm" disabled=${busy} onClick=${() => activate(0)}>Auf Legacy zurücksetzen</${Btn}>`}</span></div>
       <table class="gal-fields" style=${{ margin: 'var(--dv-space-2xs) var(--dv-space-sm) var(--dv-space-xs)', width: 'calc(100% - 24px)', tableLayout: 'fixed' }}><thead><tr><th>Komponente</th><th>Implementierung</th></tr></thead><tbody>
         ${state.slots.map((s) => {
           const bound = active?.bindings.find((b) => b.slotId === s.slotId);
@@ -213,7 +210,7 @@ function Advanced({ state, busy, run, toast }) {
             <td>${SLOT_LABEL[s.slotId] ?? s.slotId}</td>
             <td>
               ${implementationLabel(bound?.implementationId)}${bound?.artifactId ? html`<span class="muted"> · ${bound.artifactId} (${bound.artifactDigest.slice(0, 8)})</span>` : null}
-              ${s.locked ? html`<span class="badge b-neutral" style=${{ marginLeft: 'var(--dv-space-xs)' }} title="Es gibt nur diese Implementierung.">fest</span>` : html`<span class="badge b-ok" style=${{ marginLeft: 'var(--dv-space-xs)' }}>wählbar</span>`}
+              ${s.locked ? html`<${Badge} style=${{ marginLeft: 'var(--dv-space-xs)' }} title="Es gibt nur diese Implementierung.">fest</${Badge}>` : html`<${Badge} tone="ok" style=${{ marginLeft: 'var(--dv-space-xs)' }}>wählbar</${Badge}>`}
             </td>
           </tr>`;
         })}
@@ -223,24 +220,13 @@ function Advanced({ state, busy, run, toast }) {
     <section class="panel" aria-label="Neuer Entwurf" style=${{ marginTop: 'var(--dv-space-sm)' }}>
       <div class="panel-h">Neuer Entwurf</div>
       <div style=${{ padding: 'var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-xs)' }}>
-        <div class="form-row"><label>Framework</label><div class="seg" role="group" aria-label="Framework">${[
+        <div class="form-row"><label>Framework</label><${Seg} label="Framework" value=${preset} set=${(k) => {
+          setPreset(k);
+          setRanker('');
+        }} items=${[
           ['legacy', 'Legacy'],
           ['prism', 'Prism'],
-        ].map(
-          ([k, l]) =>
-            html`<button
-              key=${k}
-              type="button"
-              class=${preset === k ? 'on' : ''}
-              aria-pressed=${preset === k}
-              onClick=${() => {
-                setPreset(k);
-                setRanker('');
-              }}
-            >
-              ${l}
-            </button>`
-        )}</div></div>
+        ]} /></div>
         <div class="form-row"><label for="ml-ranker">${SLOT_LABEL[RANKER_SLOT]}</label><select id="ml-ranker" class="input" value=${ranker} onChange=${(e) => setRanker(e.target.value)}>
           <option value="">Vorgabe des Frameworks: ${implementationLabel(presetRanker(preset))}</option>
           ${(slot?.implementations ?? []).filter((i) => i.implementationId !== presetRanker(preset)).map((i) => html`<option key=${i.implementationId} value=${i.implementationId}>Abweichend: ${implementationLabel(i.implementationId)}</option>`)}
@@ -262,12 +248,12 @@ function Advanced({ state, busy, run, toast }) {
               </div>`
         }
         <div class="form-row"><label for="ml-note">Notiz</label><input id="ml-note" class="input" maxLength="200" value=${note} onInput=${(e) => setNote(e.target.value)} /></div>
-        <div><button class="btn primary" disabled=${busy || (wanted !== LEGACY_RANKER && !chosenArtifact)} onClick=${save}>Entwurf speichern und prüfen</button></div>
+        <div><${Btn} kind="primary" disabled=${busy || (wanted !== LEGACY_RANKER && !chosenArtifact)} onClick=${save}>Entwurf speichern und prüfen</${Btn}></div>
       </div>
     </section>
 
     <section class="panel" aria-label="Revisionen" style=${{ marginTop: 'var(--dv-space-sm)' }}>
-      <div class="panel-h">Revisionen<span class="r muted">Probelauf: ${state.candidateRevision ? `Revision ${state.candidateRevision} (${MODE_LABEL[state.candidateMode]})` : 'aus'}${state.candidateRevision ? html` <button class="btn sm ghost" disabled=${busy} onClick=${() => candidate(null, 'off')}>Beenden</button>` : null}</span></div>
+      <div class="panel-h">Revisionen<span class="r muted">Probelauf: ${state.candidateRevision ? `Revision ${state.candidateRevision} (${MODE_LABEL[state.candidateMode]})` : 'aus'}${state.candidateRevision ? html` <${Btn} kind="sm ghost" disabled=${busy} onClick=${() => candidate(null, 'off')}>Beenden</${Btn}>` : null}</span></div>
       ${state.profiles.map((p) => {
         const check = checks[p.revision];
         const isActive = p.revision === state.activeRevision;
@@ -280,14 +266,14 @@ function Advanced({ state, busy, run, toast }) {
         >
           <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center', flexWrap: 'wrap' }}>
             <b class="num">Revision ${p.revision}</b><span>${profileSummary(p)}</span>
-            ${isActive ? html`<span class="badge b-ok">produktiv</span>` : null}${p.revision === state.candidateRevision ? html`<span class="badge b-warn">${MODE_LABEL[state.candidateMode]}</span>` : null}
+            ${isActive ? html`<${Badge} tone="ok">produktiv</${Badge}>` : null}${p.revision === state.candidateRevision ? html`<${Badge} tone="warn">${MODE_LABEL[state.candidateMode]}</${Badge}>` : null}
             ${p.note ? html`<span class="muted">${p.note}</span>` : null}
             <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap' }}>
-              <button class="btn sm ghost" disabled=${busy} onClick=${() => validate(p.revision)}>
+              <${Btn} kind="sm ghost" disabled=${busy} onClick=${() => validate(p.revision)}>
                 Prüfen
-              </button>
-              ${prism && !isActive ? html`<button class="btn sm" disabled=${busy} onClick=${() => candidate(p.revision, 'shadow')}>Schattenlauf</button><button class="btn sm" disabled=${busy} onClick=${() => candidate(p.revision, 'review')}>Review</button>` : null}
-              ${isActive || blockersOf(state, p).length ? null : html`<button class="btn sm" disabled=${busy} onClick=${() => activate(p.revision)}>Aktivieren</button>`}
+              </${Btn}>
+              ${prism && !isActive ? html`<${Btn} kind="sm" disabled=${busy} onClick=${() => candidate(p.revision, 'shadow')}>Schattenlauf</${Btn}><${Btn} kind="sm" disabled=${busy} onClick=${() => candidate(p.revision, 'review')}>Review</${Btn}>` : null}
+              ${isActive || blockersOf(state, p).length ? null : html`<${Btn} kind="sm" disabled=${busy} onClick=${() => activate(p.revision)}>Aktivieren</${Btn}>`}
             </span>
           </div>
           ${
@@ -303,7 +289,7 @@ function Advanced({ state, busy, run, toast }) {
                                   <${Reasons} items=${check.releaseBlockers} />`
                               : null
                           }`
-                      : html`<span class="badge b-ok">Prüfung bestanden</span>`
+                      : html`<${Badge} tone="ok">Prüfung bestanden</${Badge}>`
                   }
                 </div>`
               : null
