@@ -66,11 +66,28 @@ describe('rate limit', () => {
 
   it('parses DOCUVATE_TRUST_PROXY', () => {
     expect(trustProxySetting({})).toBe(false);
-    expect(trustProxySetting({ DOCUVATE_TRUST_PROXY: '1' })).toBe(1);
     expect(trustProxySetting({ DOCUVATE_TRUST_PROXY: 'true' })).toBe(true);
     expect(trustProxySetting({ DOCUVATE_TRUST_PROXY: '10.0.0.0/8, 127.0.0.1' })).toEqual([
       '10.0.0.0/8',
       '127.0.0.1',
     ]);
+  });
+
+  it('resolves the client behind a counted number of private proxies', async () => {
+    const clientFor = async (hops: string, remoteAddress: string): Promise<string> => {
+      const app = Fastify({ trustProxy: trustProxySetting({ DOCUVATE_TRUST_PROXY: hops }) });
+      app.get('/ip', (req) => ({ ip: req.ip }));
+      const res = await app.inject({
+        url: '/ip',
+        remoteAddress,
+        headers: { 'x-forwarded-for': '198.51.100.9, 203.0.113.7' },
+      });
+      await app.close();
+      return res.json<{ ip: string }>().ip;
+    };
+    expect(await clientFor('1', '10.42.0.5')).toBe('203.0.113.7');
+    expect(await clientFor('1', '::ffff:10.42.0.5')).toBe('203.0.113.7');
+    expect(await clientFor('2', '10.42.0.5')).toBe('198.51.100.9');
+    expect(await clientFor('1', '192.0.2.1')).toBe('192.0.2.1');
   });
 });

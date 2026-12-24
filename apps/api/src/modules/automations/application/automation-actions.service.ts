@@ -25,6 +25,7 @@ import { DeleteDocumentUseCase } from '../../documents/application/delete-docume
 import { MoveDocumentsUseCase } from '../../documents/application/move-documents.use-case.js';
 import { RequeueDocumentExtractionUseCase } from '../../documents/application/requeue-document-extraction.use-case.js';
 import { DataViewService } from '../../extraction-schemas/application/data-view.service.js';
+import { PersonScopeResolver } from '../../extraction-schemas/application/person-scope.js';
 import { activeDefinition } from '../../extraction-schemas/domain/extraction-schema.js';
 import { PgExtractionSchemaRepository } from '../../extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
 import {
@@ -75,7 +76,8 @@ export class AutomationActionsService {
     private readonly addLabel: AssignDocumentTagUseCase,
     private readonly removeLabel: RemoveDocumentTagUseCase,
     private readonly confirmField: ConfirmDocumentFieldUseCase,
-    private readonly exporter: ExportToConnectorUseCase
+    private readonly exporter: ExportToConnectorUseCase,
+    private readonly people: PersonScopeResolver
   ) {}
 
   /** Returns what was done, as one line for the log. */
@@ -124,7 +126,9 @@ export class AutomationActionsService {
         return 'Daten veröffentlicht';
       }
       case 'mail': {
-        const to = await this.automations.emailOf(automation.createdBy);
+        // The person may have left the workspace or be suspended since they made the automation.
+        const reads = await this.people.tenantOf(automation.createdBy);
+        const to = reads === owner ? await this.automations.emailOf(automation.createdBy) : null;
         if (!to || !this.mailer.configured) throw new ValidationError('E-Mail ist nicht möglich');
         const link = `${(process.env['WEB_ORIGIN'] ?? 'http://localhost:5173').replace(/\/$/, '')}/doc/${document.id}`;
         await this.mailer.send({

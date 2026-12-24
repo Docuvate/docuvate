@@ -282,8 +282,8 @@ The defaults are tuned for a single trusted user on a private network. Before ex
 1. Set `BETTER_AUTH_SECRET`, `DOCUVATE_CONNECTOR_SECRETS_KEY` and `WORKER_SECRET` to long random values
    (a production API refuses to start otherwise; `scripts/quickstart.sh` generates them).
 2. Terminate TLS in front of the app and add HSTS there; the web image already sends the CSP. Behind a
-   reverse proxy set `DOCUVATE_TRUST_PROXY` (number of proxies) so rate limits and the audit log see client
-   addresses.
+   reverse proxy set `DOCUVATE_TRUST_PROXY` (number of proxies; for a proxy that connects from a public
+   address, its IP or CIDR) so rate limits and the audit log see client addresses.
 3. Keep the worker, PostgreSQL, object storage and the metrics port off the public network.
 4. For more than one user, set `DOCUVATE_MULTI_TENANT=true` (or `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS=false`)
    so connectors cannot reach your internal network.

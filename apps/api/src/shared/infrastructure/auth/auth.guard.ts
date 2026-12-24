@@ -72,12 +72,13 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * Read tokens may only read. The MCP endpoint is always POST (JSON-RPC) and checks each
  * tool's scope itself.
  */
-function tokenMayCall(scope: PersonalAccessTokenScope, method: string, url: string): boolean {
-  return scope === 'write' || READ_METHODS.has(method.toUpperCase()) || isMcpPath(url);
+function tokenMayCall(scope: PersonalAccessTokenScope, req: FastifyRequest): boolean {
+  return scope === 'write' || READ_METHODS.has(req.method.toUpperCase()) || isMcpRoute(req);
 }
 
-function isMcpPath(url: string): boolean {
-  return /\/mcp\/?$/.test(url.split('?')[0] ?? '');
+/** Goes by the route the router matched, not by the text of the requested URL. */
+function isMcpRoute(req: FastifyRequest): boolean {
+  return /\/mcp\/?$/.test(req.routeOptions.url ?? '');
 }
 
 function extractApiKey(req: FastifyRequest): string | undefined {
@@ -131,11 +132,11 @@ export class AuthGuard implements CanActivate {
       if (!token) {
         throw new UnauthorizedException('Invalid or expired access token');
       }
-      if (!tokenMayCall(token.scope, req.method, req.url)) {
+      if (!tokenMayCall(token.scope, req)) {
         throw new ForbiddenException('This access token may only read');
       }
       // The MCP endpoint knows what an agent may see and do; the REST API does not.
-      if (token.isAgent && !isMcpPath(req.url) && !isInProcessCall(req.headers)) {
+      if (token.isAgent && !isMcpRoute(req) && !isInProcessCall(req.headers)) {
         throw new ForbiddenException('This key works on the MCP endpoint only');
       }
       const membership = await this.installationMembership.loadForUser(token.user.id);
