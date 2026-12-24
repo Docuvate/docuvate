@@ -14,7 +14,7 @@ import { useFileDrop } from '../lib/useFileDrop.js';
 import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { STAGES } from '../state/fieldTypes.js';
-import { folderPath, folderTree, isBusy } from '../state/model.js';
+import { documentsPath, folderPath, folderTree, isBusy } from '../state/model.js';
 import { Btn, Dialog, IconBtn, Menu } from './kit.js';
 
 const STRUCTURE = [
@@ -95,7 +95,7 @@ export function Sidebar() {
     <${Btn} kind="primary" icon="upload" data-tour="import" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}>
     <nav class="side-s">
       <${NavLink} to="overview" icon="layout-dashboard" on=${area === 'overview'}>Übersicht</${NavLink}>
-      <${NavLink} to="documents" icon="files" on=${area === 'documents'} n=${S.docs.length}>Dokumente</${NavLink}>
+      <${NavLink} to=${documentsPath(S.settings)} icon="files" on=${area === 'documents'} n=${S.docs.length}>Dokumente</${NavLink}>
       <${NavLink} to="tasks" icon="circle-help" on=${area === 'tasks'} n=${S.open.length}>Aufgaben</${NavLink}>
       <hr />
       ${Fold('automations', 'workflow', 'Automationen', sumOf('automation'))}

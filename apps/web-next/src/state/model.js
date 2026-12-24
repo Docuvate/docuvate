@@ -16,6 +16,16 @@ export const schemaOf = (S, d) => S.schemas.find((x) => x.id === d.schema) ?? nu
 export const isBusy = (d) => ['uploaded', 'queued', 'processing'].includes(d.state);
 export const isRead = (d) => !isBusy(d) && d.state !== 'failed';
 
+const DOCUMENT_VIEW_PATHS = {
+  list: 'documents',
+  folders: 'folders',
+  data: 'data',
+  deadlines: 'deadlines',
+};
+/** Where "Dokumente" leads: the view this person chose last, the list until they choose one. */
+export const documentsPath = (settings) =>
+  DOCUMENT_VIEW_PATHS[settings?.documentsView] ?? DOCUMENT_VIEW_PATHS.list;
+
 /** Needs a person: missing although required, or read without enough confidence. */
 export const needsLook = (f) =>
   (f.st === 'missing' && !f.notPresent) ||

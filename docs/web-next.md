@@ -18,7 +18,7 @@ automations and agents take over recurring work.
 | Area | What it does |
 |---|---|
 | Übersicht | all schemas on one time axis, tasks, next dates, spending; first set-up of an empty archive |
-| Dokumente | the same documents as list, folder columns, data table (with revisions) and calendar |
+| Dokumente | the same documents as list, folder columns, data table (with revisions) and calendar; the view chosen last is kept per person (`documentsView` in `/settings`) and opens from the menu and the editor |
 | Aufgaben | one queue: questions of automations, results of agents, unreadable files, duplicates, unknown kinds, single values |
 | Automationen | list, page with parameters and history, builder with preview, ready-made ones; rules shared with the API (`@docuvate/contracts`, ADR 015) |
 | Agenten | the person's own programs over MCP, each with key, rights and scope (`docs/mcp.md`) |

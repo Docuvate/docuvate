@@ -83,6 +83,7 @@ import { CalendarFeeds20261218090000 } from './migrations/20261218090000-calenda
 import { DeadlineReminders20261218120000 } from './migrations/20261218120000-deadline-reminders.js';
 import { MlPipelineProfiles20261222120000 } from './migrations/20261222120000-ml-pipeline-profiles.js';
 import { AutomationsAgents20261223090000 } from './migrations/20261223090000-automations-agents.js';
+import { UserPreferencesDocumentsView20261224090000 } from './migrations/20261224090000-user-preferences-documents-view.js';
 
 /** Set only by `scripts/export-openapi.mts` to skip TypeORM during OpenAPI export; `main.ts` refuses to boot when this is set. */
 export function isOpenApiHeadlessMode(): boolean {
@@ -185,6 +186,7 @@ export function buildTypeOrmOptions(): DataSourceOptions {
       DeadlineReminders20261218120000,
       MlPipelineProfiles20261222120000,
       AutomationsAgents20261223090000,
+      UserPreferencesDocumentsView20261224090000,
     ],
     migrationsTableName: 'migrations',
     synchronize: false,

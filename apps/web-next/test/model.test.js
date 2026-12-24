@@ -10,6 +10,7 @@ import {
   amountOf,
   dates,
   docStatus,
+  documentsPath,
   folderPath,
   needsLook,
   sums,
@@ -151,4 +152,12 @@ test('ready-made automations run once their parameters are set, and the preview 
     describeCondition(high, { subject: 'f:s1:due', operator: 'soon', value: 14 }, refs),
     'Fällig am (Rechnung) liegt in höchstens 14 Tagen'
   );
+});
+
+test('Dokumente opens the view chosen last, and the list when there is none', () => {
+  assert.equal(documentsPath({ documentsView: 'deadlines' }), 'deadlines');
+  assert.equal(documentsPath({ documentsView: 'list' }), 'documents');
+  assert.equal(documentsPath({ documentsView: null }), 'documents');
+  assert.equal(documentsPath({}), 'documents');
+  assert.equal(documentsPath({ documentsView: 'grid' }), 'documents');
 });

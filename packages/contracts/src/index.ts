@@ -1017,6 +1017,8 @@ export { SOURCE_CONNECTOR_PLUGIN_IDS, isSourceConnectorPluginId } from './featur
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type UiLocale = 'de' | 'en';
+/** The views on the documents; the last one a person chose is kept for them. */
+export type DocumentsView = 'list' | 'folders' | 'data' | 'deadlines';
 
 export interface UserSettingsDto {
   preferredExtractorEngine: ExtractorEngineId | string;
@@ -1029,6 +1031,7 @@ export interface UserSettingsDto {
   fieldExtractionRequiredLabelIds?: string[];
   themePreference?: ThemePreference;
   locale?: UiLocale | null;
+  documentsView?: DocumentsView | null;
 }
 
 export interface UpdateUserSettingsRequest {
@@ -1039,6 +1042,7 @@ export interface UpdateUserSettingsRequest {
   advancedFeaturesEnabled?: boolean;
   themePreference?: ThemePreference;
   locale?: UiLocale | null;
+  documentsView?: DocumentsView;
 }
 
 export type LabelAutoAssignPreset = 'off' | 'cautious' | 'normal';

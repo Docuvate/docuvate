@@ -25,7 +25,7 @@ import { nav } from '../../lib/router.js';
 import { usePersisted } from '../../lib/store.js';
 import { useApp } from '../../state/context.js';
 import { STAGES } from '../../state/fieldTypes.js';
-import { needsLook } from '../../state/model.js';
+import { documentsPath, needsLook } from '../../state/model.js';
 import { LABELS, SCHEMAS } from '../../state/workspace.js';
 import { Inspector } from './Inspector.js';
 import { MlSuggestions } from './MlSuggestions.js';
@@ -748,7 +748,7 @@ export function Editor({ docId, focusKey }) {
   <div class="ed">
     <div class="edhead">
       <${IconBtn} n="menu" label="Menü öffnen" class="only-s" onClick=${() => A.setNavOpen(true)} />
-      <a class="icon-btn" href=${BASE + 'documents'} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
+      <a class="icon-btn" href=${BASE + documentsPath(S.settings)} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
       <h2>${doc.title}</h2><${Badge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<span class="badge b-warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</span>` : null}
       <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
@@ -765,7 +765,7 @@ export function Editor({ docId, focusKey }) {
         }}><${Icon} n=${expert ? 'check' : 'pencil-ruler'} s=${14} />${expert ? 'Fertig' : 'Bearbeiten'}</button>
         ${expert ? null : html`<button class="icon-btn" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} aria-label="Werte ein/aus" title="Werte ( ] )"><${Icon} n="panel-right" /></button>`}
         <button class="icon-btn" title="Dokument löschen" aria-label="Dokument löschen" onClick=${() => {
-          A.askDeleteDocs([doc.id], () => nav('documents'));
+          A.askDeleteDocs([doc.id], () => nav(documentsPath(S.settings)));
         }}><${Icon} n="trash-2" /></button>
       </span>
     </div>

@@ -15,5 +15,6 @@ export function toUserSettingsResponseDto(
     fieldExtractionRequiredLabelIds: row.fieldExtractionRequiredLabelIds,
     themePreference: row.themePreference,
     locale: row.locale,
+    documentsView: row.documentsView,
   };
 }
