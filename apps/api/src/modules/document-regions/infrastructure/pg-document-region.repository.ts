@@ -356,7 +356,7 @@ export async function remapActiveRegionsOnClient(
   irSha256Hex: string
 ): Promise<void> {
   const active = await client.query(
-    `SELECT r.id, r.role, r.page, r.x0, r.y0, r.x1, r.y1, r.ir_sha256, r.bound_text
+    `SELECT r.id, r.page, r.x0, r.y0, r.x1, r.y1, r.ir_sha256, r.bound_text
      FROM document_regions r
      WHERE r.document_id = $1 AND r.superseded_by IS NULL`,
     [documentId]
@@ -404,29 +404,14 @@ export async function remapActiveRegionsOnClient(
         [regionId, uniqueBlockIndexes(remapped.tokens)]
       );
     }
-    // A located value follows its words; tables, blocks and dismissed areas keep the place a person
-    // gave them.
-    const snapped = parseRole(row.role) === 'field' ? remapped.snappedRect : null;
+    // Every region keeps the place a person gave it; only the words found there are read again.
     await client.query(
       `UPDATE document_regions
        SET ir_sha256 = $2,
            needs_review = $3,
-           bound_text = $4,
-           x0 = COALESCE($5, x0),
-           y0 = COALESCE($6, y0),
-           x1 = COALESCE($7, x1),
-           y1 = COALESCE($8, y1)
+           bound_text = $4
        WHERE id = $1`,
-      [
-        regionId,
-        irSha256,
-        remapped.textChanged || remapped.tokens.length === 0,
-        remapped.nextText,
-        snapped?.x0 ?? null,
-        snapped?.y0 ?? null,
-        snapped?.x1 ?? null,
-        snapped?.y1 ?? null,
-      ]
+      [regionId, irSha256, remapped.textChanged || remapped.tokens.length === 0, remapped.nextText]
     );
   }
 }

@@ -172,7 +172,10 @@ export class ApplyFieldCorrectionUseCase {
     const currentValue = currentField?.value ?? '';
 
     const resolved = this.resolveSelection(body, existing, tokens);
-    const nextValue = this.nextValue(body, resolved.tokens, currentValue);
+    const nextValue =
+      currentValue && this.marksSameWords(body, existing, resolved, tokens)
+        ? currentValue
+        : this.nextValue(body, resolved.tokens, currentValue);
     const beforePayload = existing
       ? canonicalRegionPayload({
           role: 'field',
@@ -366,8 +369,9 @@ export class ApplyFieldCorrectionUseCase {
     });
     if (drawn) {
       const selected = tokensInsideRect(pageTokens, drawn);
-      const snapped = snapRectToTokenHull(selected) ?? drawn;
-      return { page, rect: snapped, tokens: selected };
+      // The marking stays where the person drew it. Word boxes inside a line are only estimated, so
+      // pulling the marking onto them would undo every manual adjustment.
+      return { page, rect: drawn, tokens: selected };
     }
     if (body.blockIndexes && body.blockIndexes.length > 0) {
       const selected = pageTokens.filter((token) => body.blockIndexes?.includes(token.blockIndex));
@@ -387,6 +391,26 @@ export class ApplyFieldCorrectionUseCase {
       return { page: 1, rect: { x0: 0, y0: 0, x1: 0.001, y1: 0.001 }, tokens: [] };
     }
     throw new ValidationError('documents.selectionRequired');
+  }
+
+  /** A marking that only moved around the same words says nothing new about the value. */
+  private marksSameWords(
+    body: ApplyFieldCorrectionRequest,
+    existing: DocumentRegionRecord | null,
+    resolved: { page: number; tokens: LayoutToken[] },
+    tokens: LayoutToken[]
+  ): boolean {
+    if (body.op !== 'reanchor' || body.valueOverride != null || existing?.page !== resolved.page) {
+      return false;
+    }
+    const before = tokensInsideRect(
+      tokens.filter((token) => token.page === existing.page),
+      existing
+    );
+    return (
+      before.length === resolved.tokens.length &&
+      before.every((token, index) => token === resolved.tokens[index])
+    );
   }
 
   private nextValue(

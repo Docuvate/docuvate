@@ -410,6 +410,60 @@ describe('document regions (Testcontainers Postgres)', () => {
       });
     });
 
+    it('keeps a moved or resized field marking as drawn, and its value while the words stay', async () => {
+      const id = randomUUID();
+      await pool.query(
+        `INSERT INTO documents (id, user_id, filename, mime_type, storage_key, status)
+         VALUES ($1, $2, 'move.pdf', 'application/pdf', 'k3', 'ready')`,
+        [id, userId]
+      );
+      const ir = sampleIr('Docuvate Businessplan');
+      await pool.query(
+        `INSERT INTO document_layout_ir (document_id, version, ir, ir_sha256)
+         VALUES ($1, 1, $2::jsonb, decode($3, 'hex'))`,
+        [id, JSON.stringify(ir), hashLayoutIrHex(ir)]
+      );
+      const fields = new ApplyFieldCorrectionUseCase(
+        documents,
+        regions,
+        new PgExtractionFieldFeedbackRepository(pool),
+        authorization
+      );
+      const put = async (
+        op: 'create' | 'reanchor',
+        box: { x0: number; y0: number; x1: number; y1: number },
+        valueOverride?: string
+      ) => {
+        const res = await fields.execute(id, userId, subject(), {
+          id: randomUUID(),
+          op,
+          fieldKey: 'global:firma',
+          page: 1,
+          ...box,
+          valueOverride,
+        });
+        for (const edge of ['x0', 'y0', 'x1', 'y1'] as const) {
+          expect(res.region?.[edge]).toBeCloseTo(box[edge], 5);
+        }
+        const doc = await documents.findByIdForUser(id, userId);
+        return doc?.extraction?.fields.find((f) => f.key === 'global:firma')?.value;
+      };
+      // The value was typed by hand and differs from the printed word.
+      const box = { x0: 0.2, y0: 0.3, x1: 0.25, y1: 0.34 };
+      expect(await put('create', box, 'Docuvate GmbH')).toBe('Docuvate GmbH');
+      expect(await put('reanchor', { ...box, x0: 0.19, y0: 0.29 })).toBe('Docuvate GmbH');
+      const wide = { x0: 0.19, y0: 0.29, x1: 0.35, y1: 0.35 };
+      expect(await put('reanchor', wide)).toBe('Docuvate Businessplan');
+      // Undo brings back the place together with its value.
+      expect(await put('reanchor', box, 'Docuvate GmbH')).toBe('Docuvate GmbH');
+      expect(await put('reanchor', wide)).toBe('Docuvate Businessplan');
+
+      // A new analysis reads the words again but leaves the marking where the person put it.
+      await regions.remapActiveRegions(id, layoutTokensFromIr(ir), hashLayoutIrHex(ir));
+      const kept = await regions.findActiveFieldRegion(id, 'global:firma');
+      expect(kept?.x1).toBeCloseTo(0.35, 5);
+    });
+
     it('saves manual fields and tables of a document without a recognized layout', async () => {
       const bareId = randomUUID();
       await pool.query(

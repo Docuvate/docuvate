@@ -71,7 +71,8 @@ function structure(o) {
   return { headerRows, footerRows, rowRoles, merges };
 }
 
-/** Creates or updates the region behind an editor object; returns the server region. */
+/** Creates or updates the region behind an editor object; returns the server region. The value of a
+ * field comes from the marked words unless the object carries one (`value`). */
 export async function saveObject(docId, o) {
   if (o.type === 'table') {
     const created = await api(`/documents/${docId}/table-corrections`, {
@@ -90,7 +91,7 @@ export async function saveObject(docId, o) {
   if (o.type === 'field') {
     const res = await api(`/documents/${docId}/corrections`, {
       method: 'POST',
-      body: { id: uuid(), op: o.regionId ? 'reanchor' : 'create', fieldKey: o.apiKey ?? o.key, beforeRegionId: o.regionId ?? null, ...rect(o) },
+      body: { id: uuid(), op: o.regionId ? 'reanchor' : 'create', fieldKey: o.apiKey ?? o.key, beforeRegionId: o.regionId ?? null, ...rect(o), valueOverride: o.value },
     });
     return res?.region ?? null;
   }
