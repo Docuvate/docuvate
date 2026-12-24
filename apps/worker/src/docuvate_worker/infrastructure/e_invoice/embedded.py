@@ -32,5 +32,5 @@ def read_embedded_e_invoice(pdf: bytes) -> EInvoice | None:
                 return invoice
     except Exception as exc:
         # Damaged or encrypted attachments must not cost the document its page text.
-        logger.warning("e_invoice_attachment_unreadable type=%s", type(exc).__name__)
+        logger.warning("e_invoice_attachment_unreadable type=%s", type(exc).__name__, exc_info=exc)
     return None

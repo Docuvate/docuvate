@@ -45,6 +45,7 @@ _UBL_CREDIT_NOTE = "{urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2}C
 _TEXT_MAX = 10_000
 # Bounded length: Decimal would expand an exponent such as 1E999999 to a million digits.
 _DECIMAL = re.compile(r"[+-]?(\d{1,24}(\.\d{0,12})?|\.\d{1,12})")
+_DAYS = re.compile(r"\d{1,4}", re.ASCII)
 # Cash discount as XRechnung writes it into the payment terms (BT-20), one per line.
 _SKONTO = re.compile(
     r"^#SKONTO#TAGE=(\d{1,4})#PROZENT=(\d{1,3}\.\d{2})"
@@ -218,7 +219,7 @@ def _cii_payment(settlement: Element | None, issue_date: str | None) -> EInvoice
             percent
             and period is not None
             and period.get("unitCode") == "DAY"
-            and re.fullmatch(r"\d{1,4}", days, re.ASCII)
+            and _DAYS.fullmatch(days)
         ):
             basis = _number(node, "BasisAmount")
             discounts.append(_cash_discount(percent, int(days), basis, issue_date))
