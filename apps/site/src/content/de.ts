@@ -19,6 +19,7 @@ export const deContent: SiteContent = {
     product: 'Produkt',
     developers: 'Entwickler',
     assistants: 'Für KI',
+    legal: 'Rechtliches',
     privacy: 'Datenschutz',
     imprint: 'Impressum',
     license: 'Lizenz',
@@ -411,7 +412,14 @@ export const deContent: SiteContent = {
     pagesLabel: 'Seiten in diesem Bereich',
   },
   apiPage: {
-    lead: 'HTTP-Schnittstelle für Dokumente, Labels und Ordner. Vertrag: `GET /v1/openapi.json` auf Ihrer Instanz, dieselbe Beschreibung wie in der [interaktiven API-Referenz](/docs/api).',
+    lead: 'HTTP-Schnittstelle für Dokumente, Labels und Ordner, für Automatisierung und eigene Programme. Version 1 ist stabil. Ihre Instanz liefert dieselbe Beschreibung unter `GET /v1/openapi.json`.',
+    addressLabel: 'Adresse',
+    addressNote: 'Mit der Domain Ihrer Instanz.',
+    authLabel: 'Anmeldung',
+    authNote: 'Mit einem [Zugriffsschlüssel](/docs/service-schluessel) aus den Einstellungen.',
+    contractLabel: 'Beschreibung',
+    contractDownload: 'OpenAPI-Dokument herunterladen',
+    contractNote: 'OpenAPI 3.1 als JSON, auch für Codegeneratoren.',
   },
   sdks: {
     meta: {

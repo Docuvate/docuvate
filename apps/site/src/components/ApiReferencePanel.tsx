@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { ApiReferenceReact } from '@scalar/api-reference-react';
 import '@scalar/api-reference-react/style.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { scheduleApiPageScrollSync } from '../lib/apiPageScroll';
 import '../styles/scalar-site-overrides.css';
@@ -19,7 +19,6 @@ import {
   scalarLocaleCustomCss,
   scalarReferenceOptions,
 } from '../lib/scalarSiteLocale';
-import { buildScalarCustomCss } from '../lib/scalarSiteTheme';
 
 export function ApiReferencePanel() {
   const { hash } = useLocation();
@@ -33,6 +32,12 @@ export function ApiReferencePanel() {
       ? `${import.meta.env.BASE_URL}openapi.en.json`
       : `${import.meta.env.BASE_URL}openapi.json`;
   const tagSlug = hash.match(/^#tag\/([^/]+)/i)?.[1] ?? '';
+
+  // Scalar starts from its own stored value or the system setting, not from the configuration.
+  // Layout effects run before it mounts, so it starts in the theme chosen on the site.
+  useLayoutEffect(() => {
+    window.localStorage.setItem('colorMode', theme);
+  }, [theme]);
 
   useEffect(() => {
     scheduleApiPageScrollSync();
@@ -59,7 +64,7 @@ export function ApiReferencePanel() {
   return (
     <div
       ref={embedRef}
-      className={`scalar-embed scalar-embed-locale-${locale}${isDark ? ' scalar-embed-dark' : ' scalar-embed-light'}`}
+      className={`site-container scalar-embed scalar-embed-locale-${locale}${isDark ? ' scalar-embed-dark' : ' scalar-embed-light'}`}
     >
       <ApiReferenceReact
         key={`${locale}-${tagSlug}`}
@@ -76,7 +81,8 @@ export function ApiReferencePanel() {
           ],
           layout: 'modern',
           hideDarkModeToggle: true,
-          customCss: buildScalarCustomCss(scalarLocaleCustomCss(locale)),
+          customCss: scalarLocaleCustomCss(locale),
+          withDefaultFonts: false,
           ...scalarReferenceOptions(locale),
         }}
       />

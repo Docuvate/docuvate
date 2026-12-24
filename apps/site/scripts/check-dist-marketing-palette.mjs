@@ -11,7 +11,7 @@ const legacyIndigo = [/#2f3e8c/i, /#253274/i, /#3d4fa8/i, /#3b82f6/i];
 const scalarDefaultBlue = [/#0099ff/i, /#2b8cff/i, /#007bff/i];
 
 /** Matches scalar-site-overrides.css (comment may be dropped by minifiers). */
-const SCALAR_OVERRIDE_NEEDLE = '.scalar-embed-light .scalar-app';
+const SCALAR_OVERRIDE_NEEDLE = '--scalar-color-accent: var(--dv-color-accent)';
 
 function readDocsApiStylesheet() {
   const apiHtmlPath = join(distRoot, 'docs', 'api', 'index.html');
@@ -60,12 +60,9 @@ if (apiCss && statSync(apiCss, { throwIfNoEntry: false })) {
   const css = readFileSync(apiCss, 'utf8');
   const markerIdx = css.indexOf(SCALAR_OVERRIDE_NEEDLE);
   if (markerIdx === -1) {
-    hits.push(`${apiCss}: missing Scalar c1 override selectors (${SCALAR_OVERRIDE_NEEDLE})`);
+    hits.push(`${apiCss}: missing Scalar mapping to the site accent (${SCALAR_OVERRIDE_NEEDLE})`);
   } else {
     const overrides = css.slice(markerIdx);
-    if (!/#cb3a00/i.test(overrides) || !/#e96f49/i.test(overrides)) {
-      hits.push(`${apiCss}: scalar overrides missing c1 accent hex`);
-    }
     for (const re of scalarDefaultBlue) {
       if (re.test(overrides)) {
         hits.push(`${apiCss}: scalar override section contains default blue ${re}`);

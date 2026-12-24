@@ -167,6 +167,7 @@ function enhanceSpec(spec, meta, locale) {
   const next = structuredClone(spec);
   next.info = { ...next.info, ...meta.info };
 
+  const untranslated = [];
   const renameTag = (name) => meta.tagRenames[name] ?? name;
 
   for (const pathItem of Object.values(next.paths ?? {})) {
@@ -178,8 +179,17 @@ function enhanceSpec(spec, meta, locale) {
       const summaryOverride = meta.pathSummaries[method.operationId];
       const descriptionOverride = meta.pathDescriptions?.[method.operationId];
       if (summaryOverride) method.summary = summaryOverride;
+      else if (locale === 'de') untranslated.push(method.operationId);
       if (descriptionOverride) method.description = descriptionOverride;
+      for (const param of method.parameters ?? []) {
+        const text = meta.parameterDescriptions?.[param.description];
+        if (text) param.description = text;
+      }
     }
+  }
+
+  if (untranslated.length > 0) {
+    console.warn(`Operations without a German summary: ${untranslated.join(', ')}`);
   }
 
   const usedTagNames = new Set();
@@ -194,14 +204,15 @@ function enhanceSpec(spec, meta, locale) {
 
   const tagEntries = Object.entries(meta.tagDescriptions)
     .filter(([name]) => usedTagNames.has(name))
-    .map(([name, description]) => {
-      const entry = { name, description };
-      const displayName = meta.tagDisplayNames?.[name];
-      if (displayName) {
-        entry['x-displayName'] = displayName;
-      }
-      return entry;
-    });
+    .map(([name, description]) => ({ name, description }));
+
+  // a group without a name of its own would show its raw identifier in the reference
+  const unnamed = [...usedTagNames].filter((name) => !meta.tagDescriptions[name]);
+  if (unnamed.length > 0) {
+    throw new Error(
+      `OpenAPI tags without name and description in site-public-metadata (${locale}): ${unnamed.join(', ')}`
+    );
+  }
 
   next.tags = tagEntries;
 
