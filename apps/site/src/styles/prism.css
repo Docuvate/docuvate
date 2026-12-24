@@ -366,10 +366,6 @@
   gap: var(--dv-space-xs);
 }
 
-.prism-example-fields .btn {
-  padding-inline: var(--dv-space-sm);
-}
-
 .prism-example-confirmed {
   display: flex;
   align-items: center;

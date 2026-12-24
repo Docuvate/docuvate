@@ -7,6 +7,7 @@ import '@docuvate/tokens/css';
 import '@docuvate/tokens/themes.css';
 import '@docuvate/web-next/src/components/select.css';
 import '@docuvate/web-next/src/styles.css';
+import '@docuvate/web-next/src/components/controls.css';
 import '@docuvate/web-next/src/ui.css';
 import '@docuvate/web-next/src/components/codeBlock.css';
 import './preview.css';

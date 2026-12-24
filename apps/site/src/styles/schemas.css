@@ -50,52 +50,6 @@
   margin-bottom: var(--dv-space-md);
 }
 
-.schemas-search {
-  display: flex;
-  flex: 1 1 16rem;
-  gap: var(--dv-space-xs);
-  align-items: center;
-  max-width: 22rem;
-  padding: var(--dv-space-xs) var(--dv-space-sm);
-  border: 1px solid var(--landing-card-border);
-  border-radius: var(--dv-radius-md);
-  background: var(--landing-card-bg);
-}
-
-.schemas-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.schemas-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--dv-space-xs);
-}
-
-.schemas-chips button {
-  padding: var(--dv-space-2xs) var(--dv-space-sm);
-  border: 1px solid var(--landing-card-border);
-  border-radius: var(--dv-radius-chip);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--dv-font-size-sm);
-  cursor: pointer;
-}
-
-.schemas-chips button.on {
-  border-color: var(--landing-vivid);
-  background: color-mix(in oklch, var(--landing-vivid) 14%, transparent);
-  color: var(--landing-vivid-link);
-  font-weight: var(--dv-font-weight-semibold);
-}
-
 .schemas-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
@@ -255,36 +209,10 @@
   font-weight: var(--dv-font-weight-regular);
 }
 
-.labels-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--dv-space-2xs);
-  margin-top: var(--dv-space-xs);
-}
-
-.labels-chip {
-  display: inline-flex;
-  gap: var(--dv-space-2xs);
-  align-items: center;
-  padding: var(--dv-space-3xs) var(--dv-space-xs);
-  border: 1px solid var(--landing-card-border);
-  border-radius: var(--dv-radius-chip);
-  font-size: var(--dv-font-size-xs);
-}
-
 .labels-more {
   align-self: center;
   font-size: var(--dv-font-size-xs);
   opacity: 0.7;
-}
-
-.labels-dot {
-  display: inline-block;
-  flex: none;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: var(--dv-radius-chip);
-  vertical-align: middle;
 }
 
 .trust-grid {
@@ -314,12 +242,6 @@
   padding-left: var(--dv-space-lg);
   font-size: var(--dv-font-size-md);
   line-height: var(--dv-font-line-height-normal);
-}
-
-.trust-page .schemas-actions .btn {
-  display: inline-flex;
-  gap: var(--dv-space-xs);
-  align-items: center;
 }
 
 .automation-flow {
@@ -353,4 +275,8 @@
     padding-inline: var(--dv-space-xs);
     font-size: var(--dv-font-size-sm);
   }
+}
+
+.schemas-card .chips {
+  margin-top: var(--dv-space-xs);
 }

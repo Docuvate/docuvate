@@ -197,7 +197,7 @@ export function HeroDemo({
             </p>
             {value !== SAMPLE ? <p>{demo.corrected}</p> : null}
             <div className="lp-ask-actions">
-              <Link className="btn btn-primary landing-btn-primary" to={betaPath}>
+              <Link className="btn primary" to={betaPath}>
                 {demo.cta}
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
@@ -232,7 +232,7 @@ export function HeroDemo({
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                 />
-                <button type="submit" className="btn btn-primary landing-btn-primary">
+                <button type="submit" className="btn primary">
                   {demo.save}
                 </button>
               </form>
@@ -243,14 +243,10 @@ export function HeroDemo({
                 </p>
                 <p>{demo.reason}</p>
                 <div className="lp-ask-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary landing-btn-primary"
-                    onClick={() => go('done')}
-                  >
+                  <button type="button" className="btn primary" onClick={() => go('done')}>
                     {demo.yes}
                   </button>
-                  <button type="button" className="btn btn-secondary" onClick={() => go('edit')}>
+                  <button type="button" className="btn" onClick={() => go('edit')}>
                     {demo.change}
                   </button>
                 </div>

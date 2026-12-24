@@ -17,7 +17,7 @@ export default {
   argTypes: {
     kind: {
       control: 'select',
-      options: ['', 'primary', 'ghost', 'danger', 'danger solid'],
+      options: ['', 'primary', 'ghost', 'danger', 'danger solid', 'primary lg', 'sm'],
       text: { de: 'Wichtigkeit der Aktion', en: 'How important the action is' },
     },
     icon: {
@@ -58,6 +58,16 @@ export const Ghost = {
   parameters: {
     text: { de: ['Zurückhaltend'], en: ['Quiet'] },
     samples: { de: { label: 'Mehr anzeigen' }, en: { label: 'Show more' } },
+  },
+};
+export const Large = {
+  args: { kind: 'primary lg' },
+  parameters: {
+    text: {
+      de: ['Groß', 'Für den einen Schritt, zu dem eine Seite der Website einlädt.'],
+      en: ['Large', 'For the one step a page of the website invites to.'],
+    },
+    samples: { de: { label: 'Auf die Warteliste' }, en: { label: 'Join the waitlist' } },
   },
 };
 export const Danger = {

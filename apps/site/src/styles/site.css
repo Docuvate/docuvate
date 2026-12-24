@@ -1,9 +1,10 @@
 @import './global.css';
 @import './palettes.css';
+@import '@docuvate/web-next/src/components/controls.css';
+@import '@docuvate/web-next/src/components/select.css';
 @import './components.css';
 @import './pages.css';
 @import '@docuvate/web-next/src/components/codeBlock.css';
-@import '@docuvate/web-next/src/components/select.css';
 @import './code-blocks.css';
 @import './docs-toc.css';
 @import './docs-refresh.css';

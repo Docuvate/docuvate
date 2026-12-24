@@ -25,7 +25,7 @@ for (const [path, field, choice] of [
     await expect(form.getByRole('combobox', { name: field })).toContainText(choice);
     await form.locator('input[type="email"]').fill('someone@example.org');
     await form.locator('input[name="consent"]').check();
-    await form.locator('button.btn-primary').click();
+    await form.locator('button.btn.primary').click();
     await expect(page.locator('.lp-wl-ok')).toBeVisible();
     expect(sent).toMatchObject({ volume: '50to500', locale: path === '/' ? 'de' : 'en' });
   });

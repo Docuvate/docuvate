@@ -140,13 +140,7 @@
   margin-top: var(--dv-space-xl);
 }
 
-.lp-actions .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--dv-space-xs);
-}
-
-.lp-hero-copy .btn-primary {
+.lp-hero-copy .btn.primary {
   box-shadow: 0 0.5rem 2rem oklch(66% 0.19 42deg / 50%);
 }
 
@@ -510,7 +504,7 @@
   width: 100%;
   min-height: var(--dv-control-height-lg);
   padding: var(--dv-space-xs) var(--dv-space-sm);
-  border: 1px solid var(--landing-btn-secondary-border);
+  border: 1px solid var(--dv-color-border-strong);
   border-radius: var(--dv-radius-md);
   background: var(--landing-hero-bg);
   color: inherit;
@@ -941,18 +935,6 @@
   box-shadow: 0 0 0 3px var(--lp-accent-soft);
 }
 
-.lp-edition-tag {
-  align-self: flex-start;
-  margin: 0;
-  padding: var(--dv-space-2xs) var(--dv-space-xs);
-  border-radius: var(--dv-radius-lg);
-  font-size: var(--dv-font-size-xs);
-  font-weight: var(--dv-font-weight-bold);
-  letter-spacing: var(--dv-font-tracking-normal);
-  color: var(--lp-accent-text);
-  background: var(--lp-accent-soft);
-}
-
 .lp-edition h3 {
   margin: var(--dv-space-md) 0 var(--dv-space-md);
   font-size: var(--dv-font-size-title);
@@ -978,6 +960,11 @@
   flex: none;
   margin-top: var(--dv-space-2xs);
   color: var(--lp-accent-text);
+}
+
+.lp-edition .badge {
+  align-self: flex-start;
+  margin: 0;
 }
 
 .lp-edition .btn {

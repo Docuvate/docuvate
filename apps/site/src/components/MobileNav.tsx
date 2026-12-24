@@ -13,15 +13,9 @@ type MobileNavProps = {
   onLanding?: boolean;
   ctaTo: string;
   ctaLabel: string;
-  ctaLandingPrimary?: boolean;
 };
 
-export function MobileNav({
-  onLanding = false,
-  ctaTo,
-  ctaLabel,
-  ctaLandingPrimary = false,
-}: MobileNavProps) {
+export function MobileNav({ onLanding = false, ctaTo, ctaLabel }: MobileNavProps) {
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -119,7 +113,7 @@ export function MobileNav({
                 </a>
               </div>
               <Link
-                className={`btn btn-primary mobile-nav-cta${ctaLandingPrimary ? ' landing-btn-primary' : ''}`}
+                className="btn primary lg mobile-nav-cta"
                 to={ctaTo}
                 onClick={() => setOpen(false)}
               >
@@ -136,9 +130,7 @@ export function MobileNav({
       <button
         ref={toggleRef}
         type="button"
-        className={`icon-btn mobile-nav-toggle icon-btn-touch${onLanding ? ' icon-btn-on-hero' : ''}${
-          open ? ' mobile-nav-toggle-open' : ''
-        }`}
+        className="icon mobile-nav-toggle"
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         aria-label={open ? closeLabel : menuLabel}

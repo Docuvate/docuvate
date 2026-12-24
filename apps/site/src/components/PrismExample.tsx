@@ -96,7 +96,7 @@ export function PrismExample({ text }: { text: PrismContent['example'] }) {
               <button
                 key={name}
                 type="button"
-                className={`btn ${i === field ? 'btn-primary' : 'btn-secondary'}`}
+                className="btn"
                 aria-pressed={i === field}
                 onClick={() => setField(i)}
               >
