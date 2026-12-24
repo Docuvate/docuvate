@@ -418,6 +418,7 @@ export const enContent: SiteContent = {
     contractDownload: 'Download OpenAPI document',
     contractNote: 'OpenAPI 3.1 as JSON, also for code generators.',
   },
+  designPage: { open: 'Open in Storybook' },
   sdks: {
     meta: {
       title: 'Docuvate SDKs',

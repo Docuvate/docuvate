@@ -1,0 +1,36 @@
+Alles hier ist der echte Code der Web-App, keine Nachbildung. Ändert sich ein Token oder ein Baustein, ändert sich auch diese Seite.
+
+| Bereich                                       | Inhalt                                           |
+| --------------------------------------------- | ------------------------------------------------ |
+| **Überblick**                                 | Gestaltung, Sprache, Barrierefreiheit und Themes |
+| **Grundlagen**                                | Alle Design-Tokens und Symbole                   |
+| **Eingaben**, **Informationen**, **Overlays** | Die Bausteine, geordnet nach ihrem Zweck         |
+| **Aufbau**                                    | Wie aus Bausteinen eine Seite wird               |
+
+## Ausprobieren
+
+- Die Beispiele lassen sich bedienen, mit der Maus und mit der Tastatur.
+- Bei manchen Bausteinen ändern Sie unter „Eigenschaften“ Text und Art.
+- Hell und Dunkel folgen der Einstellung oben auf der Seite.
+
+## Die Gestaltung ändern
+
+1. Den Wert in `packages/tokens` ändern oder den Baustein in `apps/web-next`.
+2. Die betroffenen Beispiele in jedem Theme ansehen. Ein neuer Baustein oder Zustand bekommt ein eigenes Beispiel.
+3. Die Prüfungen starten:
+
+```bash
+pnpm --filter @docuvate/tokens test
+pnpm --filter @docuvate/storybook build
+pnpm --filter @docuvate/storybook test:browser
+```
+
+Tokens, Bausteine und Beispiele ändern sich im selben Pull Request.
+
+## Ein Beispiel schreiben
+
+- Den Baustein aus `@docuvate/web-next/src/…` importieren und nie nachbauen.
+- Sagen, wann man ihn verwendet und wofür er nicht gedacht ist.
+- Ein Beispiel je Zustand, den jemand gestalten muss: Standard, Fehler, gesperrt, leer, langer Text.
+- Alle Texte auf Deutsch und Englisch schreiben.
+- Nur erfundene Daten verwenden, denn dieses Repository ist öffentlich.

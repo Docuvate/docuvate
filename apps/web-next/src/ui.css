@@ -286,8 +286,9 @@ select:where(.input, .status select) {
 .badge.ok {
   color: var(--dv-color-ok);
 }
-.badge.warn {
-  color: var(--dv-color-warn);
+/* The strong tone: the plain one is too light on this background. */
+.badge:is(.warn, .b-warn) {
+  color: var(--dv-color-warn-strong);
 }
 .badge.err {
   color: var(--dv-color-error-text);
@@ -536,7 +537,7 @@ label.row {
 .pop.wide.up {
   border-radius: var(--dv-radius-control) var(--dv-radius-control) 0 0;
 }
-.pop > button {
+.pop > [role='menu'] > button {
   width: 100%;
   min-height: var(--dv-control-height-md);
   padding: var(--dv-space-2xs) var(--dv-space-xs);
@@ -548,15 +549,15 @@ label.row {
   gap: var(--dv-space-xs);
   text-align: left;
 }
-.pop > button > span:not(.cdot) {
+.pop > [role='menu'] > button > span:not(.cdot) {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.pop > button:hover:not(:disabled),
-.pop > button:focus-visible {
+.pop > [role='menu'] > button:hover:not(:disabled),
+.pop > [role='menu'] > button:focus-visible {
   background: var(--dv-color-bg-muted);
 }
-.pop > button:disabled {
+.pop > [role='menu'] > button:disabled {
   opacity: 0.45;
 }
 .pop .red {

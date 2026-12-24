@@ -1,0 +1,38 @@
+Everything here is the real code of the web app, not a copy. When a token or a component changes, this page changes with it.
+
+| Section                                  | What it holds                                          |
+| ---------------------------------------- | ------------------------------------------------------ |
+| **Overview**                             | The design language, wording, accessibility and themes |
+| **Foundations**                          | Every design token and icon                            |
+| **Forms**, **Information**, **Overlays** | The components, grouped by what they are for           |
+| **Layout**                               | How components make up a page                          |
+
+## Trying things out
+
+- The examples work, with the mouse and with the keyboard.
+- For some components, “Properties” lets you change the text and the kind.
+- Light and dark follow the setting at the top of the page.
+
+The app itself is in German for now. Words that a component brings along, such as the state of a document, therefore appear in German here too.
+
+## Changing the design
+
+1. Change the value in `packages/tokens`, or the component in `apps/web-next`.
+2. Look at the affected examples in every theme. A new component or state gets its own example.
+3. Run the checks:
+
+```bash
+pnpm --filter @docuvate/tokens test
+pnpm --filter @docuvate/storybook build
+pnpm --filter @docuvate/storybook test:browser
+```
+
+Tokens, components and examples change in the same pull request.
+
+## Writing an example
+
+- Import the component from `@docuvate/web-next/src/…` and never rebuild it.
+- Say when to use it and what it is not for.
+- One example per state that someone has to design for: default, error, disabled, empty, long text.
+- Write every text in German and English.
+- Use made-up data only, because this repository is public.

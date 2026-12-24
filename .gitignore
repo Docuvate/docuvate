@@ -37,6 +37,7 @@ bench/cited-chat-eval-latest.json
 # Environment
 .env
 .env.local
+apps/site/public/storybook/
 apps/site/scripts/.screenshot-auth.json
 apps/site/scripts/.screenshot-manifest.json
 apps/site/scripts/.screenshot-chat-marketing.json

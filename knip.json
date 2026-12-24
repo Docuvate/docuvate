@@ -31,6 +31,7 @@
   },
   "ignoreWorkspaces": [
     "apps/site",
+    "apps/storybook",
     "apps/worker",
     "apps/sftp-ingest",
     "e2e",

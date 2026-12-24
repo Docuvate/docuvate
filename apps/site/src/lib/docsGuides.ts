@@ -5,10 +5,10 @@
  * Every written docs page with its German and English address. Routes, page titles, prerendering
  * and the language switch all read this list.
  *
- * The docs have two areas: `cloud` explains concepts and everyday use, `technical` covers
- * self-hosting and development. Each page belongs to exactly one.
+ * The docs have three areas: `cloud` explains concepts and everyday use, `technical` covers
+ * self-hosting and development, `design` is the Storybook. Each page belongs to exactly one.
  */
-export type DocsArea = 'cloud' | 'technical';
+export type DocsArea = 'cloud' | 'technical' | 'design';
 
 export const DOCS_GUIDES = [
   { key: 'gettingStarted', area: 'cloud', de: '/docs/erste-schritte', en: '/docs/getting-started' },
@@ -53,6 +53,7 @@ export type DocsGuideKey = (typeof DOCS_GUIDES)[number]['key'];
 /** Area of a docs address without locale prefix; the comparison pages count as cloud docs. */
 export function docsAreaOf(path: string): DocsArea {
   const p = path.replace(/\/$/, '');
+  if (/^\/docs\/design(\/|$)/.test(p)) return 'design';
   if (/^\/docs\/(api|sdks)(\/|$)/.test(p)) return 'technical';
   return DOCS_GUIDES.find((g) => g.de === p || g.en === p)?.area ?? 'cloud';
 }

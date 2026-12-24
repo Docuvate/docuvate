@@ -234,5 +234,7 @@ export type SiteContent = {
     contractDownload: string;
     contractNote: string;
   };
+  /** The embedded Storybook; `open` links to it in full size. */
+  designPage: { open: string };
   sdks: SdkContent;
 };

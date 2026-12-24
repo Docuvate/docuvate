@@ -1,0 +1,266 @@
+[
+  {
+    "de": "Überblick",
+    "en": "Overview",
+    "pages": [
+      {
+        "slug": "introduction",
+        "id": "overview-introduction",
+        "de": {
+          "title": "Designsystem",
+          "lead": "Farben, Schrift, Bausteine und Themes von Docuvate zum Ansehen und Ausprobieren."
+        },
+        "en": {
+          "title": "Design system",
+          "lead": "The colours, type, components and themes of Docuvate, to look at and try out."
+        }
+      },
+      {
+        "slug": "language",
+        "id": "overview-design-language",
+        "de": {
+          "title": "Gestaltung",
+          "lead": "Fünf Grundsätze, nach denen Docuvate aussieht und sich verhält."
+        },
+        "en": {
+          "title": "Design language",
+          "lead": "Five principles behind how Docuvate looks and behaves."
+        }
+      },
+      {
+        "slug": "voice",
+        "id": "overview-voice-and-tone",
+        "de": {
+          "title": "Sprache und Ton",
+          "lead": "So schreibt Docuvate: ruhig, genau und in einfachen Worten."
+        },
+        "en": {
+          "title": "Voice and tone",
+          "lead": "How Docuvate writes: calm, exact and in plain words."
+        }
+      },
+      {
+        "slug": "accessibility",
+        "id": "overview-accessibility",
+        "de": {
+          "title": "Barrierefreiheit",
+          "lead": "Ziel ist WCAG 2.2 AA in jedem Theme. Vieles prüft die Maschine, manches nur ein Mensch."
+        },
+        "en": {
+          "title": "Accessibility",
+          "lead": "The target is WCAG 2.2 AA in every theme. Machines check much of it, people the rest."
+        }
+      },
+      {
+        "slug": "themes",
+        "id": "overview-themes",
+        "de": {
+          "title": "Themes",
+          "lead": "Ein Theme gibt den vorhandenen Design-Tokens andere Werte. Die Bausteine bleiben, wie sie sind."
+        },
+        "en": {
+          "title": "Themes",
+          "lead": "A theme gives the existing design tokens other values. The components stay as they are."
+        }
+      }
+    ]
+  },
+  {
+    "de": "Grundlagen",
+    "en": "Foundations",
+    "pages": [
+      {
+        "slug": "colour",
+        "id": "foundations-colour",
+        "de": {
+          "title": "Farben",
+          "lead": "Farbrollen mit ihrem Wert im gewählten Theme."
+        },
+        "en": {
+          "title": "Colour",
+          "lead": "Colour roles with their value in the chosen theme."
+        }
+      },
+      {
+        "slug": "typography",
+        "id": "foundations-typography",
+        "de": {
+          "title": "Schrift",
+          "lead": "Schriftrollen für Titel, Text und Beschriftungen, dazu die Größen dahinter."
+        },
+        "en": {
+          "title": "Typography",
+          "lead": "Type roles for titles, text and labels, and the sizes behind them."
+        }
+      },
+      {
+        "slug": "space",
+        "id": "foundations-space-shape-and-motion",
+        "de": {
+          "title": "Abstand, Form und Bewegung",
+          "lead": "Abstände, Größen, Radien, Schatten, Ebenen und Dauern."
+        },
+        "en": {
+          "title": "Space, shape and motion",
+          "lead": "Spacing, sizes, radii, shadows, layers and durations."
+        }
+      },
+      {
+        "slug": "icons",
+        "id": "foundations-icons",
+        "de": {
+          "title": "Symbole",
+          "lead": "Ein Satz von Symbolen in vier Größen, immer in der Farbe des Textes daneben."
+        },
+        "en": {
+          "title": "Icons",
+          "lead": "One set of icons in four sizes, always in the colour of the text next to them."
+        }
+      },
+      {
+        "slug": "theme-comparison",
+        "id": "foundations-theme-comparison",
+        "de": {
+          "title": "Themes im Vergleich",
+          "lead": "Dieselben Bausteine in jedem Theme nebeneinander."
+        },
+        "en": {
+          "title": "Themes compared",
+          "lead": "The same components in every theme, next to each other."
+        }
+      }
+    ]
+  },
+  {
+    "de": "Eingaben",
+    "en": "Forms",
+    "pages": [
+      {
+        "slug": "button",
+        "id": "forms-button",
+        "de": {
+          "title": "Schaltfläche",
+          "lead": "Löst eine Aktion aus."
+        },
+        "en": {
+          "title": "Button",
+          "lead": "Starts one action."
+        }
+      },
+      {
+        "slug": "choice",
+        "id": "forms-choice",
+        "de": {
+          "title": "Auswahl",
+          "lead": "Etwas einschalten oder eines von wenigen wählen."
+        },
+        "en": {
+          "title": "Choice",
+          "lead": "Turning something on, or picking one of a few."
+        }
+      },
+      {
+        "slug": "field",
+        "id": "forms-field",
+        "de": {
+          "title": "Feld",
+          "lead": "Ein Name, eine Eingabe und darunter ein Hinweis oder ein Fehler."
+        },
+        "en": {
+          "title": "Field",
+          "lead": "A name, an input, and below it a hint or an error."
+        }
+      }
+    ]
+  },
+  {
+    "de": "Informationen",
+    "en": "Information",
+    "pages": [
+      {
+        "slug": "empty-state",
+        "id": "information-empty-state",
+        "de": {
+          "title": "Leerer Bereich",
+          "lead": "Sagt, was hierher gehört, und bietet den nächsten Schritt an."
+        },
+        "en": {
+          "title": "Empty state",
+          "lead": "Says what belongs here and offers the next step."
+        }
+      },
+      {
+        "slug": "status",
+        "id": "information-status",
+        "de": {
+          "title": "Status",
+          "lead": "Zeigt den Stand eines Dokuments, eines Werts oder einer Einstellung."
+        },
+        "en": {
+          "title": "Status",
+          "lead": "Shows the state of a document, a value or a setting."
+        }
+      }
+    ]
+  },
+  {
+    "de": "Overlays",
+    "en": "Overlays",
+    "pages": [
+      {
+        "slug": "dialog",
+        "id": "overlays-dialog",
+        "de": {
+          "title": "Dialog",
+          "lead": "Eine kurze Aufgabe vor der Seite."
+        },
+        "en": {
+          "title": "Dialog",
+          "lead": "A short task in front of the page."
+        }
+      },
+      {
+        "slug": "menu",
+        "id": "overlays-menu",
+        "de": {
+          "title": "Menü",
+          "lead": "Mehrere Aktionen für eine Sache hinter einer Schaltfläche."
+        },
+        "en": {
+          "title": "Menu",
+          "lead": "Several actions for one thing, behind one button."
+        }
+      }
+    ]
+  },
+  {
+    "de": "Aufbau",
+    "en": "Layout",
+    "pages": [
+      {
+        "slug": "page",
+        "id": "layout-page",
+        "de": {
+          "title": "Seite",
+          "lead": "Eine Seite beginnt mit einem Titel, einem Satz und ihren Aktionen."
+        },
+        "en": {
+          "title": "Page",
+          "lead": "A page starts with one title, one sentence and its actions."
+        }
+      },
+      {
+        "slug": "document-panel",
+        "id": "patterns-document-panel",
+        "de": {
+          "title": "Dokumentbereich",
+          "lead": "Der Bereich neben einem geöffneten Dokument, aus den Bausteinen zusammengesetzt."
+        },
+        "en": {
+          "title": "Document panel",
+          "lead": "The panel next to an open document, made of the components."
+        }
+      }
+    ]
+  }
+]

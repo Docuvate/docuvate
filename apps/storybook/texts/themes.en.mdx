@@ -1,0 +1,28 @@
+Components only know the names of the tokens. That is why they work in every theme without a change.
+
+Light and dark live in `packages/tokens/tokens/color.json`. Every other theme is one file in `packages/tokens/themes/`:
+
+```json
+{
+  "label": "Example",
+  "scheme": "light",
+  "color": { "accent-fill": "#1d5fa8" },
+  "tokens": { "radius.control": "{radius.sm}" }
+}
+```
+
+- `scheme` is `light` or `dark`. Every colour the theme does not set comes from there.
+- `color` changes colour roles, `tokens` everything else: radii, type, spacing, shadows.
+- A theme cannot add names. An unknown name stops the build.
+
+## Adding a theme
+
+1. Create the file and run `pnpm --filter @docuvate/tokens build`.
+2. Check it with `pnpm --filter @docuvate/tokens test`. The rules for contrast and shape apply to every theme.
+3. Go through the examples, then run the browser check.
+
+## Offering it in the app
+
+The app offers light and dark today. For more, `apps/web-next/src/main.js` imports `@docuvate/tokens/themes.css`, `src/lib/theme.js` sets the theme's name as `data-docuvate-theme`, and the account has to accept it as `themePreference`. `themeCatalog` from `@docuvate/tokens` lists all themes.
+
+Styles never ask for `[data-docuvate-theme='dark']`, they use tokens. Otherwise they are missing in every other dark theme.

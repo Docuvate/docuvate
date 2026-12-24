@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { designNav } from '../../lib/designPages';
 import { cloudGuidesEn } from './cloud.en';
 import type { DocsExtendedContent } from './types';
 
@@ -65,6 +66,11 @@ export const docsExtendedEn: DocsExtendedContent = {
           ],
         },
       ],
+    },
+    design: {
+      label: 'Design',
+      home: '/docs/design',
+      groups: designNav('en'),
     },
   },
   selfHosting: {
