@@ -7,6 +7,7 @@ import {
   PROBLEM_TYPE_ABOUT_BLANK,
   type ProblemDetails,
 } from '@docuvate/contracts';
+import proxyAddr from '@fastify/proxy-addr';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import IORedis from 'ioredis';
 
@@ -144,14 +145,24 @@ export function registerRateLimit(
   });
 }
 
-/** Fastify `trustProxy` from DOCUVATE_TRUST_PROXY: a hop count, `true`, or a list of addresses/CIDRs. */
+/** Addresses a reverse proxy on the same host, container or cluster network connects from. */
+const PROXY_NETWORKS = proxyAddr.compile(['loopback', 'linklocal', 'uniquelocal']);
+
+/**
+ * Fastify `trustProxy` from DOCUVATE_TRUST_PROXY: a hop count, `true`, or a list of addresses/CIDRs.
+ * A hop count only applies when the connecting proxy is on a private network; list the address of a
+ * proxy that connects from a public one.
+ */
 export function trustProxySetting(
   env: NodeJS.ProcessEnv = process.env
-): boolean | number | string[] {
+): boolean | string[] | ((address: string, hop: number) => boolean) {
   const raw = env['DOCUVATE_TRUST_PROXY']?.trim();
   if (!raw || raw === 'false' || raw === '0') return false;
   if (raw === 'true') return true;
-  if (/^\d+$/.test(raw)) return Number.parseInt(raw, 10);
+  if (/^\d+$/.test(raw)) {
+    const hops = Number.parseInt(raw, 10);
+    return (address, hop) => hop < hops && (hop > 0 || PROXY_NETWORKS(address, hop));
+  }
   return raw
     .split(',')
     .map((v) => v.trim())
