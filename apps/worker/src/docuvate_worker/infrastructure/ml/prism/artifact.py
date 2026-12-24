@@ -21,6 +21,8 @@ from docuvate_worker.domain.representation.constants import (
 )
 
 from .features import DIRECT_FEATURES, RELATION_FEATURES, Array
+from .fusion import FusionModel
+from .fusion_artifact import fusion_from_json
 
 SCHEMA_VERSION = 1
 KIND = "prism-ranker"
@@ -66,17 +68,23 @@ class PrismArtifact:
     license_commercial_use: str
     release_status: str
     fixture: bool
+    #: Set when the artifact carries the fusion network instead of the two linear paths.
+    fusion: FusionModel | None = None
+
+    def modes(self) -> set[str]:
+        return {*self.paths, *(["fusion"] if self.fusion else [])}
 
     def descriptor(self) -> dict[str, Any]:
         return {
             "artifactId": self.artifact_id,
             "digest": self.digest,
-            "paths": sorted(self.paths),
+            "paths": sorted(self.modes()),
             "encoderId": self.encoder_id,
             "licenseCommercialUse": self.license_commercial_use,
             "releaseStatus": self.release_status,
             "fixture": self.fixture,
-            "calibrated": all(p.accept is not None for p in self.paths.values()),
+            "calibrated": all(p.accept is not None for p in self.paths.values())
+            and (self.fusion is None or self.fusion.accept is not None),
         }
 
 
@@ -153,7 +161,12 @@ def _parse_artifact(directory: Path) -> PrismArtifact:
     weights = json.loads(weights_bytes)
     calibration = manifest.get("calibration") or {}
     names = [n for n in ("direct", "relation") if n in weights]
-    if not names:
+    fusion = (
+        fusion_from_json(weights["fusion"], calibration.get("fusion") or {})
+        if "fusion" in weights
+        else None
+    )
+    if not names and fusion is None:
         raise ArtifactError("no ranking path in weights.json")
     return PrismArtifact(
         artifact_id=artifact_id,
@@ -165,6 +178,7 @@ def _parse_artifact(directory: Path) -> PrismArtifact:
         ),
         release_status=str((manifest.get("release") or {}).get("status", "not_approved")),
         fixture=fixture,
+        fusion=fusion,
     )
 
 

@@ -17,7 +17,7 @@ test('a preset choice is no override; a differing one is', () => {
     { preset: 'legacy' }
   );
   assert.deepEqual(
-    profileRequest({ preset: 'prism', ranker: 'prism.dual', artifactId: 'a', note: 'x' }),
+    profileRequest({ preset: 'prism', ranker: 'prism.fusion', artifactId: 'a', note: 'x' }),
     { preset: 'prism', note: 'x', artifactId: 'a' }
   );
   assert.deepEqual(
@@ -64,8 +64,8 @@ const profile = (revision, model) => ({
 const state = (over = {}) => ({
   activeRevision: 0,
   candidateRevision: null,
-  rankerModels: [{ ...builtIn, releaseBlockers: [] }, prism('prism.direct'), prism('prism.dual')],
-  profiles: [profile(1, prism('prism.dual')), profile(0, builtIn)],
+  rankerModels: [{ ...builtIn, releaseBlockers: [] }, prism('prism.dual'), prism('prism.fusion')],
+  profiles: [profile(1, prism('prism.fusion')), profile(0, builtIn)],
   ...over,
 });
 
@@ -78,7 +78,7 @@ test('offers activation only where it can succeed', () => {
   );
   assert.equal(rest.length, 0);
   const released = state({
-    rankerModels: [{ ...builtIn, releaseBlockers: [] }, prism('prism.dual', [])],
+    rankerModels: [{ ...builtIn, releaseBlockers: [] }, prism('prism.fusion', [])],
   });
   assert.equal(modelRows(released)[1].can, 'activate');
   assert.deepEqual(blockersOf(state(), state().profiles[0]), ['x']);
@@ -97,5 +97,5 @@ test('shows the way back and any variant in use, even when the worker is away', 
 });
 
 test('a model from the list becomes a valid profile request', () => {
-  assert.deepEqual(modelRequest(prism('prism.dual')), { preset: 'prism', artifactId: 'a' });
+  assert.deepEqual(modelRequest(prism('prism.fusion')), { preset: 'prism', artifactId: 'a' });
 });

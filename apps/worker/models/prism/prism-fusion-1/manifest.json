@@ -1,0 +1,39 @@
+{
+ "schemaVersion": 1,
+ "kind": "prism-ranker",
+ "artifactId": "prism-fusion-1",
+ "encoder": {
+  "spaceId": "intfloat/multilingual-e5-small@614241f622f5/int8/mean/l2/e5-prefixes",
+  "dim": 384
+ },
+ "weightsSha256": "591ef1206f6776b5f1adccf6d32c97c584bb76fdabba0b13fdfbebc552aaec85",
+ "calibration": {
+  "fusion": {
+   "a": 0.9658003635887188,
+   "b": 0.04222029933426628,
+   "accept": 0.917728419318752,
+   "review": 0.3,
+   "acceptUnfamiliar": 0.917728419318752
+  }
+ },
+ "license": {
+  "data": "see sources.json in Docuvate/prism-data",
+  "commercialUse": "verified"
+ },
+ "release": {
+  "status": "not_approved"
+ },
+ "provenance": {
+  "documents": {
+   "train": 6184,
+   "val": 1011
+  },
+  "questions": 179462,
+  "seed": 7,
+  "epochs": 8,
+  "seconds": 393,
+  "heldOutKeys": [],
+  "data": "9c0c28736fbb70f751e3aa8068bb5113b152f6fe35f8d63cfa8e51e89cc2f2ee"
+ },
+ "fixture": false
+}

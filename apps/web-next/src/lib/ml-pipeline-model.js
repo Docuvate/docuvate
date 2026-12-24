@@ -21,6 +21,7 @@ const IMPLEMENTATION_LABEL = {
   'prism.direct': 'Prism, direkter Pfad',
   'prism.relation': 'Prism, Relationspfad',
   'prism.dual': 'Prism, beide Pfade',
+  'prism.fusion': 'Prism, Fusion',
   'shared.user-ocr-engine': 'OCR-Engine der Person',
   'shared.multilingual-e5-small-384': 'multilingual-e5-small (384)',
   'shared.e5-tfidf': 'E5 + TF-IDF',
@@ -32,7 +33,7 @@ const IMPLEMENTATION_LABEL = {
 
 export const implementationLabel = (id) => IMPLEMENTATION_LABEL[id] ?? id ?? '—';
 
-export const presetRanker = (preset) => (preset === 'prism' ? 'prism.dual' : LEGACY_RANKER);
+export const presetRanker = (preset) => (preset === 'prism' ? 'prism.fusion' : LEGACY_RANKER);
 
 /** Request body of a new draft. A choice equal to the preset is not sent as an override. */
 export function profileRequest({ preset, ranker, artifactId, note }) {

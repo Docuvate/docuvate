@@ -1,7 +1,7 @@
 # Prism trainer and benchmark
 
-CPU only. No research weights are shipped. The one artifact in `apps/worker/models/prism` was trained
-on generated pages only (ADR 025).
+CPU only. No research weights are shipped. This trains the direct and relation paths. The fusion
+path and its dataset have their own trainer in the private repository `Docuvate/prism-data` (ADR 025).
 
 ## Data (JSONL, one document per line)
 
