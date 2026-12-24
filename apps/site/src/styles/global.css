@@ -67,7 +67,7 @@ h4 {
 }
 
 a {
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   text-decoration: none;
 }
 

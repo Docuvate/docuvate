@@ -1,5 +1,5 @@
-/** Marketing site: the shared scale (spacing, type, radius, shadow, motion); colours are in palettes.css. */
-@import '@docuvate/tokens/scale.css';
+/** Marketing site: the shared tokens (colours, spacing, type, radius, shadow, motion); palettes.css maps the colours. */
+@import '@docuvate/tokens/tokens.css';
 
 :root {
   --dv-font-family-sans: 'IBM Plex Sans', system-ui, sans-serif;

@@ -20,9 +20,9 @@
   --scalar-color-1: var(--dv-color-text);
   --scalar-color-2: var(--dv-color-text-muted);
   --scalar-color-3: var(--dv-color-text-muted);
-  --scalar-color-accent: var(--dv-color-accent);
-  --scalar-link-color: var(--dv-color-accent);
-  --scalar-link-color-hover: var(--dv-color-accent);
+  --scalar-color-accent: var(--dv-color-accent-text);
+  --scalar-link-color: var(--dv-color-accent-text);
+  --scalar-link-color-hover: var(--dv-color-accent-text);
   --scalar-button-1: var(--landing-vivid);
   --scalar-button-1-hover: var(--landing-vivid-hover);
   --scalar-button-1-color: var(--landing-vivid-on);

@@ -11,7 +11,7 @@ const legacyIndigo = [/#2f3e8c/i, /#253274/i, /#3d4fa8/i, /#3b82f6/i];
 const scalarDefaultBlue = [/#0099ff/i, /#2b8cff/i, /#007bff/i];
 
 /** Matches scalar-site-overrides.css (comment may be dropped by minifiers). */
-const SCALAR_OVERRIDE_NEEDLE = '--scalar-color-accent: var(--dv-color-accent)';
+const SCALAR_OVERRIDE_NEEDLE = '--scalar-color-accent: var(--dv-color-accent-text)';
 
 function readDocsApiStylesheet() {
   const apiHtmlPath = join(distRoot, 'docs', 'api', 'index.html');
@@ -47,7 +47,8 @@ function collectMarketingFiles() {
 const hits = [];
 
 for (const file of collectMarketingFiles()) {
-  const text = readFileSync(file, 'utf8');
+  // The shared tokens define label colours that nothing on these pages has to use.
+  const text = readFileSync(file, 'utf8').replace(/--dv-color-label-preset-[a-z]+:[^;}]+/g, '');
   for (const re of legacyIndigo) {
     if (re.test(text)) {
       hits.push(`${file}: ${re}`);

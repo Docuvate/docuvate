@@ -92,6 +92,6 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 
 ## Open
 
-- The website keeps its own colours (`apps/site/src/styles/palettes.css`) and still has spacing and type sizes between the steps of the scale.
+- The website uses the app's colours: `apps/site/src/styles/palettes.css` maps its roles to the shared tokens and only adds the API method colours and the bands that are dark in both themes. The glow and the paper on the landing page are artwork with their own colours. Some spacing and type sizes are still between the steps of the scale.
 - The API reference on the website takes its colours, type and radii from the same tokens (`apps/site/src/styles/scalar-site-overrides.css`). Descriptions of individual schema fields are still English on the German page.
 - The hosted edition's pages still use the short variable names (`--accent`, `--surface`, …), which `styles.css` maps to the tokens. Move them to `--dv-*`, then remove the mapping and `data-theme`.

@@ -470,7 +470,7 @@ html[data-docuvate-theme='dark'] .landing-btn-on-hero.btn-secondary:hover {
 .hero-eyebrow {
   font-size: var(--dv-font-size-sm);
   font-weight: var(--dv-font-weight-medium);
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   margin: 0 0 var(--dv-space-sm);
 }
 
@@ -933,7 +933,7 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
 
 .badge-preview {
   border-color: color-mix(in srgb, var(--dv-color-accent) 45%, var(--dv-color-border));
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   background: color-mix(in srgb, var(--dv-color-accent) 8%, var(--dv-color-bg-raised));
 }
 
@@ -1257,7 +1257,7 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
 }
 
 .compare-source-ref {
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   text-decoration: none;
   font-weight: var(--dv-font-weight-medium);
   white-space: nowrap;
@@ -1281,7 +1281,7 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
 }
 
 .compare-references-list a {
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
 }
 
 .landing-why-grid {

@@ -67,7 +67,7 @@
 .docs-callout-icon {
   flex-shrink: 0;
   margin-top: 0.1rem;
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
 }
 
 .docs-callout-body p {
@@ -156,7 +156,7 @@
 
 .code-panel-copy:hover {
   background: color-mix(in srgb, var(--dv-color-accent) 10%, transparent);
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
 }
 
 .code-panel-copy:focus-visible {

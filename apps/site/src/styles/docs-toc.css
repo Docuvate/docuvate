@@ -52,7 +52,7 @@
   min-width: 0;
   font-size: var(--dv-font-size-sm);
   font-weight: var(--dv-font-weight-medium);
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -83,7 +83,7 @@
 }
 
 .docs-toc-mobile-bar-item.is-active {
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   font-weight: var(--dv-font-weight-medium);
 }
 
@@ -152,7 +152,7 @@
 }
 
 .docs-toc-item.is-active .docs-toc-link {
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   font-weight: var(--dv-font-weight-medium);
 }
 
@@ -178,7 +178,7 @@
   min-width: 2.5rem;
   min-height: 2.5rem;
   opacity: 0;
-  color: var(--dv-color-accent);
+  color: var(--dv-color-accent-text);
   transition: opacity 0.12s ease;
 }
 

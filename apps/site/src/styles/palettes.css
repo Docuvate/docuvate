@@ -1,49 +1,39 @@
 /*
- * Marketing site theme: warm stone neutrals + c1 vermilion accent (OKLCH hue ~38).
- * Default on `html`; no palette query param in production.
+ * Colours of the website. Every role points to a shared colour from @docuvate/tokens, which switches
+ * with the theme on <html>. Only what the app does not have is defined here: the method colours of the
+ * API reference and the bands that stay dark in both themes.
  */
 
-:root,
-html {
-  --landing-vivid: oklch(56% 0.19 38deg);
-  --landing-vivid-hover: oklch(50% 0.19 38deg);
-  --landing-vivid-on: oklch(99% 0.01 85deg);
-  --landing-vivid-link: oklch(52% 0.19 38deg);
-  --landing-hero-bg: oklch(97% 0.012 85deg);
-  --landing-hero-fg: oklch(17% 0.012 85deg);
-  --landing-hero-fg-muted: oklch(43% 0.014 85deg);
-  --landing-surface-dark: oklch(28% 0.018 75deg);
-  --landing-surface-dark-mid: oklch(32% 0.018 75deg);
-  --landing-header-bg: oklch(97% 0.012 85deg / 97%);
-  --landing-header-fg: oklch(17% 0.012 85deg);
-  --landing-header-fg-muted: oklch(42% 0.014 85deg);
-  --landing-header-border: oklch(17% 0.012 85deg / 12%);
-  --landing-card-bg: oklch(99.5% 0.01 85deg);
-  --landing-card-fg: oklch(17% 0.012 85deg);
-  --landing-card-fg-muted: oklch(45% 0.014 85deg);
-  --landing-card-border: oklch(17% 0.012 85deg / 12%);
-  --landing-card-shadow: oklch(25% 0.02 75deg / 12%);
-  --landing-section-tint: oklch(94% 0.016 90deg);
-  --landing-band-hairline: oklch(72% 0.008 85deg / 28%);
-  --landing-btn-secondary-bg: oklch(99.5% 0.01 85deg);
-  --landing-btn-secondary-border: oklch(17% 0.012 85deg / 18%);
-  --landing-btn-secondary-fg: oklch(20% 0.012 85deg);
-  --dv-color-danger: oklch(46% 0.2 25deg);
-  --dv-color-danger-strong: oklch(40% 0.18 25deg);
-  --dv-color-ok: oklch(52% 0.11 65deg);
-  --dv-color-ok-soft: oklch(96% 0.03 85deg);
-  --dv-color-bg: oklch(96% 0.012 85deg);
-  --dv-color-bg-raised: oklch(99.5% 0.01 85deg);
-  --dv-color-bg-overlay: oklch(98% 0.011 85deg);
-  --dv-color-text: oklch(17% 0.012 85deg);
-  --dv-color-text-muted: oklch(43% 0.014 85deg);
-  --dv-color-text-subtle: oklch(52% 0.012 85deg);
-  --dv-color-border: oklch(17% 0.012 85deg / 14%);
-  --dv-color-accent: var(--landing-vivid-link);
-  --dv-color-accent-hover: var(--landing-vivid-hover);
-  --dv-color-on-accent: var(--landing-vivid-on);
-  --dv-color-accent-soft: oklch(94% 0.022 85deg);
-  --dv-color-focus: var(--landing-vivid-link);
+:root {
+  --landing-vivid: var(--dv-color-accent-fill);
+  --landing-vivid-hover: var(--dv-color-accent-fill-hover);
+  --landing-vivid-on: var(--dv-color-on-accent);
+  --landing-vivid-link: var(--dv-color-accent-text);
+  --landing-hero-bg: var(--dv-color-bg);
+  --landing-hero-fg: var(--dv-color-text);
+  --landing-hero-fg-muted: var(--dv-color-text-muted);
+  --landing-header-bg: var(--dv-color-header-bg);
+  --landing-header-fg: var(--dv-color-header-fg);
+  --landing-header-fg-muted: var(--dv-color-header-muted);
+  --landing-header-border: var(--dv-color-header-border);
+  --landing-card-bg: var(--dv-color-bg-raised);
+  --landing-card-fg: var(--dv-color-text);
+  --landing-card-fg-muted: var(--dv-color-text-muted);
+  --landing-card-border: var(--dv-color-border);
+  --landing-card-shadow: rgb(18 15 10 / 12%);
+  --landing-section-tint: var(--dv-color-bg-muted);
+  --landing-band-hairline: var(--dv-color-border);
+  --landing-btn-secondary-bg: var(--dv-color-bg-raised);
+  --landing-btn-secondary-border: var(--dv-color-border-strong);
+  --landing-btn-secondary-fg: var(--dv-color-text);
+
+  /* Always dark: the dark theme's bg, bg-raised, border-strong, text, text-muted and accent-text. */
+  --stage-bg: rgb(24 26 29);
+  --stage-bg-raised: rgb(31 34 38);
+  --stage-border: rgb(74 80 87);
+  --stage-fg: rgb(241 240 236);
+  --stage-fg-muted: rgb(179 184 190);
+  --stage-accent: rgb(228 139 94);
   --api-method-get: oklch(46% 0.1 245deg);
   --api-method-post: oklch(44% 0.1 155deg);
   --api-method-put: oklch(46% 0.1 75deg);
@@ -51,47 +41,11 @@ html {
   --api-method-delete: var(--dv-color-danger);
 }
 
-:root[data-docuvate-theme='dark'],
-html[data-docuvate-theme='dark'] {
-  --landing-vivid: oklch(56% 0.19 38deg);
-  --landing-vivid-hover: oklch(50% 0.19 38deg);
-  --landing-vivid-on: oklch(99% 0.01 85deg);
-  --landing-vivid-link: oklch(68% 0.16 38deg);
-  --landing-hero-bg: oklch(22% 0.014 75deg);
-  --landing-hero-fg: oklch(96% 0.01 85deg);
-  --landing-hero-fg-muted: oklch(78% 0.012 85deg);
-  --landing-header-bg: oklch(22% 0.014 75deg / 97%);
-  --landing-header-fg: oklch(96% 0.01 85deg);
-  --landing-header-fg-muted: oklch(78% 0.012 85deg);
-  --landing-header-border: oklch(96% 0.01 85deg / 12%);
-  --landing-card-bg: oklch(26% 0.016 75deg);
-  --landing-card-fg: oklch(96% 0.01 85deg);
-  --landing-card-fg-muted: oklch(80% 0.012 85deg);
-  --landing-card-border: oklch(96% 0.01 85deg / 14%);
-  --landing-section-tint: oklch(24% 0.016 80deg);
-  --landing-band-hairline: oklch(52% 0.01 85deg / 22%);
-  --landing-btn-secondary-bg: oklch(28% 0.016 75deg);
-  --landing-btn-secondary-border: oklch(96% 0.01 85deg / 24%);
-  --landing-btn-secondary-fg: oklch(96% 0.01 85deg);
-  --dv-color-bg: oklch(19% 0.014 75deg);
-  --dv-color-bg-raised: oklch(22% 0.014 75deg);
-  --dv-color-bg-overlay: oklch(25% 0.014 75deg);
-  --dv-color-text: oklch(96% 0.01 85deg);
-  --dv-color-text-muted: oklch(78% 0.012 85deg);
-  --dv-color-text-subtle: oklch(68% 0.012 85deg);
-  --dv-color-border: oklch(96% 0.01 85deg / 14%);
-  --dv-color-ok: oklch(72% 0.12 65deg);
-  --dv-color-ok-soft: oklch(28% 0.03 75deg);
-  --dv-color-accent: var(--landing-vivid-link);
-  --dv-color-accent-hover: var(--landing-vivid-hover);
-  --dv-color-on-accent: var(--landing-vivid-on);
-  --dv-color-accent-soft: oklch(26% 0.018 75deg);
-  --dv-color-focus: var(--landing-vivid-link);
+:root[data-docuvate-theme='dark'] {
   --api-method-get: oklch(80% 0.09 245deg);
   --api-method-post: oklch(80% 0.11 155deg);
   --api-method-put: oklch(82% 0.1 80deg);
   --api-method-patch: oklch(80% 0.1 310deg);
-  --api-method-delete: oklch(76% 0.13 25deg);
 }
 
 .btn-primary {
@@ -116,16 +70,4 @@ html[data-docuvate-theme='dark'] {
 
 html[data-docuvate-theme='dark'] .landing-page .btn-secondary:hover {
   filter: brightness(1.06);
-}
-
-.landing-page .badge-ok {
-  color: oklch(46% 0.11 65deg);
-  background: oklch(96% 0.03 85deg);
-  border-color: color-mix(in srgb, oklch(52% 0.11 65deg) 35%, var(--dv-color-border));
-}
-
-html[data-docuvate-theme='dark'] .landing-page .badge-ok {
-  color: oklch(74% 0.11 65deg);
-  background: oklch(28% 0.03 75deg);
-  border-color: color-mix(in srgb, oklch(72% 0.12 65deg) 35%, var(--dv-color-border));
 }

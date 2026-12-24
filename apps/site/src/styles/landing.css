@@ -1,4 +1,4 @@
-/* Landing page (docuvate.de). Warm paper + copper, the app's editor as the picture, the clay mascot as the
+/* Landing page (docuvate.de). The app's colours, its editor as the picture, the clay mascot as the
    friendly counterpart. Colours come from palettes.css (--landing-*), so light and dark both work. */
 
 .lp {
@@ -700,13 +700,13 @@
   background:
     radial-gradient(70rem 26rem at 50% 78%, oklch(66% 0.18 45deg / 58%), transparent 72%),
     radial-gradient(38rem 16rem at 50% 74%, oklch(84% 0.14 70deg / 42%), transparent 72%),
-    oklch(20% 0.02 50deg);
-  color: oklch(97% 0.01 85deg);
+    var(--stage-bg);
+  color: var(--stage-fg);
 }
 
 .lp-night .lp-section-head > p:last-child,
 .lp-night figcaption {
-  color: oklch(86% 0.02 75deg);
+  color: var(--stage-fg-muted);
 }
 
 .lp-night .lp-shot img {
@@ -1033,8 +1033,8 @@
       oklch(84% 0.14 70deg / 45%),
       transparent 72%
     ),
-    oklch(20% 0.02 50deg);
-  color: oklch(96% 0.01 85deg);
+    var(--stage-bg);
+  color: var(--stage-fg);
 }
 
 .lp-beta-inner {
@@ -1055,7 +1055,7 @@
   max-width: 38rem;
   font-size: 1.08rem;
   line-height: 1.6;
-  color: oklch(85% 0.012 85deg);
+  color: var(--stage-fg-muted);
 }
 
 .lp-beta .lp-actions {
@@ -1065,7 +1065,7 @@
 .lp-beta .lp-beta-note {
   margin-top: 0.9rem;
   font-size: 0.85rem;
-  color: oklch(74% 0.012 85deg);
+  color: var(--stage-fg-muted);
 }
 
 .lp-beta .lp-beta-signin {
@@ -1074,7 +1074,7 @@
 }
 
 .lp-beta a:not(.btn) {
-  color: oklch(78% 0.13 45deg);
+  color: var(--stage-accent);
   font-weight: var(--dv-font-weight-semibold);
 }
 
@@ -1177,6 +1177,12 @@
   gap: 0.9rem;
   margin-top: 1.6rem;
   max-width: 38rem;
+  accent-color: var(--stage-accent);
+}
+
+.lp-wl ::placeholder {
+  color: var(--stage-fg-muted);
+  opacity: 1;
 }
 
 .lp-wl label {
@@ -1184,7 +1190,7 @@
   gap: 0.3rem;
   font-size: 0.88rem;
   font-weight: var(--dv-font-weight-medium);
-  color: oklch(88% 0.01 85deg);
+  color: var(--stage-fg);
 }
 
 .lp-wl input:not([type='radio'], [type='checkbox']),
@@ -1192,10 +1198,10 @@
 .lp-wl textarea {
   width: 100%;
   padding: 0.6rem var(--dv-space-sm);
-  border: 1px solid oklch(96% 0.01 85deg / 22%);
+  border: 1px solid var(--stage-border);
   border-radius: var(--dv-radius-md);
-  background: oklch(20% 0.012 75deg);
-  color: oklch(96% 0.01 85deg);
+  background: var(--stage-bg-raised);
+  color: var(--stage-fg);
   font: inherit;
   font-weight: var(--dv-font-weight-regular);
 }
@@ -1203,7 +1209,7 @@
 .lp-wl input:focus-visible,
 .lp-wl select:focus-visible,
 .lp-wl textarea:focus-visible {
-  outline: 2px solid oklch(78% 0.13 45deg);
+  outline: 2px solid var(--stage-accent);
   outline-offset: 1px;
 }
 
@@ -1231,7 +1237,7 @@
   margin-bottom: 0.3rem;
   font-size: 0.88rem;
   font-weight: var(--dv-font-weight-medium);
-  color: oklch(88% 0.01 85deg);
+  color: var(--stage-fg);
 }
 
 .lp-wl-kind label {
@@ -1239,14 +1245,14 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.45rem 0.85rem;
-  border: 1px solid oklch(96% 0.01 85deg / 22%);
+  border: 1px solid var(--stage-border);
   border-radius: var(--dv-radius-md);
   cursor: pointer;
 }
 
 .lp-wl-kind label.is-on {
-  border-color: oklch(70% 0.15 45deg);
-  background: oklch(56% 0.19 38deg / 18%);
+  border-color: var(--stage-accent);
+  background: color-mix(in oklch, var(--stage-accent) 18%, transparent);
 }
 
 .lp-wl-consent {
