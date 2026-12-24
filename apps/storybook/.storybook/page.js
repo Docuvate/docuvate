@@ -68,6 +68,7 @@ function Example({ story, ui, globals, channel }) {
   const address = new URLSearchParams({
     id: story.id,
     viewMode: 'story',
+    example: '1',
     globals: `theme:${globals.theme};locale:${globals.locale}`,
   });
   return html`<section class="doc-example">

@@ -8,6 +8,7 @@ import '@docuvate/web-next/src/ui.css';
 import './preview.css';
 import './docs.css';
 import './embed.js';
+import './focus.js';
 
 import { docuvateThemeAttribute, themeCatalog } from '@docuvate/tokens';
 import { withThemeByDataAttribute } from '@storybook/addon-themes';

@@ -58,4 +58,19 @@ test.describe('design pages', () => {
       )
       .toBeLessThanOrEqual(0);
   });
+
+  for (const slug of ['field', 'dialog', 'menu'])
+    test(`stay at the top while the examples load: ${slug}`, async ({ page }) => {
+      await page.goto(`/docs/design/${slug}`);
+      await expect(page.locator('.docs-design-frame')).toHaveAttribute('data-ready', 'true');
+      const inner = frame(page).locator('.doc-canvas iframe').first();
+      if (slug === 'field') await expect(frame(page).getByLabel('Name des Ordners')).toBeVisible();
+      else
+        await expect(
+          inner.contentFrame().getByRole(slug === 'menu' ? 'menu' : 'dialog')
+        ).toBeVisible();
+      // The focus moves shortly after the example is there.
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
 });
