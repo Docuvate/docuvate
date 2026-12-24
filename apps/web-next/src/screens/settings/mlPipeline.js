@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { Badge, Btn, Seg } from '../../components/kit.js';
+import { Note } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
 import { api } from '../../api/client.js';
 import { html } from '../../lib/html.js';
@@ -33,9 +34,7 @@ const STAGE_LABEL = {
 const Reasons = ({ items, tone }) =>
   items.map(
     (r) =>
-      html`<div key=${r} class="reason">
-        <span style=${{ color: tone }}>${reasonText(r)}</span>
-      </div>`
+      html`<${Note} key=${r} tone=${tone}>${reasonText(r)}</${Note}>`
   );
 
 export function MlPipelineAdmin({ toast }) {
@@ -102,7 +101,7 @@ export function MlPipelineAdmin({ toast }) {
 
   return html`<${Fragment}>
     <p class="muted" style=${{ marginTop: 0 }}>Dieses Modell liest die Werte für die Felder Ihrer Schemas aus neuen Dokumenten. Bestätigte Werte ändert ein Wechsel nie.</p>
-    ${state.catalogAvailable ? null : html`<div class="reason" role="alert"><span>Der Worker ist gerade nicht erreichbar. Weitere Modelle erscheinen, sobald er antwortet.</span></div>`}
+    ${state.catalogAvailable ? null : html`<${Note} tone="err">Der Worker ist gerade nicht erreichbar. Weitere Modelle erscheinen, sobald er antwortet.</${Note}>`}
     <section class="panel" aria-label="Modelle">
       ${modelRows(state).map(
         (row) =>
@@ -199,7 +198,7 @@ function Advanced({ state, busy, run, toast }) {
     );
 
   return html`<${Fragment}>
-    ${state.brokenArtifacts.map((b) => html`<div key=${b.artifactId} class="reason"><span>Artefakt ${b.artifactId} ist unbrauchbar: ${b.reason}</span></div>`)}
+    ${state.brokenArtifacts.map((b) => html`<${Note} key=${b.artifactId} tone="err">Artefakt ${b.artifactId} ist unbrauchbar: ${b.reason}</${Note}>`)}
 
     <section class="panel" aria-label="Produktiv" style=${{ marginTop: 'var(--dv-space-sm)' }}>
       <div class="panel-h">Produktiv: Revision ${state.activeRevision} (${active?.preset === 'prism' ? 'Prism' : 'Legacy'})
@@ -286,7 +285,7 @@ function Advanced({ state, busy, run, toast }) {
               ? html`<div aria-live="polite">
                   ${
                     check.errors.length || check.releaseBlockers.length
-                      ? html`<${Reasons} items=${check.errors} tone="var(--dv-color-error-text)" />${
+                      ? html`<${Reasons} items=${check.errors} tone="err" />${
                             check.releaseBlockers.length
                               ? html`<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>
                                     Vor einer Aktivierung offen:

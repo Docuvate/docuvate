@@ -61,11 +61,11 @@ test('inline styles take their values from the tokens', () => {
 
 test('screens use the components instead of building them again', () => {
   const own = read('.js')
-    .filter(([file]) => file !== 'components/kit.js')
+    .filter(([file]) => !['components/kit.js', 'components/parts.js'].includes(file))
     .flatMap(([file, js]) =>
       [
         ...js.matchAll(
-          /<button[^>]*?class=["$]\{?['"`]?(?:btn|icon)\b|<span\s+class=(?:"|\$\{')badge\b|<\w+\s+class="seg\b|role="switch"|type="date"|<select\b/g
+          /<button[^>]*?class=["$]\{?['"`]?(?:btn|icon)\b|<span\s+class=(?:"|\$\{')badge\b|<\w+\s+class="seg\b|class="(?:note|tagc|fchip|tabs|toast|search|bar|dropz|reason)[ "]|role="switch"|type="date"|<select\b/g
         ),
       ].map((m) => `${file}: ${m[0].replace(/\s+/g, ' ')}`)
     );

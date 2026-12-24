@@ -12,6 +12,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, IconBtn, IconPick, Menu, Page, Switch } from '../components/kit.js';
+import { Bar, Note, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { Topbar } from '../components/shell.js';
 import { confTone } from '../components/ui.js';
@@ -149,9 +150,7 @@ export function SchemaLibrary({ sub }) {
               <div class="chips">
                 ${catalog.schemas.slice(0, 8).map(
                   (t) =>
-                    html`<button
-                      type="button"
-                      class="fchip"
+                    html`<${Btn}
                       key=${t.id}
                       onClick=${async () => {
                         const id = await make(t.name, t.icon, catalogFrom(t), catalogRef(t));
@@ -159,7 +158,7 @@ export function SchemaLibrary({ sub }) {
                       }}
                     >
                       ${t.name}
-                    </button>`
+                    </${Btn}>`
                 )}
               </div>`
           : null
@@ -170,9 +169,7 @@ export function SchemaLibrary({ sub }) {
               <div class="chips">
                 ${S.schemas.map(
                   (x) =>
-                    html`<button
-                      type="button"
-                      class="fchip"
+                    html`<${Btn}
                       key=${x.id}
                       onClick=${async () => {
                         const id = await make(x.name, x.icon, x);
@@ -180,7 +177,7 @@ export function SchemaLibrary({ sub }) {
                       }}
                     >
                       ${x.name}
-                    </button>`
+                    </${Btn}>`
                 )}
               </div>`
           : null
@@ -480,7 +477,7 @@ function FieldDef({ fl, keys, upd, onDelete }) {
       <label style=${{ paddingTop: 'var(--dv-space-2xs)' }}>Positive Beispiele</label>
       <div>
         <div class="ex">
-          ${fl.pos.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" onClick=${() => upd({ pos: fl.pos.filter((x) => x !== p) })}>×</button></span>`)}
+          ${fl.pos.map((p) => html`<${Tag} key=${p} removeLabel=${'Entfernen: ' + p} remove=${() => upd({ pos: fl.pos.filter((x) => x !== p) })}>${p}</${Tag}>`)}
         </div>
         <input
           class="input"
@@ -500,7 +497,7 @@ function FieldDef({ fl, keys, upd, onDelete }) {
       <label style=${{ paddingTop: 'var(--dv-space-2xs)' }}>Negative Beispiele</label>
       <div>
         <div class="ex">
-          ${fl.neg.map((p) => html`<span key=${p} class="chip">${p}<button aria-label="entfernen" onClick=${() => upd({ neg: fl.neg.filter((x) => x !== p) })}>×</button></span>`)}
+          ${fl.neg.map((p) => html`<${Tag} key=${p} removeLabel=${'Entfernen: ' + p} remove=${() => upd({ neg: fl.neg.filter((x) => x !== p) })}>${p}</${Tag}>`)}
         </div>
         <input
           class="input"
@@ -557,7 +554,7 @@ function SchemaAssign({ s, upd }) {
       <div style=${{ display: 'flex', gap: 'var(--dv-space-2xs)', flexWrap: 'wrap', alignItems: 'center' }}>
         ${s.assign.labelIds.map((id) => {
           const t = tags.find((x) => x.id === id);
-          return html`<span key=${id} class="chip on">${t?.name ?? id}<button aria-label=${'Label entfernen: ' + (t?.name ?? '')} onClick=${() => upd({ assign: { ...s.assign, labelIds: s.assign.labelIds.filter((x) => x !== id), labels: s.assign.labels.filter((n) => n !== t?.name) } })}>×</button></span>`;
+          return html`<${Tag} key=${id} c=${t?.color} removeLabel=${'Label entfernen: ' + (t?.name ?? '')} remove=${() => upd({ assign: { ...s.assign, labelIds: s.assign.labelIds.filter((x) => x !== id), labels: s.assign.labels.filter((n) => n !== t?.name) } })}>${t?.name ?? id}</${Tag}>`;
         })}
         <${Select} style=${{ width: 180 }} aria-label="Label hinzufügen" placeholder="Label hinzufügen …" set=${(
           id
@@ -588,7 +585,7 @@ function SchemaQuality({ s }) {
   const bar = (v) =>
     v == null
       ? html`<span class="muted">—</span>`
-      : html`<span class="num" style=${{ display: 'inline-flex', alignItems: 'center', gap: 'var(--dv-space-xs)' }}><span class="bar" style=${{ width: 70 }}><i style=${{ width: Math.round(v * 100) + '%', background: v >= 0.9 ? 'var(--dv-color-ok)' : v >= 0.7 ? 'var(--dv-color-warn)' : 'var(--dv-color-error-text)' }}></i></span>${pct(v)}</span>`;
+      : html`<span class="num" style=${{ display: 'inline-flex', alignItems: 'center', gap: 'var(--dv-space-xs)' }}><${Bar} value=${v} tone=${v >= 0.9 ? 'ok' : v >= 0.7 ? 'warn' : 'err'} />${pct(v)}</span>`;
   return html`<div class="pad" style=${{ maxWidth: 900 }}>
     <h2 style=${{ fontSize: 'var(--dv-font-size-md)', margin: '0 0 var(--dv-space-xs)' }}>Wie gut Docuvate dieses Schema liest</h2>
     <p class="muted" style=${{ marginTop: 0 }}>Gemessen nur an Ihren Entscheidungen: Bestätigt heißt richtig erkannt, korrigiert heißt falsch erkannt, ergänzt heißt übersehen. Ungeprüfte Werte zählen nicht.</p>
@@ -598,9 +595,7 @@ function SchemaQuality({ s }) {
         : q.inactive
           ? html`<p class="muted">Aktivieren Sie eine Version, dann wird gemessen.</p>`
           : q.error
-            ? html`<div class="reason">
-                <${Icon} n="triangle-alert" c="var(--dv-color-error-text)" /><span>${q.error}</span>
-              </div>`
+            ? html`<${Note} tone="err">${q.error}</${Note}>`
             : html`<section class="panel">
                   <table class="grid">
                     <thead>

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { agentJobs } from '../api/actions.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, Menu, Page, Switch } from '../components/kit.js';
+import { Note } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { NotFound } from '../components/ui.js';
 import { BASE, Icon, html } from '../lib/html.js';
@@ -94,7 +95,7 @@ function Connect({ onClose }) {
     return html`<${Dialog} title=${`„${made.agent.name}“ verbinden`} onClose=${onClose} foot=${html`<${Btn} kind="primary" onClick=${() => {
       onClose();
       nav('agent/' + made.agent.id);
-    }}>Fertig</${Btn}>`}><p class="note warn-n"><${Icon} n="key-round" /><span>Der Schlüssel wird nur jetzt angezeigt. Er gilt nur für diesen Agenten.</span></p>
+    }}>Fertig</${Btn}>`}><${Note} tone="warn" icon="key-round">Der Schlüssel wird nur jetzt angezeigt. Er gilt nur für diesen Agenten.</${Note}>
       <${Field} label="1. Adresse in Ihrem Agenten eintragen (MCP)"><input readOnly value=${address()} onFocus=${select} /></${Field}><${Field} label="2. Schlüssel eintragen"><input readOnly value=${made.token} onFocus=${select} /></${Field}>
       <div class="btns"><${Btn} icon="copy" onClick=${() => A.copy(address(), 'Adresse')}>Adresse kopieren</${Btn}><${Btn} icon="copy" onClick=${() => A.copy(made.token, 'Schlüssel')}>Schlüssel kopieren</${Btn}></div>
       <p class="soft">Ihr Agent holt sich Aufträge selbst ab (Werkzeug <b>list_orders</b>) und liefert das Ergebnis mit <b>submit_result</b>.</p></${Dialog}>`;
@@ -212,7 +213,7 @@ export function Agent({ id }) {
     { t: 'Umbenennen', icon: 'pencil', run: () => setRenaming(a.name) },
     { t: 'Entfernen …', icon: 'trash-2', red: true, run: remove },
   ]} /></div></header>
-    ${waiting.length ? html`<div class="note warn-n"><${Icon} n="circle-help" /><span><b>${plural(waiting.length, 'Ergebnis wartet', 'Ergebnisse warten')} auf Ihre Freigabe.</b> ${waiting[0].sub}</span><${Btn} kind="primary" onClick=${() => nav(taskPath(waiting[0]))}>Prüfen</${Btn}></div>` : null}
+    ${waiting.length ? html`<${Note} tone="warn" icon="circle-help" acts=${html`<${Btn} kind="primary" onClick=${() => nav(taskPath(waiting[0]))}>Prüfen</${Btn}>`}><b>${plural(waiting.length, 'Ergebnis wartet', 'Ergebnisse warten')} auf Ihre Freigabe.</b> ${waiting[0].sub}</${Note}>` : null}
     <h2 class="sec">Auftrag geben</h2><section class="box order"><${Select} aria-label="Dokument" disabled=${!a.enabled} value=${doc} set=${setDoc} options=${[['', 'Ohne bestimmtes Dokument'], ...allowed.map((d) => [d.id, d.title])]} /><input aria-label="Auftrag" aria-invalid=${!!error} disabled=${!a.enabled} maxLength=${AGENT_LIMITS.orderMax} placeholder="Was soll der Agent tun?" value=${order} onChange=${(
       e
     ) => {

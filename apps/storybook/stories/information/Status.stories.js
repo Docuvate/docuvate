@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Badge, Dot } from '@docuvate/web-next/src/components/kit.js';
+import { Badge } from '@docuvate/web-next/src/components/kit.js';
 import { StateBadge, ValState } from '@docuvate/web-next/src/components/ui.js';
-import { Icon, html } from '@docuvate/web-next/src/lib/html.js';
+import { html } from '@docuvate/web-next/src/lib/html.js';
 import { STATE } from '@docuvate/web-next/src/state/fieldTypes.js';
 
 import { words } from '../../.storybook/globals.js';
@@ -54,36 +54,6 @@ export const ValueStates = {
         ([st, conf, text]) =>
           html`<div key=${text} class="sb-row"><${ValState} st=${st} conf=${conf} />${text}</div>`
       )}
-    </div>`;
-  },
-};
-export const Labels = {
-  parameters: { text: { de: ['Labels'], en: ['Labels'] } },
-  render: (_, context) => {
-    const t = words(context);
-    return html`<div class="chips">
-      <span class="tagc"><${Dot} c="var(--dv-color-label-preset-blue)" />${t('Steuer', 'Tax')}</span
-      ><span class="tagc"
-        ><${Dot}
-          c="var(--dv-color-label-preset-emerald)"
-        />${t('Haus und Garten', 'House and garden')}</span
-      >
-    </div>`;
-  },
-};
-export const Notice = {
-  parameters: {
-    text: {
-      de: ['Hinweis', 'Etwas, das man wissen sollte, bevor man weitermacht.'],
-      en: ['Notice', 'Something to know before going on.'],
-    },
-  },
-  render: (_, context) => {
-    const t = words(context);
-    return html`<div class="reason">
-      <${Icon} n="info" /><span
-        >${t('Der Entwurf gilt erst, wenn Sie ihn aktivieren.', 'The draft only counts once you activate it.')}</span
-      >
     </div>`;
   },
 };

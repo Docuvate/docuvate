@@ -18,7 +18,8 @@ import {
   Seg,
   Switch,
 } from '../components/kit.js';
-import { BASE, Icon, html } from '../lib/html.js';
+import { Note } from '../components/parts.js';
+import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import {
   addDays,
@@ -111,7 +112,7 @@ function CalendarFeedDialog({ onClose }) {
     !st
       ? html`<p class="soft">Wird geladen …</p>`
       : st.error
-        ? html`<p class="note err-n" role="alert">${st.error}</p>`
+        ? html`<${Note} tone="err">${st.error}</${Note}>`
         : st.url
           ? html`<${Field} label="Kalender-Link"><input readOnly value=${st.url} onFocus=${select} /></${Field}><div class="btns"><${Btn} kind="primary" icon="copy" onClick=${() => A.copy(st.url, 'Link')}>Link kopieren</${Btn}><a class="btn" href=${st.url.replace(/^https?:/, 'webcal:')}>In Kalender-App öffnen</a></div><p class="soft">Der Link wird nur jetzt angezeigt. Wer ihn hat, sieht Titel, Daten und Beträge Ihrer Fristen, aber keine Dateien.</p>`
           : st.createdAt
@@ -217,12 +218,8 @@ export function Deadlines() {
       ]} /><${Menu} label="Weitere Aktionen" items=${[{ t: 'Im eigenen Kalender abonnieren …', icon: 'calendar-plus', run: () => setFeed(true) }]} width=${270} /></div>
     ${noRole.map(
       (s) =>
-        html`<div key=${s.id} class="note">
-          <${Icon} n="info" /><span
-            >Die Datumsfelder im Schema „${s.name}“ haben noch keine Rolle, deshalb fehlen sie hier.
-            <a href=${BASE + 'schema/' + s.id}>Rolle festlegen</a></span
-          >
-        </div>`
+        html`<${Note} key=${s.id}>Die Datumsfelder im Schema „${s.name}“ haben noch keine Rolle, deshalb fehlen sie hier.
+            <a href=${BASE + 'schema/' + s.id}>Rolle festlegen</a></${Note}>`
     )}
     <div class="cal-w">${
       mode !== 'list'
@@ -263,6 +260,6 @@ function Entry({ e, onClose }) {
     onClose();
     nav(`doc/${e.doc.id}/${e.key}`);
   }}>Dokument öffnen</${Btn}><${Btn} kind="primary" disabled=${!date || (same && e.sure)} onClick=${save}>${same && !e.sure ? 'Stimmt so' : 'Datum speichern'}</${Btn}>`}>
-    <h3>${e.doc.title}</h3><p class="soft">${dueText(e.date)}${e.amount ? ' · ' + showMoney(e.amount.v, e.amount.cur) : ''}</p>${e.sure ? null : html`<div class="note"><${Icon} n="circle-alert" /><span>Docuvate ist sich bei diesem Datum nicht sicher.</span></div>`}
+    <h3>${e.doc.title}</h3><p class="soft">${dueText(e.date)}${e.amount ? ' · ' + showMoney(e.amount.v, e.amount.cur) : ''}</p>${e.sure ? null : html`<${Note} icon="circle-alert">Docuvate ist sich bei diesem Datum nicht sicher.</${Note}>`}
     <${Field} label="Datum"><${DateField} label="Datum" value=${date} set=${setDate} /></${Field}></${Dialog}>`;
 }

@@ -440,17 +440,16 @@ textarea:where(.input) {
 .note > span,
 .note > div {
   flex: 1;
+  min-width: 0;
 }
-.note svg {
+.note > svg {
+  flex: none;
   color: var(--dv-color-inbox);
 }
-.warn-n svg:first-child {
+.warn-n > svg {
   color: var(--dv-color-warn);
 }
-.warn-n .btn svg {
-  color: inherit;
-}
-.err-n svg {
+.err-n > svg {
   color: var(--dv-color-error-text);
 }
 .btns {
@@ -1055,6 +1054,30 @@ label.row {
   min-height: 48px;
   padding: var(--dv-space-xs) var(--dv-space-xs) var(--dv-space-xs) var(--dv-space-md);
   pointer-events: auto;
+}
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: var(--dv-radius-sm);
+  background: var(--dv-color-border-subtle);
+  overflow: hidden;
+}
+.num > .bar {
+  width: 70px;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  background: var(--dv-color-accent-fill);
+}
+.bar.ok > i {
+  background: var(--dv-color-ok);
+}
+.bar.warn > i {
+  background: var(--dv-color-warn);
+}
+.bar.err > i {
+  background: var(--dv-color-error-text);
 }
 .toast .btn {
   min-height: var(--dv-control-height-sm);
@@ -2110,7 +2133,7 @@ td.r {
   border-bottom: var(--dv-border-width-thick) solid transparent;
   white-space: nowrap;
 }
-.tabs a[aria-selected='true'] {
+.tabs a[aria-current] {
   color: var(--dv-color-text);
   border-color: var(--dv-color-accent-fill);
   font-weight: var(--dv-font-weight-semibold);

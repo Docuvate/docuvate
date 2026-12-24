@@ -81,13 +81,6 @@ a {
 button.chip:hover {
   border-color: var(--dv-color-border);
 }
-.chip button {
-  border: 0;
-  background: none;
-  color: inherit;
-  padding: 0 var(--dv-space-2xs);
-  margin-right: calc(-1 * var(--dv-space-2xs));
-}
 .chip.on {
   background: var(--dv-color-accent-soft);
   color: var(--dv-color-accent-text);
@@ -705,15 +698,6 @@ button.chip:hover {
   padding: 0 var(--dv-space-3xs);
 }
 /* ---------- review ---------- */
-.reason {
-  display: flex;
-  gap: var(--dv-space-xs);
-  align-items: flex-start;
-  padding: var(--dv-space-xs) var(--dv-space-xs);
-  border-radius: var(--dv-radius-sm);
-  background: var(--dv-color-warn-soft);
-  color: var(--dv-color-text);
-}
 .sch {
   display: grid;
   gap: var(--dv-space-xs);
@@ -1197,19 +1181,6 @@ form.srow > :last-child .select {
   place-items: center;
   color: var(--dv-color-paper-muted);
   font-size: var(--dv-font-size-compact);
-}
-
-/* Small proportion bar (schema quality). */
-.bar {
-  display: inline-block;
-  height: 6px;
-  border-radius: var(--dv-radius-sm);
-  background: var(--dv-color-border-subtle);
-  overflow: hidden;
-}
-.bar > i {
-  display: block;
-  height: 100%;
 }
 
 .rsel {

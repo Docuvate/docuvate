@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
 import { Btn, Dialog, IconBtn } from '../../components/kit.js';
+import { Bar, Note } from '../../components/parts.js';
 import { errorText, t } from '../../i18n.js';
 import { Icon, html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
@@ -205,13 +206,13 @@ export function PaperlessImport({ inst, onClose }) {
       <div class="section-t">${PL('importTitle')}</div>
       <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap' }}><${Btn} disabled=${!!busy || active} onClick=${dry}>${busy === 'dry' ? PL('dryRunBusy') : PL('dryRun')}</${Btn}><${Btn} kind="primary" disabled=${!!busy || active} onClick=${start}>${busy === 'import' ? PL('importBusy') : PL('startImport')}</${Btn}>
         ${r && !active && run.errors?.length ? html`<${Btn} disabled=${!!busy} onClick=${retry}>${busy === 'retry' ? PL('retryFailedBusy') : PL('retryFailedImport')}</${Btn}>` : null}</div>
-      ${preview ? html`<div class="reason" style=${{ marginTop: 'var(--dv-space-xs)' }}><${Icon} n="list-checks" /><span>${[count('countDocuments', preview.documentCount), PL('countTags', { count: preview.tagCount }), PL('countCorrespondents', { count: preview.correspondentCount }), PL('countTypes', { count: preview.documentTypeCount }), PL('countPaths', { count: preview.storagePathCount }), count('countFields', preview.customFieldCount)].join(' · ')}${preview.mappingConflicts.length ? html`<br />${PL('conflicts', { count: preview.mappingConflicts.length })}: ${preview.mappingConflicts.join(', ')}` : null}</span></div>` : null}
+      ${preview ? html`<${Note} icon="list-checks">${[count('countDocuments', preview.documentCount), PL('countTags', { count: preview.tagCount }), PL('countCorrespondents', { count: preview.correspondentCount }), PL('countTypes', { count: preview.documentTypeCount }), PL('countPaths', { count: preview.storagePathCount }), count('countFields', preview.customFieldCount)].join(' · ')}${preview.mappingConflicts.length ? html`<br />${PL('conflicts', { count: preview.mappingConflicts.length })}: ${preview.mappingConflicts.join(', ')}` : null}</${Note}>` : null}
       ${msg ? html`<p class="error-t" role="alert">${msg}</p>` : null}
       ${
         r
           ? html`<div class="section-t">${PL('runTitle')}</div>
         <p style=${{ margin: '0 0 var(--dv-space-xs)' }}>${progress}</p>
-        ${r.progressTotal ? html`<div class="bar" aria-hidden="true" style=${{ display: 'block' }}><i style=${{ background: 'var(--dv-color-accent-fill)', width: Math.min(100, Math.round((r.progressProcessed / r.progressTotal) * 100)) + '%' }}></i></div>` : null}
+        ${r.progressTotal ? html`<${Bar} value=${r.progressProcessed / r.progressTotal} />` : null}
         <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${r.startedAt ? 'Gestartet ' + new Date(r.startedAt).toLocaleString('de-DE') : 'Wartet auf den Start'}${r.completedAt ? ' · beendet ' + new Date(r.completedAt).toLocaleString('de-DE') : ''}</p>
         ${(run.errors || []).slice(0, 50).map((x) => html`<div key=${x.id} class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${PL('importErrorRow', { title: x.sourceDocumentTitle || PL('importErrorUntitled', { sourceDocumentId: x.sourceDocumentId }), message: t(x.messageKey, x.messageParams) ?? x.messageDetail ?? x.messageKey, sourceDocumentId: x.sourceDocumentId })}</div>`)}`
           : null
