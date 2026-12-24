@@ -3,9 +3,10 @@
 /* Audit log and members. */
 import { Fragment, useEffect, useState } from 'react';
 
+import { Badge, Btn } from '../../components/kit.js';
 import { api } from '../../api/client.js';
 import { errorText } from '../../i18n.js';
-import { Icon, html } from '../../lib/html.js';
+import { html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
 
 /* Audit log (Administration): who changed what, denied attempts and sign-ins. */
@@ -39,9 +40,9 @@ const AUDIT_ACTIONS = [
 const auditLabel = (a) => (AUDIT_ACTIONS.find(([re]) => re.test(a)) || [null, a])[1];
 
 const AUDIT_OUTCOME = {
-  success: ['b-ok', 'Erfolgreich'],
-  denied: ['b-err', 'Abgelehnt'],
-  failed: ['b-warn', 'Fehlgeschlagen'],
+  success: ['ok', 'Erfolgreich'],
+  denied: ['err', 'Abgelehnt'],
+  failed: ['warn', 'Fehlgeschlagen'],
 };
 
 export function AuditLog({ users }) {
@@ -68,16 +69,16 @@ export function AuditLog({ users }) {
   return html`<p class="muted" style=${{ marginTop: 0 }}>Änderungen der Administration, abgelehnte Zugriffe, API-Token und Anmeldungen. Einträge lassen sich nicht ändern.</p>
     <table class="gal-fields"><thead><tr><th>Zeit</th><th>Wer</th><th>Was</th><th>Ergebnis</th><th>Adresse</th></tr></thead><tbody>
     ${items.map((e) => {
-      const [cls, label] = AUDIT_OUTCOME[e.outcome] || ['b-neutral', e.outcome];
+      const [cls, label] = AUDIT_OUTCOME[e.outcome] || ['', e.outcome];
       return html`<tr key=${e.id}>
       <td class="num" style=${{ whiteSpace: 'nowrap', paddingRight: 'var(--dv-space-sm)' }}>${new Date(e.occurredAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' })}</td>
       <td style=${{ paddingRight: 'var(--dv-space-sm)' }}>${e.actorId ? names[e.actorId] || e.actorId : '—'}${e.actorKind === 'token' ? html`<span class="muted"> · Token</span>` : null}</td>
       <td style=${{ paddingRight: 'var(--dv-space-sm)' }} title=${e.action}>${auditLabel(e.action)}${e.targetId ? html`<span class="muted"> · ${names[e.targetId] || e.targetId}</span>` : null}</td>
-      <td><span class=${'badge ' + cls}>${label}</span></td>
+      <td><${Badge} tone=${cls}>${label}</${Badge}></td>
       <td class="muted num">${e.clientAddress || '—'}</td></tr>`;
     })}
     </tbody></table>
-    ${next ? html`<div style=${{ marginTop: 'var(--dv-space-sm)' }}><button class="btn" onClick=${() => load(next)}>Ältere laden</button></div>` : null}`;
+    ${next ? html`<div style=${{ marginTop: 'var(--dv-space-sm)' }}><${Btn} onClick=${() => load(next)}>Ältere laden</${Btn}></div>` : null}`;
 }
 
 export function Members({ users, reload }) {
@@ -104,11 +105,11 @@ export function Members({ users, reload }) {
     ).then(() => setForm(null));
   };
   return html`<${Fragment}>
-    <div class="srow"><div><div class="n">Mitglieder</div><div class="d">${users?.length ?? 0} Konten. Neue Personen kommen nur per Einladung dazu.</div></div><button class="btn sm" onClick=${() => setForm({ email: '', name: '', role: 'member' })}><${Icon} n="user-plus" s=${14} />Einladen</button></div>
+    <div class="srow"><div><div class="n">Mitglieder</div><div class="d">${users?.length ?? 0} Konten. Neue Personen kommen nur per Einladung dazu.</div></div><${Btn} kind="sm" icon="user-plus" onClick=${() => setForm({ email: '', name: '', role: 'member' })}>Einladen</${Btn}></div>
     ${
       form
         ? html`<form class="srow" onSubmit=${invite}><div style=${{ display: 'grid', gap: 'var(--dv-space-xs)', flex: 1 }}><input class="input" type="email" required placeholder="E-Mail" aria-label="E-Mail" value=${form.email} onInput=${(e) => setForm({ ...form, email: e.target.value })} /><input class="input" required placeholder="Name" aria-label="Name" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
-      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}><select class="input" aria-label="Rolle" value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}><option value="member">Mitglied</option><option value="admin">Administration</option></select><button class="btn sm primary">Einladung senden</button><button type="button" class="btn sm" onClick=${() => setForm(null)}>Abbrechen</button></div></form>`
+      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}><select class="input" aria-label="Rolle" value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}><option value="member">Mitglied</option><option value="admin">Administration</option></select><${Btn} kind="sm primary" type="submit">Einladung senden</${Btn}><${Btn} kind="sm" onClick=${() => setForm(null)}>Abbrechen</${Btn}></div></form>`
         : null
     }
     ${(users || []).map((u) => {
@@ -135,37 +136,20 @@ export function Members({ users, reload }) {
           </select>
           ${
             invited
-              ? html`<button
-                    class="btn sm"
-                    onClick=${() => act(() => api(`/admin/users/${u.id}/resend-invitation`, { method: 'POST' }), 'Einladung erneut gesendet.')}
-                  >
-                    Erneut senden</button
-                  ><button
-                    class="btn sm danger"
-                    onClick=${() => A.ask(`Einladung an ${u.email} zurückziehen?`, 'Der Link in der E-Mail gilt dann nicht mehr.', () => act(() => api(`/admin/users/${u.id}/revoke-invitation`, { method: 'POST' }), 'Einladung zurückgezogen.'), 'Zurückziehen')}
-                  >
+              ? html`<${Btn} kind="sm" onClick=${() => act(() => api(`/admin/users/${u.id}/resend-invitation`, { method: 'POST' }), 'Einladung erneut gesendet.')}>
+                    Erneut senden</${Btn}><${Btn} kind="sm danger" onClick=${() => A.ask(`Einladung an ${u.email} zurückziehen?`, 'Der Link in der E-Mail gilt dann nicht mehr.', () => act(() => api(`/admin/users/${u.id}/revoke-invitation`, { method: 'POST' }), 'Einladung zurückgezogen.'), 'Zurückziehen')}>
                     Zurückziehen
-                  </button>`
+                  </${Btn}>`
               : me
                 ? null
                 : u.banned
-                  ? html`<button
-                      class="btn sm"
-                      onClick=${() => act(() => api(`/admin/users/${u.id}/unban`, { method: 'POST' }), 'Konto entsperrt.')}
-                    >
+                  ? html`<${Btn} kind="sm" onClick=${() => act(() => api(`/admin/users/${u.id}/unban`, { method: 'POST' }), 'Konto entsperrt.')}>
                       Entsperren
-                    </button>`
-                  : html`<button
-                        class="btn sm"
-                        onClick=${() => act(() => api(`/admin/users/${u.id}/revoke-sessions`, { method: 'POST' }), 'Alle Sitzungen beendet.')}
-                      >
-                        Abmelden</button
-                      ><button
-                        class="btn sm danger"
-                        onClick=${() => A.ask(`Konto von ${u.name} sperren?`, 'Die Person wird abgemeldet und kann sich nicht mehr anmelden. Ihre Daten bleiben, und Sie können das Konto wieder entsperren.', () => act(() => api(`/admin/users/${u.id}/ban`, { method: 'POST', body: {} }), 'Konto gesperrt.'), 'Sperren')}
-                      >
+                    </${Btn}>`
+                  : html`<${Btn} kind="sm" onClick=${() => act(() => api(`/admin/users/${u.id}/revoke-sessions`, { method: 'POST' }), 'Alle Sitzungen beendet.')}>
+                        Abmelden</${Btn}><${Btn} kind="sm danger" onClick=${() => A.ask(`Konto von ${u.name} sperren?`, 'Die Person wird abgemeldet und kann sich nicht mehr anmelden. Ihre Daten bleiben, und Sie können das Konto wieder entsperren.', () => act(() => api(`/admin/users/${u.id}/ban`, { method: 'POST', body: {} }), 'Konto gesperrt.'), 'Sperren')}>
                         Sperren
-                      </button>`
+                      </${Btn}>`
           }
         </div>
       </div>`;

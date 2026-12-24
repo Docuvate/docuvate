@@ -3,6 +3,7 @@
 /* Connector list. */
 import { Fragment, useEffect, useState } from 'react';
 
+import { Btn } from '../../components/kit.js';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
 import { t } from '../../i18n.js';
@@ -107,17 +108,10 @@ export function Connectors() {
                               ${c.sync?.lastErrorKey ? html`<div class="error-t" role="status" style=${{ fontSize: 'var(--dv-font-size-xs)', marginTop: 'var(--dv-space-3xs)' }}>${t(c.sync.lastErrorKey) || c.sync.lastErrorKey}</div>` : null}
                             </div>
                             <span style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}
-                              >${SCOPE_PLUGINS.includes(c.pluginId) ? html`<button class="btn sm" onClick=${() => setSources(c)}>Quellen</button>` : null}${c.pluginId === 'paperless' ? html`<button class="btn sm" onClick=${() => setPaperless(c)}>Import</button>` : null}<button
-                                class="btn sm"
-                                onClick=${() => setEdit(side + c.id)}
-                              >
-                                Umbenennen</button
-                              ><button
-                                class="btn sm danger"
-                                onClick=${() => A.ask(`„${c.displayName}“ trennen?`, 'Docuvate holt dort nichts mehr ab und gibt nichts mehr weiter. Importierte Dokumente bleiben.', () => remove(c), 'Trennen')}
-                              >
+                              >${SCOPE_PLUGINS.includes(c.pluginId) ? html`<${Btn} kind="sm" onClick=${() => setSources(c)}>Quellen</${Btn}>` : null}${c.pluginId === 'paperless' ? html`<${Btn} kind="sm" onClick=${() => setPaperless(c)}>Import</${Btn}>` : null}<${Btn} kind="sm" onClick=${() => setEdit(side + c.id)}>
+                                Umbenennen</${Btn}><${Btn} kind="sm danger" onClick=${() => A.ask(`„${c.displayName}“ trennen?`, 'Docuvate holt dort nichts mehr ab und gibt nichts mehr weiter. Importierte Dokumente bleiben.', () => remove(c), 'Trennen')}>
                                 Trennen
-                              </button></span
+                              </${Btn}></span
                             >
                           </div>`;
   const available = (k) =>
@@ -127,13 +121,9 @@ export function Connectors() {
                         >${k.capabilities.length > 1 ? html`<span class="muted" style=${{ marginLeft: 'auto', fontSize: 'var(--dv-font-size-xs)' }}>Eingang und Ausgang</span>` : null}
                       </div>
                       <div class="t2" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${t(k.descriptionKey)}</div>
-                      <button
-                        class="btn sm"
-                        style=${{ justifySelf: 'start' }}
-                        onClick=${() => (k.id === 'gmail' ? Promise.all([api('/connectors/plugins/imap'), api('/connectors/plugins/gmail')]).then(([imap, gmail]) => ({ ...imap, preset: GMAIL_PRESET, oauthAlternative: gmail })) : api('/connectors/plugins/' + k.id)).then((p) => setSetup(p)).catch((e) => A.toast(e.message))}
-                      >
+                      <${Btn} kind="sm" style=${{ justifySelf: 'start' }} onClick=${() => (k.id === 'gmail' ? Promise.all([api('/connectors/plugins/imap'), api('/connectors/plugins/gmail')]).then(([imap, gmail]) => ({ ...imap, preset: GMAIL_PRESET, oauthAlternative: gmail })) : api('/connectors/plugins/' + k.id)).then((p) => setSetup(p)).catch((e) => A.toast(e.message))}>
                         ${data.installs.some((c) => c.pluginId === k.id) && ['gmail', 'outlook', 'imap'].includes(k.id) ? 'Weiteres Konto verbinden' : 'Einrichten'}
-                      </button>
+                      </${Btn}>
                     </div>`;
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Konnektoren' }]} /><div class="content"><div class="pad">
     <div class="ph"><div><h1>Konnektoren</h1><p>Woher Dokumente kommen und wohin veröffentlichte Daten gehen.</p></div></div>

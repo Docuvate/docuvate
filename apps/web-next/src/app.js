@@ -7,7 +7,7 @@ import { api, onUnauthorized } from './api/client.js';
 import { getSession } from './api/session.js';
 import { loadWorkspace } from './api/workspace.js';
 import { Help } from './components/help.js';
-import { Ask } from './components/kit.js';
+import { Ask, Btn } from './components/kit.js';
 import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.js';
 import { StartPage } from './components/startPage.js';
 import { NotFound } from './components/ui.js';
@@ -70,7 +70,7 @@ export function Root() {
   if (loadError)
     return html`<div class="boot">
       Arbeitsbereich konnte nicht geladen werden: ${loadError}
-      <button class="btn sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</button>
+      <${Btn} kind="sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</${Btn}>
     </div>`;
   if (!ws) return html`<div class="boot">Arbeitsbereich wird geladen …</div>`;
   const signedOut = () => {
@@ -223,8 +223,7 @@ export class CrashBoundary extends React.Component {
       <h3>Hier ist etwas schiefgelaufen</h3>
       <p>Der Fehler wurde gemeldet. Ihre gespeicherten Daten sind nicht betroffen.</p>
       <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', justifyContent: 'center' }}>
-        <button class="btn primary" onClick=${() => location.reload()}>Neu laden</button
-        ><a class="btn" href=${BASE}>Zur Startseite</a>
+        <${Btn} kind="primary" onClick=${() => location.reload()}>Neu laden</${Btn}><a class="btn" href=${BASE}>Zur Startseite</a>
       </div>
     </div>`;
   }

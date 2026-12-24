@@ -3,9 +3,10 @@
 /* Editor inspector panel. */
 import { useEffect, useState } from 'react';
 
+import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
 import { ValState, confTone, fmtVal } from '../../components/ui.js';
 import { pct } from '../../lib/format.js';
-import { BASE, Icon, html } from '../../lib/html.js';
+import { BASE, html } from '../../lib/html.js';
 import { readValue, fieldText } from '../../lib/values.js';
 import { useApp } from '../../state/context.js';
 import { folderPath, folderTree, needsLook } from '../../state/model.js';
@@ -75,22 +76,14 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
         ${expert ? html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', marginTop: 'var(--dv-space-sm)' }}>Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.</p>` : null}
       </div>`;
   const head = html`<div class="pane-h">
-    <button
-      class="icon-btn"
-      style=${{ marginLeft: 'calc(-1 * var(--dv-space-xs))' }}
-      aria-label="Zurück zu allen Werten"
-      title="Alle Werte"
-      onClick=${onBack}
-    >
-      <${Icon} n="arrow-left" s=${14} /></button
-    ><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 'var(--dv-radius-xs)' }}></span
+    <${IconBtn} n="arrow-left" s=${14} label="Zurück zu allen Werten" style=${{ marginLeft: 'calc(-1 * var(--dv-space-xs))' }} title="Alle Werte" onClick=${onBack} /><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 'var(--dv-radius-xs)' }}></span
     >${TYPE_NAME[o.type]}<span class="r muted" style=${{ fontWeight: 'var(--dv-font-weight-regular)', fontSize: 'var(--dv-font-size-xs)' }}
       >${o.pending ? 'noch nicht gespeichert' : o.virtual ? '' : o.manual ? 'manuell' : 'erkannt'}</span
     >
   </div>`;
   const remove =
     expert && onDelete
-      ? html`<button class="btn sm danger" style=${{ marginTop: 'var(--dv-space-xs)', justifySelf: 'start' }} onClick=${onDelete}><${Icon} n="trash-2" s=${14} />${TYPE_NAME[o.type]} löschen</button>`
+      ? html`<${Btn} kind="sm danger" icon="trash-2" style=${{ marginTop: 'var(--dv-space-xs)', justifySelf: 'start' }} onClick=${onDelete}>${TYPE_NAME[o.type]} löschen</${Btn}>`
       : null;
   const geom =
     !expert || o.virtual
@@ -108,7 +101,7 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
           <div style=${{ display: 'flex', alignItems: 'center', gap: 'var(--dv-space-xs)' }}>
             <${ValState} st=${field.st} conf=${field.conf} /><b
               >${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: field.notPresent ? 'Nicht vorhanden (bestätigt)' : 'Nicht gefunden', extracted: field.bad ? 'Passt nicht zum Feld' : needsLook(field) ? 'Unsicher' : 'Erkannt' }[field.st]}</b
-            >${field.st === 'extracted' ? html`<span class=${'badge ' + confTone(field.conf)}>${pct(field.conf)}</span>` : null}
+            >${field.st === 'extracted' ? html`<${Badge} tone=${confTone(field.conf)}>${pct(field.conf)}</${Badge}>` : null}
           </div>
         </div>
         <form
@@ -130,20 +123,13 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
                 setVal(e.target.value);
                 setError(null);
               }}
-            /><button class="btn" type="submit">Speichern</button>
+            /><${Btn} type="submit">Speichern</${Btn}>
           </div>
           ${error ? html`<small class="err" role="alert">${error}</small>` : null}
         </form>
         <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap' }}>
-          <button
-            class="btn primary sm"
-            disabled=${done || field.value == null || field.bad}
-            onClick=${() => A.decide(doc.id, field.key, 'confirm')}
-          >
-            <${Icon} n="check" s=${14} />Bestätigen</button
-          ><button class="btn sm" onClick=${() => A.decide(doc.id, field.key, 'absent')}>
-            Nicht vorhanden</button
-          >${done ? html`<button class="btn sm ghost" onClick=${() => A.decide(doc.id, field.key, 'reopen')}>Wieder öffnen</button>` : null}
+          <${Btn} kind="primary sm" icon="check" disabled=${done || field.value == null || field.bad} onClick=${() => A.decide(doc.id, field.key, 'confirm')}>Bestätigen</${Btn}><${Btn} kind="sm" onClick=${() => A.decide(doc.id, field.key, 'absent')}>
+            Nicht vorhanden</${Btn}>${done ? html`<${Btn} kind="sm ghost" onClick=${() => A.decide(doc.id, field.key, 'reopen')}>Wieder öffnen</${Btn}>` : null}
         </div>
         <div>
           <div class="section-t" style=${{ marginTop: 0 }}>Beleg</div>
@@ -176,6 +162,6 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
   if (o.type === 'image')
     return html`${head}<div style=${{ padding: 'var(--dv-space-sm)' }}><dl class="kv"><dt>Art</dt><dd>${o.meta?.kind ?? 'Bild'}</dd></dl>${geom}</div>`;
   if (o.type === 'heading')
-    return html`${head}<div style=${{ padding: 'var(--dv-space-sm)' }}><div class="form-row"><label>Text</label><span>${o.label}</span></div><div class="form-row"><label>Ebene</label><div class="seg">${[1, 2, 3].map((l) => html`<button key=${l} class=${(o.level ?? 2) === l ? 'on' : ''} onClick=${() => onChange({ level: l })}>H${l}</button>`)}</div></div>${geom}</div>`;
+    return html`${head}<div style=${{ padding: 'var(--dv-space-sm)' }}><div class="form-row"><label>Text</label><span>${o.label}</span></div><div class="form-row"><label>Ebene</label><${Seg} label="Ebene" value=${o.level ?? 2} set=${(level) => onChange({ level })} items=${[1, 2, 3].map((l) => [l, 'H' + l])} /></div>${geom}</div>`;
   return html`${head}<div style=${{ padding: 'var(--dv-space-sm)' }}><div class="form-row"><label>Text</label><div class="crop" style=${{ whiteSpace: 'pre-wrap' }}>${o.text || '—'}</div></div>${geom}</div>`;
 }

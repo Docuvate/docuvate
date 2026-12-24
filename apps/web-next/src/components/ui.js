@@ -6,19 +6,17 @@ import { Fragment } from 'react';
 import { fieldText } from '../lib/values.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { STATE } from '../state/fieldTypes.js';
+import { Badge } from './kit.js';
 import { Topbar } from './shell.js';
 
 /* ---------- shared bits ---------- */
-export const Badge = ({ state }) => {
+export const StateBadge = ({ state }) => {
   const s = STATE[state];
-  return html`<span class=${'badge ' + s.cls}><span class="state-dot" style=${{ background: s.dot }}></span>${s.label}</span>`;
+  return html`<${Badge} tone=${s.cls}><span class="state-dot" style=${{ background: s.dot }}></span>${s.label}</${Badge}>`;
 };
 
-export const Toggle = ({ on, set, label }) =>
-  html`<button class="toggle" role="switch" aria-checked=${on} aria-label=${label} onClick=${() => set(!on)}></button>`;
-
 export function confTone(c) {
-  return c >= 0.9 ? 'b-ok' : c >= 0.75 ? 'b-warn' : 'b-acc';
+  return c >= 0.9 ? 'ok' : c >= 0.75 ? 'warn' : 'acc';
 }
 
 export const ValState = ({ st, conf }) => {

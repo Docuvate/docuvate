@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
-import { Dialog } from '../../components/kit.js';
+import { Btn, Dialog, IconBtn } from '../../components/kit.js';
 import { errorText, t } from '../../i18n.js';
 import { Icon, html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
@@ -44,7 +44,7 @@ function SourceNode({ inst, node, scope, setScope, depth }) {
         .catch(() => setKids([]));
   };
   return html`<div><div style=${{ display: 'flex', alignItems: 'center', gap: 'var(--dv-space-xs)', padding: 'var(--dv-space-2xs) 0', paddingLeft: depth * 16 }}>
-      ${node.hasChildren ? html`<button class="icon-btn" style=${{ width: 22, height: 22 }} aria-label=${(open ? 'Zuklappen: ' : 'Aufklappen: ') + node.label} aria-expanded=${open} onClick=${expand}><${Icon} n=${open ? 'chevron-down' : 'chevron-right'} s=${14} /></button>` : html`<span style=${{ width: 22 }}></span>`}
+      ${node.hasChildren ? html`<${IconBtn} n=${open ? 'chevron-down' : 'chevron-right'} s=${14} label=${(open ? 'Zuklappen: ' : 'Aufklappen: ') + node.label} style=${{ width: 22, height: 22 }} aria-expanded=${open} onClick=${expand} />` : html`<span style=${{ width: 22 }}></span>`}
       <label style=${{ display: 'flex', alignItems: 'center', gap: 'var(--dv-space-xs)', flex: 1 }}><input type="checkbox" checked=${covered} disabled=${inherited} onChange=${toggle} /><${Icon} n="folder" s=${14} />${node.label}</label>
       ${node.objectCount != null ? html`<span class="muted num" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${node.objectCount}</span>` : null}</div>
     ${open ? (!kids ? html`<p class="muted" style=${{ paddingLeft: depth * 16 + 28, fontSize: 'var(--dv-font-size-xs)' }}>Wird geladen …</p>` : kids.map((k) => html`<${SourceNode} key=${k.path} inst=${inst} node=${k} scope=${scope} setScope=${setScope} depth=${depth + 1} />`)) : null}</div>`;
@@ -96,7 +96,7 @@ export function ConnectorSources({ inst, onClose, onSaved }) {
                     html`<${SourceNode} key=${n.path} inst=${inst} node=${n} scope=${scope} setScope=${setScope} depth=${0} />`
                 )
       }
-      <div style=${{ marginTop: 'var(--dv-space-sm)' }}><button class="btn primary" disabled=${busy || !dirty || (scope.mode === 'selected' && !scope.paths.length)} onClick=${save}>${busy ? 'Wird gespeichert …' : 'Speichern'}</button></div>
+      <div style=${{ marginTop: 'var(--dv-space-sm)' }}><${Btn} kind="primary" disabled=${busy || !dirty || (scope.mode === 'selected' && !scope.paths.length)} onClick=${save}>${busy ? 'Wird gespeichert …' : 'Speichern'}</${Btn}></div>
     </div></${Dialog}>`;
 }
 
@@ -197,14 +197,14 @@ export function PaperlessImport({ inst, onClose }) {
             ? html`<p class="error-t" role="alert">${errorText(cfg.error, cfg.error)}</p>`
             : html`
       <div class="section-t" style=${{ marginTop: 0 }}>${PL('connectionTitle')}</div>
-      <div class="srow"><div><div class="n num">${cfg.baseUrl}</div><div class="d">${cfg.hasStoredApiToken ? 'API-Token' : cfg.hasStoredUsername ? 'Benutzername und Passwort' : ''} · ${PL('storedSecret')}</div></div><button class="btn sm" disabled=${!!busy} onClick=${test}>${busy === 'test' ? PL('testing') : PL('testConnection')}</button></div>
+      <div class="srow"><div><div class="n num">${cfg.baseUrl}</div><div class="d">${cfg.hasStoredApiToken ? 'API-Token' : cfg.hasStoredUsername ? 'Benutzername und Passwort' : ''} · ${PL('storedSecret')}</div></div><${Btn} kind="sm" disabled=${!!busy} onClick=${test}>${busy === 'test' ? PL('testing') : PL('testConnection')}</${Btn}></div>
       <div class="section-t">${PL('pipelineTitle')}</div>
       <label class="srow" style=${{ justifyContent: 'flex-start', gap: 'var(--dv-space-xs)' }}><input type="checkbox" checked=${cfg.keepOcrText} disabled=${!!busy || active} onChange=${(e) => setOpt({ keepOcrText: e.target.checked, rerunOcr: e.target.checked ? false : cfg.rerunOcr })} />${PL('keepOcr')}</label>
       <label class="srow" style=${{ justifyContent: 'flex-start', gap: 'var(--dv-space-xs)' }}><input type="checkbox" checked=${cfg.rerunOcr} disabled=${!!busy || active} onChange=${(e) => setOpt({ rerunOcr: e.target.checked, keepOcrText: e.target.checked ? false : cfg.keepOcrText })} />${PL('rerunOcr')}</label>
       <label class="srow" style=${{ justifyContent: 'flex-start', gap: 'var(--dv-space-xs)' }}><input type="checkbox" checked=${cfg.includeArchivedPdf} disabled=${!!busy || active} onChange=${(e) => setOpt({ includeArchivedPdf: e.target.checked })} />${PL('includeArchived')}</label>
       <div class="section-t">${PL('importTitle')}</div>
-      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap' }}><button class="btn" disabled=${!!busy || active} onClick=${dry}>${busy === 'dry' ? PL('dryRunBusy') : PL('dryRun')}</button><button class="btn primary" disabled=${!!busy || active} onClick=${start}>${busy === 'import' ? PL('importBusy') : PL('startImport')}</button>
-        ${r && !active && run.errors?.length ? html`<button class="btn" disabled=${!!busy} onClick=${retry}>${busy === 'retry' ? PL('retryFailedBusy') : PL('retryFailedImport')}</button>` : null}</div>
+      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', flexWrap: 'wrap' }}><${Btn} disabled=${!!busy || active} onClick=${dry}>${busy === 'dry' ? PL('dryRunBusy') : PL('dryRun')}</${Btn}><${Btn} kind="primary" disabled=${!!busy || active} onClick=${start}>${busy === 'import' ? PL('importBusy') : PL('startImport')}</${Btn}>
+        ${r && !active && run.errors?.length ? html`<${Btn} disabled=${!!busy} onClick=${retry}>${busy === 'retry' ? PL('retryFailedBusy') : PL('retryFailedImport')}</${Btn}>` : null}</div>
       ${preview ? html`<div class="reason" style=${{ marginTop: 'var(--dv-space-xs)' }}><${Icon} n="list-checks" /><span>${[count('countDocuments', preview.documentCount), PL('countTags', { count: preview.tagCount }), PL('countCorrespondents', { count: preview.correspondentCount }), PL('countTypes', { count: preview.documentTypeCount }), PL('countPaths', { count: preview.storagePathCount }), count('countFields', preview.customFieldCount)].join(' · ')}${preview.mappingConflicts.length ? html`<br />${PL('conflicts', { count: preview.mappingConflicts.length })}: ${preview.mappingConflicts.join(', ')}` : null}</span></div>` : null}
       ${msg ? html`<p class="error-t" role="alert">${msg}</p>` : null}
       ${

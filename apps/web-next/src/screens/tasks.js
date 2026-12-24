@@ -159,8 +159,7 @@ function ValueTask({ task, settle, busy }) {
               />${error ? html`<small class="err" role="alert">${error}</small>` : null}</label
             >
             <div class="btns">
-              <button class="btn primary" disabled=${busy}>Speichern</button
-              >${missing || f.bad ? null : html`<${Btn} onClick=${() => setText(null)}>Abbrechen</${Btn}>`}
+              <${Btn} kind="primary" type="submit" disabled=${busy}>Speichern</${Btn}>${missing || f.bad ? null : html`<${Btn} onClick=${() => setText(null)}>Abbrechen</${Btn}>`}
             </div>
           </form>`
         : html`<div class="btns col"><${Btn} kind="primary" disabled=${busy} onClick=${confirm}>Ja, stimmt<${Key} k="Enter" /></${Btn}><${Btn} onClick=${start}>Ändern<${Key} k="E" /></${Btn}></div>`

@@ -11,9 +11,9 @@ import { Fragment, useEffect, useState } from 'react';
 
 import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
-import { Btn, Dialog, Empty, Field, Head, IconPick, Menu, Page } from '../components/kit.js';
+import { Badge, Btn, Dialog, Empty, Field, Head, IconBtn, IconPick, Menu, Page, Switch } from '../components/kit.js';
 import { Topbar } from '../components/shell.js';
-import { Toggle, confTone } from '../components/ui.js';
+import { confTone } from '../components/ui.js';
 import { fmtDate, pct } from '../lib/format.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
@@ -271,10 +271,10 @@ export function SchemaEditor({ id, sub }) {
     <div class="se-tabs" role="tablist">
       ${TABS.map(([k, l]) => html`<button key=${k} role="tab" aria-selected=${tab === k} class=${'rtab' + (tab === k ? ' on' : '')} onClick=${() => setTab(k)}>${l}</button>`)}
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
-        ${s.dirty ? html`<span class="badge b-warn">Entwurf v${s.versions.length + 1}</span>` : s.active ? html`<span class="badge b-ok">v${s.version} aktiv</span>` : html`<span class="badge b-neutral">nicht aktiv</span>`}
-        <button class="btn sm" onClick=${exportJson}><${Icon} n="download" s=${14} />Export</button>
-        <button class="btn sm" disabled=${!s.fields.length} title="Für den Marktplatz einreichen" onClick=${() => setSubmitOpen(true)}><${Icon} n="share-2" s=${14} />Einreichen</button>
-        <button class="btn sm primary" disabled=${!s.dirty || !s.fields.length} title=${!s.fields.length ? 'Mindestens ein Feld anlegen' : s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}><${Icon} n="rocket" s=${14} />v${s.versions.length + 1} aktivieren</button>
+        ${s.dirty ? html`<${Badge} tone="warn">Entwurf v${s.versions.length + 1}</${Badge}>` : s.active ? html`<${Badge} tone="ok">v${s.version} aktiv</${Badge}>` : html`<${Badge}>nicht aktiv</${Badge}>`}
+        <${Btn} kind="sm" icon="download" onClick=${exportJson}>Export</${Btn}>
+        <${Btn} kind="sm" icon="share-2" disabled=${!s.fields.length} title="Für den Marktplatz einreichen" onClick=${() => setSubmitOpen(true)}>Einreichen</${Btn}>
+        <${Btn} kind="sm primary" icon="rocket" disabled=${!s.dirty || !s.fields.length} title=${!s.fields.length ? 'Mindestens ein Feld anlegen' : s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}>v${s.versions.length + 1} aktivieren</${Btn}>
         <${Menu} label="Weitere Aktionen" items=${[
           { t: 'Name und Beschreibung', icon: 'pencil', run: () => setDialog('name') },
           { t: 'Symbol ändern', icon: 'image', run: () => setDialog('icon') },
@@ -290,8 +290,8 @@ export function SchemaEditor({ id, sub }) {
     ${
       update
         ? html`<div class="se-update" role="status"><${Icon} n="sparkles" s=${15} c="var(--dv-color-accent-fill-hover)" /><span>Der Marktplatz hat Version ${update.version} von „${update.name}“${diff.added.length ? ` mit ${diff.added.length} neuen Feld${diff.added.length === 1 ? '' : 'ern'}` : ''}.</span>
-      <button class="btn sm" onClick=${() => setDiffOpen(!diffOpen)} aria-expanded=${diffOpen}>Änderungen</button><button class="btn sm primary" onClick=${() => A.applyCatalogUpdate(s.id, update)}>Aktualisieren</button>
-      ${diffOpen ? html`<div class="se-diff">${diff.added.map((f) => html`<div key=${'a' + f.key}><span class="badge b-ok">neu</span> <b>${f.label}</b> <span class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}${f.description ? ' · ' + f.description : ''}</span></div>`)}${diff.renamed.map((f) => html`<div key=${'r' + f.key}><span class="badge b-neutral">umbenannt</span> ${s.fields.find((x) => x.key === f.key).name} → <b>${f.label}</b> <span class="muted">(Ihr Name bleibt)</span></div>`)}${!diff.added.length && !diff.renamed.length ? html`<div class="muted">Nur Beschreibungen geändert. Ihre Felder bleiben unverändert.</div>` : null}<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Beim Aktualisieren kommen neue Felder dazu. Ihre eigenen Felder und Namen bleiben.</div></div>` : null}
+      <${Btn} kind="sm" onClick=${() => setDiffOpen(!diffOpen)} aria-expanded=${diffOpen}>Änderungen</${Btn}><${Btn} kind="sm primary" onClick=${() => A.applyCatalogUpdate(s.id, update)}>Aktualisieren</${Btn}>
+      ${diffOpen ? html`<div class="se-diff">${diff.added.map((f) => html`<div key=${'a' + f.key}><${Badge} tone="ok">neu</${Badge}> <b>${f.label}</b> <span class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}${f.description ? ' · ' + f.description : ''}</span></div>`)}${diff.renamed.map((f) => html`<div key=${'r' + f.key}><${Badge}>umbenannt</${Badge}> ${s.fields.find((x) => x.key === f.key).name} → <b>${f.label}</b> <span class="muted">(Ihr Name bleibt)</span></div>`)}${!diff.added.length && !diff.renamed.length ? html`<div class="muted">Nur Beschreibungen geändert. Ihre Felder bleiben unverändert.</div>` : null}<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Beim Aktualisieren kommen neue Felder dazu. Ihre eigenen Felder und Namen bleiben.</div></div>` : null}
     </div>`
         : null
     }
@@ -306,15 +306,7 @@ export function SchemaEditor({ id, sub }) {
                 <aside class="pane l" style=${{ width: 'auto' }} aria-label="Felder">
                   <div class="pane-h">
                     Felder<span class="r"
-                      ><button
-                        class="icon-btn"
-                        style=${{ width: 24, height: 24 }}
-                        onClick=${addField}
-                        aria-label="Feld hinzufügen"
-                        title="Feld hinzufügen"
-                      >
-                        <${Icon} n="plus" s=${15} /></button
-                    ></span>
+                      ><${IconBtn} n="plus" s=${15} label="Feld hinzufügen" style=${{ width: 24, height: 24 }} onClick=${addField} /></span>
                   </div>
                   <div style=${{ padding: 'var(--dv-space-xs)' }}>
                     ${s.fields.map((x) => html`<button key=${x.id} class=${'ol-item' + (selId === x.id ? ' on' : '')} onClick=${() => setSelId(x.id)}><${Icon} n=${typeOf(x.type).icon} s=${14} />${x.name}${x.required ? html`<span class="req">*</span>` : null}</button>`)}
@@ -325,7 +317,7 @@ export function SchemaEditor({ id, sub }) {
                     !sel
                       ? html`<div class="empty">
                           <p>Legen Sie links ein Feld an.</p>
-                          <button class="btn" onClick=${addField}>Feld hinzufügen</button>
+                          <${Btn} onClick=${addField}>Feld hinzufügen</${Btn}>
                         </div>`
                       : html`<${FieldDef}
                           key=${sel.id}
@@ -373,9 +365,7 @@ export function SchemaEditor({ id, sub }) {
                                     ${
                                       sampleVal?.raw
                                         ? html`<div class="crop"><mark>${sampleVal.raw}</mark></div>
-                                            <span class=${'badge ' + confTone(sampleVal.conf)}
-                                              >${pct(sampleVal.conf)}</span
-                                            >`
+                                            <${Badge} tone=${confTone(sampleVal.conf)}>${pct(sampleVal.conf)}</${Badge}>`
                                         : html`<p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>
                                               Nicht gefunden. Markieren Sie die Stelle im Editor;
                                               die Markierung wird zum Lernbeispiel.
@@ -431,9 +421,8 @@ function FieldDef({ fl, keys, upd, onDelete }) {
         value=${fl.name}
         onInput=${(e) => upd({ name: e.target.value })}
         aria-label="Feldname"
-      /><button class="btn sm danger" onClick=${onDelete}>
-        <${Icon} n="trash-2" s=${14} />Entfernen
-      </button>
+      /><${Btn} kind="sm danger" icon="trash-2" onClick=${onDelete}>Entfernen
+      </${Btn}>
     </div>
     <div class="form-row">
       <label for="fd-desc">Bedeutung</label
@@ -476,7 +465,7 @@ function FieldDef({ fl, keys, upd, onDelete }) {
     <div class="form-row">
       <label>Pflicht</label
       ><span style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}
-        ><${Toggle} on=${fl.required} set=${(v) => upd({ required: v })} label="Pflichtfeld" /><span
+        ><${Switch} on=${fl.required} set=${(v) => upd({ required: v })} label="Pflichtfeld" /><span
           class="muted"
           style=${{ fontSize: 'var(--dv-font-size-xs)' }}
           >${fl.required ? 'Fehlt der Wert, entsteht eine Aufgabe.' : 'Optional.'}</span
@@ -485,7 +474,7 @@ function FieldDef({ fl, keys, upd, onDelete }) {
     </div>
     <div class="form-row">
       <label>Als Filter</label
-      ><${Toggle}
+      ><${Switch}
         on=${!!fl.showInFilter}
         set=${(v) => upd({ showInFilter: v })}
         label="In Filtern anbieten"
@@ -664,7 +653,7 @@ function SchemaVersions({ s }) {
       s.versions.length
         ? s.versions.map(
             (v) =>
-              html`<div key=${v.v} class="task"><div class="ti" style=${{ background: v.active ? 'var(--dv-color-ok-soft)' : 'var(--dv-color-bg-muted)', color: v.active ? 'var(--dv-color-ok)' : 'var(--dv-color-text-subtle)' }}><${Icon} n=${v.active ? 'circle-check' : 'history'} /></div><div><div class="tt">Version ${v.v}${v.active ? ' · aktiv' : ''}</div><div class="td">${fmtDate(v.date)}${v.note ? ' · ' + v.note : ''}</div></div>${v.active ? null : html`<button class="btn sm" onClick=${() => A.activateVersion(s.id, v.v)}>Diese Version aktivieren</button>`}</div>`
+              html`<div key=${v.v} class="task"><div class="ti" style=${{ background: v.active ? 'var(--dv-color-ok-soft)' : 'var(--dv-color-bg-muted)', color: v.active ? 'var(--dv-color-ok)' : 'var(--dv-color-text-subtle)' }}><${Icon} n=${v.active ? 'circle-check' : 'history'} /></div><div><div class="tt">Version ${v.v}${v.active ? ' · aktiv' : ''}</div><div class="td">${fmtDate(v.date)}${v.note ? ' · ' + v.note : ''}</div></div>${v.active ? null : html`<${Btn} kind="sm" onClick=${() => A.activateVersion(s.id, v.v)}>Diese Version aktivieren</${Btn}>`}</div>`
           )
         : html`<p class="muted" style=${{ padding: 'var(--dv-space-sm)' }}>Noch keine Version. Aktivieren Sie den Entwurf, damit Docuvate danach sucht.</p>`
     }
@@ -744,9 +733,9 @@ export function SchemaWizard() {
     <div class="wsteps">${STEPS.map((l, i) => html`<span key=${l} class=${i === step ? 'on' : i < step ? 'done' : ''}>${i < step ? html`<${Icon} n="check" s=${12} />` : html`<b class="num">${i + 1}</b>`} ${l}</span>`)}</div>
     ${
       step === 0
-        ? html`<div class="ph"><div><h1 style=${{ fontSize: 'var(--dv-font-size-md)' }}>Wählen Sie 3–10 typische Dokumente</h1><p>Docuvate schlägt die Felder vor, die es in diesen Dokumenten bereits findet. Je unterschiedlicher die Layouts, desto besser.</p></div><div class="act"><button class="btn primary" disabled=${picked.length < 1} onClick=${analyse}>Weiter (${picked.length})</button></div></div>
+        ? html`<div class="ph"><div><h1 style=${{ fontSize: 'var(--dv-font-size-md)' }}>Wählen Sie 3–10 typische Dokumente</h1><p>Docuvate schlägt die Felder vor, die es in diesen Dokumenten bereits findet. Je unterschiedlicher die Layouts, desto besser.</p></div><div class="act"><${Btn} kind="primary" disabled=${picked.length < 1} onClick=${analyse}>Weiter (${picked.length})</${Btn}></div></div>
       ${cands.length ? html`<section class="panel">${cands.map((d) => html`<label key=${d.id} class="task" style=${{ cursor: 'pointer' }}><input type="checkbox" checked=${picked.includes(d.id)} onChange=${() => setPicked(picked.includes(d.id) ? picked.filter((x) => x !== d.id) : [...picked, d.id])} /><div><div class="tt">${d.title}</div><div class="td">${d.from} · ${fmtDate(d.date)}${d.schema ? ' · Schema ' + (SCHEMAS.find((x) => x.id === d.schema)?.name ?? '') : ''}</div></div></label>`)}</section>` : html`<div class="empty"><h3>Noch keine analysierten Dokumente</h3><p>Importieren Sie zuerst Beispiele.</p></div>`}`
-        : html`<div class="ph"><div><h1 style=${{ fontSize: 'var(--dv-font-size-md)' }}>Vorgeschlagene Felder</h1><p>Übernehmen Sie, was zur Dokumentart gehört. Fehlende Felder legen Sie danach im Schema an und markieren sie im Editor.</p></div><div class="act"><button class="btn" onClick=${() => setStep(0)}>Zurück</button></div></div>
+        : html`<div class="ph"><div><h1 style=${{ fontSize: 'var(--dv-font-size-md)' }}>Vorgeschlagene Felder</h1><p>Übernehmen Sie, was zur Dokumentart gehört. Fehlende Felder legen Sie danach im Schema an und markieren sie im Editor.</p></div><div class="act"><${Btn} onClick=${() => setStep(0)}>Zurück</${Btn}></div></div>
       <div class="form-row"><label for="wz-name">Name</label><input id="wz-name" class="input" placeholder="z. B. Lieferschein" value=${name} onInput=${(e) => setName(e.target.value)} /></div>
       ${
         props.length
@@ -762,7 +751,7 @@ export function SchemaWizard() {
       </tbody></table></section>`
           : html`<div class="empty"><h3>Keine Felder gefunden</h3><p>In diesen Dokumenten erkennt Docuvate noch keine Werte. Legen Sie ein leeres Schema an und markieren Sie die Felder im Editor.</p></div>`
       }
-      <div style=${{ marginTop: 'var(--dv-space-sm)' }}><button class="btn primary" disabled=${busy} onClick=${create}>${busy ? 'Wird angelegt …' : 'Schema anlegen'}</button></div>`
+      <div style=${{ marginTop: 'var(--dv-space-sm)' }}><${Btn} kind="primary" disabled=${busy} onClick=${create}>${busy ? 'Wird angelegt …' : 'Schema anlegen'}</${Btn}></div>`
     }
   </div></div></${Fragment}>`;
 }

@@ -85,8 +85,9 @@ export const Seg = ({ items, value, set, label }) =>
   html`<div class="seg" role="group" aria-label=${label}>
     ${items.map(([id, l]) => html`<button type="button" key=${id} aria-pressed=${value === id} onClick=${() => set(id)}>${l}</button>`)}
   </div>`;
-export const Badge = ({ tone = '', children }) =>
-  html`<span class=${'badge ' + tone}>${children}</span>`;
+/** `tone`: ok, warn, err, info or acc; neutral without one. */
+export const Badge = ({ tone = '', children, ...p }) =>
+  html`<span ...${p} class=${'badge ' + tone}>${children}</span>`;
 export const Dot = ({ c }) => html`<span class="cdot" style=${{ background: c }}></span>`;
 export const Empty = ({ icon = 'inbox', img, tag: T = 'h2', title, children }) =>
   html`<div class="empty">${img ? html`<img src=${img} alt="" height="120" />` : html`<span class="empty-i"><${Icon} n=${icon} s=${24} /></span>`}<${T}>${title}</${T}>${children}</div>`;
@@ -382,8 +383,7 @@ export function InlineName({ label, value = '', save, close, pad = 0 }) {
             close();
           }
         }}
-      /><button class="icon" aria-label="Speichern" title="Speichern"><${Icon} n="check" /></button
-      ><${IconBtn} n="x" s=${16} label="Abbrechen" onClick=${close} />
+      /><${IconBtn} n="check" s=${16} label="Speichern" type="submit" /><${IconBtn} n="x" s=${16} label="Abbrechen" onClick=${close} />
     </div>
     ${err && html`<small class="err" role="alert">${err}</small>`}
   </form>`;

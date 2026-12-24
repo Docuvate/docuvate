@@ -3,9 +3,10 @@
 /* Password, passkeys, two-factor. */
 import { Fragment, useEffect, useState } from 'react';
 
+import { Btn } from '../../components/kit.js';
 import { authClient } from '../../api/session.js';
 import { fmtDate } from '../../lib/format.js';
-import { Icon, html } from '../../lib/html.js';
+import { html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
 
 /* ---------- settings ---------- */
@@ -116,9 +117,9 @@ export function AccountSecurity() {
   return html`<${Fragment}>
     <div class="section-t">Passwort</div>
     <form class="srow" onSubmit=${changePassword}><div><div class="n">Passwort ändern</div><div class="d">Danach sind Ihre anderen Sitzungen abgemeldet.</div></div>
-      <div style=${{ display: 'grid', gap: 'var(--dv-space-xs)', minWidth: 260 }}><input class="input" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort" required value=${pw.current} onInput=${(e) => setPw({ ...pw, current: e.target.value })} /><input class="input" type="password" autocomplete="new-password" placeholder="Neues Passwort" aria-label="Neues Passwort" required value=${pw.next} onInput=${(e) => setPw({ ...pw, next: e.target.value })} /><button class="btn sm">Ändern</button></div></form>
+      <div style=${{ display: 'grid', gap: 'var(--dv-space-xs)', minWidth: 260 }}><input class="input" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort" required value=${pw.current} onInput=${(e) => setPw({ ...pw, current: e.target.value })} /><input class="input" type="password" autocomplete="new-password" placeholder="Neues Passwort" aria-label="Neues Passwort" required value=${pw.next} onInput=${(e) => setPw({ ...pw, next: e.target.value })} /><${Btn} kind="sm" type="submit">Ändern</${Btn}></div></form>
     <div class="section-t">Passkeys</div>
-    <div class="srow"><div><div class="n">Anmelden ohne Passwort</div><div class="d">${keys === null ? 'Wird geladen …' : keys.length ? keys.length + ' Passkey' + (keys.length === 1 ? '' : 's') : 'Noch kein Passkey.'}</div></div><button class="btn sm" onClick=${addKey}><${Icon} n="fingerprint" s=${14} />Passkey hinzufügen</button></div>
+    <div class="srow"><div><div class="n">Anmelden ohne Passwort</div><div class="d">${keys === null ? 'Wird geladen …' : keys.length ? keys.length + ' Passkey' + (keys.length === 1 ? '' : 's') : 'Noch kein Passkey.'}</div></div><${Btn} kind="sm" icon="fingerprint" onClick=${addKey}>Passkey hinzufügen</${Btn}></div>
     ${(keys || []).map(
       (k) =>
         html`<div key=${k.id} class="srow">
@@ -126,12 +127,9 @@ export function AccountSecurity() {
             <div class="n">${k.name || 'Passkey'}</div>
             <div class="d">angelegt ${fmtDate(String(k.createdAt).slice(0, 10))}</div>
           </div>
-          <button
-            class="btn sm danger"
-            onClick=${() => A.ask(`Passkey „${k.name || 'Passkey'}“ entfernen?`, 'Mit diesem Gerät können Sie sich danach nur noch mit Passwort anmelden.', () => delKey(k), 'Entfernen')}
-          >
+          <${Btn} kind="sm danger" onClick=${() => A.ask(`Passkey „${k.name || 'Passkey'}“ entfernen?`, 'Mit diesem Gerät können Sie sich danach nur noch mit Passwort anmelden.', () => delKey(k), 'Entfernen')}>
             Entfernen
-          </button>
+          </${Btn}>
         </div>`
     )}
     <div class="section-t">Zwei-Faktor-Anmeldung</div>
@@ -152,14 +150,9 @@ export function AccountSecurity() {
               </div>
             </div>
             <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
-              <button class="btn sm" onClick=${() => A.copy(tf.backup.join('\n'), 'Codes')}>
-                <${Icon} n="copy" s=${14} />Kopieren</button
-              ><button
-                class="btn sm primary"
-                onClick=${() => setTf({ ...tf, step: 'idle', backup: [] })}
-              >
+              <${Btn} kind="sm" icon="copy" onClick=${() => A.copy(tf.backup.join('\n'), 'Codes')}>Kopieren</${Btn}><${Btn} kind="sm primary" onClick=${() => setTf({ ...tf, step: 'idle', backup: [] })}>
                 Ich habe sie gesichert
-              </button>
+              </${Btn}>
             </div>
           </div>`
         : twoFactorOn && tf.step !== 'done'
@@ -181,14 +174,8 @@ export function AccountSecurity() {
                   required
                   value=${tf.password}
                   onInput=${(e) => setTf({ ...tf, password: e.target.value })}
-                /><button
-                  type="button"
-                  class="btn sm"
-                  disabled=${!tf.password}
-                  onClick=${renewCodes}
-                >
-                  Neue Wiederherstellungscodes</button
-                ><button class="btn sm danger">Ausschalten</button>
+                /><${Btn} kind="sm" disabled=${!tf.password} onClick=${renewCodes}>
+                  Neue Wiederherstellungscodes</${Btn}><${Btn} kind="sm danger" type="submit">Ausschalten</${Btn}>
               </div>
             </form>`
           : tf.step === 'verify'
@@ -223,7 +210,7 @@ export function AccountSecurity() {
                     required
                     value=${tf.code}
                     onInput=${(e) => setTf({ ...tf, code: e.target.value })}
-                  /><button class="btn sm primary">Aktivieren</button>
+                  /><${Btn} kind="sm primary" type="submit">Aktivieren</${Btn}>
                 </div>
               </form>`
             : tf.step === 'done'
@@ -250,7 +237,7 @@ export function AccountSecurity() {
                       required
                       value=${tf.password}
                       onInput=${(e) => setTf({ ...tf, password: e.target.value })}
-                    /><button class="btn sm">Einrichten</button>
+                    /><${Btn} kind="sm" type="submit">Einrichten</${Btn}>
                   </div>
                 </form>`
     }

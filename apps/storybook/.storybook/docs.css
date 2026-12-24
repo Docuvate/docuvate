@@ -79,7 +79,7 @@
   padding: 0.1em 0.35em;
   border: var(--dv-border-width-hairline) solid var(--line);
   border-radius: var(--dv-radius-xs);
-  background: var(--raised);
+  background: var(--dv-color-bg-overlay);
   font-family: var(--dv-font-family-mono);
   font-size: 0.88em;
 }
@@ -94,7 +94,7 @@
   overflow-x: auto;
   border: var(--dv-border-width-hairline) solid var(--line);
   border-radius: var(--dv-radius-lg);
-  background: var(--raised);
+  background: var(--dv-color-bg-overlay);
   font-family: var(--dv-font-family-mono);
   font-size: var(--dv-font-size-sm);
   line-height: 1.6;
