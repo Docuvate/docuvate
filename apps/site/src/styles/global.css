@@ -37,7 +37,7 @@ body {
   font-size: var(--dv-font-size-md);
   color: var(--dv-color-text);
   background: var(--dv-color-bg-raised);
-  line-height: 1.55;
+  line-height: var(--dv-font-line-height-normal);
   hyphens: manual;
 }
 

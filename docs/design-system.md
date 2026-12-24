@@ -1,6 +1,6 @@
 # Design system
 
-Docuvate is a dense, calm tool for filing and finding documents. The UI favours scanning speed and trust over decoration: warm stone-grey surfaces, one vermilion accent, Inter type (IBM Plex Sans on the website) and a strict grid.
+Docuvate is a dense, calm tool for filing and finding documents. The UI favours scanning speed and trust over decoration: warm stone-grey surfaces, one vermilion accent, Inter type and a strict grid.
 
 All values come from the design tokens in [`packages/tokens`](../packages/tokens) (see [Design tokens](design-tokens.md)). Apps consume them as `--dv-*` CSS variables. Do not hard-code colours or sizes, and do not fork a parallel theme system. The living catalog at **`/docs/styles`** (`@docuvate/ui-catalog`) is generated from the same token sources and shows every token, every primitive and its usage rules.
 
@@ -38,7 +38,7 @@ Inbox, suggestion and label-preset colours have their own tokens (see the catalo
 
 ## Type
 
-- **Inter** for UI text in the app, **IBM Plex Sans** on the website, **IBM Plex Mono** for code and identifiers.
+- **Inter** for UI text in the app and on the website, **IBM Plex Mono** for code and identifiers.
 - Use the **semantic type roles** (`--dv-type-<role>-size|line-height|weight|tracking`): `display`, `page-title`, `section-title`, `card-title`, `body`, `lead`, `label`, `caption`, `overline`. Fall back to the `--dv-font-size-*` scale only when no role fits. Never set font sizes in pixels or raw rem.
 - Labels are short nouns (Rechnung, Versicherung, Fahrzeug), not verb phrases.
 
@@ -92,6 +92,6 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 
 ## Open
 
-- The website uses the app's colours: `apps/site/src/styles/palettes.css` maps its roles to the shared tokens and only adds the API method colours and the bands that are dark in both themes. The glow and the paper on the landing page are artwork with their own colours. Some spacing and type sizes are still between the steps of the scale.
+- The website uses the app's colours: `apps/site/src/styles/palettes.css` maps its roles to the shared tokens and only adds the API method colours and the bands that are dark in both themes. The glow and the paper on the landing page are artwork with their own colours. Stylelint (`apps/site/stylelint.config.js`) fails on hard-coded type sizes, weights, spacing, radii and layers.
 - The API reference on the website takes its colours, type and radii from the same tokens (`apps/site/src/styles/scalar-site-overrides.css`). Descriptions of individual schema fields are still English on the German page.
 - The hosted edition's pages still use the short variable names (`--accent`, `--surface`, …), which `styles.css` maps to the tokens. Move them to `--dv-*`, then remove the mapping and `data-theme`.

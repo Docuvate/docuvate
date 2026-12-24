@@ -1,10 +1,16 @@
+const RAW_LENGTH = /(?<![\w.-])-?(?!1px|0\.5px)[\d.]+(px|rem)\b/;
+
 /** @type {import('stylelint').Config} */
 export default {
   extends: ['stylelint-config-standard'],
   rules: {
     'color-no-hex': true,
+    // Type, spacing, radii and layers come from @docuvate/tokens (docs/design-system.md). 1px is a hairline.
     'declaration-property-value-disallowed-list': {
-      '/^border(-.*)?-radius$/': [/999/, /9999/, /50%/, /100%/, /\b(1[3-9]|[2-9]\d|\d{3,})px\b/],
+      '/^(font-size|(row-|column-)?gap|(margin|padding)(-.*)?)$/': [RAW_LENGTH],
+      '/^border(-.*)?-radius$/': [RAW_LENGTH, /50%/, /100%/],
+      'font-weight': [/\d/],
+      'z-index': [/^([3-9]|\d{2,})/],
     },
     'import-notation': null,
     'selector-class-pattern': null,
@@ -28,5 +34,5 @@ export default {
     'no-duplicate-selectors': null,
     'declaration-empty-line-before': null,
   },
-  ignoreFiles: ['**/node_modules/**', 'src/styles/scalar-site-overrides.css'],
+  ignoreFiles: ['**/node_modules/**', 'src/generated/**'],
 };

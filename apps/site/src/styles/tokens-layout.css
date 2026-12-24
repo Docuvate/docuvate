@@ -1,6 +1,2 @@
 /** Marketing site: the shared tokens (colours, spacing, type, radius, shadow, motion); palettes.css maps the colours. */
 @import '@docuvate/tokens/tokens.css';
-
-:root {
-  --dv-font-family-sans: 'IBM Plex Sans', system-ui, sans-serif;
-}

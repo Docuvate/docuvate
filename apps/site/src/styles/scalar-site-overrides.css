@@ -145,7 +145,7 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 /* operations hang on a line below their group; the current one is marked like in the docs sidebar */
 .scalar-embed .scalar-app .sidebar-group .sidebar-group {
   width: auto;
-  margin: 0 0 var(--dv-space-xs) 1.25rem;
+  margin: 0 0 var(--dv-space-xs) var(--dv-space-md);
   border-left: 1px solid var(--dv-color-border);
 }
 
@@ -289,7 +289,7 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
   min-width: 0;
   margin-left: 0;
   overflow-wrap: anywhere !important;
-  line-height: 1.45;
+  line-height: var(--dv-font-line-height-normal);
 }
 
 .scalar-embed .scalar-app .endpoint-method,
@@ -301,7 +301,7 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
   background: color-mix(in srgb, currentcolor 11%, transparent);
   font-size: var(--dv-font-size-2xs);
   font-weight: var(--dv-font-weight-semibold);
-  line-height: 1.3;
+  line-height: var(--dv-font-line-height-snug);
   text-align: center;
 }
 
@@ -404,18 +404,18 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 .scalar-embed .scalar-app label.content-type-select,
 .scalar-embed .scalar-app [class*='badge'],
 .scalar-embed .scalar-app [class*='pill'] {
-  border-radius: 6px !important;
+  border-radius: var(--dv-radius-sm) !important;
 }
 
 .scalar-embed .scalar-app button.show-more,
 .scalar-embed .scalar-app .show-more,
 .scalar-embed .scalar-app .rounded-full {
-  border-radius: 12px !important;
+  border-radius: var(--dv-radius-lg) !important;
 }
 
 .scalar-embed .scalar-app button.show-more {
-  min-height: 2.5rem;
-  padding-block: 0.35rem;
+  min-height: var(--dv-control-height);
+  padding-block: var(--dv-space-2xs);
   box-sizing: border-box;
 }
 
@@ -457,13 +457,13 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 .scalar-embed .scalar-app button[aria-label*='Authentifizierungstyp'],
 .scalar-embed .scalar-app select,
 .scalar-embed .scalar-app .scalar-card-sticky a.endpoint {
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   box-sizing: border-box;
 }
 
 .scalar-embed .scalar-app button.tab {
   min-width: 2.5rem;
-  padding: 0.5rem 0.65rem;
+  padding: var(--dv-space-xs) var(--dv-space-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -472,7 +472,7 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 .scalar-embed .scalar-app .copy-button,
 .scalar-embed .scalar-app button.copy-button {
   min-width: 2.5rem;
-  padding-inline: 0.5rem;
+  padding-inline: var(--dv-space-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -480,13 +480,13 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 
 .scalar-embed .scalar-app button.schema-card-title,
 .scalar-embed .scalar-app button.schema-properties {
-  padding-block: 0.5rem;
+  padding-block: var(--dv-space-xs);
 }
 
 .scalar-embed .scalar-app button.toggle-nested-icon,
 .scalar-embed .scalar-app p.sidebar-heading-chevron {
   min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -494,7 +494,7 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 
 .scalar-embed .scalar-app .scalar-icon-button {
   min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -505,11 +505,11 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 .scalar-embed .scalar-app .authentication-section select,
 .scalar-embed .scalar-app .authentication-section label,
 .scalar-embed .scalar-app .authentication-section [role='button'] {
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   min-width: 2.5rem;
   display: inline-flex;
   align-items: center;
-  padding-block: 0.35rem;
+  padding-block: var(--dv-space-2xs);
   box-sizing: border-box;
 }
 

@@ -5,6 +5,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { initThemeOnClient } from './lib/useDocuvateTheme';
+import '@fontsource-variable/inter/wght.css';
 import './styles/site.css';
 
 initThemeOnClient();

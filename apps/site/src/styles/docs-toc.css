@@ -15,7 +15,7 @@
   position: sticky;
   top: var(--site-header-height);
   min-height: var(--docs-toc-mobile-bar-height);
-  z-index: 35;
+  z-index: var(--dv-z-sticky);
   margin: 0 0 var(--dv-space-sm);
   padding: 0;
   background: var(--dv-color-bg-raised);
@@ -29,8 +29,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--dv-space-sm);
-  min-height: 2.5rem;
-  padding: 0.35rem 0;
+  min-height: var(--dv-control-height);
+  padding: var(--dv-space-2xs) 0;
   border: none;
   background: transparent;
   font: inherit;
@@ -40,10 +40,10 @@
 }
 
 .docs-toc-mobile-bar-label {
-  font-size: 0.68rem;
+  font-size: var(--dv-font-size-2xs);
   font-weight: var(--dv-font-weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--dv-font-tracking-caps);
   color: var(--dv-color-text-muted);
 }
 
@@ -70,9 +70,9 @@
 .docs-toc-mobile-bar-item {
   display: flex;
   align-items: center;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   width: 100%;
-  padding: 0.45rem 0;
+  padding: var(--dv-space-xs) 0;
   border: none;
   background: transparent;
   font: inherit;
@@ -89,16 +89,16 @@
 
 .docs-toc-title {
   margin: 0 0 var(--dv-space-xs);
-  font-size: 0.68rem;
+  font-size: var(--dv-font-size-2xs);
   font-weight: var(--dv-font-weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--dv-font-tracking-caps);
   color: var(--dv-color-text-muted);
 }
 
 .docs-toc-rail {
   position: relative;
-  padding-left: 0.85rem;
+  padding-left: var(--dv-space-sm);
 }
 
 .docs-toc-rail::before {
@@ -119,8 +119,8 @@
   background: var(--dv-color-accent);
   border-radius: 1px;
   transition:
-    transform 0.22s ease,
-    height 0.22s ease;
+    transform var(--dv-motion-duration-normal) ease,
+    height var(--dv-motion-duration-normal) ease;
   pointer-events: none;
 }
 
@@ -133,18 +133,18 @@
 }
 
 .docs-toc-item--h3 {
-  padding-left: 0.55rem;
+  padding-left: var(--dv-space-xs);
 }
 
 .docs-toc-link {
   display: flex;
   align-items: center;
-  min-height: 2.5rem;
-  padding: 0.35rem 0;
-  font-size: 0.78rem;
+  min-height: var(--dv-control-height);
+  padding: var(--dv-space-2xs) 0;
+  font-size: var(--dv-font-size-xs);
   color: var(--dv-color-text-muted);
   text-decoration: none;
-  line-height: 1.35;
+  line-height: var(--dv-font-line-height-snug);
 }
 
 .docs-toc-link:hover {
@@ -176,10 +176,10 @@
   align-items: center;
   justify-content: center;
   min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-height: var(--dv-control-height);
   opacity: 0;
   color: var(--dv-color-accent-text);
-  transition: opacity 0.12s ease;
+  transition: opacity var(--dv-motion-duration-fast) ease;
 }
 
 @media (max-width: 767px) {
