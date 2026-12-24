@@ -132,6 +132,7 @@ export const sitePublicOpenApiMetadataEn = {
     getDocumentLayoutCompareMetrics: 'Layout comparison: values per page',
     getDocumentLayoutComparePage: 'Layout comparison: get a page',
     getDocumentLayoutCompareSummary: 'Layout comparison: summary',
+    getDocumentEInvoice: 'Get the data of an e-invoice',
     getDocumentLayoutHtml: 'Get layout as HTML',
     getDocumentLayoutIr: 'Get layout model',
     getDocumentLayoutTypst: 'Get layout as Typst source',
