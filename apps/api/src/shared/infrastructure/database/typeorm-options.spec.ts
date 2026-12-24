@@ -84,6 +84,7 @@ import { CalendarFeeds20261218090000 } from './migrations/20261218090000-calenda
 import { DeadlineReminders20261218120000 } from './migrations/20261218120000-deadline-reminders.js';
 import { MlPipelineProfiles20261222120000 } from './migrations/20261222120000-ml-pipeline-profiles.js';
 import { AutomationsAgents20261223090000 } from './migrations/20261223090000-automations-agents.js';
+import { UserPreferencesDocumentsView20261224090000 } from './migrations/20261224090000-user-preferences-documents-view.js';
 import { buildTypeOrmOptions } from './typeorm-options.js';
 
 const EXPECTED_MIGRATIONS = [
@@ -167,6 +168,7 @@ const EXPECTED_MIGRATIONS = [
   DeadlineReminders20261218120000,
   MlPipelineProfiles20261222120000,
   AutomationsAgents20261223090000,
+  UserPreferencesDocumentsView20261224090000,
 ];
 
 describe('buildTypeOrmOptions', () => {

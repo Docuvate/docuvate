@@ -37,7 +37,7 @@ SOURCES = {
     "W1": ("Docuvate Startseite", "https://docuvate.de/"),
     "W2": ("Docuvate Dokumentation", "https://docuvate.de/docs"),
     "W3": ("Docuvate SDKs", "https://docuvate.de/docs/sdks"),
-    "W4": ("Docuvate Konzepte", "https://docuvate.de/docs#concepts"),
+    "W4": ("Docuvate Konzepte", "https://docuvate.de/docs/konzepte"),
     "R1": ("Docuvate README", "https://github.com/Docuvate/docuvate/blob/main/README.md"),
     "R2": ("Docuvate KI-Modelle", "https://github.com/Docuvate/docuvate/blob/main/docs/ai-models.md"),
     "R3": ("Docuvate Scan-Dateitypen", "https://github.com/Docuvate/docuvate/blob/main/apps/api/src/modules/sftp-ingress/domain/scan-file-validation.ts"),
@@ -399,7 +399,7 @@ def vs_md(t):
 
 {p['lead']}
 
-[Selbst hosten](/docs#schnellstart) · [Alle Vergleiche](./01-uebersicht-matrix.md)
+[Selbst hosten](/docs/self-hosting#quickstart) · [Alle Vergleiche](./01-uebersicht-matrix.md)
 
 ## Kurzfazit
 

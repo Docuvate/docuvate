@@ -179,6 +179,12 @@ export function useWorkspace(workspace, onSignedOut) {
         showToast('Gespeichert.');
       });
     },
+    /** Remembers the view for this person. Shown at once; the server keeps it for other devices. */
+    keepDocumentsView(view) {
+      if (view === settings.documentsView) return undefined;
+      setSettings((s) => ({ ...s, documentsView: view }));
+      return guard(() => Api.patchSettings({ documentsView: view }));
+    },
     async copy(text, what = 'Text') {
       try {
         await navigator.clipboard.writeText(text);

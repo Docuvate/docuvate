@@ -4,7 +4,7 @@
 
 DocuWare ist eine kommerzielle DMS- und Workflow-Plattform für Unternehmen, vor allem als Cloud-Dienst. Docuvate ist source-available (fair-code) und läuft nur auf Ihrer eigenen Infrastruktur.
 
-[Selbst hosten](/docs#schnellstart) · [Alle Vergleiche](./01-uebersicht-matrix.md)
+[Selbst hosten](/docs/self-hosting#quickstart) · [Alle Vergleiche](./01-uebersicht-matrix.md)
 
 ## Kurzfazit
 

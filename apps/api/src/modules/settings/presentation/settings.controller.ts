@@ -4,6 +4,7 @@ import type { HardwareCapabilitiesDto } from '@docuvate/contracts';
 import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 
 import {
+  actorIdOf,
   AuthGuard,
   type AuthSession,
   Session,
@@ -73,7 +74,7 @@ export class SettingsController {
   @Get()
   @ApiDocuvateRoute({ operationId: 'getUserSettings', summary: 'Get user settings' })
   async get(@Session() session: AuthSession): Promise<UserSettingsResponseDto> {
-    const { row } = await this.getSettings.execute(session.user.id);
+    const { row } = await this.getSettings.execute(session.user.id, actorIdOf(session));
     return toUserSettingsResponseDto(row);
   }
 
@@ -83,8 +84,8 @@ export class SettingsController {
     @Session() session: AuthSession,
     @Body() body: UpdateUserSettingsRequestDto
   ): Promise<UserSettingsResponseDto> {
-    const row = await this.updateSettings.execute(session.user.id, body);
-    return toUserSettingsResponseDto(row);
+    await this.updateSettings.execute(session.user.id, actorIdOf(session), body);
+    return this.get(session);
   }
 
   @Get('extraction-engines')

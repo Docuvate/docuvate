@@ -7,7 +7,12 @@ import type {
 } from '@docuvate/contracts';
 import { IsArray, IsBoolean, IsIn, IsOptional, IsString, ValidateIf } from 'class-validator';
 
-import { THEME_PREFERENCES, UI_LOCALES } from '../../../modules/settings/domain/ui-preferences.js';
+import {
+  DOCUMENTS_VIEWS,
+  type DocumentsView,
+  THEME_PREFERENCES,
+  UI_LOCALES,
+} from '../../../modules/settings/domain/ui-preferences.js';
 
 export class UpdateUserSettingsRequestDto implements UpdateUserSettingsRequest {
   @IsOptional()
@@ -39,6 +44,10 @@ export class UpdateUserSettingsRequestDto implements UpdateUserSettingsRequest {
   @ValidateIf((_obj, value) => value !== null)
   @IsIn(UI_LOCALES)
   locale?: (typeof UI_LOCALES)[number] | null;
+
+  @IsOptional()
+  @IsIn(DOCUMENTS_VIEWS)
+  documentsView?: DocumentsView;
 }
 
 export class UserSettingsResponseDto implements UserSettingsDto {
@@ -50,6 +59,7 @@ export class UserSettingsResponseDto implements UserSettingsDto {
   fieldExtractionRequiredLabelIds?: string[];
   themePreference?: (typeof THEME_PREFERENCES)[number];
   locale?: (typeof UI_LOCALES)[number] | null;
+  documentsView?: DocumentsView | null;
 }
 
 export class ExtractionEngineListResponseDto {
