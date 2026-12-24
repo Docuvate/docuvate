@@ -223,6 +223,12 @@ function pageTextForPath(pathname: string): PageText {
             ? 'HTTP-Schnittstelle von Docuvate für Dokumente, Labels und Ordner: alle Endpunkte mit Parametern und Antworten.'
             : 'The Docuvate HTTP API for documents, labels and folders: every endpoint with its parameters and responses.',
       };
+    case '/docs/design':
+      return {
+        ...base,
+        title: `${content.designPage.title} | Docuvate`,
+        description: content.designPage.description,
+      };
     case '/docs/sdks':
       return {
         ...base,

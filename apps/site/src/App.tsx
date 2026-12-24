@@ -8,6 +8,7 @@ import { SiteScrollManager } from './components/SiteScrollManager';
 import { LandingPage } from './pages/LandingPage';
 import { DocsPage } from './pages/DocsPage';
 import { DocsApiPage } from './pages/DocsApiPage';
+import { DocsDesignPage } from './pages/DocsDesignPage';
 import { DocsSdksPage } from './pages/DocsSdksPage';
 import { ImprintPage, LicensePage, PrivacyPage } from './pages/LegalPage';
 import { DocsCompareIndexRedirect } from './pages/DocsCompareIndexRedirect';
@@ -49,6 +50,7 @@ function SiteRoutes() {
           <Route path="/docs/vergleiche/methodik" element={<DocsCompareMethodologyPage />} />
           <Route path="/docs/vergleiche/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/docs/api" element={<DocsApiPage />} />
+          <Route path="/docs/design" element={<DocsDesignPage />} />
           <Route path="/docs/sdks" element={<DocsSdksPage />} />
           <Route path="/marktplatz" element={<MarketplacePage key="schemas" tab="schemas" />} />
           <Route
@@ -81,6 +83,7 @@ function SiteRoutes() {
           <Route path="/en/docs/comparisons/methodology" element={<DocsCompareMethodologyPage />} />
           <Route path="/en/docs/comparisons/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/en/docs/api" element={<DocsApiPage />} />
+          <Route path="/en/docs/design" element={<DocsDesignPage />} />
           <Route path="/en/docs/sdks" element={<DocsSdksPage />} />
           <Route path="/en/marktplatz" element={<MarketplacePage key="schemas" tab="schemas" />} />
           <Route

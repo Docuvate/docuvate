@@ -37,6 +37,15 @@
   margin-bottom: var(--dv-space-lg);
 }
 
+.docs-design-frame {
+  display: block;
+  width: 100%;
+  height: max(32rem, calc(100dvh - var(--site-header-height, 4rem)));
+  border: 0;
+  border-block: 1px solid var(--dv-color-border);
+  background: var(--dv-color-bg);
+}
+
 .docs-mobile-nav {
   display: none;
 }

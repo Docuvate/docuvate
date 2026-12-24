@@ -39,7 +39,7 @@ emit_if_match() {
 emit_if_match docker '^(apps/[^/]+/Dockerfile|docker-compose[^/]*\.yml|pnpm-lock\.yaml|apps/worker/(pyproject\.toml|uv\.lock))'
 emit_if_match k8s '^(deploy/|tools/k8s-|charts/)'
 emit_if_match sftp '^apps/sftp-ingest/'
-emit_if_match site '^(apps/site/|packages/tokens/)'
+emit_if_match site '^(apps/site/|apps/storybook/|packages/tokens/)'
 emit_if_match storybook '^(apps/storybook/|apps/web-next/|packages/tokens/|docs/design-system\.md|pnpm-lock\.yaml)'
 emit_if_match worker '^(apps/worker/|bench/)'
 # ci.yml is excluded on purpose: web PRs edit it often. Pushes to main always run worker-load,

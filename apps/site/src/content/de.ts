@@ -413,6 +413,13 @@ export const deContent: SiteContent = {
   apiPage: {
     lead: 'HTTP-Schnittstelle für Dokumente, Labels und Ordner. Vertrag: `GET /v1/openapi.json` auf Ihrer Instanz, dieselbe Beschreibung wie in der [interaktiven API-Referenz](/docs/api).',
   },
+  designPage: {
+    title: 'Designsystem',
+    lead: 'Farben, Schrift, Bausteine und Themes von Docuvate zum Ansehen und Ausprobieren. Die Beschreibungen sind auf Englisch.',
+    open: 'In voller Größe öffnen',
+    description:
+      'Das Designsystem von Docuvate: Farben, Schrift, Abstände, Bausteine und Themes zum Ansehen und Ausprobieren.',
+  },
   sdks: {
     meta: {
       title: 'Docuvate SDKs',

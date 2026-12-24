@@ -410,6 +410,13 @@ export const enContent: SiteContent = {
   apiPage: {
     lead: 'HTTP interface for documents, labels, and folders. Contract: `GET /v1/openapi.json` on your instance, the same description as the [interactive API reference](/docs/api).',
   },
+  designPage: {
+    title: 'Design system',
+    lead: 'The colours, type, components and themes of Docuvate, to look at and try out.',
+    open: 'Open in full size',
+    description:
+      'The Docuvate design system: colours, type, spacing, components and themes to look at and try out.',
+  },
   sdks: {
     meta: {
       title: 'Docuvate SDKs',

@@ -478,6 +478,7 @@ jobs:
       - run: pnpm --filter @docuvate/contracts build
       - run: node apps/site/scripts/materialize-compare.mjs
       - run: node apps/site/scripts/enhance-openapi.mjs
+      - run: pnpm --filter @docuvate/storybook build
       - run: pnpm --filter @docuvate/site build
       - name: Start preview server
         working-directory: apps/site

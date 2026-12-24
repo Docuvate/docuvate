@@ -2,6 +2,8 @@
 
 The public marketing site is built from `apps/site` in this repository and published to the **public** repository [Docuvate/docuvate.github.io](https://github.com/Docuvate/docuvate.github.io). Publishing is a **local build + git push** of static files only.
 
+The page `/docs/design` shows the Storybook of the design system (`apps/storybook`). The publish script builds it first; `apps/site` copies the result to `/storybook/`.
+
 ## Build output
 
 - Fully static HTML, JS, and CSS (Vite + prerender).

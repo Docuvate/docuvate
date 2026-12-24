@@ -66,6 +66,11 @@ export const docsExtendedEn: DocsExtendedContent = {
         },
       ],
     },
+    design: {
+      label: 'Design',
+      home: '/docs/design',
+      groups: [{ title: 'Design', items: [{ path: '/docs/design', label: 'Design system' }] }],
+    },
   },
   selfHosting: {
     meta: {

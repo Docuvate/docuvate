@@ -7,6 +7,7 @@ const PATHS = [
   '/docs',
   '/docs/sdks',
   '/docs/api',
+  '/docs/design',
   '/impressum',
   '/en',
   '/en/docs',

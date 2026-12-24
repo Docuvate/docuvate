@@ -2,7 +2,7 @@
 
 Docuvate is a dense, calm tool for filing and finding documents. The UI favours scanning speed and trust over decoration: warm stone-grey surfaces, one vermilion accent, Inter type (IBM Plex Sans on the website) and a strict grid.
 
-All values come from the design tokens in [`packages/tokens`](../packages/tokens) (see [Design tokens](design-tokens.md)). Apps consume them as `--dv-*` CSS variables. Do not hard-code colours or sizes, and do not fork a parallel theme system. The **Storybook** (`pnpm storybook`, source in [`apps/storybook`](../apps/storybook)) shows every token, component and theme from the same sources, with usage rules. Change it together with the design.
+All values come from the design tokens in [`packages/tokens`](../packages/tokens) (see [Design tokens](design-tokens.md)). Apps consume them as `--dv-*` CSS variables. Do not hard-code colours or sizes, and do not fork a parallel theme system. The **Storybook** (`pnpm storybook`, source in [`apps/storybook`](../apps/storybook)) shows every token, component and theme from the same sources, with usage rules. It is also on the website, at `/docs/design`. Change it together with the design.
 
 ## Principles
 

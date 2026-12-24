@@ -224,5 +224,7 @@ export type SiteContent = {
   landing: LandingContent;
   docs: DocsContent;
   apiPage: { lead: string };
+  /** The embedded Storybook; `open` links to it in full size. */
+  designPage: { title: string; lead: string; open: string; description: string };
   sdks: SdkContent;
 };
