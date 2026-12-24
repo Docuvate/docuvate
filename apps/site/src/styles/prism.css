@@ -94,7 +94,7 @@
   counter-increment: prism-section;
 }
 
-.prism-page section:not(:last-child) > .docs-heading-h2 .docs-heading-text::before {
+.prism-page section:not(:last-child) > .docs-heading-h2 .docs-heading-link::before {
   content: counter(prism-section) '\2002';
   color: var(--dv-color-accent-text);
 }
@@ -103,7 +103,7 @@
   counter-increment: prism-part;
 }
 
-.prism-page .docs-heading-h3 .docs-heading-text::before {
+.prism-page .docs-heading-h3 .docs-heading-link::before {
   content: counter(prism-section) '.' counter(prism-part) '\2002';
   color: var(--dv-color-text-subtle);
 }
@@ -117,11 +117,6 @@
   flex: none;
   width: var(--dv-space-lg);
   color: var(--dv-color-accent-text);
-}
-
-.prism-page .docs-prose .docs-heading-h3 {
-  margin-top: var(--dv-space-lg);
-  font-size: var(--dv-font-size-md);
 }
 
 /* Letters with an index in the text */

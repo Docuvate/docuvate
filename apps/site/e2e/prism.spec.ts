@@ -32,3 +32,14 @@ test('the models page links to the Prism page', async ({ page }) => {
   await page.getByRole('link', { name: 'Docuvate Prism' }).click();
   await expect(page.locator('h1')).toHaveText('Feldwerte auswählen statt erzeugen');
 });
+
+test('sections are numbered, the sources are not', async ({ page }) => {
+  await page.goto('/prism/');
+  const numbered = (id: string) =>
+    page
+      .locator(`#${id} .docs-heading-link`)
+      .evaluate((el) => getComputedStyle(el, '::before').content !== 'none');
+  expect(await numbered('aufgabe')).toBe(true);
+  expect(await numbered('zeichenfolgen')).toBe(true);
+  expect(await numbered('quellen')).toBe(false);
+});
