@@ -5,6 +5,7 @@ import { Fragment, useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
 import { Btn, Dialog, IconBtn } from '../../components/kit.js';
+import { Select } from '../../components/select.js';
 import { errorText, t } from '../../i18n.js';
 import { BASE, Icon, html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
@@ -268,15 +269,12 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                       <div>
                         ${
                           f.key === 'target_folder_id'
-                            ? html`<select
+                            ? html`<${Select}
                                 id=${'cs-' + f.key}
-                                class="input"
-                                value=${vals[f.key] || 'all'}
-                                onChange=${(e) => set(f.key, e.target.value === 'all' ? '' : e.target.value)}
-                              >
-                                <option value="all">Kein Ordner</option>
-                                ${folderTree(S).map((x) => html`<option key=${x.id} value=${x.id}>${folderPath(S, x.id)}</option>`)}
-                              </select>`
+                                value=${vals[f.key]}
+                                set=${(v) => set(f.key, v)}
+                                options=${[['', 'Kein Ordner'], ...folderTree(S).map((x) => [x.id, folderPath(S, x.id)])]}
+                              />`
                             : f.key === 'label_ids'
                               ? html`<div style=${{ display: 'flex', flexWrap: 'wrap', gap: 'var(--dv-space-xs)' }}>
                                   ${S.tags
@@ -308,21 +306,19 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
                                     })}
                                 </div>`
                               : OPTION_FIELDS[f.key]
-                                ? html`<select
+                                ? html`<${Select}
                                     id=${'cs-' + f.key}
-                                    class="input"
                                     value=${vals[f.key]}
-                                    onChange=${(e) => {
-                                      set(f.key, e.target.value);
+                                    set=${(v) => {
+                                      set(f.key, v);
                                       if (
                                         f.key === 'security' &&
                                         ['993', '143', ''].includes(String(vals.port || ''))
                                       )
-                                        set('port', e.target.value === 'tls' ? '993' : '143');
+                                        set('port', v === 'tls' ? '993' : '143');
                                     }}
-                                  >
-                                    ${OPTION_FIELDS[f.key].map(([v, k]) => html`<option key=${v} value=${v}>${t(k)}</option>`)}
-                                  </select>`
+                                    options=${OPTION_FIELDS[f.key].map(([v, k]) => [v, t(k)])}
+                                  />`
                                 : f.key === 'private_key'
                                   ? html`<textarea
                                       id=${'cs-' + f.key}
@@ -476,15 +472,12 @@ export function SftpInbox() {
                       </div>
                       <div class="form-row">
                         <label for="si-folder">Ordner</label
-                        ><select
+                        ><${Select}
                           id="si-folder"
-                          class="input"
                           value=${form.folder}
-                          onChange=${(e) => setForm({ ...form, folder: e.target.value })}
-                        >
-                          <option value="all">Kein Ordner</option>
-                          ${folderTree(S).map((f) => html`<option key=${f.id} value=${f.id}>${folderPath(S, f.id)}</option>`)}
-                        </select>
+                          set=${(folder) => setForm({ ...form, folder })}
+                          options=${[['all', 'Kein Ordner'], ...folderTree(S).map((f) => [f.id, folderPath(S, f.id)])]}
+                        />
                       </div>
                       <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}>
                         <${Btn} kind="primary" type="submit">Anlegen</${Btn}><${Btn} onClick=${() => setForm(null)}>

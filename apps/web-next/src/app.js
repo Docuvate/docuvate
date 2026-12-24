@@ -183,7 +183,7 @@ function App({ session, workspace, onSignedOut }) {
         setPalette((p) => !p);
       } else if (
         e.key.toLowerCase() === 'i' &&
-        !e.target.closest('input,textarea,select,[role=dialog]') &&
+        !e.target.closest('input,textarea,[role=combobox],[role=dialog]') &&
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&

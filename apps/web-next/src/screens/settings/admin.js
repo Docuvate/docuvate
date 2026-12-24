@@ -4,12 +4,17 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { Badge, Btn } from '../../components/kit.js';
+import { Select } from '../../components/select.js';
 import { api } from '../../api/client.js';
 import { errorText } from '../../i18n.js';
 import { html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
 
 /* Audit log (Administration): who changed what, denied attempts and sign-ins. */
+const ROLES = [
+  ['member', 'Mitglied'],
+  ['admin', 'Administration'],
+];
 const AUDIT_ACTIONS = [
   [/^auth\.sign-in$/, 'Angemeldet'],
   [/^access-token\.create$/, 'API-Token erstellt'],
@@ -109,7 +114,7 @@ export function Members({ users, reload }) {
     ${
       form
         ? html`<form class="srow" onSubmit=${invite}><div style=${{ display: 'grid', gap: 'var(--dv-space-xs)', flex: 1 }}><input class="input" type="email" required placeholder="E-Mail" aria-label="E-Mail" value=${form.email} onInput=${(e) => setForm({ ...form, email: e.target.value })} /><input class="input" required placeholder="Name" aria-label="Name" value=${form.name} onInput=${(e) => setForm({ ...form, name: e.target.value })} /></div>
-      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}><select class="input" aria-label="Rolle" value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}><option value="member">Mitglied</option><option value="admin">Administration</option></select><${Btn} kind="sm primary" type="submit">Einladung senden</${Btn}><${Btn} kind="sm" onClick=${() => setForm(null)}>Abbrechen</${Btn}></div></form>`
+      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}><${Select} aria-label="Rolle" value=${form.role} set=${(role) => setForm({ ...form, role })} options=${ROLES} /><${Btn} kind="sm primary" type="submit">Einladung senden</${Btn}><${Btn} kind="sm" onClick=${() => setForm(null)}>Abbrechen</${Btn}></div></form>`
         : null
     }
     ${(users || []).map((u) => {
@@ -123,17 +128,14 @@ export function Members({ users, reload }) {
           </div>
         </div>
         <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
-          <select
-            class="input"
+          <${Select}
             style=${{ width: 150 }}
             aria-label=${'Rolle von ' + u.name}
             disabled=${me}
             value=${u.role}
-            onChange=${(e) => act(() => api(`/admin/users/${u.id}/role`, { method: 'PATCH', body: { role: e.target.value } }), 'Rolle geändert.')}
-          >
-            <option value="member">Mitglied</option>
-            <option value="admin">Administration</option>
-          </select>
+            set=${(role) => act(() => api(`/admin/users/${u.id}/role`, { method: 'PATCH', body: { role } }), 'Rolle geändert.')}
+            options=${ROLES}
+          />
           ${
             invited
               ? html`<${Btn} kind="sm" onClick=${() => act(() => api(`/admin/users/${u.id}/resend-invitation`, { method: 'POST' }), 'Einladung erneut gesendet.')}>

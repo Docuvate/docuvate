@@ -12,6 +12,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, IconBtn, IconPick, Menu, Page, Switch } from '../components/kit.js';
+import { Select } from '../components/select.js';
 import { Topbar } from '../components/shell.js';
 import { confTone } from '../components/ui.js';
 import { fmtDate, pct } from '../lib/format.js';
@@ -341,14 +342,12 @@ export function SchemaEditor({ id, sub }) {
                   <div style=${{ padding: 'var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-xs)' }}>
                     ${
                       docs.length
-                        ? html`<select
-                              class="input"
+                        ? html`<${Select}
                               aria-label="Beispieldokument"
                               value=${sampleDoc?.id}
-                              onChange=${(e) => setSample(e.target.value)}
-                            >
-                              ${docs.map((d) => html`<option key=${d.id} value=${d.id}>${d.title}</option>`)}
-                            </select>
+                              set=${setSample}
+                              options=${docs.map((d) => [d.id, d.title])}
+                            />
                             <div class="ui">
                               <${Evidence}
                                 key=${sampleDoc.id}
@@ -446,16 +445,13 @@ function FieldDef({ fl, keys, upd, onDelete }) {
         ? html`<div class="form-row">
             <label for="fd-role">Rolle</label
             ><span style=${{ display: 'grid', gap: 'var(--dv-space-2xs)', minWidth: 0 }}
-              ><select
+              ><${Select}
                 id="fd-role"
-                class="input"
                 style=${{ maxWidth: 220 }}
                 value=${fl.role || ''}
-                onChange=${(e) => upd({ role: e.target.value || null })}
-              >
-                <option value="">Keine</option>
-                ${SCHEMA_FIELD_ROLES.filter((r) => fieldRoleFitsType(r, fl.type)).map((r) => html`<option key=${r} value=${r}>${SCHEMA_FIELD_ROLE_LABELS[r]}</option>`)}</select
-              ><span class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}
+                set=${(role) => upd({ role: role || null })}
+                options=${[['', 'Keine'], ...SCHEMA_FIELD_ROLES.filter((r) => fieldRoleFitsType(r, fl.type)).map((r) => [r, SCHEMA_FIELD_ROLE_LABELS[r]])]}
+              /><span class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}
                 >${isDateFieldRole(fl.role) ? 'Mit Rolle erscheint das Datum im Kalender und auf der Übersicht.' : fl.role === 'reference' ? 'Dokumente mit derselben Nummer gehören zusammen, zum Beispiel ein Vertrag mit Nachträgen oder Abschlags- und Schlussrechnungen.' : fl.role ? 'Mit Rolle zählt der Betrag bei Zahlungen und Ausgaben.' : 'Wofür der Wert steht. Der Typ bleibt für Erkennung und Prüfung zuständig.'}</span
               ></span
             >
@@ -545,7 +541,6 @@ function FieldDef({ fl, keys, upd, onDelete }) {
 
 function SchemaAssign({ s, upd }) {
   const { S } = useApp();
-  const [add, setAdd] = useState('');
   const tags = S.tags.filter((t) => !t.isInbox);
   return html`<div class="pad" style=${{ maxWidth: 780 }}>
     <h2 style=${{ fontSize: 'var(--dv-font-size-md)', margin: '0 0 var(--dv-space-xs)' }}>Wann gilt dieses Schema?</h2>
@@ -564,20 +559,18 @@ function SchemaAssign({ s, upd }) {
           const t = tags.find((x) => x.id === id);
           return html`<span key=${id} class="chip on">${t?.name ?? id}<button aria-label=${'Label entfernen: ' + (t?.name ?? '')} onClick=${() => upd({ assign: { ...s.assign, labelIds: s.assign.labelIds.filter((x) => x !== id), labels: s.assign.labels.filter((n) => n !== t?.name) } })}>×</button></span>`;
         })}
-        <select class="input" style=${{ width: 180 }} aria-label="Label hinzufügen" value=${add} onChange=${(
-          e
+        <${Select} style=${{ width: 180 }} aria-label="Label hinzufügen" placeholder="Label hinzufügen …" set=${(
+          id
         ) => {
-          const t = tags.find((x) => x.id === e.target.value);
-          if (t)
-            upd({
-              assign: {
-                ...s.assign,
-                labelIds: [...s.assign.labelIds, t.id],
-                labels: [...s.assign.labels, t.name],
-              },
-            });
-          setAdd('');
-        }}><option value="">Label hinzufügen …</option>${tags.filter((t) => !s.assign.labelIds.includes(t.id)).map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></div></div>
+          const t = tags.find((x) => x.id === id);
+          upd({
+            assign: {
+              ...s.assign,
+              labelIds: [...s.assign.labelIds, t.id],
+              labels: [...s.assign.labels, t.name],
+            },
+          });
+        }} options=${tags.filter((t) => !s.assign.labelIds.includes(t.id)).map((t) => [t.id, t.name])} /></div></div>
     <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Die Zuordnung gilt ab der nächsten aktivierten Version.</p></div>`;
 }
 
@@ -745,7 +738,7 @@ export function SchemaWizard() {
             p
           ) => html`<tr key=${p.id}><td><input type="checkbox" aria-label=${'Übernehmen: ' + p.name} checked=${p.st === 'ok'} onChange=${() => setProps(props.map((x) => (x.id === p.id ? { ...x, st: x.st === 'ok' ? 'open' : 'ok' } : x)))} /></td>
           <td><input class="input" aria-label="Feldname" value=${p.name} onInput=${(e) => setProps(props.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)))} /></td>
-          <td><select class="input" aria-label="Typ" value=${p.type} onChange=${(e) => setProps(props.map((x) => (x.id === p.id ? { ...x, type: e.target.value } : x)))}>${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => html`<option key=${t.id} value=${t.id}>${t.id === 'decimal' ? 'Zahl' : t.label}</option>`)}</select></td>
+          <td><${Select} aria-label="Typ" value=${p.type} set=${(type) => setProps(props.map((x) => (x.id === p.id ? { ...x, type } : x)))} options=${FIELD_TYPES.filter((t) => SCHEMA_TYPES.includes(t.id)).map((t) => [t.id, t.id === 'decimal' ? 'Zahl' : t.label])} /></td>
           <td class="r num">${p.seen} / ${picked.length}</td><td class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${p.values.join(' · ')}</td></tr>`
         )}
       </tbody></table></section>`

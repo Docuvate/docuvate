@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState } from 'react';
 import * as Api from '../api/actions.js';
 import { api } from '../api/client.js';
 import { Btn, Dialog, Empty, Head, Page, Seg, Switch } from '../components/kit.js';
+import { Select } from '../components/select.js';
 import { downloadCsv } from '../lib-csv.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
@@ -161,12 +162,12 @@ export function DataViews({ sub }) {
       </table>
     </div>`;
   return html`<${Page} crumbs=${crumbs}><${Head} title="Daten" text=${data && !data.error ? `${plural(rows.length, 'Dokument', 'Dokumente')} mit dem Schema „${schema.name}“` : `Schema „${schema.name}“`}><${Views} on="data" /></${Head}>
-    <div class="bar-t"><select aria-label="Schema" value=${schema.id} onChange=${(e) => nav('data/' + e.target.value)}>${schemas.map((s) => html`<option key=${s.id} value=${s.id}>${s.name} (${S.docs.filter((d) => d.schema === s.id).length})</option>`)}</select>
+    <div class="bar-t"><${Select} aria-label="Schema" value=${schema.id} set=${(id) => nav('data/' + id)} options=${schemas.map((s) => [s.id, `${s.name} (${S.docs.filter((d) => d.schema === s.id).length})`])} />
       <${Seg} label="Stand" value=${layer} set=${setLayer} items=${[
         ['current', 'Aktuell'],
         ['published', 'Veröffentlicht'],
       ]} />
-      <select aria-label="Gruppieren" value=${group} onChange=${(e) => setGroup(e.target.value)}><option value="">Nicht gruppiert</option>${columns.filter((c) => c.fieldType === 'text').map((c) => html`<option key=${c.key} value=${c.key}>Nach ${c.label}</option>`)}</select>
+      <${Select} aria-label="Gruppieren" value=${group} set=${setGroup} options=${[['', 'Nicht gruppiert'], ...columns.filter((c) => c.fieldType === 'text').map((c) => [c.key, 'Nach ' + c.label])]} />
       ${current ? html`<span class="lab"><${Switch} on=${sure} set=${setSure} label="Nur bestätigte" />Nur bestätigte</span>` : null}<span class="grow"></span>
       ${current ? html`<${Btn} icon="send" disabled=${!rows.length} onClick=${publish}>${picked.length ? `${picked.length} veröffentlichen` : 'Alle veröffentlichen'}</${Btn}>` : null}<${Btn} icon="download" disabled=${!rows.length} onClick=${csv}>CSV</${Btn}></div>
     ${data?.truncated ? html`<div class="note"><${Icon} n="info" /><span>Es werden nur die neuesten ${data.rows.length} Dokumente gezeigt und summiert.</span></div>` : null}
