@@ -33,11 +33,6 @@
   --scalar-sidebar-color-active: var(--dv-color-text);
   --scalar-sidebar-item-hover-color: var(--dv-color-text);
   --scalar-sidebar-item-hover-background: var(--landing-section-tint);
-  --scalar-sidebar-item-active-background: color-mix(
-    in oklch,
-    var(--landing-vivid) 10%,
-    transparent
-  );
   --scalar-sidebar-search-background: var(--landing-card-bg);
   --scalar-sidebar-search-border-color: var(--dv-color-border);
 
@@ -92,11 +87,11 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 }
 
 .scalar-embed .scalar-app .scalar-api-references-standalone-search {
-  padding: var(--dv-space-sm) 0 0;
+  padding: var(--dv-space-sm) 0;
 }
 
 .scalar-embed .scalar-app nav.sidebar-pages {
-  padding: var(--dv-space-sm) 0 var(--dv-space-lg);
+  padding: 0 0 var(--dv-space-lg);
 }
 
 .scalar-embed .scalar-app .sidebar-heading {
@@ -140,6 +135,11 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
 
 .scalar-embed .scalar-app .active_page .sidebar-heading-link-title {
   font-weight: var(--dv-font-weight-semibold);
+}
+
+.scalar-embed .scalar-app .active_page.sidebar-heading {
+  background: color-mix(in oklch, var(--landing-vivid) 10%, transparent);
+  border-radius: var(--dv-radius-md);
 }
 
 /* operations hang on a line below their group; the current one is marked like in the docs sidebar */
@@ -417,24 +417,6 @@ html[data-docuvate-theme='dark'] .scalar-app .dark-mode {
   min-height: var(--dv-control-height);
   padding-block: var(--dv-space-2xs);
   box-sizing: border-box;
-}
-
-@media (min-width: 1001px) {
-  .scalar-embed .scalar-app .references-navigation-list,
-  .scalar-embed .scalar-app aside.references-navigation {
-    position: sticky !important;
-    top: var(--docuvate-sidebar-sticky-top, var(--site-header-height)) !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    align-self: flex-start !important;
-    z-index: 2;
-  }
-}
-
-.scalar-embed .scalar-app nav.sidebar-pages {
-  overflow: visible !important;
-  max-height: none !important;
 }
 
 .scalar-embed .scalar-app .darklight-reference {
