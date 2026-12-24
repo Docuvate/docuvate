@@ -1,4 +1,4 @@
-FROM node:24.22.2-alpine AS build
+FROM node:24.24.0-alpine AS build
 RUN corepack enable && corepack prepare pnpm@10.34.6 --activate
 WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
