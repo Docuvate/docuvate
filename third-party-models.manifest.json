@@ -149,6 +149,11 @@
       "sha256": "329be27bee9b03c2af8d48747f9e63ee4f3f633a853477b83acd10ca58a102f5"
     },
     {
+      "id": "prism-tables-model",
+      "path": "apps/worker/models/prism_tables/model.json",
+      "sha256": "8c5455bce1301c143e22807cd9363347a5f7b1bbbd44ed428f4a1a096c031321"
+    },
+    {
       "id": "prism-fusion-1-weights",
       "path": "apps/worker/models/prism/prism-fusion-1/weights.json",
       "sha256": "591ef1206f6776b5f1adccf6d32c97c584bb76fdabba0b13fdfbebc552aaec85"
