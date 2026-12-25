@@ -27,6 +27,8 @@ import { PgSchemaFieldContextReader } from '../../src/modules/recognized-fields/
 import { PgTaxonomyRepository } from '../../src/modules/taxonomy/infrastructure/pg-taxonomy.repository.js';
 import { AuthExtensionHooks } from '../../src/shared/infrastructure/auth/auth-extension-hooks.js';
 import { withTenantPgClient } from '../../src/shared/infrastructure/database/tenant-pg.js';
+import { AutomationExtensionHooks } from '../../src/shared/infrastructure/extensions/automation-extension-hooks.js';
+import { DeletionExtensionHooks } from '../../src/shared/infrastructure/extensions/deletion-extension-hooks.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 import {
   deleteSyntheticUser,
@@ -78,8 +80,10 @@ describe('extraction schemas (Postgres)', () => {
     new MarketplaceService(
       new PgMarketplaceRepository(pool),
       repository,
-      new PgTaxonomyRepository(pool)
-    )
+      new PgTaxonomyRepository(pool),
+      new AutomationExtensionHooks()
+    ),
+    new DeletionExtensionHooks()
   );
   let userA: string;
   let suspendedUser = '';

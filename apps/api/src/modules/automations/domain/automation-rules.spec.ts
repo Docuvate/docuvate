@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
+  AUTOMATION_TEMPLATES,
   automationApplies,
   type AutomationDefinition,
   type AutomationDocumentFacts,
+  automationFromTemplate,
   automationProblem,
   type AutomationReferences,
   EMPTY_AUTOMATION,
@@ -152,7 +154,75 @@ describe('parseAutomationDefinition', () => {
     const parsed = parseAutomationDefinition({ ...def({}), evil: 1 });
     expect(parsed).not.toHaveProperty('evil');
     expect(() =>
-      parseAutomationDefinition({ ...def({}), actions: [{ id: 'delete', value: null }] })
+      parseAutomationDefinition({ ...def({}), actions: [{ id: 'explode', value: null }] })
     ).toThrow();
+  });
+});
+
+describe('events and actions of an extension', () => {
+  const extended: AutomationReferences = {
+    ...refs,
+    extension: {
+      events: [{ id: 'x:ended', name: 'Frist endet' }],
+      actions: [{ id: 'x:keep', name: 'Behalten', valueType: 'number' }],
+    },
+  };
+  const ended = (days: number | null, day: string) =>
+    automationApplies(
+      { ...EMPTY_AUTOMATION, events: [{ id: 'x:ended', days }] },
+      { ...doc, extensionDates: { 'x:ended': day } },
+      TODAY
+    );
+
+  it('happen on their day or the given number of days later', () => {
+    expect(ended(null, TODAY)).toBe(true);
+    expect(ended(null, '2020-01-01')).toBe(true);
+    expect(ended(null, '2026-12-23')).toBe(false);
+    expect(ended(30, '2026-11-22')).toBe(true);
+    expect(ended(30, '2026-11-23')).toBe(false);
+    expect(
+      automationApplies({ ...EMPTY_AUTOMATION, events: [{ id: 'x:ended' }] }, doc, TODAY)
+    ).toBe(false);
+  });
+
+  it('need the extension', () => {
+    const def = parseAutomationDefinition({
+      ...EMPTY_AUTOMATION,
+      events: [{ id: 'x:ended' }],
+      actions: [{ id: 'x:keep', value: 2 }],
+    });
+    expect(automationProblem(def, extended)).toBeNull();
+    expect(automationProblem(def, refs)).toContain('gibt');
+    expect(automationProblem({ ...def, events: [{ id: 'read' }] }, refs)).toContain('gibt es');
+    expect(() =>
+      parseAutomationDefinition({ ...EMPTY_AUTOMATION, events: [{ id: 'x:A b' }] })
+    ).toThrow();
+  });
+
+  it('are the only reason to delete without asking, as the last step', () => {
+    const remove = { id: 'delete', value: null } as const;
+    const def = { ...EMPTY_AUTOMATION, events: [{ id: 'x:ended' as const }], actions: [remove] };
+    expect(automationProblem(def, extended)).toBeNull();
+    for (const events of [
+      [{ id: 'read' as const }],
+      [{ id: 'x:ended' as const }, { id: 'read' as const }],
+    ]) {
+      expect(automationProblem({ ...def, events }, extended)).toContain('ohne Rückfrage');
+    }
+    const more = [remove, { id: 'x:keep' as const, value: 1 }];
+    expect(automationProblem({ ...def, actions: more }, extended)).toContain('nichts mehr folgen');
+  });
+});
+
+describe('templates', () => {
+  it('replace the steps of a copy and keep its values', () => {
+    const [template] = AUTOMATION_TEMPLATES;
+    const mine = {
+      ...EMPTY_AUTOMATION,
+      parameters: [{ id: 'days', name: 'Umbenannt', type: 'number' as const, value: 14 }],
+    };
+    const next = automationFromTemplate(template, mine);
+    expect(next.parameters).toEqual([{ ...template.definition.parameters[0], value: 14 }]);
+    expect(next.question).toEqual(template.definition.question);
   });
 });

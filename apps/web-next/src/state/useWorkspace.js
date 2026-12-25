@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import * as Api from '../api/actions.js';
+import { api } from '../api/client.js';
 import { signOut } from '../api/session.js';
 import { applySetup, record } from '../api/setup.js';
 import {
@@ -16,6 +17,8 @@ import {
   markDuplicates,
   toDraft,
 } from '../api/workspace.js';
+import { deletionNotice } from '../extensions.js';
+import { errorText } from '../i18n.js';
 import { DELETE_GRACE_MS, deleteDocumentNow, pendingDeletes } from '../lib/deletes.js';
 import { uid } from '../lib/format.js';
 import { freeName } from '../lib/values.js';
@@ -200,7 +203,9 @@ export function useWorkspace(workspace, onSignedOut) {
     forgetDoc(id) {
       setDocs((ds) => ds.filter((d) => d.id !== id));
     },
-    askDeleteDocs(ids, then) {
+    async askDeleteDocs(ids, then) {
+      const notice = await deletionNotice(ids, { api });
+      if (notice) return showToast(notice);
       const one = docs.find((d) => d.id === ids[0]);
       setQuestion({
         title: ids.length === 1 ? `„${one?.title}“ löschen?` : `${ids.length} Dokumente löschen?`,
@@ -436,8 +441,10 @@ export function useWorkspace(workspace, onSignedOut) {
         const failed = removed.filter((_, i) => results[i].status === 'rejected');
         if (failed.length) {
           restore(failed);
+          // An error key says why; anything else may work the next time.
+          const why = errorText(results.find((r) => r.status === 'rejected').reason, null);
           showToast(
-            `${failed.length === 1 ? `„${failed[0].title}“ wurde` : `${failed.length} Dokumente wurden`} nicht gelöscht. Bitte erneut versuchen.`
+            `${failed.length === 1 ? `„${failed[0].title}“ wurde` : `${failed.length} Dokumente wurden`} nicht gelöscht. ${why ?? 'Bitte erneut versuchen.'}`
           );
         }
       }, DELETE_GRACE_MS);

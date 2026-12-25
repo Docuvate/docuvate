@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type {
   AutomationDefinition,
+  AutomationOrigin,
   AutomationRunDto,
   AutomationRunStatus,
 } from '@docuvate/contracts';
@@ -20,6 +21,7 @@ export interface AutomationRecord {
   icon: string;
   enabled: boolean;
   definition: AutomationDefinition;
+  catalog: AutomationOrigin | null;
   waiting: number;
   runs: number;
   createdAt: string;
@@ -36,6 +38,8 @@ interface Row {
   icon: string;
   enabled: boolean;
   definition: unknown;
+  catalog_id: string | null;
+  catalog_version: number | null;
   waiting: number;
   runs: number;
   created_at: Date;
@@ -50,6 +54,8 @@ const toRecord = (r: Row): AutomationRecord => ({
   icon: r.icon,
   enabled: r.enabled,
   definition: parseAutomationDefinition(r.definition),
+  catalog:
+    r.catalog_id && r.catalog_version ? { id: r.catalog_id, version: r.catalog_version } : null,
   waiting: r.waiting,
   runs: r.runs,
   createdAt: r.created_at.toISOString(),
@@ -98,11 +104,20 @@ export class PgAutomationRepository {
     name: string;
     icon: string;
     definition: AutomationDefinition;
+    catalog?: AutomationOrigin;
   }): Promise<string> {
     const r = await this.pool.query<{ id: string }>(
-      `INSERT INTO automations (user_id, created_by, name, icon, definition)
-       VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING id`,
-      [input.userId, input.createdBy, input.name, input.icon, JSON.stringify(input.definition)]
+      `INSERT INTO automations (user_id, created_by, name, icon, definition, catalog_id, catalog_version)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7) RETURNING id`,
+      [
+        input.userId,
+        input.createdBy,
+        input.name,
+        input.icon,
+        JSON.stringify(input.definition),
+        input.catalog?.id ?? null,
+        input.catalog?.version ?? null,
+      ]
     );
     return r.rows.at(0)?.id ?? '';
   }
@@ -110,11 +125,19 @@ export class PgAutomationRepository {
   async update(
     userId: string,
     id: string,
-    patch: { name?: string; icon?: string; enabled?: boolean; definition?: AutomationDefinition }
+    patch: {
+      name?: string;
+      icon?: string;
+      enabled?: boolean;
+      definition?: AutomationDefinition;
+      catalog?: AutomationOrigin;
+    }
   ): Promise<void> {
     await this.pool.query(
       `UPDATE automations SET name = COALESCE($3, name), icon = COALESCE($4, icon),
               enabled = COALESCE($5, enabled), definition = COALESCE($6::jsonb, definition),
+              catalog_id = COALESCE($7, catalog_id),
+              catalog_version = COALESCE($8, catalog_version),
               updated_at = now()
         WHERE user_id = $1 AND id = $2::uuid`,
       [
@@ -124,6 +147,8 @@ export class PgAutomationRepository {
         patch.icon ?? null,
         patch.enabled ?? null,
         patch.definition ? JSON.stringify(patch.definition) : null,
+        patch.catalog?.id ?? null,
+        patch.catalog?.version ?? null,
       ]
     );
   }

@@ -8,6 +8,7 @@ import {
 } from '@docuvate/contracts';
 import { Injectable } from '@nestjs/common';
 
+import { AutomationExtensionHooks } from '../../../shared/infrastructure/extensions/automation-extension-hooks.js';
 import { globalFieldStorageKey } from '../../recognized-fields/domain/recognized-field.entity.js';
 import { normalizeFieldValue } from '../../search/domain/normalize-field-value.js';
 import { activeDefinition, type ExtractionSchemaRecord } from '../domain/extraction-schema.js';
@@ -81,7 +82,8 @@ function factsOf(
 export class DocumentFactsService {
   constructor(
     private readonly documents: PgDocumentFactsRepository,
-    private readonly schemas: PgExtractionSchemaRepository
+    private readonly schemas: PgExtractionSchemaRepository,
+    private readonly extension: AutomationExtensionHooks
   ) {}
 
   valuesPage(tenantId: string, after: string | null): Promise<DocumentFieldValuesPageDto> {
@@ -95,19 +97,22 @@ export class DocumentFactsService {
   async unhandled(
     tenantId: string,
     automationIds: readonly string[],
-    limit: number
+    limit: number,
+    after: string | null = null
   ): Promise<AutomationDocumentFacts[]> {
-    const docs = await this.documents.unhandled(tenantId, automationIds, limit);
+    const docs = await this.documents.unhandled(tenantId, automationIds, limit, after);
     if (docs.length === 0) return [];
-    const [schemas, values] = await Promise.all([
+    const ids = docs.map((d) => d.id);
+    const [schemas, values, dates] = await Promise.all([
       this.schemas.list(tenantId),
-      this.documents.values(
-        tenantId,
-        docs.map((d) => d.id)
-      ),
+      this.documents.values(tenantId, ids),
+      this.extension.dates(tenantId, ids),
     ]);
     const byDoc = valuesByDocument(values);
-    return docs.map((d) => factsOf(d, byDoc.get(d.id) ?? [], schemas));
+    return docs.map((d) => ({
+      ...factsOf(d, byDoc.get(d.id) ?? [], schemas),
+      extensionDates: dates.get(d.id),
+    }));
   }
 
   async one(tenantId: string, documentId: string): Promise<AutomationDocumentFacts | null> {

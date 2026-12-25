@@ -32,7 +32,9 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 ### Open
 
 - The document editor and the schema editor use the older building blocks; move them to `kit.js`.
-- Ready-made automations ship with the web app; publishing own ones in the marketplace needs an API.
+- Ready-made automations come from the marketplace API. A copy belongs to the workspace and remembers its
+  template and version (`automations.catalog_id`); a newer version can be taken over, values stay.
+  Publishing own ones in the marketplace needs an API.
 - Docuvate's own agents need a language model and therefore belong to the hosted edition, not here.
 - Recognition quality after this change was only tried with a stand-in for the embedding model;
   repeat the check on a machine that can download the real one.

@@ -6,11 +6,16 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **Automations from the marketplace remember their template.** The copy belongs to the workspace; when the template has a newer version, its steps can be taken over and the values stay.
+- **Extensions can refuse deletions and add events, actions and templates for automations** ([docs](./docs/extensions.md)).
 - **E-invoices are read, not guessed.** Docuvate takes the data of ZUGFeRD (from version 2), Factur-X and XRechnung (CII and UBL) from the XML, fills the schema fields with it and shows it in the document under „Rechnungsdaten“. XRechnung files can be uploaded as `.xml` and get a page view. The original stays unchanged and can be downloaded from every open document.
 - **Prism 6 can be tried out**, like `prism-fusion-4`, next to `prism-fusion-1`. Prism 6 also finds values that run over up to three lines, uses confirmed documents of the same layout better and checks amounts that add up. It is not approved: it suggests values, and only what a person accepts is saved.
+- **The panel next to a document is made of equal sections**, for the document, its data and a chosen value. New in the design system: the number field.
 
 ### Fixed
 
+- Automations now look at every document, not only the newest 500 that have not been handled yet.
+- Deleting a document removes every version of its files when the storage bucket keeps versions.
 - An automatic guess for vendor, date or amount no longer displaces the value a schema field already has.
 
 ### Changed

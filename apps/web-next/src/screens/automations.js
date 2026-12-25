@@ -1,10 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Automations: list, one page each (parameters, steps, history) and the ready-made ones. */
-import { AUTOMATION_ICONS, EMPTY_AUTOMATION, automationProblem } from '@docuvate/contracts';
+import {
+  AUTOMATION_ICONS,
+  EMPTY_AUTOMATION,
+  automationFromTemplate,
+  automationProblem,
+} from '@docuvate/contracts';
 import { Fragment, useEffect, useState } from 'react';
 
-import { automationRuns } from '../api/actions.js';
+import { automationRuns, getMarketplace } from '../api/actions.js';
 import {
   Badge,
   Btn,
@@ -71,13 +76,13 @@ function Flow({ def, refs }) {
   </ol>`;
 }
 
-/** Copies a ready-made automation; its parameters are set on its page. */
+/** Makes a copy that belongs to this workspace and refers to its template. */
 async function adoptTemplate(S, A, t) {
   const name = freeName(
     t.name,
     S.automations.map((a) => a.name)
   );
-  const id = await A.createAutomation({ name, icon: t.icon, definition: t.definition });
+  const id = await A.createAutomation({ name, icon: t.icon, definition: t.definition, catalog: { id: t.id, version: t.version } });
   if (id) nav('automation/' + id);
 }
 
@@ -197,6 +202,7 @@ const RUN = {
   answered: ['beantwortet', 'ok'],
   failed: ['fehlgeschlagen', 'err'],
 };
+const deletes = (a) => a.definition.actions.some((x) => x.id === 'delete');
 function History({ a }) {
   const { S } = useApp();
   const [runs, setRuns] = useState(null);
@@ -207,7 +213,7 @@ function History({ a }) {
   }, [a.id, a.runs, a.waiting]);
   if (!runs) return html`<p class="soft">Wird geladen …</p>`;
   if (!runs.length)
-    return html`<p class="soft">Noch nichts erledigt. Sobald etwas passiert, steht es hier.</p>`;
+    return html`<p class="soft">${deletes(a) ? 'Hier steht, was nicht geklappt hat. Der Eintrag eines gelöschten Dokuments wird mit ihm gelöscht.' : 'Noch nichts erledigt. Sobald etwas passiert, steht es hier.'}</p>`;
   return html`<div class="rows box0">
     ${runs.slice(0, 20).map((r) => {
       const [text, tone] = RUN[r.status];
@@ -215,6 +221,18 @@ function History({ a }) {
       return html`<div class="row" key=${r.id}><time class="num soft">${new Date(r.createdAt).toLocaleDateString('de-DE')}</time><div><b>${r.steps.join(' · ') || 'Zugetroffen'}</b><small>${known ? html`<a href=${BASE + 'doc/' + r.documentId}>${r.documentTitle}</a>` : r.documentTitle}</small></div><${Badge} tone=${tone}>${text}</${Badge}></div>`;
     })}
   </div>`;
+}
+
+/** The marketplace entry an automation was copied from; null when it is not there any more. */
+function useTemplate(id) {
+  const [template, setTemplate] = useState(null);
+  useEffect(() => {
+    if (!id) return;
+    getMarketplace()
+      .then((m) => setTemplate(m.automations.find((t) => t.id === id) ?? null))
+      .catch(() => {});
+  }, [id]);
+  return template;
 }
 
 export function Automation({ id, tab }) {
@@ -234,6 +252,8 @@ export function Automation({ id, tab }) {
   const refs = S.references;
   const def = draft ?? a.definition;
   const building = tab === 'edit';
+  const template = useTemplate(a.catalog?.id);
+  const outdated = !!template && template.version > a.catalog.version;
   const fresh = isEmpty(a.definition);
   const blocker = draft ? automationProblem(draft, refs) : null;
   const waiting = S.open.filter((t) => t.kind === 'automation' && t.task.sourceId === id);
@@ -263,6 +283,31 @@ export function Automation({ id, tab }) {
         if (await A.deleteAutomation(id)) setDraft(null);
       }
     );
+  const takeOver = () =>
+    A.ask(
+      'Neue Version der Vorlage übernehmen?',
+      'Der Ablauf der Vorlage ersetzt Ihren. Werte der Parameter, die es weiter gibt, bleiben.',
+      async () => {
+        const ok = await A.saveAutomation(
+          id,
+          {
+            definition: automationFromTemplate(template, a.definition),
+            catalog: { id: template.id, version: template.version },
+          },
+          'Der Ablauf der Vorlage gilt.'
+        );
+        if (ok) setDraft(null);
+      },
+      'Übernehmen'
+    );
+  const runAll = () =>
+    deletes(a)
+      ? A.ask(
+          'Auf vorhandene Dokumente anwenden?',
+          'Alle Dokumente, auf die der Ablauf zutrifft, werden sofort und endgültig gelöscht.',
+          () => A.runAutomation(id)
+        )
+      : A.runAutomation(id);
   const copy = async () => {
     const made = await A.createAutomation({
       name: freeName(
@@ -271,6 +316,7 @@ export function Automation({ id, tab }) {
       ),
       icon: a.icon,
       definition: a.definition,
+      ...(a.catalog ? { catalog: a.catalog } : {}),
     });
     if (made) nav(`automation/${made}/edit`);
   };
@@ -296,6 +342,7 @@ export function Automation({ id, tab }) {
         : html`<${Fragment}>
       ${!draft && a.problem ? html`<${Note} tone="warn" acts=${fresh && html`<${Btn} kind="primary" onClick=${() => nav(`automation/${id}/edit`)}>Ablauf bauen</${Btn}>`}>${a.problem}</${Note}>` : null}
       ${!draft && !fresh && !a.problem && !a.enabled ? html`<${Note} acts=${html`<${Btn} kind="primary" onClick=${() => A.saveAutomation(id, { enabled: true }, `„${a.name}“ läuft jetzt.`)}>Einschalten</${Btn}>`}>Die Automation ist fertig eingestellt, aber noch ausgeschaltet.</${Note}>` : null}
+      ${outdated ? html`<${Note} icon="sparkles" acts=${html`<${Fragment}><${Btn} onClick=${() => setDialog('template')}>Ansehen</${Btn}><${Btn} kind="primary" onClick=${takeOver}>Übernehmen</${Btn}></${Fragment}>`}>Die Vorlage „${template.name}“ gibt es in Version ${template.version}. Ihre Kopie bleibt, wie sie ist, bis Sie sie übernehmen.</${Note}>` : null}
       ${waiting.length ? html`<${Note} tone="warn" icon="circle-help" acts=${html`<${Btn} kind="primary" onClick=${() => nav(taskPath(waiting[0]))}>Erledigen</${Btn}>`}><b>${plural(waiting.length, 'Aufgabe wartet', 'Aufgaben warten')} auf Sie.</b> ${waiting[0].sub}</${Note}>` : null}
       ${
         a.definition.parameters.length
@@ -320,26 +367,27 @@ export function Automation({ id, tab }) {
           : null
       }
       <h2 class="sec">Ablauf</h2>${fresh ? html`<p class="soft">Noch kein Ablauf.</p>` : html`<${Flow} def=${a.definition} refs=${refs} />`}
-      ${fresh ? null : html`<div class="btns"><${Btn} icon="play" disabled=${!a.enabled} title=${a.enabled ? '' : 'Zuerst einschalten'} onClick=${() => A.runAutomation(id)}>Auf vorhandene Dokumente anwenden</${Btn}></div>`}
+      ${fresh ? null : html`<div class="btns"><${Btn} icon="play" disabled=${!a.enabled} title=${a.enabled ? '' : 'Zuerst einschalten'} onClick=${runAll}>Auf vorhandene Dokumente anwenden</${Btn}></div>`}
+      ${template ? html`<p class="soft">Eigene Kopie der Vorlage <a href=${BASE + 'marketplace/automations'}>${template.name}</a> aus dem Marktplatz, Version ${a.catalog.version}.</p>` : null}
       <h2 class="sec">Verlauf</h2><${History} a=${a} /></${Fragment}>`
     }
-    ${dialog === 'name' ? html`<${Rename} a=${a} onClose=${() => setDialog(null)} />` : null}${dialog === 'icon' ? html`<${IconPick} value=${a.icon} icons=${AUTOMATION_ICONS} set=${(icon) => A.saveAutomation(id, { icon }, 'Symbol geändert.')} onClose=${() => setDialog(null)} />` : null}</${Page}>`;
+    ${dialog === 'template' && template ? html`<${TemplateDialog} t=${template} onClose=${() => setDialog(null)} view />` : null}${dialog === 'name' ? html`<${Rename} a=${a} onClose=${() => setDialog(null)} />` : null}${dialog === 'icon' ? html`<${IconPick} value=${a.icon} icons=${AUTOMATION_ICONS} set=${(icon) => A.saveAutomation(id, { icon }, 'Symbol geändert.')} onClose=${() => setDialog(null)} />` : null}</${Page}>`;
 }
 
 /** One ready-made automation in the marketplace. */
-export function TemplateDialog({ t, onClose }) {
+export function TemplateDialog({ t, onClose, view }) {
   const { S, A } = useApp();
-  return html`<${Dialog} drawer title=${t.name} onClose=${onClose} foot=${html`<${Btn} onClick=${onClose}>Schließen</${Btn}><${Btn} kind="primary" onClick=${() => {
+  return html`<${Dialog} drawer title=${t.name} onClose=${onClose} foot=${html`<${Btn} onClick=${onClose}>Schließen</${Btn}>${view ? null : html`<${Btn} kind="primary" onClick=${() => {
     onClose();
     adoptTemplate(S, A, t);
-  }}>Übernehmen</${Btn}>`}><p>${t.desc}</p><p class="soft">${t.category} · von Docuvate</p><${Flow} def=${t.definition} refs=${S.references} />${
+  }}>Übernehmen</${Btn}>`}`}><p>${t.desc}</p><p class="soft">${t.category} · von Docuvate</p><${Flow} def=${t.definition} refs=${S.references} />${
     t.definition.parameters.length
       ? html`<h3 class="sec">Parameter</h3>
           <div class="chips">
             ${t.definition.parameters.map((p) => html`<${Tag} key=${p.id}>${p.name}</${Tag}>`)}
           </div>
           <p class="soft">
-            Die Werte legen Sie nach dem Übernehmen fest. Den Ablauf können Sie danach frei ändern.
+            Sie erhalten eine eigene Kopie mit Verweis auf die Vorlage. Werte und Ablauf ändern Sie nur dort.
           </p>`
       : null
   }</${Dialog}>`;

@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { type DynamicModule, Module, type Type } from '@nestjs/common';
+import { type DynamicModule, Global, Module, type Type } from '@nestjs/common';
 
+import { AutomationExtensionHooks } from './automation-extension-hooks.js';
+import { DeletionExtensionHooks } from './deletion-extension-hooks.js';
 import {
   EXTENSION_MODULES_VARIABLE,
   EXTENSION_PATH_VARIABLE,
@@ -24,7 +26,11 @@ type ExtensionModule = Type | DynamicModule;
  * dependency injection sees two frameworks. Any configuration error stops startup, so
  * an instance never runs silently without an expected extension.
  */
-@Module({})
+@Global()
+@Module({
+  providers: [AutomationExtensionHooks, DeletionExtensionHooks],
+  exports: [AutomationExtensionHooks, DeletionExtensionHooks],
+})
 // Nest dynamic module host; static register() only.
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest @Module() host
 export class ExtensionHostModule {

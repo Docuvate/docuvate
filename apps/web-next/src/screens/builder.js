@@ -11,6 +11,7 @@ import {
   automationProblem,
   automationSubjectType,
   fillAutomationText,
+  isAutomationExtensionId,
 } from '@docuvate/contracts';
 import { Fragment, useMemo, useRef, useState } from 'react';
 
@@ -21,10 +22,10 @@ import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { currencyOf, parseNumber, plural, showMoney } from '../lib/values.js';
 import {
-  ACTIONS,
-  EVENTS,
   ROLES,
   VALUE_TYPES,
+  actionsOf,
+  eventsOf,
   factsOf,
   matching,
   operatorName,
@@ -163,10 +164,7 @@ const valueTypeOf = (type) => (type === 'date' ? 'number' : type);
 /** Action of a step or answer: what to do, with what, and for answers also deciding things. */
 function Action({ x, def, set, answer, label }) {
   const { S } = useApp();
-  const ids = Object.keys(ACTIONS).filter(
-    (id) => answer || !['none', 'open', 'confirm', 'delete', 'off'].includes(id)
-  );
-  const type = automationActionValueType(x.id);
+  const type = automationActionValueType(x.id, S.references);
   return html`<${Select}
       aria-label=${label + ': Aktion'}
       value=${x.id}
@@ -178,7 +176,7 @@ function Action({ x, def, set, answer, label }) {
           order: id === 'agent' ? '' : undefined,
           ...(answer ? { field: null } : {}),
         })}
-      options=${ids.map((id) => [id, ACTIONS[id]])}
+      options=${actionsOf(S.references, def, answer)}
     />
     ${type ? html`<${Value} key=${x.id + JSON.stringify(x.value)} type=${type} value=${x.value} def=${def} label=${label + ': Ziel'} set=${(value) => set({ value })} />` : null}
     ${x.id === 'agent' ? html`<input class="ord" aria-label=${label + ': Auftrag'} maxlength=${AUTOMATION_LIMITS.textMax} placeholder="Auftrag, z. B. Prüfe „{Dokument}“ auf Auffälligkeiten." value=${x.order ?? ''} onChange=${(e) => set({ order: e.target.value })} />` : null}
@@ -211,6 +209,9 @@ function Action({ x, def, set, answer, label }) {
 export function Builder({ def, set }) {
   const { S, A } = useApp();
   const refs = S.references;
+  const events = eventsOf(refs);
+  // Which documents an event of an extension concerns is known to the API only.
+  const onlyApiKnows = def.events.some((e) => isAutomationExtensionId(e.id));
   const [lang, setLang] = useState(S.settings.locale === 'en' ? 'en' : 'de');
   const area = useRef(null);
   const edit = (p) => set({ ...def, ...p });
@@ -218,7 +219,7 @@ export function Builder({ def, set }) {
   const editQuestion = (p) => edit({ question: { ...q, ...p } });
   const problem = automationProblem(def, refs);
   const hits = useMemo(
-    () => (problem ? null : matching(S, def)),
+    () => (problem || onlyApiKnows ? null : matching(S, def)),
     [problem, JSON.stringify(def), S.docs]
   );
   const list = subjects(refs);
@@ -234,7 +235,7 @@ export function Builder({ def, set }) {
 
   const event = (e, i) => {
     const change = (p) => edit({ events: patchAt(def.events, i, p) });
-    return html`<${Fragment} key=${i}>${i ? html`<div class="or">oder</div>` : null}<div class="bl"><${Select} aria-label="Ereignis" value=${e.id} set=${(id) => change({ id, role: null, days: null })} options=${EVENTS} />
+    return html`<${Fragment} key=${i}>${i ? html`<div class="or">oder</div>` : null}<div class="bl"><${Select} aria-label="Ereignis" value=${e.id} set=${(id) => change({ id, role: null, days: null })} options=${events} />
       ${
         e.id === 'near'
           ? html`<${Select}
@@ -251,6 +252,18 @@ export function Builder({ def, set }) {
                 label="Tage vorher"
                 set=${(days) => change({ days })}
               /><span class="unit">Tage vorher</span>`
+          : null
+      }
+      ${
+        isAutomationExtensionId(e.id)
+          ? html`<${Value}
+                key=${JSON.stringify(e.days)}
+                type="number"
+                value=${e.days}
+                def=${def}
+                label="Tage danach"
+                set=${(days) => change({ days })}
+              /><span class="unit">Tage danach</span>`
           : null
       }
       ${def.events.length > 1 ? html`<${IconBtn} n="trash-2" label="Ereignis löschen" onClick=${() => drop('Ereignis', false, () => edit({ events: without(def.events, i) }))} />` : null}</div></${Fragment}>`;
@@ -332,7 +345,7 @@ export function Builder({ def, set }) {
   const say = (t) => (lang === 'en' && t.en.trim() ? t.en : t.de);
   return html`<div class="bl-g"><div class="stack">
     <${Card} icon="play" title="Wenn" text="Was muss passieren?">${def.events.map(event)}
-      ${def.events.length < AUTOMATION_LIMITS.events ? html`<${Btn} icon="plus" onClick=${() => edit({ events: [...def.events, { id: EVENTS.find(([id]) => !def.events.some((e) => e.id === id))?.[0] ?? 'near', role: null, days: null }] })}>${def.events.length ? 'Oder ein anderes Ereignis' : 'Ereignis'}</${Btn}>` : null}
+      ${def.events.length < AUTOMATION_LIMITS.events ? html`<${Btn} icon="plus" onClick=${() => edit({ events: [...def.events, { id: events.find(([id]) => !def.events.some((e) => e.id === id))?.[0] ?? 'near', role: null, days: null }] })}>${def.events.length ? 'Oder ein anderes Ereignis' : 'Ereignis'}</${Btn}>` : null}
       <div class="bl-s"><h3>Bedingungen</h3>${
         def.conditions.length > 1
           ? html`<${Seg}
@@ -449,7 +462,7 @@ export function Builder({ def, set }) {
                 >`
             )}${hits.length > 6 ? html`<p class="soft">und ${hits.length - 6} weitere</p>` : null}`
         : html`<p class="soft">
-            Sobald der Ablauf vollständig ist, sehen Sie hier, welche Dokumente er trifft.
+            ${onlyApiKnows && !problem ? 'Welche Dokumente es trifft, entscheidet sich an dem Tag selbst.' : 'Sobald der Ablauf vollständig ist, sehen Sie hier, welche Dokumente er trifft.'}
           </p>`
     }</section>
       ${

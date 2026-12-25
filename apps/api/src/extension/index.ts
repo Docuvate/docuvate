@@ -31,6 +31,21 @@ export { Public } from '../shared/infrastructure/auth/public.decorator.js';
 // Removing a person with everything they own (the extension decides who may and whom)
 export { deleteUserAccount } from '../modules/admin/application/delete-user-account.js';
 
+// Events, actions and templates for automations
+export {
+  type AutomationExtension,
+  type AutomationExtensionAction,
+  type AutomationExtensionEvent,
+  AutomationExtensionHooks,
+} from '../shared/infrastructure/extensions/automation-extension-hooks.js';
+
+// Hooks that run before documents or schemas are deleted and may refuse it
+export {
+  type BeforeDeletionHook,
+  DeletionExtensionHooks,
+  type DeletionTarget,
+} from '../shared/infrastructure/extensions/deletion-extension-hooks.js';
+
 // Invitations: create one and send its mail (an extension attaches its own data to the id)
 export { deliverUserInvitation } from '../modules/admin/application/send-user-invitation.js';
 export {
@@ -50,7 +65,9 @@ export {
 
 // Domain ports: injection tokens and their interfaces
 export * from '../shared/domain/ports.js';
+export { withTenantPgClient } from '../shared/infrastructure/database/tenant-pg.js';
 export { PG_POOL } from '../shared/infrastructure/database/tokens.js';
+export { objectStorageBucket } from '../shared/infrastructure/storage/minio-object.storage.js';
 
 // OpenAPI decorators
 export {

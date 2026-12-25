@@ -4,6 +4,7 @@ import { BUILTIN_LABEL_SETS } from '@docuvate/contracts';
 import pg from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 
+import { AutomationExtensionHooks } from '../../../shared/infrastructure/extensions/automation-extension-hooks.js';
 import { createTaxonomyRepositoryStub } from '../../../test-support/taxonomy-repository.stub.js';
 import { PgExtractionSchemaRepository } from '../../extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
 import type { TagEntity } from '../../taxonomy/domain/taxonomy.entity.js';
@@ -35,7 +36,12 @@ function workspace(...own: string[]) {
       return Promise.resolve(tag);
     },
   });
-  const service = new MarketplaceService(market, new PgExtractionSchemaRepository(pool), taxonomy);
+  const service = new MarketplaceService(
+    market,
+    new PgExtractionSchemaRepository(pool),
+    taxonomy,
+    new AutomationExtensionHooks()
+  );
   return { service, names: () => tags.map((tag) => tag.name) };
 }
 const labelsOf = (id: string) =>

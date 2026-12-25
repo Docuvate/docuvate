@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Marketplace for schemas and label sets. */
-import { AUTOMATION_TEMPLATES, MARKETPLACE_REJECTION_MIN_LENGTH } from '@docuvate/contracts';
+import { MARKETPLACE_REJECTION_MIN_LENGTH } from '@docuvate/contracts';
 import { Fragment, useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
@@ -383,7 +383,7 @@ export function Marketplace({ tab = 'schemas' }) {
     S.schemas.find((x) => x.name.trim().toLowerCase() === c.name.toLowerCase());
   const entries = !market
     ? []
-    : { labels: market.labelSets, schemas: market.schemas, automations: AUTOMATION_TEMPLATES }[tab];
+    : { labels: market.labelSets, schemas: market.schemas, automations: market.automations }[tab];
   const text = (c) =>
     [
       c.name,
@@ -424,14 +424,20 @@ export function Marketplace({ tab = 'schemas' }) {
   const counts = {
     schemas: market?.schemas.length,
     labels: market?.labelSets.length,
-    automations: AUTOMATION_TEMPLATES.length,
+    automations: market?.automations.length,
   };
   const categories =
     tab === 'automations'
-      ? [...new Set(AUTOMATION_TEMPLATES.map((t) => t.category))].map((c) => ({ id: c, label: c }))
+      ? [...new Set(entries.map((t) => t.category))].map((c) => ({ id: c, label: c }))
       : (market?.categories.filter((c) => entries.some((e) => e.category === c.id)) ?? []);
   const badge = (c) => {
-    if (tab === 'automations') return null;
+    if (tab === 'automations') {
+      const copies = S.automations.filter((a) => a.catalog?.id === c.id);
+      if (!copies.length) return null;
+      return copies.some((a) => a.catalog.version < c.version)
+        ? html`<${Badge} tone="warn">Update</${Badge}>`
+        : html`<${Badge} tone="ok">Vorhanden</${Badge}>`;
+    }
     if (tab === 'labels') {
       const st = labelSetState(c, S.tags);
       if (st.outdated) return html`<${Badge} tone="warn">Update</${Badge}>`;

@@ -90,6 +90,7 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'UserPreferencesDocumentsView20261224090000',
   'UserPreferencesSetupSeen20261224110000',
   'DocumentEInvoices20261224210000',
+  'AutomationsCatalog20261225050000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -362,6 +363,8 @@ export async function migrationSchemaPresent(
       return columnExists(runner, 'user_preferences', 'setup_seen');
     case 'DocumentEInvoices20261224210000':
       return regClassExists(runner, 'public.document_e_invoices');
+    case 'AutomationsCatalog20261225050000':
+      return columnExists(runner, 'automations', 'catalog_id');
     default:
       return false;
   }

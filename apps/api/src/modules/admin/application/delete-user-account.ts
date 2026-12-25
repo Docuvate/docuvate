@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
 import type { ObjectStorage } from '../../../shared/domain/ports.js';
 
@@ -26,11 +26,13 @@ const EXPLICIT_TABLES = [
  *
  * The rows go in one transaction; files follow after the commit, so a storage failure never leaves
  * documents without their files. Leftover files are only logged.
+ * `before` runs first in that transaction; when it throws, nothing is deleted.
  */
 export async function deleteUserAccount(
   pool: Pool,
   storage: Pick<ObjectStorage, 'deleteObject'>,
-  userId: string
+  userId: string,
+  before?: (client: PoolClient) => Promise<void>
 ): Promise<boolean> {
   const client = await pool.connect();
   let keys: string[] = [];
@@ -41,6 +43,7 @@ export async function deleteUserAccount(
       await client.query('ROLLBACK');
       return false;
     }
+    await before?.(client);
     const stored = await client.query<{ key: string }>(
       `SELECT DISTINCT k.key
        FROM documents d
