@@ -144,6 +144,26 @@
       "sha256": "4d765257cb6b419112c5758f7c684e8feaeb95f157cb52afd9c56a9e2c169e45"
     },
     {
+      "id": "prism-fusion-6-manifest",
+      "path": "apps/worker/models/prism/prism-fusion-6/manifest.json",
+      "sha256": "909d51a202700e9dac2c41b7acedd0abdcc0bf5919f3eb14648268f328603a9f"
+    },
+    {
+      "id": "prism-fusion-6-weights",
+      "path": "apps/worker/models/prism/prism-fusion-6/weights.json",
+      "sha256": "c62e20ffa7c2b8b1eaee75a8d7ab890e35a6e9a290091c7fcdf7fc5f8f92b784"
+    },
+    {
+      "id": "prism-fusion-4-manifest",
+      "path": "apps/worker/models/prism/prism-fusion-4/manifest.json",
+      "sha256": "3620db10887fe2bad561c6b1d02afe1d35f82b881002652439e126cb90a260f2"
+    },
+    {
+      "id": "prism-fusion-4-weights",
+      "path": "apps/worker/models/prism/prism-fusion-4/weights.json",
+      "sha256": "6c8ff0fea08a11c4d97bff0892c3576a029cc43a4b7676c18f99054d45ecfb6d"
+    },
+    {
       "id": "prism-fusion-1-manifest",
       "path": "apps/worker/models/prism/prism-fusion-1/manifest.json",
       "sha256": "329be27bee9b03c2af8d48747f9e63ee4f3f633a853477b83acd10ca58a102f5"
