@@ -274,11 +274,10 @@ export const docsExtendedEn: DocsExtendedContent = {
       {
         id: 'sync',
         heading: 'Syncing again',
-        paragraphs: ['Later runs only fetch what has changed in Paperless-ngx.'],
-        callout: {
-          variant: 'warning',
-          text: 'If a document changes in Paperless-ngx, the next run overwrites its title, labels, folder, notes and field values in Docuvate, **including confirmed ones**. Once you have moved and work in Docuvate, do not import again.',
-        },
+        paragraphs: [
+          'Later runs only fetch new documents. What is already in Docuvate stays as it is: file, title, labels, folder, notes and field values.',
+          'Changes you make in Paperless-ngx to a document after it was brought over therefore do not reach Docuvate.',
+        ],
       },
       {
         id: 'before',
@@ -344,7 +343,7 @@ export const docsExtendedEn: DocsExtendedContent = {
         id: 'layers',
         heading: 'Data in layers',
         paragraphs: [
-          'Docuvate separates what was recognized from what a person decided. That is why recognition can run again at any time without losing corrections. The sync with [Paperless-ngx](/docs/moving-from-paperless#sync) is the exception.',
+          'Docuvate separates what was recognized from what a person decided. That is why recognition can run again at any time without losing corrections.',
         ],
         figure: {
           kind: 'layers',

@@ -296,29 +296,12 @@ export class PaperlessImportExecutor {
     customFieldById: Map<number, PaperlessCustomField>;
   }): Promise<void> {
     const { run, client, doc, customFieldById } = input;
+    // Imported once, then Docuvate's copy is the one people work on: a later run neither replaces
+    // the file nor touches values, labels or the folder.
+    if (await this.imports.findSourceLink(run.installationId, String(doc.id))) return;
+
     const checksum = paperlessDocumentChecksum(doc);
-    const sourceModified = new Date(doc.modified);
-    const existing = await this.imports.findSourceLink(run.installationId, String(doc.id));
-    if (
-      existing?.contentChecksum === checksum &&
-      existing.sourceModifiedAt.getTime() === sourceModified.getTime()
-    ) {
-      return;
-    }
-
     const fullDoc = doc.content != null ? doc : await client.getDocument(doc.id);
-    if (existing?.contentChecksum === checksum) {
-      await this.updateLinkedDocumentMetadata(run, fullDoc, customFieldById);
-      await this.imports.upsertSourceLink({
-        installationId: run.installationId,
-        sourceDocumentId: String(doc.id),
-        documentId: existing.documentId,
-        contentChecksum: checksum,
-        sourceModifiedAt: sourceModified,
-      });
-      return;
-    }
-
     const fileBuffer = await client.downloadDocument(doc.id, true);
     if (fileBuffer.length === 0) {
       throw new Error('PAPERLESS_DOWNLOAD_FAILED');
@@ -341,54 +324,36 @@ export class PaperlessImportExecutor {
       absenderName
     );
 
-    let documentId = existing?.documentId;
-    if (!documentId) {
-      documentId = this.ids.generate();
-      const storageKey = `users/${run.userId}/${documentId}/${filename}`;
-      await this.storage.putObject(storageKey, fileBuffer, mimeType);
-      const inboxTag = await this.taxonomy.ensureInboxTag(run.userId);
-      const now = this.clock.now();
-      const tagIdList = [...new Set([inboxTag.id, ...tagIds])];
-      await this.documents.create({
-        id: documentId,
-        userId: run.userId,
-        filename,
-        title: fullDoc.title.trim() || filename,
-        mimeType,
-        fileSizeBytes: fileBuffer.length,
-        storageKey,
-        status: 'uploaded',
-        documentDate: fullDoc.created ? new Date(fullDoc.created) : null,
-        notes,
-        folderId,
-        tags: [inboxTag],
-        createdAt: now,
-        updatedAt: now,
-      });
-      await this.documents.setTagsForDocument(documentId, tagIdList);
-      if (absenderName) {
-        await this.documents.updateForUser(documentId, run.userId, {
-          extractionFields: [{ key: globalFieldStorageKey('absender'), value: absenderName }],
-        });
-      }
-      await this.documents.setContentHash(documentId, contentHash);
-      await this.scheduleDuplicateDetection.execute(documentId, run.userId, contentHash);
-    } else {
-      const docEntity = await this.documents.findByIdForUser(documentId, run.userId);
-      if (!docEntity) {
-        throw new Error('DOCUMENT_MISSING');
-      }
-      await this.storage.putObject(docEntity.storageKey, fileBuffer, mimeType);
-      await this.documents.setContentHash(documentId, contentHash);
+    const documentId = this.ids.generate();
+    const storageKey = `users/${run.userId}/${documentId}/${filename}`;
+    await this.storage.putObject(storageKey, fileBuffer, mimeType);
+    const inboxTag = await this.taxonomy.ensureInboxTag(run.userId);
+    const now = this.clock.now();
+    const tagIdList = [...new Set([inboxTag.id, ...tagIds])];
+    await this.documents.create({
+      id: documentId,
+      userId: run.userId,
+      filename,
+      title: fullDoc.title.trim() || filename,
+      mimeType,
+      fileSizeBytes: fileBuffer.length,
+      storageKey,
+      status: 'uploaded',
+      documentDate: fullDoc.created ? new Date(fullDoc.created) : null,
+      notes,
+      folderId,
+      tags: [inboxTag],
+      createdAt: now,
+      updatedAt: now,
+    });
+    await this.documents.setTagsForDocument(documentId, tagIdList);
+    if (absenderName) {
       await this.documents.updateForUser(documentId, run.userId, {
-        title: fullDoc.title.trim() || filename,
-        documentDate: fullDoc.created ? new Date(fullDoc.created) : null,
-        notes,
-        folderId,
-        tagIds: [...new Set([(await this.taxonomy.ensureInboxTag(run.userId)).id, ...tagIds])],
-        extractionFields: customFields,
+        extractionFields: [{ key: globalFieldStorageKey('absender'), value: absenderName }],
       });
     }
+    await this.documents.setContentHash(documentId, contentHash);
+    await this.scheduleDuplicateDetection.execute(documentId, run.userId, contentHash);
 
     if (run.includeArchivedPdf) {
       try {
@@ -418,50 +383,6 @@ export class PaperlessImportExecutor {
       contentChecksum: checksum,
       sourceModifiedAt: new Date(fullDoc.modified),
     });
-  }
-
-  private async updateLinkedDocumentMetadata(
-    run: ConnectorImportRunRow,
-    fullDoc: PaperlessDocument,
-    customFieldById: Map<number, PaperlessCustomField>
-  ): Promise<void> {
-    const existing = await this.imports.findSourceLink(run.installationId, String(fullDoc.id));
-    if (!existing) {
-      return;
-    }
-    const documentId = existing.documentId;
-    const notes = mergePaperlessNotes(fullDoc.notes);
-    const tagIds = await this.resolveTagIds(run, fullDoc);
-    const absenderName = await this.resolveAbsenderName(run, fullDoc.correspondent);
-    const folderId = await this.resolveFolderId(run, fullDoc.storage_path);
-    const customFields = withAbsenderField(
-      await this.buildCustomFields(run, fullDoc, customFieldById, run.userId),
-      absenderName
-    );
-    const mimeType = fullDoc.mime_type ?? 'application/octet-stream';
-    const filename = resolvePaperlessImportFilename({
-      id: fullDoc.id,
-      title: fullDoc.title,
-      original_file_name: fullDoc.original_file_name,
-      mime_type: mimeType,
-    });
-    await this.documents.updateForUser(documentId, run.userId, {
-      filename,
-      mimeType,
-      title: fullDoc.title.trim() || filename,
-      documentDate: fullDoc.created ? new Date(fullDoc.created) : null,
-      notes,
-      folderId,
-      tagIds: [...new Set([(await this.taxonomy.ensureInboxTag(run.userId)).id, ...tagIds])],
-      extractionFields: customFields,
-    });
-    await this.applyOcrPipeline(
-      run.ocrMode,
-      documentId,
-      run.userId,
-      fullDoc.content ?? '',
-      customFields
-    );
   }
 
   private async applyOcrPipeline(

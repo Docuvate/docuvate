@@ -230,7 +230,7 @@ PROSE = {
  ],
  choose_them="Sie wollen ein bewährtes Archiv mit großer Community, brauchen Office/E-Mail-Verarbeitung, Workflows oder Chat mit Dokumenten, oder Ihnen ist Stabilität wichtiger als neue Funktionen.",
  choose_us="Sie brauchen bestätigte Feldwerte für Buchhaltung oder Backoffice, wollen Dokumente headless per API in eigene Anwendungen bringen oder auf PostgreSQL/S3/Kubernetes betreiben, und Sie können mit einem jungen Projekt (0.1.0) leben.",
- migration="Docuvate übernimmt Dokumente, Tags, Dokumenttypen, Korrespondenten, Speicherpfade und benutzerdefinierte Felder aus Paperless-ngx und ändert dort nichts. Beide können parallel laufen. Achtung: Ein erneuter Abgleich überschreibt Änderungen in Docuvate. Ablauf und Grenzen stehen in der Dokumentation unter „Umstieg von Paperless-ngx“.",
+ migration="Docuvate übernimmt Dokumente, Tags, Dokumenttypen, Korrespondenten, Speicherpfade und benutzerdefinierte Felder aus Paperless-ngx und ändert dort nichts. Beide können parallel laufen. Ein erneuter Import holt nur neue Dokumente und lässt vorhandene unverändert. Ablauf und Grenzen stehen in der Dokumentation unter „Umstieg von Paperless-ngx“.",
 ),
 "papra": dict(
  title="Docuvate vs. Papra",

@@ -276,11 +276,10 @@ export const docsExtendedDe: DocsExtendedContent = {
       {
         id: 'abgleich',
         heading: 'Erneuter Abgleich',
-        paragraphs: ['Spätere Läufe holen nur, was sich in Paperless-ngx geändert hat.'],
-        callout: {
-          variant: 'warning',
-          text: 'Ändert sich ein Dokument in Paperless-ngx, überschreibt der nächste Lauf Titel, Labels, Ordner, Notizen und Feldwerte in Docuvate, **auch bestätigte**. Importieren Sie nach dem Umstieg nicht erneut, wenn Sie in Docuvate weiterarbeiten.',
-        },
+        paragraphs: [
+          'Spätere Läufe holen nur neue Dokumente. Was schon in Docuvate ist, bleibt, wie es ist: Datei, Titel, Labels, Ordner, Notizen und Feldwerte.',
+          'Änderungen, die Sie danach in Paperless-ngx an einem übernommenen Dokument machen, kommen deshalb nicht in Docuvate an.',
+        ],
       },
       {
         id: 'pruefen',
@@ -346,7 +345,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         id: 'schichten',
         heading: 'Daten in Schichten',
         paragraphs: [
-          'Docuvate trennt, was erkannt wurde, von dem, was ein Mensch festgelegt hat. Darum kann die Erkennung jederzeit neu laufen, ohne Korrekturen zu verlieren. Der Abgleich mit [Paperless-ngx](/docs/umstieg-von-paperless#abgleich) ist davon ausgenommen.',
+          'Docuvate trennt, was erkannt wurde, von dem, was ein Mensch festgelegt hat. Darum kann die Erkennung jederzeit neu laufen, ohne Korrekturen zu verlieren.',
         ],
         figure: {
           kind: 'layers',
