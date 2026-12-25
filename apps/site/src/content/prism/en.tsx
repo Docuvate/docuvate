@@ -351,7 +351,7 @@ export const prismEn: PrismContent = {
     },
     {
       id: 'training',
-      heading: 'Procedure and training',
+      heading: 'Procedure',
       blocks: [
         {
           p: 'This is how Prism reads the fields of a document. Text, positions and features that do not depend on the field are computed only once:',
