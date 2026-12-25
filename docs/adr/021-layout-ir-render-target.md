@@ -14,6 +14,7 @@ The document detail view needs a layout-faithful preview (forms, columns, tables
 2. **API** persists IR in `document_layout_ir` (1:1 with `documents`, JSONB `ir`, version column). List/detail queries expose `layout_ir_available` via `EXISTS` on that table; IR is loaded only for layout endpoints. `GET /v1/documents/{id}/layout-ir`, `GET /v1/documents/{id}/layout-html`, and `GET /v1/documents/{id}/layout-typst` use the same ABAC as document read.
 3. **Web** replaces the Markdown tab with **Layout** (worker HTML in a sandboxed iframe; fit-to-width and zoom in the host). **Text** remains the reading pane. Typst source is downloaded from the API (worker renderer), not generated in the browser.
 4. **Markdown** continues to be generated for search/RAG but is not a primary UI view.
+5. **Tables** come from drawn lines and, since December 2026, also from words and their positions (`prism/tables.py`, `layout/read_tables.py`). A 32 KB network names the part of each text line (text, head, row, continuation, sum); columns are the cheapest description of those rows. Scans and photos get tables this way for the first time. A drawn table wins unless it merely frames the table or rules its rows and leaves several cells in one. Such tables are full grids: empty cells stay, so a value keeps the column of its heading. Trainer, generated pages and measurements live in `Docuvate/prism-data` (`prism_data/train_tables.py`).
 
 ## Consequences
 
