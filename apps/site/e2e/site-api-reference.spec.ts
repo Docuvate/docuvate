@@ -57,16 +57,6 @@ function expectedDeTagSectionCount(): number {
   return loadDeOpenApiSpec().tags?.length ?? 0;
 }
 
-function adminUsersDeepLinkHash(): string {
-  const spec = loadDeOpenApiSpec();
-  const tag =
-    spec.paths['/admin/users']?.get?.tags?.[0] ??
-    spec.tags?.find((t) => /benutzerverwaltung/i.test(t.name))?.name ??
-    'Benutzerverwaltung';
-  const slug = tag.toLowerCase();
-  return `#tag/${slug}/GET/admin/users`;
-}
-
 async function hashHeadingAligned(
   page: import('@playwright/test').Page,
   requestedHash: string
@@ -869,16 +859,18 @@ test.describe('API reference operations', () => {
     }
   });
 
-  test('DE admin users deep link has German summary and aligned heading', async ({ page }) => {
+  test('DE invitation deep link has German summary and aligned heading', async ({ page }) => {
     test.setTimeout(90_000);
-    const hash = adminUsersDeepLinkHash();
+    const hash = '#tag/einladungen/POST/invitations/accept';
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/docs/api${hash}`, { waitUntil: 'networkidle', timeout: 90_000 });
     await page.waitForSelector('.scalar-embed-locale-de', { state: 'attached', timeout: 60_000 });
     await expectScalarHashTargetInViewport(page, hash);
-    await expect(page.locator('.scalar-embed-locale-de')).not.toContainText(/List instance users/i);
+    await expect(page.locator('.scalar-embed-locale-de')).not.toContainText(
+      /Accept invitation and set password/i
+    );
     await expect(page.locator('.scalar-embed-locale-de')).toContainText(
-      /Instanz-Benutzer auflisten/i
+      /Einladung annehmen und Passwort setzen/i
     );
   });
 

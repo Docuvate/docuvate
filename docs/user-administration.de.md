@@ -6,10 +6,10 @@ Siehe **ADR 019** (Rollen und Administration) und **ADR 011** (Speicherkonzept F
 
 ## Rollen
 
-| Rolle | Bedeutung |
-|-------|-----------|
+| Rolle         | Bedeutung                                             |
+| ------------- | ----------------------------------------------------- |
 | Administrator | Nutzerverwaltung, Einladungen, Sperren und Entsperren |
-| Mitglied | Normale Nutzung, eigene Dokumente |
+| Mitglied      | Normale Nutzung, eigene Dokumente                     |
 
 ## Erster Administrator
 
@@ -27,16 +27,16 @@ docker compose exec -T api pnpm --filter @docuvate/api auth:promote-admin user@e
 
 ## Einladungen
 
-Administratoren laden Nutzer unter **Einstellungen → Administration → Nutzer** ein. Es wird eine **Einladungs-E-Mail** (de/en) mit Link zum Passwort festlegen versendet (nicht „Passwort vergessen“).
+Administratoren laden Nutzer per E-Mail ein. Es wird eine **Einladungs-E-Mail** (de/en) mit Link zum Passwort festlegen versendet (nicht „Passwort vergessen“).
 
 Bis zur Annahme gibt es **keine** Zeile in `"user"`. Die Einladung speichert E-Mail, Anzeigename und Rolle in `user_invitations`. Die Person erscheint in der Nutzerliste mit Status **Eingeladen**. **Annahme** legt das Konto an. **Widerruf** oder **Ablauf** betrifft nur die Einladung.
 
-| Variable | Bedeutung |
-|----------|-----------|
-| `SMTP_URL` / `MAIL_FROM` | Wie Passwort-Reset ([password-reset.de.md](./password-reset.de.md)) |
-| `DOCUVATE_INSTALLATION_NAME` | Anzeigename in der Einladung (Standard: Docuvate) |
-| `DOCUVATE_INVITE_TTL_HOURS` | Gültigkeit des Links (Standard: 168) |
-| `WEB_ORIGIN` | Basis-URL für Einladungslinks |
+| Variable                     | Bedeutung                                                           |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `SMTP_URL` / `MAIL_FROM`     | Wie Passwort-Reset ([password-reset.de.md](./password-reset.de.md)) |
+| `DOCUVATE_INSTALLATION_NAME` | Anzeigename in der Einladung (Standard: Docuvate)                   |
+| `DOCUVATE_INVITE_TTL_HOURS`  | Gültigkeit des Links (Standard: 168)                                |
+| `WEB_ORIGIN`                 | Basis-URL für Einladungslinks                                       |
 
 Lokal: Mailpit http://localhost:8025
 

@@ -107,8 +107,8 @@ Each row names where to look.
 - **Audit log.** Every change through an administrator route, every denied attempt on one, access-token
   creation and revocation, and every sign-in is written to the append-only `audit_events` table (a
   trigger rejects updates and deletes; only the retention job, default 400 days, may delete). Rows hold
-  actor, scope, action, target id, outcome and client address, never request bodies. Administrators see
-  it under Administration → Protokoll (`GET /v1/admin/audit-events`).
+  actor, scope, action, target id, outcome and client address, never request bodies. Only
+  administrators can read it.
 - **Administrator routes.** All of them carry `AdminGuard`, which also refuses access tokens; a contract
   test (`admin-route-allowlist.spec.ts`) fails when a route under `/admin` lacks the guard or the list of
   guarded routes changes without review.

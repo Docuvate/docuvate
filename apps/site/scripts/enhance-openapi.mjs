@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { isAdminOperation } from './admin-routes.mjs';
+
 const siteScripts = dirname(fileURLToPath(import.meta.url));
 const siteRoot = join(siteScripts, '..');
 const src = join(siteRoot, '..', '..', 'openapi', 'docuvate.v1.json');
@@ -9,11 +11,34 @@ const destDir = join(siteRoot, 'src', 'generated');
 
 const metaDe = (await import(pathToFileURL(join(siteScripts, 'site-public-metadata.mjs')).href))
   .sitePublicOpenApiMetadata;
-const metaEn = (
-  await import(pathToFileURL(join(siteScripts, 'site-public-metadata.en.mjs')).href)
-).sitePublicOpenApiMetadataEn;
+const metaEn = (await import(pathToFileURL(join(siteScripts, 'site-public-metadata.en.mjs')).href))
+  .sitePublicOpenApiMetadataEn;
 
-const baseSpec = JSON.parse(readFileSync(src, 'utf8'));
+const baseSpec = withoutAdminOperations(JSON.parse(readFileSync(src, 'utf8')));
+
+/** Drops the administrators' operations and the schemas only they use. */
+function withoutAdminOperations(spec) {
+  for (const [path, item] of Object.entries(spec.paths)) {
+    for (const [method, operation] of Object.entries(item)) {
+      if (operation?.operationId && isAdminOperation(method, path)) delete item[method];
+    }
+    if (!Object.values(item).some((operation) => operation?.operationId)) delete spec.paths[path];
+  }
+  const schemas = spec.components?.schemas ?? {};
+  const used = new Set();
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    const name = typeof node.$ref === 'string' && node.$ref.split('/').pop();
+    if (name && !used.has(name)) {
+      used.add(name);
+      visit(schemas[name]);
+    }
+    Object.values(node).forEach(visit);
+  };
+  visit(spec.paths);
+  for (const name of Object.keys(schemas)) if (!used.has(name)) delete schemas[name];
+  return spec;
+}
 
 const LABEL_MAP_POINT_SCHEMA = {
   type: 'object',
@@ -79,57 +104,17 @@ function applyResponseDescriptions(spec, locale) {
 const BINARY_DESC_DE = 'Binärdaten (Datei)';
 const BINARY_DESC_EN = 'Binary data (file)';
 
-const ADMIN_PARAM_DESC_DE = {
-  limit: 'Maximale Anzahl der Ergebnisse (1 bis 100)',
-  offset: 'Anzahl der zu überspringenden Einträge',
-  search: 'Suchbegriff für Name oder E-Mail',
-  userId: 'Benutzer-ID',
-};
-
-const ADMIN_SCHEMA_PROP_DESC_DE = {
-  email: 'E-Mail-Adresse des eingeladenen Benutzers',
-  name: 'Anzeigename',
-  role: 'Rolle (admin oder member)',
-  reason: 'Grund für die Sperre (optional)',
+const INVITATION_PROP_DESC_DE = {
   token: 'Einladungstoken aus der E-Mail',
   password: 'Neues Passwort (mindestens 8 Zeichen)',
 };
 
-function patchAdminLocaleCopy(spec, locale) {
+function patchInvitationCopy(spec, locale) {
   if (locale !== 'de') return;
-  const adminPaths = [
-    '/admin/access',
-    '/admin/users',
-    '/admin/users/{userId}/ban',
-    '/admin/users/{userId}/unban',
-    '/admin/users/{userId}/role',
-    '/admin/users/{userId}/resend-invitation',
-    '/admin/users/{userId}/revoke-invitation',
-    '/admin/users/{userId}/revoke-sessions',
-    '/invitations/accept',
-  ];
-  for (const pathKey of adminPaths) {
-    const pathItem = spec.paths?.[pathKey];
-    if (!pathItem) continue;
-    for (const method of Object.values(pathItem)) {
-      if (!method || typeof method !== 'object' || !('operationId' in method)) continue;
-      for (const param of method.parameters ?? []) {
-        if (!param?.name || !ADMIN_PARAM_DESC_DE[param.name]) continue;
-        param.description = ADMIN_PARAM_DESC_DE[param.name];
-      }
-      const schema = method.requestBody?.content?.['application/json']?.schema?.$ref;
-      if (typeof schema === 'string') {
-        const name = schema.split('/').pop();
-        const dto = spec.components?.schemas?.[name];
-        if (dto?.properties) {
-          for (const [prop, node] of Object.entries(dto.properties)) {
-            if (node && typeof node === 'object' && ADMIN_SCHEMA_PROP_DESC_DE[prop]) {
-              node.description = ADMIN_SCHEMA_PROP_DESC_DE[prop];
-            }
-          }
-        }
-      }
-    }
+  const body = spec.paths['/invitations/accept'].post.requestBody.content['application/json'];
+  const dto = spec.components.schemas[body.schema.$ref.split('/').pop()];
+  for (const [prop, node] of Object.entries(dto.properties)) {
+    if (INVITATION_PROP_DESC_DE[prop]) node.description = INVITATION_PROP_DESC_DE[prop];
   }
 }
 
@@ -258,7 +243,7 @@ function enhanceSpec(spec, meta, locale) {
 
   patchLabelMapSchema(next);
   patchBinarySchemaDescriptions(next, locale);
-  patchAdminLocaleCopy(next, locale);
+  patchInvitationCopy(next, locale);
   applyResponseDescriptions(next, locale);
   if (meta.descriptions) translateDescriptions(next, spec, meta.descriptions);
 
@@ -316,7 +301,13 @@ writeFileSync(join(destDir, 'openapi.v1.en.json'), JSON.stringify(enSpec, null, 
 
 const publicDir = join(siteRoot, 'public');
 mkdirSync(publicDir, { recursive: true });
-writeFileSync(join(publicDir, 'openapi.json'), JSON.stringify(renamePublicSchemas(deSpec), null, 2));
-writeFileSync(join(publicDir, 'openapi.en.json'), JSON.stringify(renamePublicSchemas(enSpec), null, 2));
+writeFileSync(
+  join(publicDir, 'openapi.json'),
+  JSON.stringify(renamePublicSchemas(deSpec), null, 2)
+);
+writeFileSync(
+  join(publicDir, 'openapi.en.json'),
+  JSON.stringify(renamePublicSchemas(enSpec), null, 2)
+);
 
 console.log('Enhanced OpenAPI specs at', destDir, 'and public/openapi*.json');
