@@ -92,6 +92,8 @@ radius, arrow and focus ring. It applies to every field inside `.ui` and to `.in
 - One field per line, name on the left (`dl.kv.props`) or above (`Field` in `kit.js`).
 - What belongs to a field stands below it: chosen labels as chips, hints and links as small text.
 - Every date uses `DateField` (`components/dateField.js`): typed or picked in its calendar, never `type="date"`.
+- Every whole number with a unit uses `NumberField` (`components/numberField.js`). Where no limit is a choice, `unlimited` names it; its value is `Infinity`.
+- The panel next to a document consists of `PaneSection` and `Props` (`components/parts.js`): one head per section, the names of the fields in one column.
 - Every list to choose from uses `Select` (`components/select.js`), never the browser's `<select>`, which looks different on every device. `Popover` (`components/popover.js`) places its list and the calendar.
 - A list whose job is to add something names it („Label hinzufügen …“), never just "+".
 - Do not set height, border or arrow on a single field. Dense bars use `.rsel`.

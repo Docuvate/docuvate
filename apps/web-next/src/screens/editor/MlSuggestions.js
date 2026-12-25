@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { Btn } from '../../components/kit.js';
+import { PaneSection } from '../../components/parts.js';
 import { api } from '../../api/client.js';
 import { html } from '../../lib/html.js';
 
@@ -41,11 +42,10 @@ export function MlSuggestions({ docId, docState, fieldLabel, toast, onShow, onAc
       setBusy(false);
     }
   };
-  return html`<section aria-label="Vorschläge zur Prüfung">
-    <div class="pane-h">Vorschläge zur Prüfung</div>
+  return html`<${PaneSection} title="Vorschläge zur Prüfung">
     ${items.map(
       (s) =>
-        html`<div key=${s.id} style=${{ padding: 'var(--dv-space-xs) var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-2xs)' }}>
+        html`<div key=${s.id} style=${{ display: 'grid', gap: 'var(--dv-space-2xs)' }}>
           <div>
             <span class="muted">${globalLabels[s.fieldKey] ?? fieldLabel(s.fieldKey)}</span>${' '}<b class="num">${s.value}</b>
           </div>
@@ -62,5 +62,5 @@ export function MlSuggestions({ docId, docState, fieldLabel, toast, onShow, onAc
           </div>
         </div>`
     )}
-  </section>`;
+  </${PaneSection}>`;
 }

@@ -21,7 +21,18 @@ const DOC = {
   fields: [],
 };
 
-function Panel() {
+const VALUE = {
+  key: 'number',
+  label: 'Rechnungsnummer',
+  type: 'text',
+  value: 'RE-2026-118',
+  raw: 'RE-2026-118',
+  conf: 0.97,
+  st: 'extracted',
+};
+const MARK = { id: 'o1', type: 'field', page: 1, x: 0.62, y: 0.18, w: 0.2, h: 0.02 };
+
+function Panel(props) {
   const [doc, set] = useState(DOC);
   // The app fills these lists after signing in.
   setLabelNames(['Haus und Garten', 'Rechnung', 'Steuer']);
@@ -35,7 +46,7 @@ function Panel() {
     setLabels: (_, labels) => change({ labels }),
     setSchema: (_, schema) => change({ schema }),
   };
-  return html`<${Ctx.Provider} value=${{ S: { folders: FOLDERS }, A }}><div class="sb-panel"><${Inspector} doc=${doc} /></div></${Ctx.Provider}>`;
+  return html`<${Ctx.Provider} value=${{ S: { folders: FOLDERS }, A }}><div class="sb-panel"><${Inspector} doc=${doc} ...${props} /></div></${Ctx.Provider}>`;
 }
 
 export default {
@@ -52,4 +63,10 @@ export const Fields = {
     await userEvent.click(canvas.getByRole('button', { name: 'Label entfernen: Steuer' }));
     await expect(canvas.queryByRole('button', { name: 'Label entfernen: Steuer' })).toBeNull();
   },
+};
+
+export const OneValue = {
+  parameters: { text: { de: ['Ein erkannter Wert'], en: ['One recognised value'] } },
+  render: () =>
+    html`<${Panel} o=${MARK} field=${VALUE} expert onBack=${() => {}} onDelete=${() => {}} />`,
 };

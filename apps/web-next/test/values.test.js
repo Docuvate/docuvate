@@ -16,6 +16,7 @@ import {
   weekStart,
   shiftMonth,
   typedDate,
+  wholeNumber,
 } from '../src/lib/values.js';
 
 test('dates are read in German, English and ISO form, impossible ones are refused', () => {
@@ -85,4 +86,10 @@ test('the calendar moves by months and always shows six weeks', () => {
   assert.equal(days.length, 42);
   assert.equal(days[0], '2027-02-01');
   assert.equal(monthGrid('2026-12-24')[0], '2026-11-30');
+});
+
+test('a whole number counts only within its limits', () => {
+  assert.equal(wholeNumber(' 10 ', 1, 99), 10);
+  for (const text of ['', '0', '100', '1,5', '-3', 'zehn', null])
+    assert.equal(wholeNumber(text, 1, 99), null);
 });

@@ -196,6 +196,18 @@
         }
       },
       {
+        "slug": "number-field",
+        "id": "forms-number-field",
+        "de": {
+          "title": "Zahlenfeld",
+          "lead": "Eine ganze Zahl mit Einheit, auf Wunsch mit „Unbegrenzt“."
+        },
+        "en": {
+          "title": "Number field",
+          "lead": "A whole number with its unit, with “unlimited” where that is a choice."
+        }
+      },
+      {
         "slug": "search",
         "id": "forms-search",
         "de": {

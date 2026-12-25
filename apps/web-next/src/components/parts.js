@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Building blocks that inform and sort: notice, message, tag, progress, search, filter, tabs, drop zone. */
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { Icon, html } from '../lib/html.js';
 import { Btn, Dot, IconBtn } from './kit.js';
 
@@ -91,3 +91,15 @@ export function DropZone({ over, busy, title, busyTitle, hint, action, add }) {
     add(files);
   }} /></div>`;
 }
+
+/** One section of the panel next to a document. `right` stands at the end of its head. */
+export const PaneSection = ({ title, right, children }) =>
+  html`<section class="pane-s"><h3 class="pane-h">${title}${right ? html`<span class="r">${right}</span>` : null}</h3>${children ? html`<div class="pane-b">${children}</div>` : null}</section>`;
+/** Rows of a section: `[name, field, id of the field]`. What belongs to a field stands below it. */
+export const Props = ({ rows }) =>
+  html`<dl class="kv props">
+    ${rows.filter(Boolean).map(
+      ([name, field, id]) =>
+        html`<${Fragment} key=${name}><dt>${id ? html`<label for=${id}>${name}</label>` : name}</dt><dd>${field}</dd></${Fragment}>`
+    )}
+  </dl>`;

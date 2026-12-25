@@ -4,7 +4,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '../../api/client.js';
+import { useExtSections } from '../../components/extSection.js';
 import { Badge, Btn, IconBtn, Seg, useKeydown } from '../../components/kit.js';
+import { PaneSection } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
 import { StateBadge, ValState, fmtVal } from '../../components/ui.js';
 import { boxOf, dragBox, overlap } from '../../editor/geometry.js';
@@ -41,6 +43,7 @@ const CORNERS = ['nw', 'ne', 'sw', 'se'];
 
 export function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
+  const sections = useExtSections('documentSections');
   const doc = S.docs.find((d) => d.id === docId);
   const [pg, setPg] = useState(1);
   const [dismissed, setDismissed] = useState([]); // recognized objects someone has deleted
@@ -927,7 +930,7 @@ export function Editor({ docId, focusKey }) {
                     setMlSource(s);
                   }} onAccepted=${() => A.reload(doc.id)} />`
                 : null
-            }${!selObj && doc.fields.length ? html`<div class="pane-h">Werte</div><div class="outline" style=${{ padding: 'var(--dv-space-xs)' }}>${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted" style=${{ flex: '1 1 45%' }}>${fl.label}</span><span class="num" title=${fmtVal(fl)} style=${{ flex: '0 1 auto', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div>` : null}<${Inspector} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
+            }${!selObj && doc.fields.length ? html`<${PaneSection} title="Werte"><div class="outline">${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted" style=${{ flex: '1 1 45%' }}>${fl.label}</span><span class="num" title=${fmtVal(fl)} style=${{ flex: '0 1 auto', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div></${PaneSection}>` : null}<${Inspector} sections=${sections} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
               setSel(null);
               setCell(null);
             }} onChange=${(patch) => {
