@@ -68,7 +68,7 @@ export const KINDS: Readonly<Partial<Record<string, Kind>>> = {
     gesundheit: 'Arztrechnung',
   }),
   kaufbeleg: kind('Kaufbeleg und Garantie', 'Privat und Steuer', { haushalt: 'Garantie' }),
-  kfz_dokument: kind('Fahrzeugkosten', 'Privat und Steuer'),
+  kfz_dokument: kind('Fahrzeugkosten', 'Fahrzeug'),
   businessplan: kind('Businessplan', 'Gründung und Start-up', { startup: 'Businessplan' }),
   geschaeftsmodell: kind('Geschäftsmodell', 'Gründung und Start-up', {
     startup: 'Geschäftsmodell',

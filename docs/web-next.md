@@ -15,15 +15,15 @@ config (image, Helm, Kustomize, homelab ConfigMap).
 Two goals decide what the app shows first: a person's documents are represented correctly, and
 automations and agents take over recurring work.
 
-| Area | What it does |
-|---|---|
-| Übersicht | all schemas on one time axis, tasks, next dates, spending; first set-up of an empty archive |
-| Dokumente | the same documents as list, folder columns, data table (with revisions) and calendar; the view chosen last is kept per person (`documentsView` in `/settings`) and opens from the menu and the editor |
-| Aufgaben | one queue: questions of automations, results of agents, unreadable files, duplicates, unknown kinds, single values |
-| Automationen | list, page with parameters and history, builder with preview, ready-made ones; rules shared with the API (`@docuvate/contracts`, ADR 015) |
-| Agenten | the person's own programs over MCP, each with key, rights and scope (`docs/mcp.md`) |
-| Struktur | schemas, labels, connectors, marketplace (a rejected submission shows its reason and can be sent again) |
-| Editor | unchanged ribbon and geometry tools; typed values are checked before they are saved |
+| Area         | What it does                                                                                                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Übersicht    | all schemas on one time axis, tasks, next dates, spending; first set-up of an empty archive                                                                                                           |
+| Dokumente    | the same documents as list, folder columns, data table (with revisions) and calendar; the view chosen last is kept per person (`documentsView` in `/settings`) and opens from the menu and the editor |
+| Aufgaben     | one queue: questions of automations, results of agents, unreadable files, duplicates, unknown kinds, single values                                                                                    |
+| Automationen | list, page with parameters and history, builder with preview, ready-made ones; rules shared with the API (`@docuvate/contracts`, ADR 015)                                                             |
+| Agenten      | the person's own programs over MCP, each with key, rights and scope (`docs/mcp.md`)                                                                                                                   |
+| Struktur     | schemas, labels, connectors, marketplace (a rejected submission shows its reason and can be sent again)                                                                                               |
+| Editor       | unchanged ribbon and geometry tools; typed values are checked before they are saved                                                                                                                   |
 
 Code: `state/model.js` derives everything shown (pure, tested), `state/useWorkspace.js` holds the
 workspace and its actions, `components/kit.js` has the shared building blocks, `ui.css` their styles.
@@ -43,6 +43,13 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
   still click through the previous app and need new selectors before they are used again.
 - The end-to-end suite covers every page, corrections and the search. Marking regions and correcting
   tables in the editor were only covered in the previous app; add them for this one.
+
+## State (25.12.2026): templates for everyday life
+
+- `packages/contracts/src/catalog-everyday-*.ts` hold the schemas and label sets for family, home, car,
+  tax office, social security, provision, pets and travel. A label in several sets has one description.
+- Open: the guided set-up does not propose the new schemas yet. Its model (`kinds.model.json`) has to be
+  trained with pages of these kinds first; until then they are chosen in the marketplace or by hand.
 
 ## State (24.12.2026): e-invoices
 
@@ -81,6 +88,7 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
   is analysed again.
 
 ## Plan: replace sample data with the API, screen by screen
+
 Each step: API adapter (`src/api/*`) that maps DTOs to the prototype's shapes, then remove the
 sample constant. Same-origin `/api/v1`, Better Auth session cookie.
 
