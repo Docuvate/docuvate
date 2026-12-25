@@ -13,32 +13,35 @@ type Answer = {
   decision: string;
 };
 
-/** Where each place stands on the paper, in percent. The "19" inside the tax line has no spot of its own. */
-const SPOTS: Record<number, readonly [left: number, top: number, look?: 'strong' | 'head']> = {
-  0: [10, 5],
-  1: [10, 14, 'strong'],
-  2: [10, 24],
-  3: [50, 24],
-  4: [10, 30],
-  5: [50, 30],
-  6: [10, 36],
-  7: [50, 36],
-  8: [10, 47, 'head'],
-  9: [72, 47, 'head'],
-  10: [10, 53],
-  11: [72, 53],
-  12: [28, 65],
-  13: [72, 65],
-  14: [28, 73],
-  16: [72, 73],
-  17: [28, 81, 'strong'],
-  18: [72, 81, 'strong'],
-};
+/** The limit from which Prism takes a value over, without and with a confirmed example. */
+const LIMITS = [0.988, 0.84] as const;
+
+/** Where each printed text stands on the paper, in percent, in the order of the example file. */
+const SPOTS: readonly (readonly [left: number, top: number, look?: 'strong' | 'head'])[] = [
+  [10, 5],
+  [10, 14, 'strong'],
+  [10, 24],
+  [50, 24],
+  [10, 30],
+  [50, 30],
+  [10, 36],
+  [50, 36],
+  [10, 47, 'head'],
+  [72, 47, 'head'],
+  [10, 53],
+  [72, 53],
+  [28, 65],
+  [72, 65],
+  [28, 73],
+  [72, 73],
+  [28, 81, 'strong'],
+  [72, 81, 'strong'],
+];
 
 /** An invented invoice with what the model really answers (scripts/prism-example.py). */
 export function PrismExample({ text }: { text: PrismContent['example'] }) {
   const { locale } = useLocale();
-  const { places } = example[locale];
+  const { places, printed } = example[locale];
   const answers = Object.entries(example[locale].answers) as [string, Answer[]][];
   const [field, setField] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
@@ -60,7 +63,7 @@ export function PrismExample({ text }: { text: PrismContent['example'] }) {
         : `${number(p * 100, 1)}${unit}`;
   const bars = [
     ...ranked.slice(0, 4).map(({ place, p }) => ({
-      name: text.placeNames[place] ?? places[place] ?? '',
+      name: places[place] ?? '',
       p,
       best: place === chosen,
     })),
@@ -73,9 +76,10 @@ export function PrismExample({ text }: { text: PrismContent['example'] }) {
   return (
     <div className="prism-panel prism-example">
       <div className="prism-paper">
-        {Object.entries(SPOTS).map(([place, [left, top, look]]) => {
+        {SPOTS.map(([left, top, look], i) => {
+          const place = printed[i]!;
           const p = answer.places[place] ?? 0;
-          const state = Number(place) === chosen ? 'chosen' : p >= 0.005 ? 'considered' : undefined;
+          const state = place === chosen ? 'chosen' : p >= 0.005 ? 'considered' : undefined;
           return (
             <span
               key={place}
@@ -83,7 +87,7 @@ export function PrismExample({ text }: { text: PrismContent['example'] }) {
               data-state={state}
               style={{ left: `${left}%`, top: `${top}%` }}
             >
-              {places[Number(place)]}
+              {places[place]}
             </span>
           );
         })}
@@ -124,7 +128,7 @@ export function PrismExample({ text }: { text: PrismContent['example'] }) {
         </ul>
         <p className="prism-example-decision" aria-live="polite">
           {text.decision} <strong data-decision={decision}>{text.decisions[decision]}</strong>{' '}
-          {text.reasons[decision](confidence)}
+          {text.reasons[decision](confidence, number(LIMITS[confirmed ? 1 : 0], 3))}
         </p>
       </div>
     </div>

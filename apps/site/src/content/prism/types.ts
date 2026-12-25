@@ -47,9 +47,7 @@ export type PrismContent = {
     confirmed: string;
     none: string;
     decision: string;
-    /** Names for places whose text alone would be ambiguous. */
-    placeNames: Record<number, string>;
     decisions: Record<Decision, string>;
-    reasons: Record<Decision, (confidence: string) => string>;
+    reasons: Record<Decision, (confidence: string, limit: string) => string>;
   };
 };

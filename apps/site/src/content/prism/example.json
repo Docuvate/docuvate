@@ -1,104 +1,125 @@
 {
   "de": {
     "places": [
+      "Stadtwerke",
+      "Stadtwerke Musterstadt",
       "Stadtwerke Musterstadt GmbH",
+      "Musterstadt GmbH",
+      "GmbH",
       "Rechnung",
       "Rechnungsnummer",
+      "Rechnungsnummer Rechnungsdatum",
+      "Rechnungsnummer Rechnungsdatum Fällig am",
       "SW-2026-0418",
+      "SW-2026-0418 03.11.2026",
+      "SW-2026-0418 03.11.2026 17.11.2026",
       "Rechnungsdatum",
+      "Rechnungsdatum Fällig am",
       "03.11.2026",
+      "03.11.2026 17.11.2026",
+      "Fällig",
       "Fällig am",
+      "am",
       "17.11.2026",
       "Position",
       "Betrag",
+      "Strom",
       "Strom, Abschlag",
+      "Abschlag",
       "72,00 €",
       "Nettobetrag",
+      "Nettobetrag Umsatzsteuer 19 %",
       "72,00 €",
+      "72,00 € 13,68 €",
+      "Umsatzsteuer",
+      "Umsatzsteuer 19",
       "Umsatzsteuer 19 %",
       "19",
+      "19 %",
       "13,68 €",
       "Gesamtbetrag",
       "85,68 €"
     ],
+    "printed": [2, 5, 6, 9, 12, 14, 17, 19, 20, 21, 23, 25, 26, 28, 32, 35, 36, 37],
     "answers": {
       "Zu zahlen": [
         {
           "places": {
-            "3": 0.0009,
-            "11": 0.1846,
-            "13": 0.2139,
-            "15": 0.0006,
-            "16": 0.0186,
-            "18": 0.4051
+            "37": 0.4267,
+            "28": 0.2364,
+            "9": 0.101,
+            "35": 0.0725,
+            "33": 0.0108
           },
-          "none": 0.1764,
-          "confidence": 0.4185,
+          "none": 0.1508,
+          "confidence": 0.4522,
           "decision": "review"
         },
         {
           "places": {
-            "13": 0.0025,
-            "16": 0.0006,
-            "18": 0.9968
+            "37": 0.9983,
+            "28": 0.0014
           },
           "none": 0.0001,
-          "confidence": 0.9962,
+          "confidence": 0.9973,
           "decision": "accept"
         }
       ],
       "Gesamtbetrag": [
         {
           "places": {
-            "18": 0.9995
+            "37": 0.9551,
+            "28": 0.0408,
+            "35": 0.0035
           },
-          "none": 0.0,
-          "confidence": 0.9994,
-          "decision": "accept"
+          "none": 0.0005,
+          "confidence": 0.9574,
+          "decision": "review"
         },
         {
           "places": {
-            "18": 0.9996
+            "37": 0.9996
           },
           "none": 0.0,
-          "confidence": 0.9995,
+          "confidence": 0.999,
           "decision": "accept"
         }
       ],
       "Rechnungsnummer": [
         {
           "places": {
-            "3": 0.5904,
-            "4": 0.4055,
-            "6": 0.0026
+            "12": 0.4323,
+            "9": 0.3962,
+            "10": 0.0905,
+            "13": 0.039,
+            "11": 0.0315
           },
-          "none": 0.0015,
-          "confidence": 0.5976,
+          "none": 0.0017,
+          "confidence": 0.4578,
           "decision": "review"
         },
         {
           "places": {
-            "3": 0.9992,
-            "4": 0.0008
+            "9": 0.9994
           },
           "none": 0.0,
-          "confidence": 0.9991,
+          "confidence": 0.9987,
           "decision": "accept"
         }
       ],
       "Zahlbar bis": [
         {
           "places": {
-            "5": 0.0008,
-            "7": 0.9902
+            "19": 0.9982,
+            "14": 0.0011
           },
-          "none": 0.009,
-          "confidence": 0.989,
+          "none": 0.0007,
+          "confidence": 0.9982,
           "decision": "accept"
         },
         {
           "places": {
-            "7": 1.0
+            "19": 1.0
           },
           "none": 0.0,
           "confidence": 1.0,
@@ -108,151 +129,190 @@
       "Kundennummer": [
         {
           "places": {
-            "0": 0.0007,
-            "3": 0.3437,
-            "4": 0.0016,
-            "15": 0.0036
+            "9": 0.7939,
+            "12": 0.0468,
+            "19": 0.0399,
+            "10": 0.0184,
+            "25": 0.0098
           },
-          "none": 0.6486,
-          "confidence": 0.3583,
-          "decision": "open"
+          "none": 0.0475,
+          "confidence": 0.8066,
+          "decision": "review"
         },
         {
           "places": {
-            "0": 0.0007,
-            "3": 0.3437,
-            "4": 0.0016,
-            "15": 0.0036
+            "9": 0.7939,
+            "12": 0.0468,
+            "19": 0.0399,
+            "10": 0.0184,
+            "25": 0.0098
           },
-          "none": 0.6486,
-          "confidence": 0.3583,
-          "decision": "open"
+          "none": 0.0475,
+          "confidence": 0.8066,
+          "decision": "review"
         }
       ]
     }
   },
   "en": {
     "places": [
+      "Sampletown",
+      "Sampletown Utilities",
       "Sampletown Utilities Ltd",
+      "Utilities Ltd",
+      "Ltd",
+      "Invoice",
       "Invoice",
       "Invoice number",
+      "Invoice number Invoice date",
+      "Invoice number Invoice date Due date",
+      "number",
       "SU-2026-0418",
+      "SU-2026-0418 03/11/2026",
+      "SU-2026-0418 03/11/2026 17/11/2026",
+      "Invoice",
       "Invoice date",
+      "Invoice date Due date",
+      "date",
       "03/11/2026",
+      "03/11/2026 17/11/2026",
+      "Due",
       "Due date",
+      "date",
       "17/11/2026",
       "Item",
       "Amount",
+      "Electricity",
       "Electricity, instalment",
+      "instalment",
       "€72.00",
+      "Net",
       "Net amount",
+      "Net amount VAT 19 %",
+      "amount",
       "€72.00",
+      "€72.00 €13.68",
+      "VAT",
+      "VAT 19",
       "VAT 19 %",
       "19",
+      "19 %",
       "€13.68",
+      "Total",
       "Total amount",
+      "amount",
       "€85.68"
     ],
+    "printed": [2, 5, 7, 11, 15, 18, 21, 23, 24, 25, 27, 29, 31, 34, 38, 41, 43, 45],
     "answers": {
       "To pay": [
         {
           "places": {
-            "3": 0.0015,
-            "11": 0.1442,
-            "13": 0.048,
-            "15": 0.0017,
-            "16": 0.0765,
-            "18": 0.2732
+            "45": 0.3387,
+            "29": 0.2989,
+            "41": 0.1866,
+            "11": 0.0319,
+            "39": 0.0172
           },
-          "none": 0.4549,
-          "confidence": 0.2885,
-          "decision": "open"
+          "none": 0.1241,
+          "confidence": 0.3636,
+          "decision": "review"
         },
         {
           "places": {
-            "13": 0.0021,
-            "16": 0.0014,
-            "18": 0.9963
+            "45": 0.9953,
+            "34": 0.0041
           },
-          "none": 0.0002,
-          "confidence": 0.9957,
+          "none": 0.0001,
+          "confidence": 0.9944,
           "decision": "accept"
         }
       ],
       "Total amount": [
         {
           "places": {
-            "11": 0.0037,
-            "13": 0.0077,
-            "18": 0.9884
+            "45": 0.9338,
+            "34": 0.0598,
+            "41": 0.0055
           },
-          "none": 0.0001,
-          "confidence": 0.9871,
-          "decision": "accept"
+          "none": 0.0005,
+          "confidence": 0.9374,
+          "decision": "review"
         },
         {
           "places": {
-            "13": 0.002,
-            "18": 0.9979
+            "45": 0.9995
           },
           "none": 0.0,
-          "confidence": 0.9976,
+          "confidence": 0.9989,
           "decision": "accept"
         }
       ],
       "Invoice number": [
         {
           "places": {
-            "3": 0.9566,
-            "4": 0.0413
+            "15": 0.4209,
+            "11": 0.2256,
+            "14": 0.1113,
+            "12": 0.0818,
+            "17": 0.0472
           },
-          "none": 0.0016,
-          "confidence": 0.9539,
-          "decision": "accept"
+          "none": 0.0015,
+          "confidence": 0.4465,
+          "decision": "review"
         },
         {
           "places": {
-            "3": 0.9999
+            "11": 0.9984,
+            "12": 0.0009
           },
           "none": 0.0,
-          "confidence": 0.9999,
+          "confidence": 0.9974,
           "decision": "accept"
         }
       ],
       "Payable by": [
         {
           "places": {
-            "5": 0.0182,
-            "7": 0.7968
+            "23": 0.9083,
+            "18": 0.0692
           },
-          "none": 0.185,
-          "confidence": 0.796,
+          "none": 0.0226,
+          "confidence": 0.9136,
           "decision": "review"
         },
         {
           "places": {
-            "7": 0.9999
+            "23": 0.9997
           },
           "none": 0.0,
-          "confidence": 0.9998,
+          "confidence": 0.9992,
           "decision": "accept"
         }
       ],
       "Customer number": [
         {
           "places": {
-            "3": 0.7721
+            "11": 0.7468,
+            "15": 0.0623,
+            "12": 0.0296,
+            "23": 0.0267,
+            "29": 0.0237
           },
-          "none": 0.227,
-          "confidence": 0.7722,
+          "none": 0.0348,
+          "confidence": 0.7622,
           "decision": "review"
         },
         {
           "places": {
-            "3": 0.7721
+            "11": 0.7468,
+            "15": 0.0623,
+            "12": 0.0296,
+            "23": 0.0267,
+            "29": 0.0237
           },
-          "none": 0.227,
-          "confidence": 0.7722,
+          "none": 0.0348,
+          "confidence": 0.7622,
           "decision": "review"
         }
       ]

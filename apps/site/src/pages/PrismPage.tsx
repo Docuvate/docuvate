@@ -137,7 +137,7 @@ export function PrismPage() {
             <p className="prism-facts">
               <strong>{text.status}</strong>
               <span>
-                {text.model} <code>prism-fusion-1</code>
+                {text.model} <code>prism-fusion-6</code>
               </span>
               <span>{text.date}</span>
             </p>

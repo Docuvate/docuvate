@@ -515,14 +515,14 @@ export const docsExtendedDe: DocsExtendedContent = {
       },
       {
         id: 'prism',
-        heading: 'Prism (Versuch)',
+        heading: 'Prism 6 (Versuch)',
         paragraphs: [
-          'Prism ist ein möglicher Nachfolger für das Lesen von Feldern. Auch Prism erfindet keinen Text: Es wählt nur Stellen aus, die im Dokument stehen, jeweils mit Seite und Position, und kann ein Feld offen lassen. Aufbau, Mathematik und Ergebnisse beschreibt die Seite [Docuvate Prism](/prism).',
+          'Prism ist ein möglicher Nachfolger für das Lesen von Feldern. Auch Prism erfindet keinen Text: Es wählt nur Stellen aus, die im Dokument stehen, jeweils mit Seite und Position, und kann ein Feld offen lassen. Prism 6 findet auch Werte über bis zu drei Zeilen, kommt mit wechselnden Tabellenlängen besser zurecht und achtet darauf, welche Beträge sich ergänzen. Eine kurze Erklärung und alle Einzelheiten stehen auf der Seite [Docuvate Prism](/prism).',
         ],
         bullets: [
-          '**Noch nicht freigegeben:** Im internen Test mit Dokumenten aus zehn Quellen füllte Prism nach drei bestätigten Beispielen mehr Werte richtig aus als das bisherige Modell und seltener falsche. Echte deutsche Haushaltsdokumente waren nicht dabei, deshalb prüfen wir weiter.',
+          '**Noch nicht freigegeben:** In unseren Messungen mit Dokumenten aus 29 Quellen füllte Prism 6 nach drei bestätigten Beispielen mehr Werte richtig aus als das bisherige Modell und seltener falsche. Ein unabhängiger Test und echte deutsche Haushaltsdokumente fehlen noch, deshalb prüfen wir weiter.',
           '**Kein stiller Wechsel:** Docuvate lässt sich nicht auf ein Modell ohne Freigabe umstellen.',
-          '**Ausprobieren:** Administratoren finden Prism unter **Administration → ML-Pipeline**. Das bisherige Modell arbeitet weiter, Prism ergänzt bei neuen Dokumenten Vorschläge. Gespeichert wird nur, was ein Mensch annimmt.',
+          '**Ausprobieren:** Administratoren finden Prism 6 als `prism-fusion-6` unter **Administration → ML-Pipeline**. Das bisherige Modell arbeitet weiter, Prism ergänzt bei neuen Dokumenten Vorschläge. Gespeichert wird nur, was ein Mensch annimmt.',
         ],
       },
       {
