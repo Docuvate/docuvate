@@ -9,11 +9,13 @@ import {
   type AutomationReferences,
   automationValueOf,
   fillAutomationText,
+  isAutomationExtensionId,
 } from '@docuvate/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
 import { buildUserAuthorizationSubject } from '../../../shared/domain/user-authorization-subject.js';
+import { AutomationExtensionHooks } from '../../../shared/infrastructure/extensions/automation-extension-hooks.js';
 import { INSTANCE_ROLE_MEMBER } from '../../auth/domain/instance-role.constants.js';
 import {
   createTransactionalMailer,
@@ -77,7 +79,8 @@ export class AutomationActionsService {
     private readonly removeLabel: RemoveDocumentTagUseCase,
     private readonly confirmField: ConfirmDocumentFieldUseCase,
     private readonly exporter: ExportToConnectorUseCase,
-    private readonly people: PersonScopeResolver
+    private readonly people: PersonScopeResolver,
+    private readonly extension: AutomationExtensionHooks
   ) {}
 
   /** Returns what was done, as one line for the log. */
@@ -95,6 +98,16 @@ export class AutomationActionsService {
       id: owner,
       installationRole: INSTANCE_ROLE_MEMBER,
     });
+    if (isAutomationExtensionId(action.id)) {
+      const own = this.extension.actions.find((a) => a.id === action.id);
+      if (!own) throw new NotFoundError('Die Aktion gibt es nicht mehr');
+      return own.run({
+        userId: owner,
+        documentId: document.id,
+        value: raw,
+        automationName: automation.name,
+      });
+    }
     switch (action.id) {
       case 'folder': {
         const name = named(refs.folders);

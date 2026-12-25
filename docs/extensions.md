@@ -73,6 +73,29 @@ module gets by injection and configures in `onModuleInit`:
 `deliverUserInvitation`, `PgUserInvitationRepository` and `createUserInvitationMailer` are exported
 so an extension can create invitations and attach its own data to the invitation id.
 
+## Refusing a deletion (API)
+
+`DeletionExtensionHooks` (by injection, configured in `onModuleInit`) offers
+`addBeforeDeletionHook((target) => ...)`. The hook runs before the first change when documents or a
+schema are deleted through the app, the API or an automation; `target` is
+`{ kind: 'documents', userId, documentIds }` or `{ kind: 'schema', userId, schemaId }`. Throw an
+`HttpException` whose message is an error key to refuse. Deleting a schema removes its published
+revisions. `deleteUserAccount(pool, storage, userId, before?)` does not run these hooks; `before`
+runs first in its transaction and may throw.
+
+`withTenantPgClient` reads tables with row-level security. `objectStorageBucket()` returns the S3
+client and the bucket of the instance; in a bucket with versions the core deletes every version.
+
+## Automations (API)
+
+`AutomationExtensionHooks.register({ events, actions, templates })` adds to the automations:
+
+- `events`: `{ id: 'x:…', name, dates(userId, documentIds) }`, a day per document on which it happens.
+  A person can add a number of days. Only automations that wait for such events may delete without asking.
+- `actions`: `{ id: 'x:…', name, valueType, run({ userId, documentId, value, automationName }) }`;
+  `run` returns one line for the history.
+- `templates`: `AutomationTemplate` entries for the marketplace of the app. They are not on the public list.
+
 ## Web
 
 `apps/web-next` loads an optional ES module `ext/web-next.js` from its own origin. Without it nothing
@@ -82,9 +105,15 @@ available stays out of the menu) and optionally `versions(ctx) -> Promise<[{ lab
 (its lines under “Version” in the settings), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
 for the error keys of its API) and `startPage(ctx) -> Promise<mount | null>`, a
 page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx` is
-`{ api, toast, ask, user, errorText, select }`; `select({ 'aria-label', value, set, options })` returns
-an element with the app's dropdown, which shows the choice itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
+`{ api, toast, ask, user, errorText, select, number, toggle }`; `select({ 'aria-label', value, set, options })`,
+`number({ label, value, set, min, max, unit, unlimited })` and `toggle({ label, on, set })` return an element
+with the app's dropdown, number field and switch, which shows the change itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
 app's React.
+
+`documentSections` and `schemaSections` have the same shape without `scope`. They appear as
+sections in the panel of a document, where a `<dl class="kv props">` lines up with the other rows, and as tabs of a schema, and their `ctx` also has `documentId` or
+`schemaId`. `beforeDelete(documentIds, { api }) -> Promise<string | null>` returns a sentence when the
+documents cannot be deleted; the app shows it instead of asking. The API still decides.
 
 ## Database migrations
 

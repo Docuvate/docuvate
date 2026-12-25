@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { availableSections, loadVersions } from '../src/extensions.js';
+import { availableSections, deletionNotice, loadVersions } from '../src/extensions.js';
 import { addTexts, errorText } from '../src/i18n.js';
 
 test('extension sections stay out of the menu while they are not available', async () => {
@@ -44,4 +44,17 @@ test('an extension brings the texts for its own error keys', () => {
   addTexts({ 'sample.errors.nope': 'Das geht hier nicht.' });
   addTexts(undefined);
   assert.equal(errorText({ key: 'sample.errors.nope' }, null), 'Das geht hier nicht.');
+});
+
+test('an extension can say why documents cannot be deleted; its failure does not block', async () => {
+  const beforeDelete = async (ids) => (ids.includes('a') ? 'Noch gebraucht.' : null);
+  assert.equal(await deletionNotice(['a'], {}, { beforeDelete }), 'Noch gebraucht.');
+  assert.equal(await deletionNotice(['b'], {}, { beforeDelete }), null);
+  assert.equal(await deletionNotice(['a'], {}, null), null);
+  const broken = {
+    beforeDelete: async () => {
+      throw new Error('no answer');
+    },
+  };
+  assert.equal(await deletionNotice(['a'], {}, broken), null);
 });

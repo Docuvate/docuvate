@@ -71,6 +71,11 @@ describe('automations and agents (Postgres)', () => {
     expect(await automations.claim(id, inFolder)).toBeNull();
     expect((await facts.unhandled(userA, [id], 10)).map((d) => d.id)).not.toContain(inFolder);
 
+    // Page by page, so documents beyond the first page get their turn, too.
+    const [first] = await facts.unhandled(userA, [id], 1);
+    const rest = await facts.unhandled(userA, [id], 10, first.id);
+    expect([first, ...rest].map((d) => d.id).sort()).toEqual([inChild, elsewhere].sort());
+
     await automations.finish(run ?? '', 'waiting', ['Gefragt']);
     expect(await automations.find(userB, id)).toBeNull();
     expect(await automations.runs(userB, { runId: run ?? '' })).toEqual([]);
@@ -78,6 +83,21 @@ describe('automations and agents (Postgres)', () => {
     // Two answers at the same time: only one counts.
     const taken = await Promise.all([automations.take(run ?? ''), automations.take(run ?? '')]);
     expect(taken.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('remembers the template of a copy', async () => {
+    const id = await automations.create({
+      userId: userA,
+      createdBy: userA,
+      name: 'Kopie',
+      icon: 'bell',
+      definition: EMPTY_AUTOMATION,
+      catalog: { id: 'due', version: 1 },
+    });
+    await automations.update(userA, id, { name: 'Meine' });
+    expect((await automations.find(userA, id))?.catalog).toEqual({ id: 'due', version: 1 });
+    await automations.update(userA, id, { catalog: { id: 'due', version: 2 } });
+    expect((await automations.find(userA, id))?.catalog).toEqual({ id: 'due', version: 2 });
   });
 
   it('limits an agent to its folder, and to nothing once the folder is gone', async () => {

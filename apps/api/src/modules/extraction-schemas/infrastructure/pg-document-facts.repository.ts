@@ -83,11 +83,12 @@ export class PgDocumentFactsRepository {
     });
   }
 
-  /** Analysed documents that at least one of these automations has not handled yet. */
+  /** Analysed documents that at least one of these automations has not handled yet, by id. */
   async unhandled(
     tenantId: string,
     automationIds: readonly string[],
-    limit: number
+    limit: number,
+    after: string | null = null
   ): Promise<DocumentBaseRow[]> {
     return withTenantPgClient(this.pool, tenantId, async (client) => {
       const result = await client.query<DocumentBaseRow>(
@@ -95,12 +96,12 @@ export class PgDocumentFactsRepository {
                 ARRAY(SELECT dt.tag_id::text FROM document_tags dt WHERE dt.document_id = d.id)
                   AS label_ids
            FROM documents d
-          WHERE d.user_id = $1 AND d.status = 'ready'
+          WHERE d.user_id = $1 AND d.status = 'ready' AND ($4::uuid IS NULL OR d.id > $4::uuid)
             AND (SELECT count(*) FROM automation_runs r
                   WHERE r.document_id = d.id AND r.automation_id = ANY($2::uuid[]))
                 < cardinality($2::uuid[])
-          ORDER BY d.created_at DESC LIMIT $3`,
-        [tenantId, [...automationIds], limit]
+          ORDER BY d.id LIMIT $3`,
+        [tenantId, [...automationIds], limit, after]
       );
       return result.rows;
     });

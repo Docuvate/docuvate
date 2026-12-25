@@ -3,16 +3,19 @@
 import {
   AUTOMATION_ICONS,
   AUTOMATION_LIMITS,
+  AUTOMATION_TEMPLATES,
   automationApplies,
   type AutomationDefinition,
   type AutomationDocumentFacts,
   type AutomationDto,
+  type AutomationOrigin,
   automationProblem,
   type AutomationReferences,
   type AutomationRunDto,
   automationText,
   EMPTY_AUTOMATION,
   fillAutomationText,
+  isAutomationExtensionId,
   type OpenTaskDto,
   type SaveAutomationRequest,
 } from '@docuvate/contracts';
@@ -31,6 +34,7 @@ import {
   TAXONOMY_REPOSITORY,
   type TaxonomyRepository,
 } from '../../../shared/domain/ports.js';
+import { AutomationExtensionHooks } from '../../../shared/infrastructure/extensions/automation-extension-hooks.js';
 import { runWithTenant } from '../../../shared/infrastructure/tenant-context.js';
 import { ListConnectorSinksUseCase } from '../../connectors/application/connector.use-cases.js';
 import { localDayAndHour } from '../../extraction-schemas/application/deadline-reminders.service.js';
@@ -73,7 +77,8 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
     private readonly schemas: PgExtractionSchemaRepository,
     private readonly sinks: ListConnectorSinksUseCase,
     @Inject(FOLDER_REPOSITORY) private readonly folders: FolderRepository,
-    @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository
+    @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository,
+    private readonly extension: AutomationExtensionHooks
   ) {}
 
   onModuleInit(): void {
@@ -119,6 +124,18 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
       labels: labels.filter((t) => !t.isInbox).map((t) => ({ id: t.id, name: t.name })),
       connectors,
       agents: agents.map((a) => ({ id: a.id, name: a.name, enabled: a.enabled })),
+      ...(this.extension.events.length > 0 || this.extension.actions.length > 0
+        ? {
+            extension: {
+              events: this.extension.events.map((e) => ({ id: e.id, name: e.name })),
+              actions: this.extension.actions.map((a) => ({
+                id: a.id,
+                name: a.name,
+                valueType: a.valueType,
+              })),
+            },
+          }
+        : {}),
     };
   }
 
@@ -146,6 +163,7 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
       name: this.name(body.name ?? 'Neue Automation'),
       icon: this.icon(body.icon),
       definition: parseAutomationDefinition(body.definition ?? EMPTY_AUTOMATION),
+      catalog: this.origin(body.catalog),
     });
     return body.enabled ? this.update(userId, id, { enabled: true }) : this.get(userId, id);
   }
@@ -168,6 +186,7 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
       icon: body.icon === undefined ? undefined : this.icon(body.icon),
       enabled: body.enabled,
       definition,
+      catalog: this.origin(body.catalog),
     });
     this.seen.delete(userId);
     return this.get(userId, id);
@@ -330,30 +349,50 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
     const today = localDayAndHour(now).day;
     const ready = automations.filter((a) => !automationProblem(a.definition, refs));
     if (ready.length === 0) return 0;
-    const documents = await this.facts.unhandled(
-      userId,
-      ready.map((a) => a.id),
-      BATCH
-    );
     let started = 0;
-    for (const automation of ready) {
-      for (const document of documents) {
-        if (!automationApplies(automation.definition, document, today)) continue;
-        const runId = await this.automations.claim(automation.id, document.id);
-        if (!runId) continue;
-        started++;
-        await this.execute(runId, automation, document, refs);
+    for await (const documents of this.unhandled(userId, ready)) {
+      const gone = new Set<string>();
+      for (const automation of ready) {
+        for (const document of documents) {
+          if (gone.has(document.id)) continue;
+          if (!automationApplies(automation.definition, document, today)) continue;
+          const runId = await this.automations.claim(automation.id, document.id);
+          if (!runId) continue;
+          started++;
+          if (await this.execute(runId, automation, document, refs)) gone.add(document.id);
+        }
       }
     }
     return started;
   }
 
+  /** Everything these automations have not handled yet, in batches. */
+  private async *unhandled(
+    userId: string,
+    automations: readonly AutomationRecord[]
+  ): AsyncGenerator<AutomationDocumentFacts[]> {
+    const ids = automations.map((a) => a.id);
+    let after: string | null = null;
+    for (;;) {
+      const documents: AutomationDocumentFacts[] = await this.facts.unhandled(
+        userId,
+        ids,
+        BATCH,
+        after
+      );
+      if (documents.length > 0) yield documents;
+      after = documents.at(-1)?.id ?? null;
+      if (documents.length < BATCH) return;
+    }
+  }
+
+  /** True when the document no longer exists afterwards. */
   private async execute(
     runId: string,
     automation: AutomationRecord,
     document: AutomationDocumentFacts,
     refs: AutomationReferences
-  ): Promise<void> {
+  ): Promise<boolean> {
     const steps: string[] = [];
     try {
       for (const action of automation.definition.actions) {
@@ -365,6 +404,8 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
             refs,
           })
         );
+        // The history of a document goes with it, so there is nothing left to write down.
+        if (action.id === 'delete') return true;
       }
       await this.automations.finish(
         runId,
@@ -375,6 +416,7 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(`automation ${automation.id} on ${document.id}: ${describe(error)}`);
       await this.automations.finish(runId, 'failed', [...steps, `Angehalten: ${describe(error)}`]);
     }
+    return false;
   }
 
   /** Switching on concerns new documents; a date that comes closer concerns existing ones too. */
@@ -383,16 +425,14 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
     definition: AutomationDefinition | undefined
   ): Promise<void> {
     const def = definition ?? automation.definition;
-    if (def.events.some((e) => e.id === 'near')) return;
+    if (def.events.some((e) => e.id === 'near' || isAutomationExtensionId(e.id))) return;
     const today = localDayAndHour(new Date()).day;
-    for (;;) {
-      const documents = await this.facts.unhandled(automation.userId, [automation.id], BATCH);
+    for await (const documents of this.unhandled(automation.userId, [automation])) {
       const matching = documents.filter((d) => automationApplies(def, d, today));
       await this.automations.skip(
         automation.id,
         matching.map((d) => d.id)
       );
-      if (documents.length < BATCH || matching.length === 0) return;
     }
   }
 
@@ -413,12 +453,24 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
       icon: r.icon,
       enabled: r.enabled,
       definition: r.definition,
+      catalog: r.catalog,
       problem: automationProblem(r.definition, refs),
       waiting: r.waiting,
       runs: r.runs,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
     };
+  }
+
+  private origin(raw: AutomationOrigin | undefined): AutomationOrigin | undefined {
+    if (!raw) return undefined;
+    const template = [...AUTOMATION_TEMPLATES, ...this.extension.templates].find(
+      (t) => t.id === raw.id
+    );
+    if (!template || raw.version > template.version) {
+      throw new ValidationError('marketplace.errors.unknownEntry');
+    }
+    return { id: raw.id, version: raw.version };
   }
 
   private name(raw: string): string {

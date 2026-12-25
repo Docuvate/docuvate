@@ -11,6 +11,7 @@ import { Fragment, useEffect, useState } from 'react';
 
 import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
+import { ExtSection, useExtSections } from '../components/extSection.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, IconBtn, IconPick, Menu, Page, Switch } from '../components/kit.js';
 import { Bar, Note, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
@@ -189,6 +190,7 @@ export function SchemaLibrary({ sub }) {
 export function SchemaEditor({ id, sub }) {
   const { S, A } = useApp();
   const s = S.schemas.find((x) => x.id === id);
+  const sections = useExtSections('schemaSections');
   const [tab, setTab] = useState(['assign', 'versions', 'quality'].includes(sub) ? sub : 'fields');
   const [selId, setSelId] = useState(s?.fields[0]?.id);
   const [sample, setSample] = useState(null);
@@ -230,7 +232,9 @@ export function SchemaEditor({ id, sub }) {
     ['assign', 'Zuordnung'],
     ['quality', 'Qualität'],
     ['versions', 'Versionen'],
+    ...sections.map((x) => ['ext:' + x.id, x.label]),
   ];
+  const section = sections.find((x) => 'ext:' + x.id === tab);
   const origin = s.catalog && market?.schemas.find((x) => x.id === s.catalog.id);
   const update = origin && origin.version > s.catalog.version ? origin : null;
   const diff = update ? catalogDiff(s, update) : null;
@@ -294,7 +298,9 @@ export function SchemaEditor({ id, sub }) {
         : null
     }
     <div class="se-body">${
-      tab === 'assign'
+      section
+        ? html`<div class="pad" style=${{ maxWidth: 780 }}><${ExtSection} key=${tab} section=${section} about=${{ schemaId: s.id }} /></div>`
+        : tab === 'assign'
         ? html`<${SchemaAssign} s=${s} upd=${upd} />`
         : tab === 'quality'
           ? html`<${SchemaQuality} s=${s} />`

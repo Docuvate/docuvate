@@ -7,7 +7,11 @@
 import { type DateFieldRole, SCHEMA_FIELD_ROLE_LABELS } from './field-roles.js';
 
 export const AUTOMATION_EVENTS = ['read', 'settled', 'near'] as const;
-export type AutomationEventId = (typeof AUTOMATION_EVENTS)[number];
+/** An event or action that an extension brings (docs/extensions.md). */
+export type AutomationExtensionId = `x:${string}`;
+export const isAutomationExtensionId = (id: string): id is AutomationExtensionId =>
+  id.startsWith('x:');
+export type AutomationEventId = (typeof AUTOMATION_EVENTS)[number] | AutomationExtensionId;
 
 export const AUTOMATION_OPERATORS = [
   'is',
@@ -32,10 +36,12 @@ export const AUTOMATION_ACTIONS = [
   'mail',
   'send',
   'agent',
+  /** Without a person only after a date of an extension has passed, see `automationProblem`. */
+  'delete',
 ] as const;
 /** Only a person can decide these, so they exist for answers only. */
-export const AUTOMATION_ANSWER_ACTIONS = ['none', 'open', 'confirm', 'delete', 'off'] as const;
-export type AutomationActionId = (typeof AUTOMATION_ACTIONS)[number];
+export const AUTOMATION_ANSWER_ACTIONS = ['none', 'open', 'confirm', 'off'] as const;
+export type AutomationActionId = (typeof AUTOMATION_ACTIONS)[number] | AutomationExtensionId;
 export type AutomationAnswerActionId =
   AutomationActionId | (typeof AUTOMATION_ANSWER_ACTIONS)[number];
 
@@ -71,7 +77,7 @@ export interface AutomationParameter {
 }
 export interface AutomationEvent {
   id: AutomationEventId;
-  /** `near`: which date, and at most how many days ahead. */
+  /** `near`: which date, and at most how many days ahead. Of an extension: how many days later. */
   role?: DateFieldRole | null;
   days?: AutomationValue;
 }
@@ -168,6 +174,8 @@ export interface AutomationDocumentFacts {
   fields: AutomationFieldFact[];
   /** Nothing is missing or uncertain any more. */
   settled: boolean;
+  /** Day (ISO) on which an event of an extension happens to this document, by event id. */
+  extensionDates?: Record<string, string>;
 }
 
 /** Names of everything a value can point to; a missing id means it was deleted. */
@@ -177,6 +185,11 @@ export interface AutomationReferences {
   labels: { id: string; name: string }[];
   connectors: { id: string; name: string }[];
   agents: { id: string; name: string; enabled: boolean }[];
+  /** What an extension adds; absent without one. */
+  extension?: {
+    events: { id: AutomationExtensionId; name: string }[];
+    actions: { id: AutomationExtensionId; name: string; valueType: AutomationValueType | null }[];
+  };
 }
 
 const isParameter = (v: AutomationValue | undefined): v is string =>
@@ -302,6 +315,10 @@ function eventHappened(
 ): boolean {
   if (e.id === 'read') return true;
   if (e.id === 'settled') return doc.schemaId !== null && doc.settled;
+  if (isAutomationExtensionId(e.id)) {
+    const date = doc.extensionDates?.[e.id];
+    return !!date && daysUntil(date, today) + Number(automationValueOf(def, e.days) ?? 0) <= 0;
+  }
   const days = Number(automationValueOf(def, e.days) ?? Number.NaN);
   return doc.fields.some((f) => {
     if (f.role !== e.role || !f.date) return false;
@@ -378,8 +395,16 @@ const ACTION_VALUE: Partial<Record<AutomationAnswerActionId, AutomationValueType
   agent: 'agent',
 };
 export const automationActionValueType = (
-  id: AutomationAnswerActionId
-): AutomationValueType | undefined => ACTION_VALUE[id];
+  id: AutomationAnswerActionId,
+  refs: Pick<AutomationReferences, 'extension'>
+): AutomationValueType | undefined =>
+  isAutomationExtensionId(id)
+    ? (refs.extension?.actions.find((a) => a.id === id)?.valueType ?? undefined)
+    : ACTION_VALUE[id];
+
+/** Deleting without asking needs a reason in time: every event has to be a date of an extension. */
+export const automationMayDelete = (def: Pick<AutomationDefinition, 'events'>): boolean =>
+  def.events.length > 0 && def.events.every((e) => isAutomationExtensionId(e.id));
 
 /** Placeholders a question or an order may use. */
 export const automationPlaceholders = (
@@ -418,6 +443,18 @@ export function automationProblem(
     return null;
   };
   for (const e of def.events) {
+    if (isAutomationExtensionId(e.id)) {
+      if (!refs.extension?.events.some((x) => x.id === e.id)) {
+        return 'Unter „Wenn“ steht ein Ereignis, das es nicht mehr gibt.';
+      }
+      if (isBlank(e.days ?? null)) continue;
+      const b = bad('number', e.days, 'Anzahl der Tage');
+      if (b) return b;
+      if (Number(automationValueOf(def, e.days)) < 0) {
+        return 'Anzahl der Tage: Bitte null oder mehr.';
+      }
+      continue;
+    }
     if (e.id !== 'near') continue;
     if (!e.role) return 'Unter „Wenn“ fehlt, welches Datum gemeint ist.';
     const b = bad('number', e.days, 'Anzahl der Tage');
@@ -435,7 +472,10 @@ export function automationProblem(
     if (b) return b;
   }
   const act = (x: AutomationAction | AutomationAnswer, where: string): string | null => {
-    const type = automationActionValueType(x.id);
+    if (isAutomationExtensionId(x.id) && !refs.extension?.actions.some((a) => a.id === x.id)) {
+      return `${where}: Diese Aktion gibt es nicht mehr.`;
+    }
+    const type = automationActionValueType(x.id, refs);
     const b = type ? bad(type, x.value, where) : null;
     if (b) return b;
     if (x.id === 'agent') {
@@ -451,6 +491,15 @@ export function automationProblem(
   for (const x of def.actions) {
     const b = act(x, 'Dann');
     if (b) return b;
+  }
+  const deletes = def.actions.findIndex((x) => x.id === 'delete');
+  if (deletes >= 0) {
+    if (!automationMayDelete(def)) {
+      return 'Löschen ohne Rückfrage geht nur nach einem Datum. Stellen Sie sonst eine Frage.';
+    }
+    if (def.question || deletes < def.actions.length - 1) {
+      return 'Nach dem Löschen kann nichts mehr folgen.';
+    }
   }
   if (def.question) {
     if (!def.question.text.de.trim()) return 'Die Frage hat noch keinen deutschen Text.';
@@ -474,12 +523,18 @@ export function automationProblem(
 export const automationRoleLabel = (role: DateFieldRole): string => SCHEMA_FIELD_ROLE_LABELS[role];
 
 /* ---------- API ---------- */
+export interface AutomationOrigin {
+  id: string;
+  version: number;
+}
 export interface AutomationDto {
   id: string;
   name: string;
   icon: string;
   enabled: boolean;
   definition: AutomationDefinition;
+  /** The template in the marketplace it was copied from, and which version of it. */
+  catalog: AutomationOrigin | null;
   /** Why it cannot run right now; null when it can. */
   problem: string | null;
   /** Questions waiting for an answer. */
@@ -493,6 +548,8 @@ export interface SaveAutomationRequest {
   icon?: string;
   enabled?: boolean;
   definition?: AutomationDefinition;
+  /** Set when a copy is made of a template, or when a newer version of it is taken over. */
+  catalog?: AutomationOrigin;
 }
 
 export type AutomationRunStatus = 'running' | 'done' | 'waiting' | 'answered' | 'failed';

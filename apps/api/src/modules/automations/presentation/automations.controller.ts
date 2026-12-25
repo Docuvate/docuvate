@@ -28,6 +28,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
@@ -36,9 +37,11 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 
 import { ForbiddenError } from '../../../shared/domain/errors.js';
@@ -56,6 +59,16 @@ import {
 } from '../../../shared/presentation/swagger/openapi-decorators.js';
 import { AgentsService } from '../application/agents.service.js';
 import { AutomationsService } from '../application/automations.service.js';
+
+class AutomationOriginDto {
+  @IsString()
+  @Matches(/^[a-z0-9][a-z0-9_-]{1,40}$/)
+  id!: string;
+
+  @IsInt()
+  @Min(1)
+  version!: number;
+}
 
 class SaveAutomationRequestDto {
   @IsOptional()
@@ -76,6 +89,11 @@ class SaveAutomationRequestDto {
   @IsOptional()
   @IsObject()
   definition?: AutomationDefinition;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AutomationOriginDto)
+  catalog?: AutomationOriginDto;
 }
 
 class AnswerTaskRequestDto {

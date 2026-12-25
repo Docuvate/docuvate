@@ -10,6 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
+import { DeletionExtensionHooks } from '../../../shared/infrastructure/extensions/deletion-extension-hooks.js';
 import { MarketplaceService } from '../../marketplace/application/marketplace.service.js';
 import {
   ListRecognizedFieldsUseCase,
@@ -53,7 +54,8 @@ export class ExtractionSchemaService {
     private readonly schemas: PgExtractionSchemaRepository,
     private readonly listFields: ListRecognizedFieldsUseCase,
     private readonly replaceFields: ReplaceRecognizedFieldsUseCase,
-    private readonly marketplace: MarketplaceService
+    private readonly marketplace: MarketplaceService,
+    private readonly deletionHooks: DeletionExtensionHooks
   ) {}
 
   async list(tenantId: string): Promise<ExtractionSchemaDto[]> {
@@ -139,6 +141,7 @@ export class ExtractionSchemaService {
 
   async delete(tenantId: string, id: string): Promise<void> {
     const schema = await this.require(tenantId, id);
+    await this.deletionHooks.beforeDeletion({ kind: 'schema', userId: tenantId, schemaId: id });
     await this.syncRecognizedFields(tenantId, schema, null);
     await this.schemas.delete(tenantId, id);
   }

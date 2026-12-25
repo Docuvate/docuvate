@@ -8,6 +8,7 @@ import {
   AUTOMATION_OPERATORS,
   AUTOMATION_VALUE_TYPES,
   type AutomationDefinition,
+  type AutomationExtensionId,
   DATE_FIELD_ROLES,
 } from '@docuvate/contracts';
 import { z } from 'zod';
@@ -33,6 +34,10 @@ const effect = {
   order: z.string().max(L.textMax).optional(),
 };
 
+const extensionId = z.custom<AutomationExtensionId>(
+  (v) => typeof v === 'string' && /^x:[a-z][a-z0-9-]{0,38}$/.test(v)
+);
+
 const definitionSchema = z.object({
   parameters: z
     .array(
@@ -47,7 +52,7 @@ const definitionSchema = z.object({
   events: z
     .array(
       z.object({
-        id: z.enum(AUTOMATION_EVENTS),
+        id: z.enum(AUTOMATION_EVENTS).or(extensionId),
         role: z.enum(DATE_FIELD_ROLES).nullish(),
         days: value.optional(),
       })
@@ -59,14 +64,16 @@ const definitionSchema = z.object({
       z.object({ subject: z.string().max(200), operator: z.enum(AUTOMATION_OPERATORS), value })
     )
     .max(L.conditions),
-  actions: z.array(z.object({ id: z.enum(AUTOMATION_ACTIONS), ...effect })).max(L.actions),
+  actions: z
+    .array(z.object({ id: z.enum(AUTOMATION_ACTIONS).or(extensionId), ...effect }))
+    .max(L.actions),
   question: z
     .object({
       text,
       answers: z
         .array(
           z.object({
-            id: z.enum([...AUTOMATION_ACTIONS, ...AUTOMATION_ANSWER_ACTIONS]),
+            id: z.enum([...AUTOMATION_ACTIONS, ...AUTOMATION_ANSWER_ACTIONS]).or(extensionId),
             label: text,
             field: z.string().max(200).nullish(),
             ...effect,

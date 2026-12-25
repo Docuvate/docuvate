@@ -4,7 +4,8 @@ import type { AutomationDefinition } from './automations.js';
 
 /**
  * Ready-made automations, shown in the marketplace of the app and on docuvate.de. They are ordinary
- * definitions: a person adopts a copy and changes it.
+ * definitions: a person adopts a copy, which belongs to the workspace and keeps a reference to the
+ * template. Raise `version` with every change of the definition, so copies can take it over.
  */
 export interface AutomationTemplate {
   id: string;
@@ -12,6 +13,7 @@ export interface AutomationTemplate {
   icon: string;
   category: string;
   desc: string;
+  version: number;
   definition: AutomationDefinition;
 }
 
@@ -33,6 +35,7 @@ export const AUTOMATION_TEMPLATES: readonly AutomationTemplate[] = [
     icon: 'calendar-clock',
     category: 'Fristen',
     desc: 'Erinnert rechtzeitig vor dem letzten Kündigungstag und fragt, was mit dem Vertrag passieren soll.',
+    version: 1,
     definition: {
       ...base,
       parameters: [{ id: 'days', name: 'Tage vorher', type: 'number', value: 60 }],
@@ -56,6 +59,7 @@ export const AUTOMATION_TEMPLATES: readonly AutomationTemplate[] = [
     icon: 'bell',
     category: 'Fristen',
     desc: 'Schickt Ihnen ein paar Tage vor der Fälligkeit eine E-Mail.',
+    version: 1,
     definition: {
       ...base,
       parameters: [{ id: 'days', name: 'Tage vorher', type: 'number', value: 5 }],
@@ -69,6 +73,7 @@ export const AUTOMATION_TEMPLATES: readonly AutomationTemplate[] = [
     icon: 'euro',
     category: 'Finanzen',
     desc: 'Fragt nach, wenn ein Dokument einen Betrag über Ihrer Grenze enthält.',
+    version: 1,
     definition: {
       ...base,
       parameters: [
@@ -94,6 +99,7 @@ export const AUTOMATION_TEMPLATES: readonly AutomationTemplate[] = [
     icon: 'folder',
     category: 'Ordnung',
     desc: 'Verschiebt jedes neue Dokument einer Art in den passenden Ordner.',
+    version: 1,
     definition: {
       ...base,
       parameters: [
@@ -114,6 +120,7 @@ export const AUTOMATION_TEMPLATES: readonly AutomationTemplate[] = [
     icon: 'list-checks',
     category: 'Daten',
     desc: 'Hält eine Fassung fest, sobald alle Angaben eines Dokuments geklärt sind.',
+    version: 1,
     definition: {
       ...base,
       events: [{ id: 'settled' }],
@@ -126,6 +133,7 @@ export const AUTOMATION_TEMPLATES: readonly AutomationTemplate[] = [
     icon: 'send',
     category: 'Finanzen',
     desc: 'Übergibt geklärte Dokumente einer Art an einen Konnektor, zum Beispiel für die Steuerberatung.',
+    version: 1,
     definition: {
       ...base,
       parameters: [
@@ -138,3 +146,17 @@ export const AUTOMATION_TEMPLATES: readonly AutomationTemplate[] = [
     },
   },
 ];
+
+/** The definition of the template with the parameter values the copy already has. */
+export function automationFromTemplate(
+  template: AutomationTemplate,
+  mine: AutomationDefinition
+): AutomationDefinition {
+  return {
+    ...template.definition,
+    parameters: template.definition.parameters.map((p) => {
+      const own = mine.parameters.find((x) => x.id === p.id && x.type === p.type);
+      return own ? { ...p, value: own.value } : p;
+    }),
+  };
+}

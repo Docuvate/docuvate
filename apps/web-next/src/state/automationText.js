@@ -8,19 +8,26 @@ import {
   automationActionValueType,
   automationApplies,
   automationFieldSubject,
+  automationMayDelete,
   automationOperatorNeedsValue,
   automationParameterOf,
   automationSubjectType,
   automationValueName,
+  isAutomationExtensionId,
 } from '@docuvate/contracts';
 
 import { today, fieldText } from '../lib/values.js';
 import { isRead, needsLook, schemaOf } from './model.js';
 
-export const EVENTS = [
+const EVENTS = [
   ['read', 'Ein Dokument ist fertig gelesen'],
   ['settled', 'Alle Angaben eines Dokuments sind geklärt'],
   ['near', 'Ein Datum rückt näher'],
+];
+/** The events of an extension come after those of Docuvate. */
+export const eventsOf = (refs) => [
+  ...EVENTS,
+  ...(refs.extension?.events ?? []).map((e) => [e.id, e.name]),
 ];
 export const ROLES = DATE_FIELD_ROLES.map((r) => [r, SCHEMA_FIELD_ROLE_LABELS[r]]);
 
@@ -40,7 +47,7 @@ const OPERATOR = {
 };
 export const operatorName = (type, op) => OPERATOR[type]?.[op] ?? '…';
 
-export const ACTIONS = {
+const ACTIONS = {
   folder: 'In Ordner verschieben',
   label: 'Label vergeben',
   unlabel: 'Label entfernen',
@@ -55,6 +62,18 @@ export const ACTIONS = {
   delete: 'Dokument löschen',
   off: 'Automation ausschalten',
 };
+/** What a step can do: `answer` also decides things, deleting on its own needs a date that has passed. */
+export function actionsOf(refs, def, answer) {
+  const onlyAnswers = ['none', 'open', 'confirm', 'off'];
+  return [
+    ...Object.entries(ACTIONS).filter(
+      ([id]) => answer || (id === 'delete' ? automationMayDelete(def) : !onlyAnswers.includes(id))
+    ),
+    ...(refs.extension?.actions ?? []).map((a) => [a.id, a.name]),
+  ];
+}
+const actionName = (id, refs) =>
+  ACTIONS[id] ?? refs.extension?.actions.find((a) => a.id === id)?.name ?? 'Unbekannte Aktion';
 export const VALUE_TYPES = {
   text: 'Text',
   number: 'Zahl',
@@ -86,6 +105,10 @@ function valueText(def, type, value, refs) {
 }
 
 export function describeEvent(def, e, refs) {
+  if (isAutomationExtensionId(e.id)) {
+    const name = eventsOf(refs).find(([id]) => id === e.id)?.[1] ?? 'Unbekanntes Ereignis';
+    return e.days ? `${name}, ${valueText(def, 'number', e.days, refs)} Tage danach` : name;
+  }
   if (e.id !== 'near') return EVENTS.find(([id]) => id === e.id)[1];
   const role = e.role ? SCHEMA_FIELD_ROLE_LABELS[e.role] : '…';
   return `„${role}“ ist in höchstens ${valueText(def, 'number', e.days, refs)} Tagen`;
@@ -105,11 +128,11 @@ export function describeCondition(def, c, refs) {
 }
 
 export function describeAction(def, x, refs) {
-  const type = automationActionValueType(x.id);
+  const type = automationActionValueType(x.id, refs);
   const target = type ? ': ' + valueText(def, type, x.value, refs) : '';
   const what = x.id === 'send' ? (x.payload === 'csv' ? ', Daten als CSV' : ', Originaldatei') : '';
   const field = x.id === 'confirm' && subjects(refs).find((s) => s.id === x.field);
-  return ACTIONS[x.id] + target + what + (field ? ': ' + field.name : '');
+  return actionName(x.id, refs) + target + what + (field ? ': ' + field.name : '');
 }
 
 /** The document as the shared rules see it. */

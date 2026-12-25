@@ -29,7 +29,8 @@ describe('AutomationActionsService mail', () => {
       unused,
       unused,
       unused,
-      { tenantOf: () => Promise.resolve(tenantId) } as never
+      { tenantOf: () => Promise.resolve(tenantId) } as never,
+      unused
     );
     return service.run({ id: 'mail' } as never, {
       automation: { userId: 'workspace-1', createdBy: 'person-1', name: 'Rechnungen' } as never,
@@ -44,11 +45,11 @@ describe('AutomationActionsService mail', () => {
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: 'person@example.com' }));
   });
 
-  it.each([['works in another workspace', 'person-1'], ['is suspended', null]])(
-    'sends nothing when that person %s',
-    async (_why, tenantId) => {
-      await expect(mailWhenCreatorReads(tenantId)).rejects.toThrow('E-Mail ist nicht möglich');
-      expect(send).not.toHaveBeenCalled();
-    }
-  );
+  it.each([
+    ['works in another workspace', 'person-1'],
+    ['is suspended', null],
+  ])('sends nothing when that person %s', async (_why, tenantId) => {
+    await expect(mailWhenCreatorReads(tenantId)).rejects.toThrow('E-Mail ist nicht möglich');
+    expect(send).not.toHaveBeenCalled();
+  });
 });

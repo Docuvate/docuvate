@@ -1,16 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Settings and administration pages. */
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import { Seg, Switch } from '../../components/kit.js';
-import { sectionSelects } from '../../components/sectionSelects.js';
+import { ExtSection } from '../../components/extSection.js';
 import { Select } from '../../components/select.js';
 import { api } from '../../api/client.js';
 import { Topbar } from '../../components/shell.js';
 import { NotFound } from '../../components/ui.js';
 import { availableSections, loadVersions, loadWebExtension } from '../../extensions.js';
-import { errorText } from '../../i18n.js';
 import { utcOffset } from '../../lib/format.js';
 import { BASE, Icon, html } from '../../lib/html.js';
 import { nav } from '../../lib/router.js';
@@ -22,29 +21,6 @@ import { ApiAccess } from './apiAccess.js';
 import { MlPipelineAdmin } from './mlPipeline.js';
 
 /* Personal access tokens for the REST API and the MCP endpoint (AI assistants). */
-/* A settings section contributed by the optional extension script (see extensions.js). */
-function ExtSection({ section }) {
-  const { S, A } = useApp();
-  const box = useRef(null);
-  useEffect(() => {
-    if (!box.current) return undefined;
-    const selects = sectionSelects(box.current);
-    const cleanup = section.mount(box.current, {
-      api,
-      toast: A.toast,
-      ask: A.ask,
-      user: S.user,
-      errorText,
-      select: selects.select,
-    });
-    return () => {
-      if (typeof cleanup === 'function') cleanup();
-      selects.stop();
-    };
-  }, [section]);
-  return html`<div ref=${box}></div>`;
-}
-
 /** Reminders and due days follow this zone, not the one of the server. */
 function TimeZoneRow({ Row }) {
   const { A } = useApp();

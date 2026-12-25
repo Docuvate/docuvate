@@ -28,6 +28,8 @@ export interface MarketplaceDto {
   categories: SchemaCatalogCategory[];
   schemas: SchemaMarketEntryDto[];
   labelSets: LabelSetMarketEntryDto[];
+  /** Shipped ones and those of an extension. */
+  automations: AutomationTemplate[];
 }
 
 /** The marketplace as everyone may see it: no adoption counts, which would tell how many use it. */

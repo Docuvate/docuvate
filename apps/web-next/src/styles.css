@@ -199,6 +199,8 @@ button.chip:hover {
 .kv.props dd {
   display: grid;
   gap: var(--dv-space-xs);
+  align-content: center;
+  min-height: var(--dv-control-height-md);
 }
 .section-t {
   font-size: var(--dv-font-size-2xs);
@@ -453,6 +455,60 @@ button.chip:hover {
 }
 .pane-h .r {
   margin-left: auto;
+}
+/* Sections of the panel next to a document: one head, one edge, one distance. */
+.pane-s > .pane-h {
+  margin: 0;
+  padding: 0 var(--dv-space-sm);
+  font-size: var(--dv-font-size-compact);
+}
+.pane-s > .pane-h .icon {
+  margin-left: calc(-1 * var(--dv-space-xs));
+}
+.pane-s > .pane-h .r {
+  color: var(--dv-color-text-subtle);
+  font-size: var(--dv-font-size-xs);
+  font-weight: var(--dv-font-weight-regular);
+}
+.pane-s + .pane-s {
+  border-top: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
+}
+.pane-b {
+  display: grid;
+  gap: var(--dv-space-xs);
+  margin: 0;
+  padding: var(--dv-space-sm);
+}
+.pane-b dl {
+  margin: 0;
+}
+.pane-b > .btn {
+  justify-self: start;
+}
+.pane-b :is(small, label) {
+  color: var(--dv-color-text-subtle);
+  font-size: var(--dv-font-size-xs);
+}
+.pane-b small.err {
+  color: var(--dv-color-error-text);
+}
+.pane-b > .outline {
+  margin: calc(-1 * var(--dv-space-2xs)) calc(-1 * var(--dv-space-xs));
+}
+.pane-in,
+.pane-v {
+  display: flex;
+  align-items: start;
+  gap: var(--dv-space-xs);
+}
+.pane-v {
+  align-items: center;
+}
+.pane-in {
+  margin-top: var(--dv-space-2xs);
+}
+.pane-in .btn {
+  flex: none;
 }
 .ptabs {
   display: flex;

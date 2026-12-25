@@ -11,6 +11,8 @@ import type {
   ReplaceRecognizedFieldsUseCase,
 } from '../../src/modules/recognized-fields/application/recognized-field.use-cases.js';
 import { PgTaxonomyRepository } from '../../src/modules/taxonomy/infrastructure/pg-taxonomy.repository.js';
+import { AutomationExtensionHooks } from '../../src/shared/infrastructure/extensions/automation-extension-hooks.js';
+import { DeletionExtensionHooks } from '../../src/shared/infrastructure/extensions/deletion-extension-hooks.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 import {
   deleteSyntheticUser,
@@ -22,12 +24,23 @@ describe('marketplace (Postgres)', () => {
   const pool = getIntegrationPool();
   const schemas = new PgExtractionSchemaRepository(pool);
   const taxonomy = new PgTaxonomyRepository(pool);
-  const catalog = new MarketplaceService(new PgMarketplaceRepository(pool), schemas, taxonomy);
+  const catalog = new MarketplaceService(
+    new PgMarketplaceRepository(pool),
+    schemas,
+    taxonomy,
+    new AutomationExtensionHooks()
+  );
   const noFields = { execute: () => Promise.resolve([]) } as unknown as ListRecognizedFieldsUseCase;
   const noReplace = {
     execute: () => Promise.resolve([]),
   } as unknown as ReplaceRecognizedFieldsUseCase;
-  const service = new ExtractionSchemaService(schemas, noFields, noReplace, catalog);
+  const service = new ExtractionSchemaService(
+    schemas,
+    noFields,
+    noReplace,
+    catalog,
+    new DeletionExtensionHooks()
+  );
   let userA: string;
   let userB: string;
 

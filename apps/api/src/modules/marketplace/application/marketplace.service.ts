@@ -23,6 +23,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
 import { TAXONOMY_REPOSITORY, type TaxonomyRepository } from '../../../shared/domain/ports.js';
 import { findNearDuplicateTag } from '../../../shared/domain/tag-name-uniqueness.js';
+import { AutomationExtensionHooks } from '../../../shared/infrastructure/extensions/automation-extension-hooks.js';
 import { normalizeSchemaIcon } from '../../extraction-schemas/domain/extraction-schema.js';
 import { PgExtractionSchemaRepository } from '../../extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
 import {
@@ -78,7 +79,8 @@ export class MarketplaceService {
   constructor(
     private readonly market: PgMarketplaceRepository,
     private readonly schemas: PgExtractionSchemaRepository,
-    @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository
+    @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository,
+    private readonly extension: AutomationExtensionHooks
   ) {}
 
   /** Shipped entries first, then published submissions. */
@@ -109,6 +111,7 @@ export class MarketplaceService {
       categories: [...MARKETPLACE_CATEGORIES],
       schemas: schemas.map((e) => ({ ...e, adoptions: adoptions.schema.get(e.id) ?? 0 })),
       labelSets: labelSets.map((e) => ({ ...e, adoptions: adoptions.labels.get(e.id) ?? 0 })),
+      automations: [...AUTOMATION_TEMPLATES, ...this.extension.templates],
     };
   }
 

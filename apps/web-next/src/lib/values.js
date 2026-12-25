@@ -58,6 +58,13 @@ export function typedDate(text) {
   return t && parseDate(t.replace(/^(\d{2})(\d{2})(\d{4})$/, '$1.$2.$3'));
 }
 
+/** A whole number as typed, or null when it is none or not between `min` and `max`. */
+export function wholeNumber(text, min, max) {
+  const t = String(text ?? '').trim();
+  const n = /^\d+$/.test(t) ? Number(t) : NaN;
+  return n >= min && n <= max ? n : null;
+}
+
 export function parseNumber(text) {
   let s = String(text ?? '').replace(/[€$£\s]|EUR|CHF|USD|GBP/gi, '');
   if (!/^-?[\d.,]+$/.test(s) || !/\d/.test(s)) return null;

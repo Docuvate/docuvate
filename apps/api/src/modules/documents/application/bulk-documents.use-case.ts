@@ -14,6 +14,7 @@ import {
   TAXONOMY_REPOSITORY,
   type TaxonomyRepository,
 } from '../../../shared/domain/ports.js';
+import { DeletionExtensionHooks } from '../../../shared/infrastructure/extensions/deletion-extension-hooks.js';
 import { PgGlobalSearchRepository } from '../../search/infrastructure/pg-global-search.repository.js';
 import { deleteDocumentObjectKeys } from './delete-document-storage.js';
 
@@ -24,7 +25,8 @@ export class BulkDocumentsUseCase {
     @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository,
     @Inject(FOLDER_REPOSITORY) private readonly folders: FolderRepository,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
-    private readonly globalSearch: PgGlobalSearchRepository
+    private readonly globalSearch: PgGlobalSearchRepository,
+    private readonly deletionHooks: DeletionExtensionHooks
   ) {}
 
   async execute(userId: string, body: DocumentBulkRequest): Promise<{ affected: number }> {
@@ -59,6 +61,7 @@ export class BulkDocumentsUseCase {
         return { affected };
       }
       case 'delete': {
+        await this.deletionHooks.beforeDeletion({ kind: 'documents', userId, documentIds: ids });
         await this.globalSearch.releaseDocumentVocabularyForDocuments(userId, ids);
         const deleted = await this.documents.deleteDocuments(userId, ids);
         await Promise.all(deleted.map((d) => deleteDocumentObjectKeys(this.storage, d)));
