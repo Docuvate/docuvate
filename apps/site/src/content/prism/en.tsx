@@ -51,16 +51,9 @@ export const prismEn: PrismContent = {
             </>,
           ],
         },
-        { h3: 'Trying it out', id: 'try' },
+        { h3: 'Status', id: 'status' },
         {
-          p: (
-            <>
-              Prism 6 is an experiment and not released yet. Administrators turn it on under{' '}
-              <strong>Administration → ML-Pipeline</strong> with <strong>Ausprobieren</strong> next
-              to prism-fusion-6. The current model keeps working, and Prism adds suggestions to new
-              documents. Only what you accept is saved.
-            </>
-          ),
+          p: 'Prism 6 is an experiment and not released yet. The current model keeps working. Prism 6 only makes suggestions, and only what you accept is saved.',
         },
         {
           p: 'The following sections explain how this works in detail, what we measured and where the limits are.',
@@ -384,9 +377,6 @@ export const prismEn: PrismContent = {
               'Turn the best value into a confidence and decide: accept, suggest or leave open.',
             ],
           },
-        },
-        {
-          p: 'prism-fusion-6 was trained with 341,475 questions from 10,660 documents in six passes; 2,919 more documents served as a check during training.',
         },
       ],
     },

@@ -522,7 +522,7 @@ export const docsExtendedDe: DocsExtendedContent = {
         bullets: [
           '**Noch nicht freigegeben:** In unseren Messungen mit Dokumenten aus 29 Quellen füllte Prism 6 nach drei bestätigten Beispielen mehr Werte richtig aus als das bisherige Modell und seltener falsche. Ein unabhängiger Test und echte deutsche Haushaltsdokumente fehlen noch, deshalb prüfen wir weiter.',
           '**Kein stiller Wechsel:** Docuvate lässt sich nicht auf ein Modell ohne Freigabe umstellen.',
-          '**Ausprobieren:** Administratoren finden Prism 6 als `prism-fusion-6` unter **Administration → ML-Pipeline**. Das bisherige Modell arbeitet weiter, Prism ergänzt bei neuen Dokumenten Vorschläge. Gespeichert wird nur, was ein Mensch annimmt.',
+          'Das bisherige Modell arbeitet weiter. Prism 6 macht nur Vorschläge, und gespeichert wird nur, was ein Mensch annimmt.',
         ],
       },
       {

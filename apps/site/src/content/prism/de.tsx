@@ -52,16 +52,9 @@ export const prismDe: PrismContent = {
             </>,
           ],
         },
-        { h3: 'Ausprobieren', id: 'ausprobieren' },
+        { h3: 'Stand', id: 'stand' },
         {
-          p: (
-            <>
-              Prism 6 ist ein Versuch und noch nicht freigegeben. Administratoren schalten es unter{' '}
-              <strong>Administration → ML-Pipeline</strong> bei prism-fusion-6 mit{' '}
-              <strong>Ausprobieren</strong> ein. Das bisherige Modell arbeitet weiter, Prism ergänzt
-              bei neuen Dokumenten Vorschläge. Gespeichert wird nur, was Sie übernehmen.
-            </>
-          ),
+          p: 'Prism 6 ist ein Versuch und noch nicht freigegeben. Das bisherige Modell arbeitet weiter. Prism 6 macht nur Vorschläge, und gespeichert wird nur, was Sie übernehmen.',
         },
         {
           p: 'Wie das im Einzelnen funktioniert, was wir gemessen haben und wo die Grenzen liegen, steht in den folgenden Abschnitten.',
@@ -384,9 +377,6 @@ export const prismDe: PrismContent = {
               'Den besten Wert in eine Sicherheit umrechnen und entscheiden: übernehmen, vorschlagen oder offen lassen.',
             ],
           },
-        },
-        {
-          p: 'Trainiert wurde prism-fusion-6 mit 341.475 Fragen aus 10.660 Dokumenten in sechs Durchläufen, 2.919 weitere Dokumente dienten zur Prüfung während des Trainings.',
         },
       ],
     },

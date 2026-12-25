@@ -7,7 +7,7 @@ All notable changes to this project are documented here.
 ### Added
 
 - **E-invoices are read, not guessed.** Docuvate takes the data of ZUGFeRD (from version 2), Factur-X and XRechnung (CII and UBL) from the XML, fills the schema fields with it and shows it in the document under „Rechnungsdaten“. XRechnung files can be uploaded as `.xml` and get a page view. The original stays unchanged and can be downloaded from every open document.
-- **Prism 6 can be tried out.** The field models `prism-fusion-6` and `prism-fusion-4` are offered next to `prism-fusion-1` under Administration → ML-Pipeline. Prism 6 also finds values that run over up to three lines, uses confirmed documents of the same layout better and checks amounts that add up. It is not approved: it suggests values, and only what a person accepts is saved.
+- **Prism 6 can be tried out**, like `prism-fusion-4`, next to `prism-fusion-1`. Prism 6 also finds values that run over up to three lines, uses confirmed documents of the same layout better and checks amounts that add up. It is not approved: it suggests values, and only what a person accepts is saved.
 
 ### Fixed
 
