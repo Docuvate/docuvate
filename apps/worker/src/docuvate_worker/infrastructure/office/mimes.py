@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 MIME_PDF = "application/pdf"
+# Accepted for e-invoices only.
+XML_MIMES: frozenset[str] = frozenset({"application/xml", "text/xml"})
 
 OFFICE_BORN_DIGITAL_MIMES: frozenset[str] = frozenset(
     {

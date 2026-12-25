@@ -14,9 +14,7 @@ export function createDocumentRepositoryStub(
     filterOwnedDocumentIds: vi.fn().mockResolvedValue([]),
     listFieldValuesForDocuments: vi.fn().mockResolvedValue([]),
     listForUser: vi.fn(),
-    listPageForUser: vi
-      .fn()
-      .mockResolvedValue({ entities: [], hasMore: false, nextCursor: null }),
+    listPageForUser: vi.fn().mockResolvedValue({ entities: [], hasMore: false, nextCursor: null }),
     countForUser: vi.fn().mockResolvedValue(0),
     updateStatus: vi.fn(),
     tryClaimForExtraction: vi.fn().mockResolvedValue('claimed'),
@@ -24,6 +22,7 @@ export function createDocumentRepositoryStub(
     listDocumentIdsNeedingHeuristicFieldRefresh: vi.fn().mockResolvedValue([]),
     saveExtraction: vi.fn(),
     saveExtractionImages: vi.fn(),
+    findEInvoiceForUser: vi.fn(),
     findLayoutIrForUser: vi.fn(),
     updateForUser: vi.fn(),
     deleteForUser: vi.fn(),

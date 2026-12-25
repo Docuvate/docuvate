@@ -187,6 +187,7 @@ export function mapDocumentRow(
     ingestSource: parseOptionalString(row.ingest_source),
     ownerLine: parseOptionalString(row.absender_preview),
     layoutIrAvailable,
+    eInvoiceAvailable: parseBoolean(row.e_invoice_available),
     folderId,
     folder:
       folderId != null && folderName != null

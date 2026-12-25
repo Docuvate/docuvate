@@ -30,6 +30,8 @@ export interface DocumentEntity {
   ownerLine?: string | null;
   /** List join: EXISTS(document_layout_ir). */
   layoutIrAvailable?: boolean;
+  /** EXISTS(document_e_invoices). */
+  eInvoiceAvailable?: boolean;
   createdAt: Date;
   updatedAt: Date;
   extraction?: DocumentExtractionDto;

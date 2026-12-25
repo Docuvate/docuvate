@@ -46,6 +46,7 @@ import {
   MoveDocumentsResponseDto,
   UpdateDocumentRequestDto,
 } from '../../../shared/presentation/dtos/documents.dto.js';
+import { EInvoiceResponseDto } from '../../../shared/presentation/dtos/e-invoice.dto.js';
 import {
   LayoutCompareMetricsResponseDto,
   LayoutComparePageResponseDto,
@@ -83,6 +84,7 @@ import { DeleteDocumentUseCase } from '../application/delete-document.use-case.j
 import { ExportDocumentFieldValuesUseCase } from '../application/export-document-field-values.use-case.js';
 import { GetDocumentUseCase } from '../application/get-document.use-case.js';
 import { GetDocumentContentUseCase } from '../application/get-document-content.use-case.js';
+import { GetDocumentEInvoiceUseCase } from '../application/get-document-e-invoice.use-case.js';
 import { GetDocumentExtractionImageThumbnailUseCase } from '../application/get-document-extraction-image-thumbnail.use-case.js';
 import { GetDocumentLayoutCompareMetricsUseCase } from '../application/get-document-layout-compare-metrics.use-case.js';
 import { GetDocumentLayoutComparePageUseCase } from '../application/get-document-layout-compare-page.use-case.js';
@@ -127,6 +129,7 @@ export class DocumentsController {
     private readonly compareExtraction: CompareDocumentExtractionUseCase,
     private readonly applyArenaWinner: ApplyArenaWinnerExtractionUseCase,
     private readonly requeueExtraction: RequeueDocumentExtractionUseCase,
+    private readonly getDocumentEInvoice: GetDocumentEInvoiceUseCase,
     private readonly getDocumentLayoutIr: GetDocumentLayoutIrUseCase,
     private readonly getDocumentLayoutHtml: GetDocumentLayoutHtmlUseCase,
     private readonly getDocumentLayoutTypst: GetDocumentLayoutTypstUseCase,
@@ -268,6 +271,20 @@ export class DocumentsController {
     @Body() body: MoveDocumentsRequestDto
   ): Promise<MoveDocumentsResponseDto> {
     return this.moveDocuments.execute(session.user.id, body);
+  }
+
+  @Get(':id/e-invoice')
+  @ApiDocuvateRoute({
+    operationId: 'getDocumentEInvoice',
+    summary: 'Structured data of an e-invoice (ZUGFeRD, Factur-X, XRechnung)',
+  })
+  @ApiOkResponse({ type: EInvoiceResponseDto })
+  async eInvoice(
+    @Session() session: AuthSession,
+    @AuthSubject() subject: AuthorizationSubject,
+    @Param('id', ParseUUIDPipe) id: string
+  ): Promise<EInvoiceResponseDto> {
+    return this.getDocumentEInvoice.execute(id, session.user.id, subject);
   }
 
   @Get(':id/layout-ir')

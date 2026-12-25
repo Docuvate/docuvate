@@ -2,9 +2,14 @@
 # SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 
 import logging
+from dataclasses import replace
 
+from docuvate_worker.domain.e_invoice import EInvoice
 from docuvate_worker.domain.embedding_density.schemas import EmbeddingDensityStatePayload
-from docuvate_worker.domain.models import ExtractionResult
+from docuvate_worker.domain.models import ExtractedField, ExtractionResult
+from docuvate_worker.infrastructure.e_invoice.embedded import read_embedded_e_invoice
+from docuvate_worker.infrastructure.e_invoice.parse import parse_e_invoice
+from docuvate_worker.infrastructure.e_invoice.render import render_e_invoice_pdf
 from docuvate_worker.infrastructure.extract_memory.profiling import (
     MemoryProfiler,
     set_active_memory_profiler,
@@ -15,6 +20,7 @@ from docuvate_worker.infrastructure.extractors.markdown import extraction_to_mar
 from docuvate_worker.infrastructure.extractors.pipeline import extract_with_cpu_pipeline
 from docuvate_worker.infrastructure.extractors.registry import ExtractorRegistry
 from docuvate_worker.infrastructure.layout.build import build_layout_ir
+from docuvate_worker.infrastructure.office.mimes import MIME_PDF, XML_MIMES, normalize_mime
 
 logger = logging.getLogger(__name__)
 
@@ -122,6 +128,47 @@ def _with_layout_ir(result: ExtractionResult, content: bytes, mime_type: str) ->
     )
 
 
+def _with_e_invoice(result: ExtractionResult, invoice: EInvoice | None) -> ExtractionResult:
+    """An e-invoice states vendor, date and amount, so nothing about them is guessed."""
+    if invoice is None:
+        return result
+    stated = {
+        "vendor": invoice.seller.name,
+        "date": invoice.issue_date,
+        "amount": invoice.totals.gross,
+    }
+    return replace(
+        result,
+        e_invoice=invoice,
+        field_suggestions=[
+            ExtractedField(key=key, value=value, confidence=1.0)
+            for key, value in stated.items()
+            if value
+        ],
+    )
+
+
+def _extract_xml_invoice(
+    content: bytes,
+    engine: str | None,
+    embedding_density_state: EmbeddingDensityStatePayload | None,
+    build_exact_fact_index: bool,
+) -> ExtractionResult:
+    """An invoice that is only XML is analysed on a page view made from it."""
+    invoice = parse_e_invoice(content, "xml")
+    if invoice is None:
+        raise ValueError("XML file is not a readable e-invoice")
+    page_view = render_e_invoice_pdf(invoice)
+    result = extract_document(
+        page_view,
+        MIME_PDF,
+        engine,
+        embedding_density_state=embedding_density_state,
+        build_exact_fact_index=build_exact_fact_index,
+    )
+    return _with_e_invoice(replace(result, preview_pdf=page_view), invoice)
+
+
 def extract_document(
     content: bytes,
     mime_type: str,
@@ -130,6 +177,10 @@ def extract_document(
     embedding_density_state: EmbeddingDensityStatePayload | None = None,
     build_exact_fact_index: bool = False,
 ) -> ExtractionResult:
+    if normalize_mime(mime_type) in XML_MIMES:
+        return _extract_xml_invoice(
+            content, engine, embedding_density_state, build_exact_fact_index
+        )
     profiler = MemoryProfiler()
     profiler.start()
     set_active_memory_profiler(profiler)
@@ -147,7 +198,10 @@ def extract_document(
         else:
             base = _with_markdown(resolved.extract(content, mime_type))
         with_layout = _with_layout_ir(base, content, mime_type)
-        return _with_document_images(with_layout, content, mime_type)
+        result = _with_document_images(with_layout, content, mime_type)
+        if normalize_mime(mime_type) == MIME_PDF:
+            result = _with_e_invoice(result, read_embedded_e_invoice(content))
+        return result
     finally:
         set_active_memory_profiler(None)
         profiler.stop()

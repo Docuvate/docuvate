@@ -24,6 +24,7 @@ import {
   type SchemaRankingRequest,
 } from '../../ml-pipeline/application/schema-ranker.service.js';
 import { valueFitsFieldType } from '../../search/domain/normalize-field-value.js';
+import { eInvoiceFieldValue } from '../domain/e-invoice-field-value.js';
 import { evaluateFieldExtractionGate } from '../domain/field-extraction-gate.js';
 import type { RecognizedFieldEntity } from '../domain/recognized-field.entity.js';
 import {
@@ -69,6 +70,21 @@ export class ApplyGlobalRecognizedFieldsUseCase {
     if (!request) return null;
     const ranking = await this.ranker.rank(request, mlProfileRevision);
     return ranking.results ? { request, ranking } : null;
+  }
+
+  /** Fields an e-invoice answers itself; its data counts, not what its page looks like. */
+  private async statedValues(
+    documentId: string,
+    userId: string,
+    defs: RecognizedFieldEntity[]
+  ): Promise<Map<string, ExtractedField>> {
+    const invoice = await this.documents.findEInvoiceForUser(documentId, userId);
+    const stated = new Map<string, ExtractedField>();
+    for (const def of invoice ? defs : []) {
+      const value = invoice && eInvoiceFieldValue(invoice, def);
+      if (value) stated.set(def.key, { key: def.key, value, confidence: 1 });
+    }
+    return stated;
   }
 
   async execute(
@@ -173,23 +189,32 @@ export class ApplyGlobalRecognizedFieldsUseCase {
     }
 
     try {
-      const learned = await this.rankFields(
-        userId,
-        documentId,
-        extraction,
-        defsEligibleForExtract,
-        options.mlProfileRevision
-      );
-      const {
-        answered,
-        forReview,
-        byKey: extractedByKey,
-      } = await this.answers.answers({
+      const stated = doc.eInvoiceAvailable
+        ? await this.statedValues(documentId, userId, defsEligibleForExtract)
+        : new Map<string, ExtractedField>();
+      const defsToRead = defsEligibleForExtract.filter((def) => !stated.has(def.key));
+      const learned =
+        defsToRead.length > 0
+          ? await this.rankFields(
+              userId,
+              documentId,
+              extraction,
+              defsToRead,
+              options.mlProfileRevision
+            )
+          : null;
+      const read = await this.answers.answers({
         userId,
         text,
-        defs: defsEligibleForExtract,
+        defs: defsToRead,
         results: learned?.ranking.results ?? null,
       });
+      const { forReview } = read;
+      const answered = [
+        ...defsEligibleForExtract.filter((def) => stated.has(def.key)),
+        ...read.answered,
+      ];
+      const extractedByKey = new Map([...read.byKey, ...stated]);
 
       // Read again: a person may have edited or confirmed values while the models ran.
       const latest = await this.documents.findByIdForUser(documentId, userId);

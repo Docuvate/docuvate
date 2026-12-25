@@ -154,6 +154,18 @@ export class AcceptDocumentReviewUseCase {
         continue;
       }
       const semantic = suggestion.key;
+      // Without a person, a guess never displaces the value the field already has.
+      if (
+        !confirmedByUser &&
+        nextFields.some(
+          (row) =>
+            parseSuggestionStorageKey(row.key) === null &&
+            semanticFieldKey(row) === semantic &&
+            row.value.trim()
+        )
+      ) {
+        continue;
+      }
       nextFields = nextFields.filter(
         (row) =>
           parseSuggestionStorageKey(row.key) !== semantic && semanticFieldKey(row) !== semantic

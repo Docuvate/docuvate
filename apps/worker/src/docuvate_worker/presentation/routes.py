@@ -324,6 +324,7 @@ async def extract(
             PageTransformModel(page=page, rotation_quarter_turns=turns)
             for page, turns in (result.page_transforms or ())
         ],
+        e_invoice=result.e_invoice,
     )
 
 

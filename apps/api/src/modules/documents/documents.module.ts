@@ -30,6 +30,7 @@ import { PromoteHighConfidenceExtractionSuggestionsUseCase } from './application
 import { ExportDocumentFieldValuesUseCase } from './application/export-document-field-values.use-case.js';
 import { GetDocumentUseCase } from './application/get-document.use-case.js';
 import { GetDocumentContentUseCase } from './application/get-document-content.use-case.js';
+import { GetDocumentEInvoiceUseCase } from './application/get-document-e-invoice.use-case.js';
 import { GetDocumentExtractionImageThumbnailUseCase } from './application/get-document-extraction-image-thumbnail.use-case.js';
 import { GetDocumentLayoutCompareMetricsUseCase } from './application/get-document-layout-compare-metrics.use-case.js';
 import { GetDocumentLayoutComparePageUseCase } from './application/get-document-layout-compare-page.use-case.js';
@@ -94,6 +95,7 @@ import { ReviewQueueController } from './presentation/review-queue.controller.js
     MoveDocumentsUseCase,
     GetDocumentContentUseCase,
     GetDocumentPreviewUseCase,
+    GetDocumentEInvoiceUseCase,
     GetDocumentExtractionImageThumbnailUseCase,
     QueueExtractionUseCase,
     RunExtractionUseCase,

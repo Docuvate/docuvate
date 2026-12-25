@@ -1171,6 +1171,9 @@ form.srow > :last-child .select {
   .edhead h2 {
     flex: 1;
   }
+  .edhead > span:last-child {
+    flex-wrap: wrap;
+  }
   .status {
     gap: var(--dv-space-2xs);
   }
@@ -1211,6 +1214,91 @@ form.srow > :last-child .select {
 }
 
 /* Sign-in */
+/* Data of an e-invoice in the editor, in place of the page. */
+.invoice {
+  width: min(100%, 860px);
+  display: grid;
+  gap: var(--dv-space-lg);
+  padding: var(--dv-space-lg);
+  background: var(--dv-color-bg-raised);
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
+  border-radius: var(--dv-radius-md);
+  min-width: 0;
+}
+.invoice > * {
+  min-width: 0;
+}
+.invoice header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-xs);
+}
+.invoice header p {
+  flex-basis: 100%;
+}
+.invoice :is(h3, h4, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.invoice h4 {
+  margin-bottom: var(--dv-space-xs);
+}
+.invoice .cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--dv-space-lg);
+}
+.invoice address {
+  display: grid;
+  font-style: normal;
+  margin-bottom: var(--dv-space-xs);
+}
+.invoice .kv {
+  grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);
+  align-items: baseline;
+  margin: 0;
+}
+.invoice :is(dd, address) {
+  overflow-wrap: anywhere;
+}
+.invoice .lines {
+  overflow-x: auto;
+}
+.invoice .grid td {
+  height: auto;
+  padding-block: var(--dv-space-2xs);
+  vertical-align: top;
+}
+.invoice .grid td:nth-child(2) {
+  min-width: 200px;
+  white-space: normal;
+}
+.invoice small {
+  display: block;
+  font-size: var(--dv-font-size-xs);
+}
+.invoice .sums {
+  margin-left: auto;
+  border-collapse: collapse;
+}
+.invoice .sums :is(th, td) {
+  padding: var(--dv-space-2xs) 0;
+  font-weight: var(--dv-font-weight-regular);
+  text-align: left;
+}
+.invoice .sums td {
+  padding-left: var(--dv-space-lg);
+  text-align: right;
+  white-space: nowrap;
+}
+.invoice .sums .total :is(th, td) {
+  font-weight: var(--dv-font-weight-semibold);
+}
+.invoice .free {
+  white-space: pre-line;
+}
+
 /* Real original pages in the editor. */
 .sheet .pg-img {
   position: absolute;

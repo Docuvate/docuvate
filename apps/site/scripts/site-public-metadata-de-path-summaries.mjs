@@ -164,6 +164,7 @@ export const sitePublicDePathSummaries = {
   "getDocumentLayoutCompareMetrics": "Layoutvergleich: Werte je Seite",
   "getDocumentLayoutComparePage": "Layoutvergleich: eine Seite abrufen",
   "getDocumentLayoutCompareSummary": "Layoutvergleich: Zusammenfassung",
+  "getDocumentEInvoice": "Daten einer E-Rechnung abrufen",
   "getDocumentLayoutHtml": "Layout als HTML abrufen",
   "getDocumentLayoutIr": "Layoutmodell abrufen",
   "getDocumentLayoutTypst": "Layout als Typst-Quelltext abrufen",

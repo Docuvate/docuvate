@@ -73,7 +73,7 @@ export class UploadDocumentUseCase {
     const resolvedMime = resolveAllowedUploadMime(input.filename, input.mimeType, input.buffer);
     if (!resolvedMime) {
       throw new ValidationError(
-        'This file format is not supported. Upload PDF, images, or common office documents (Word, Excel, PowerPoint, OpenDocument, RTF, CSV, text, HTML, or email).'
+        'This file format is not supported. Upload PDF, images, or common office documents (Word, Excel, PowerPoint, OpenDocument, RTF, CSV, text, HTML, or email). XML is supported for e-invoices (XRechnung) only.'
       );
     }
     const mimeType = normalizeMimeType(resolvedMime);

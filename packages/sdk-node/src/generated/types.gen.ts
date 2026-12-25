@@ -596,6 +596,10 @@ export type DocumentResponseDto = {
      * True when persisted layout IR exists (list convenience).
      */
     layoutIrAvailable?: boolean;
+    /**
+     * True for an e-invoice (fetch its data via GET /documents/:id/e-invoice).
+     */
+    eInvoiceAvailable?: boolean;
     extraction?: DocumentExtractionSummaryDto;
 };
 
@@ -666,6 +670,122 @@ export type DuplicateStackNotDuplicateRequestDto = {
 export type DuplicateStackSetPrimaryRequestDto = {
     documentId: string;
     stackId: string;
+};
+
+export type EInvoiceAdjustmentResponseDto = {
+    charge: boolean;
+    amount: string;
+    reason: string;
+};
+
+export type EInvoiceCashDiscountResponseDto = {
+    percent: string;
+    days: number;
+    /**
+     * Last day, counted from the invoice date.
+     */
+    until: string;
+    basis: string;
+};
+
+export type EInvoiceLineResponseDto = {
+    id: string;
+    name: string;
+    description: string;
+    itemNumber: string;
+    quantity: string;
+    unit: string;
+    unitPrice: string;
+    /**
+     * The quantity the unit price is for, when it is not one.
+     */
+    priceQuantity: string;
+    /**
+     * Discounts (negative) and surcharges of the line, already part of the net amount.
+     */
+    adjustment: string;
+    netAmount: string;
+    vatRate: string;
+};
+
+export type EInvoicePartyResponseDto = {
+    name: string;
+    tradingName: string;
+    street: Array<string>;
+    postalCode: string;
+    city: string;
+    country: string;
+    vatId: string;
+    taxNumber: string;
+    contact: string;
+    phone: string;
+    email: string;
+};
+
+export type EInvoicePaymentResponseDto = {
+    means: string;
+    iban: string;
+    bic: string;
+    accountName: string;
+    reference: string;
+    mandateReference: string;
+    terms: string;
+    cashDiscounts: Array<EInvoiceCashDiscountResponseDto>;
+};
+
+export type EInvoiceResponseDto = {
+    syntax: 'cii' | 'ubl';
+    /**
+     * pdf: the XML is embedded in a PDF; xml: the file itself is the invoice.
+     */
+    container: 'pdf' | 'xml';
+    guideline: string;
+    profile: string;
+    typeCode: string;
+    typeName: string;
+    number: string;
+    issueDate: string;
+    dueDate: string;
+    deliveryDate: string;
+    periodStart: string;
+    periodEnd: string;
+    currency: string;
+    buyerReference: string;
+    orderReference: string;
+    contractReference: string;
+    projectReference: string;
+    precedingInvoices: Array<string>;
+    notes: Array<string>;
+    seller: EInvoicePartyResponseDto;
+    buyer: EInvoicePartyResponseDto;
+    payee: string;
+    payment: EInvoicePaymentResponseDto;
+    lines: Array<EInvoiceLineResponseDto>;
+    adjustments: Array<EInvoiceAdjustmentResponseDto>;
+    taxes: Array<EInvoiceTaxResponseDto>;
+    totals: EInvoiceTotalsResponseDto;
+    /**
+     * Names of files embedded in the XML.
+     */
+    attachments: Array<string>;
+};
+
+export type EInvoiceTaxResponseDto = {
+    category: string;
+    rate: string;
+    basis: string;
+    amount: string;
+    exemptionReason: string;
+};
+
+export type EInvoiceTotalsResponseDto = {
+    linesNet: string;
+    net: string;
+    vat: string;
+    gross: string;
+    prepaid: string;
+    rounding: string;
+    due: string;
 };
 
 export type EncoderReindexProgressDto = {
@@ -4067,6 +4187,30 @@ export type DuplicateStackSetPrimaryError = DuplicateStackSetPrimaryErrors[keyof
 export type DuplicateStackSetPrimaryResponses = {
     201: unknown;
 };
+
+export type GetDocumentEInvoiceData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/documents/{id}/e-invoice';
+};
+
+export type GetDocumentEInvoiceErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type GetDocumentEInvoiceError = GetDocumentEInvoiceErrors[keyof GetDocumentEInvoiceErrors];
+
+export type GetDocumentEInvoiceResponses = {
+    200: EInvoiceResponseDto;
+};
+
+export type GetDocumentEInvoiceResponse = GetDocumentEInvoiceResponses[keyof GetDocumentEInvoiceResponses];
 
 export type DocumentExtractionImageThumbnailData = {
     body?: never;

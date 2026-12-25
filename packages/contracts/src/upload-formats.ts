@@ -63,6 +63,9 @@ export const UPLOAD_FORMAT_DEFINITIONS: readonly UploadFormatDefinition[] = [
   { mime: 'text/plain', extensions: ['.txt'], badge: 'TXT', needsPdfPreview: false },
   { mime: 'text/markdown', extensions: ['.md', '.markdown'], badge: 'MD', needsPdfPreview: true },
   { mime: 'text/html', extensions: ['.html', '.htm'], badge: 'HTML', needsPdfPreview: true },
+  // E-invoices only (XRechnung); the upload refuses any other XML.
+  { mime: 'application/xml', extensions: ['.xml'], badge: 'XML', needsPdfPreview: true },
+  { mime: 'text/xml', extensions: ['.xml'], badge: 'XML', needsPdfPreview: true },
   { mime: 'message/rfc822', extensions: ['.eml'], badge: 'EML', needsPdfPreview: true },
   {
     mime: 'application/vnd.ms-outlook',
