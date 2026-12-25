@@ -351,7 +351,7 @@ export const prismDe: PrismContent = {
     },
     {
       id: 'training',
-      heading: 'Ablauf und Training',
+      heading: 'Ablauf',
       blocks: [
         {
           p: 'So liest Prism die Felder eines Dokuments. Text, Positionen und Merkmale, die nicht vom Feld abhängen, werden nur einmal berechnet:',
