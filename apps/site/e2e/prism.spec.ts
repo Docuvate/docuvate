@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 
 for (const [path, field, before, after] of [
   ['/prism/', 'Zu zahlen', 'Vorschlag', 'übernommen'],
-  ['/en/prism/', 'To pay', 'stays open', 'accepted'],
+  ['/en/prism/', 'To pay', 'suggestion', 'accepted'],
 ] as const) {
   test(`${path}: a confirmed example changes the decision`, async ({ page }) => {
     await page.goto(path);
@@ -22,7 +22,7 @@ for (const [path, field, before, after] of [
     const widths = await page
       .locator('.prism-formula use')
       .evaluateAll((uses) => uses.map((use) => (use as SVGUseElement).getBBox().width));
-    expect(widths).toHaveLength(17);
+    expect(widths).toHaveLength(23);
     expect(Math.min(...widths)).toBeGreaterThan(0);
   });
 }

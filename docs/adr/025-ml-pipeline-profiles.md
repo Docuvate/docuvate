@@ -168,6 +168,8 @@ has no page for it; the hosted edition builds its model arena on it.
 
 ## Open
 
+- A value typed in by hand teaches Prism nothing: only confirmations and corrections with a marked place become
+  examples (`exemplars` in `pg-ml-pipeline.repository.ts`). Finding the typed text on the page would close this.
 - No open collection of real German household documents was found; German training pages are
   generated, German test pages are generated or sample invoices. Release needs a check on real
   confirmed values (model arena).

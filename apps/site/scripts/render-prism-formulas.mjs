@@ -33,6 +33,8 @@ const WORDS = {
     type: 'typ',
     left: 'links',
     above: 'oben',
+    right: 'rechts',
+    head: 'spalte',
     value: 'wert',
     answer: 'Antwort',
     open: 'offen',
@@ -49,6 +51,8 @@ const WORDS = {
     type: 'type',
     left: 'left',
     above: 'above',
+    right: 'right',
+    head: 'head',
     value: 'value',
     answer: 'answer',
     open: 'open',
@@ -76,14 +80,20 @@ const formulas = (w) => ({
     r`s^{\text{${w.left}}}_i=\varphi(f)^{\!\top}Q\,C^{\top}\varphi(l_i)`,
     r`s^{\text{${w.above}}}_i=\varphi(f)^{\!\top}Q\,C^{\top}\varphi(o_i)`,
     r`s^{\text{${w.value}}}_i=\varphi(f)^{\!\top}Q_v V^{\top}\varphi(v_i)`,
+    r`s^{\text{${w.right}}}_i=\varphi(f)^{\!\top}Q\,C^{\top}\varphi(r_i)`,
+    r`s^{\text{${w.head}}}_i=\varphi(f)^{\!\top}Q\,C^{\top}\varphi(h_i)`,
     r`s^{\max}_i=\max\bigl(s^{\text{${w.left}}}_i,\,s^{\text{${w.above}}}_i\bigr)`,
   ],
   examples: [
     r`e_i=\max_{j}\max\bigl(\langle\varphi(l_i),\varphi(l_j)\rangle,\langle\varphi(o_i),\varphi(o_j)\rangle\bigr)`,
-    r`r_i=\exp\bigl(-6\,\min_j\lVert \pi_i-\pi_j\rVert_2\bigr)`,
+    r`q_i=\exp\bigl(-6\,\min_j\lVert \pi_i-\pi_j\rVert_2\bigr)`,
+  ],
+  registration: [
+    r`\tilde\pi_j=\pi_j+\operatorname*{median}_{k}\,(\pi'_k-\pi_k)`,
+    r`w_k=\exp\Bigl(-\frac{|x_k-x_j|}{0${w.point}3}-\frac{|y_k-y_j|}{0${w.point}05}\Bigr)`,
   ],
   network: [
-    r`x_i=\bigl[(m_i-\mu)/\sigma\;;\;s_i\bigr]\in\mathbb{R}^{49}`,
+    r`x_i=\bigl[(m_i-\mu)/\sigma\;;\;s_i\bigr]\in\mathbb{R}^{84}`,
     r`z_i=w^{\top}\max\bigl(0,\;W^{\top}x_i+b\bigr)`,
     r`z_\varnothing=u^{\top}n_f`,
   ],
@@ -91,12 +101,13 @@ const formulas = (w) => ({
     r`p_i=\frac{e^{z_i}}{e^{z_\varnothing}+\sum_j e^{z_j}}`,
     r`p_\varnothing=\frac{e^{z_\varnothing}}{e^{z_\varnothing}+\sum_j e^{z_j}}`,
   ],
+  sum: [r`P(a,b,c)\propto p_a\,p_b\,p_c\Bigl(1-s+s\,\frac{[\,a+b=c\,]}{\rho}\Bigr)`],
+  value: [r`P(v)=\sum_{i\,:\,v_i=v}p_i`, r`P^{\star}=\max_v P(v)`],
   calibration: [
-    r`\hat c=\frac{1}{1+\exp\bigl(-(\alpha\,\operatorname{logit}p^{\star}+\beta)\bigr)}`,
-    r`\alpha=0${w.point}966,\;\;\beta=0${w.point}042`,
+    r`\hat c=\frac{1}{1+\exp\bigl(-(\alpha\,(\operatorname{logit}P^{\star}+\gamma\,g)+\beta)\bigr)}`,
   ],
   decision: [
-    r`\text{${w.answer}}=\begin{cases}\text{${w.open}}&p_\varnothing\ge p^{\star}\ \text{${w.or}}\ \hat c<0${w.point}3\\[2pt]${w.accept}&\hat c\ge\tau\ \text{${w.and}}\ (f\ \text{${w.known}})\\[2pt]\text{${w.suggest}}&\text{${w.otherwise}}\end{cases}`,
+    r`\text{${w.answer}}=\begin{cases}\text{${w.open}}&p_\varnothing\ge P^{\star}\ \text{${w.or}}\ \hat c<0${w.point}3\\[2pt]${w.accept}&\hat c\ge\tau\ \text{${w.and}}\ (f\ \text{${w.known}})\\[2pt]\text{${w.suggest}}&\text{${w.otherwise}}\end{cases}`,
   ],
 });
 

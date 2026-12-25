@@ -27,7 +27,7 @@ docker compose exec -T api pnpm --filter @docuvate/api auth:promote-admin user@e
 
 ## Invitations
 
-Administrators invite users under **Settings → Administration → Users**. Docuvate sends an **invitation email** (German or English) with a link to set a password (not "forgot password").
+Administrators invite users by email. Docuvate sends an **invitation email** (German or English) with a link to set a password (not "forgot password").
 
 Until the invitation is accepted there is **no** row in `"user"`. The invitation stores email, display name and role in `user_invitations`, and the person appears in the user list with the status **Invited**. **Accepting** creates the account. **Revoking** or **expiry** only affects the invitation.
 

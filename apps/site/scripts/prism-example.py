@@ -12,14 +12,14 @@ from pathlib import Path
 
 import numpy as np
 
-from docuvate_worker.infrastructure.ml.prism import fusion, fusion_service
+from docuvate_worker.infrastructure.ml.prism import fusion_service
 from docuvate_worker.infrastructure.ml.prism.artifact import load_artifact
 from docuvate_worker.infrastructure.ml.prism.options import options_from_blocks
 from docuvate_worker.infrastructure.ml.prism.service import Example
 from docuvate_worker.infrastructure.ml.schema_fields.features import FieldDef
 
 ROOT = Path(__file__).resolve().parents[3]
-MODEL = "prism-fusion-1"
+MODEL = "prism-fusion-6"
 TARGET = ROOT / "apps/site/src/content/prism/example.json"
 
 # Labels of the invoice, its values, the values of an earlier invoice, and the fields to read. The
@@ -83,36 +83,54 @@ def invoice(labels: list[str], values: list[str]) -> list[Block]:
 
 
 def run(spec: dict) -> dict:
-    model = load_artifact(ROOT / "apps/worker/models/prism" / MODEL).fusion
-    options = options_from_blocks(invoice(spec["labels"], spec["values"]))
+    artifact = load_artifact(ROOT / "apps/worker/models/prism" / MODEL)
+    model = artifact.fusion
+    paper = invoice(spec["labels"], spec["values"])
     before = invoice(spec["labels"], spec["earlier"])
-    boxes = {option.text: option.box for option in options_from_blocks(before)}
-    page = fusion.describe(options)
+    options = options_from_blocks(paper, model.reads_sentences, model.wide)
+    boxes = {
+        o.text: o.box for o in options_from_blocks(before, model.reads_sentences, model.wide)
+    }
+    number = {(o.text, o.box): i for i, o in enumerate(options)}
+
+    # The result names the likeliest values only; the chance of "not in the document" is read here.
+    chances: list[np.ndarray] = []
+    decide = fusion_service._decide
+
+    def listen(*args: object) -> object:
+        chances.append(args[4])  # type: ignore[arg-type]
+        return decide(*args)  # type: ignore[arg-type]
+
+    fusion_service._decide = listen  # type: ignore[assignment]
     answers = {}
-    for label, kind, confirmed in spec["fields"]:
-        field = FieldDef(label, label, kind, "")
-        value = None if confirmed is None else spec["earlier"][confirmed]
-        rows = np.flatnonzero(fusion.eligible(options, kind))
-        answers[label] = []
-        for examples in ([], [Example(label, value, before, 0, boxes[value], {})] if value else []):
-            shown = fusion_service.confirmed_values(examples).get(label, [])
-            p = fusion_service._posterior(model, page, field, rows, shown, None, None)
-            best = float(p[:-1].max())
-            confidence = model.calibrate(best)
-            found = best > p[-1]
-            answers[label].append(
-                {
-                    "places": {
-                        int(r): round(float(q), 4)
-                        for r, q in zip(rows, p[:-1], strict=True)
-                        if q >= 0.0005
-                    },
-                    "none": round(float(p[-1]), 4),
-                    "confidence": round(confidence, 4),
-                    "decision": model.decide(label, confidence, len(shown)) if found else "open",
-                }
-            )
-    return {"places": [option.text for option in options], "answers": answers}
+    try:
+        for label, kind, confirmed in spec["fields"]:
+            field = FieldDef(label, label, kind, "")
+            value = None if confirmed is None else spec["earlier"][confirmed]
+            example = [Example(label, value, before, 0, boxes[value], {})] if value else []
+            answers[label] = []
+            for examples in ([], example):
+                run = fusion_service.run_fusion(paper, [field], artifact, examples=examples)
+                result = run.results[0]
+                answers[label].append(
+                    {
+                        "places": {
+                            number[(c.unit.text, c.unit.box)]: round(c.score, 4)
+                            for c in result.candidates
+                            if c.score >= 0.0005
+                        },
+                        "none": round(float(chances[-1][-1]), 4),
+                        "confidence": round(result.confidence, 4),
+                        "decision": {"none": "open"}.get(result.decision, result.decision),
+                    }
+                )
+    finally:
+        fusion_service._decide = decide
+    printed = [
+        next(i for i, o in enumerate(options) if o.text == b.text and abs(o.box[1] - b.y) < 1e-6)
+        for b in paper
+    ]
+    return {"places": [o.text for o in options], "printed": printed, "answers": answers}
 
 
 if __name__ == "__main__":

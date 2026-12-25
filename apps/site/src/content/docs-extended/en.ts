@@ -511,14 +511,14 @@ export const docsExtendedEn: DocsExtendedContent = {
       },
       {
         id: 'prism',
-        heading: 'Prism (experiment)',
+        heading: 'Prism 6 (experiment)',
         paragraphs: [
-          'Prism is a possible successor for reading fields. Prism does not invent text either: it only picks places that exist in the document, each with page and position, and it can leave a field open. The page [Docuvate Prism](/prism) describes its structure, mathematics and results.',
+          'Prism is a possible successor for reading fields. Prism does not invent text either: it only picks places that exist in the document, each with page and position, and it can leave a field open. Prism 6 also finds values over up to three lines, copes better with tables of changing length and considers which amounts add up. A short explanation and all details are on the page [Docuvate Prism](/prism).',
         ],
         bullets: [
-          '**Not released yet:** in an internal test with documents from ten sources, Prism filled in more values correctly than the current model after three confirmed examples, and fewer wrong ones. Real German household documents were not part of it, so we keep testing.',
+          '**Not released yet:** in our measurements with documents from 29 sources, Prism 6 filled in more values correctly than the current model after three confirmed examples, and fewer wrong ones. An independent test and real German household documents are still missing, so we keep testing.',
           '**No silent change:** Docuvate cannot be switched to a model that has not been released.',
-          '**Trying it out:** administrators find Prism under **Administration → ML-Pipeline**. The current model keeps working, and Prism adds suggestions to new documents. Only what a person accepts is saved.',
+          'The current model keeps working. Prism 6 only makes suggestions, and only what a person accepts is saved.',
         ],
       },
       {
