@@ -302,7 +302,6 @@ export const cloudGuidesEn: CloudGuides = {
         heading: 'What happens to your corrections',
         paragraphs: [
           'Confirmed and corrected values stay, even if Docuvate reads a document again. Docuvate uses them as examples for similar documents in your workspace.',
-          'The only exception is a repeated [sync with Paperless-ngx](/docs/moving-from-paperless#sync).',
         ],
       },
       {

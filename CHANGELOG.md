@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **A repeated Paperless-ngx import leaves documents alone that are already in Docuvate.** It used to replace the stored file and overwrite title, labels, folder, notes and field values, even confirmed ones, when the document had changed in Paperless-ngx.
 - **Document chat is not part of Community Edition.** It was removed from the CE code base (#70) and belongs to Docuvate Enterprise and Cloud, which are not yet generally available. This also covers the `localChatModel` flag and the `chat-local` Compose profile mentioned under 0.1.0-beta. README, website, comparison pages, and documentation now say so.
 
 ## [0.1.0-beta] — 2026-10-14

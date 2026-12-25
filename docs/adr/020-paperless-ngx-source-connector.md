@@ -54,8 +54,7 @@ Custom field types: `string`, `url`, `boolean`, `select`, `documentlink` → tex
 ### Incremental import
 
 - Re-import uses Paperless `modified__gt` from the last processed modification cursor (watermark stored on `connector_paperless_settings`, created on first successful run even if pipeline options were never saved).
-- Skip only when both Paperless checksum and `source_modified_at` are unchanged; metadata-only changes update Docuvate without re-downloading the file.
-- A re-import after Paperless changes **overwrites** local edits to imported fields (title, labels, folder, notes, custom field values) with the Paperless snapshot. Labels are replaced, not merged.
+- A document that already has a source link is skipped, also when it changed in Paperless. A re-import never replaces the stored file and never changes title, labels, folder, notes or field values (decided 2026-12-25; before that it overwrote them).
 
 ### Network safety
 

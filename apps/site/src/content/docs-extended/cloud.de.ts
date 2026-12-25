@@ -301,7 +301,6 @@ export const cloudGuidesDe: CloudGuides = {
         heading: 'Was mit Ihren Korrekturen passiert',
         paragraphs: [
           'Bestätigte und korrigierte Werte bleiben, auch wenn Docuvate ein Dokument neu liest. Docuvate nutzt sie als Beispiele für ähnliche Dokumente in Ihrem Arbeitsbereich.',
-          'Einzige Ausnahme ist ein wiederholter [Abgleich mit Paperless-ngx](/docs/umstieg-von-paperless#abgleich).',
         ],
       },
       {

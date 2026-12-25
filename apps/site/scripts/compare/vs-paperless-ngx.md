@@ -59,7 +59,7 @@ Paperless-ngx ist das bekannteste selbst gehostete Dokumentenarchiv und seit Jah
 
 ## Wechsel und Parallelbetrieb
 
-Docuvate übernimmt Dokumente, Tags, Dokumenttypen, Korrespondenten, Speicherpfade und benutzerdefinierte Felder aus Paperless-ngx und ändert dort nichts. Beide können parallel laufen. Achtung: Ein erneuter Abgleich überschreibt Änderungen in Docuvate. Ablauf und Grenzen stehen in der Dokumentation unter „Umstieg von Paperless-ngx“.
+Docuvate übernimmt Dokumente, Tags, Dokumenttypen, Korrespondenten, Speicherpfade und benutzerdefinierte Felder aus Paperless-ngx und ändert dort nichts. Beide können parallel laufen. Ein erneuter Import holt nur neue Dokumente und lässt vorhandene unverändert. Ablauf und Grenzen stehen in der Dokumentation unter „Umstieg von Paperless-ngx“.
 
 ## Hinweis
 
