@@ -601,9 +601,9 @@ export const cloudGuidesEn: CloudGuides = {
         bullets: [
           '**Amounts:** without a thousands separator the first digit can be lost, for example 644,76 instead of 1644,76. Check amounts before you confirm them.',
           '**Place in the original:** Docuvate marks a value in the document. If the same value appears more than once, the mark can be in the wrong place.',
-          '**E-invoices:** the data embedded in ZUGFeRD and Factur-X files is not read yet, only the visible page.',
+          '**E-invoices:** Docuvate reads ZUGFeRD from version 2 on, Factur-X and XRechnung. For ZUGFeRD 1.0 only the visible page counts. Invoices uploaded earlier need a new analysis. Docuvate cannot issue e-invoices.',
           '**More questions at the start:** Docuvate needs some confirmed examples before it suggests labels and reads values with certainty.',
-          '**Downloading originals:** the app has no button for this yet. You get your data as CSV. If you need your files, write to us.',
+          '**Downloading originals:** you can do this in the open document, one file at a time. You get your data as CSV. If you need all your files, write to us.',
         ],
       },
       {

@@ -42,6 +42,17 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - The end-to-end suite covers every page, corrections and the search. Marking regions and correcting
   tables in the editor were only covered in the previous app; add them for this one.
 
+## State (24.12.2026): e-invoices
+
+- Reading: `apps/worker/.../infrastructure/e_invoice` parses CII and UBL (EN 16931) by structure. An XML
+  file is analysed on a page view made with Typst; a PDF on its own page. The result is stored in
+  `document_e_invoices` and served by `GET /documents/:id/e-invoice`.
+- Fields: `recognized-fields/domain/e-invoice-field-value.ts` maps the usual field names to the invoice's
+  terms. Confirmed and corrected values stay; fields the invoice does not state are recognized as before.
+- Editor: "Rechnungsdaten" (`screens/editor/InvoiceData.js`) next to original and recognized text.
+- Open: ZUGFeRD 1.0 is treated as a normal PDF; files embedded in the XML are only named, not stored;
+  the data is not checked against the EN 16931 business rules; PDFs stored before need a new analysis.
+
 ## State (23.12.2026): editor and overview after the first feedback
 
 - The outline covers the whole document (`editor/objects.js` `outline`): headings of every page, the

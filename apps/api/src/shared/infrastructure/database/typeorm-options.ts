@@ -85,6 +85,7 @@ import { MlPipelineProfiles20261222120000 } from './migrations/20261222120000-ml
 import { AutomationsAgents20261223090000 } from './migrations/20261223090000-automations-agents.js';
 import { UserPreferencesDocumentsView20261224090000 } from './migrations/20261224090000-user-preferences-documents-view.js';
 import { UserPreferencesSetupSeen20261224110000 } from './migrations/20261224110000-user-preferences-setup-seen.js';
+import { DocumentEInvoices20261224210000 } from './migrations/20261224210000-document-e-invoices.js';
 
 /** Set only by `scripts/export-openapi.mts` to skip TypeORM during OpenAPI export; `main.ts` refuses to boot when this is set. */
 export function isOpenApiHeadlessMode(): boolean {
@@ -189,6 +190,7 @@ export function buildTypeOrmOptions(): DataSourceOptions {
       AutomationsAgents20261223090000,
       UserPreferencesDocumentsView20261224090000,
       UserPreferencesSetupSeen20261224110000,
+      DocumentEInvoices20261224210000,
     ],
     migrationsTableName: 'migrations',
     synchronize: false,

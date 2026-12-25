@@ -1,0 +1,114 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+
+/*
+ * Structured data of an e-invoice (EN 16931), read from the XML of a ZUGFeRD or Factur-X PDF or of
+ * an XRechnung. Amounts, rates and quantities are decimal strings, dates are yyyy-mm-dd.
+ */
+
+export interface EInvoicePartyDto {
+  name: string | null;
+  tradingName: string | null;
+  street: string[];
+  postalCode: string | null;
+  city: string | null;
+  country: string | null;
+  vatId: string | null;
+  taxNumber: string | null;
+  contact: string | null;
+  phone: string | null;
+  email: string | null;
+}
+
+export interface EInvoiceLineDto {
+  id: string | null;
+  name: string | null;
+  description: string | null;
+  itemNumber: string | null;
+  quantity: string | null;
+  unit: string | null;
+  unitPrice: string | null;
+  /** The quantity the unit price is for, when it is not one. */
+  priceQuantity: string | null;
+  /** Discounts (negative) and surcharges of the line, already part of the net amount. */
+  adjustment: string | null;
+  netAmount: string | null;
+  vatRate: string | null;
+}
+
+/** Discount or surcharge on the whole invoice. */
+export interface EInvoiceAdjustmentDto {
+  charge: boolean;
+  amount: string;
+  reason: string | null;
+}
+
+export interface EInvoiceTaxDto {
+  category: string | null;
+  rate: string | null;
+  basis: string | null;
+  amount: string | null;
+  exemptionReason: string | null;
+}
+
+export interface EInvoiceTotalsDto {
+  linesNet: string | null;
+  net: string | null;
+  vat: string | null;
+  gross: string | null;
+  prepaid: string | null;
+  rounding: string | null;
+  due: string | null;
+}
+
+export interface EInvoiceCashDiscountDto {
+  percent: string;
+  days: number;
+  /** Last day, counted from the invoice date. */
+  until: string | null;
+  basis: string | null;
+}
+
+export interface EInvoicePaymentDto {
+  means: string | null;
+  iban: string | null;
+  bic: string | null;
+  accountName: string | null;
+  reference: string | null;
+  mandateReference: string | null;
+  terms: string | null;
+  cashDiscounts: EInvoiceCashDiscountDto[];
+}
+
+export interface EInvoiceDto {
+  syntax: 'cii' | 'ubl';
+  /** `pdf`: the XML is embedded in a PDF; `xml`: the file itself is the invoice. */
+  container: 'pdf' | 'xml';
+  guideline: string | null;
+  profile: string | null;
+  typeCode: string | null;
+  typeName: string | null;
+  number: string;
+  issueDate: string | null;
+  dueDate: string | null;
+  deliveryDate: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  currency: string | null;
+  buyerReference: string | null;
+  orderReference: string | null;
+  contractReference: string | null;
+  projectReference: string | null;
+  precedingInvoices: string[];
+  notes: string[];
+  seller: EInvoicePartyDto;
+  buyer: EInvoicePartyDto;
+  payee: string | null;
+  payment: EInvoicePaymentDto;
+  lines: EInvoiceLineDto[];
+  adjustments: EInvoiceAdjustmentDto[];
+  taxes: EInvoiceTaxDto[];
+  totals: EInvoiceTotalsDto;
+  /** Names of files embedded in the XML. */
+  attachments: string[];
+}

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { resolveUploadMime } from '@docuvate/contracts';
 
+import { isEInvoiceXml } from './e-invoice-sniff.js';
+
 function readAscii(buffer: Buffer, start: number, len: number): string {
   return buffer.subarray(start, start + len).toString('ascii');
 }
@@ -134,5 +136,9 @@ export function resolveAllowedUploadMime(
   declaredMime: string,
   buffer: Buffer
 ): string | null {
-  return resolveUploadMime(filename, declaredMime, buffer, sniffUploadMime);
+  // Mail programs send XML as plain text or octet-stream, so the content decides.
+  if (isEInvoiceXml(buffer)) return 'application/xml';
+  const mime = resolveUploadMime(filename, declaredMime, buffer, sniffUploadMime);
+  // Other XML has no page to show and no text to read.
+  return mime === 'application/xml' || mime === 'text/xml' ? null : mime;
 }

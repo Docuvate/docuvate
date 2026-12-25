@@ -6,6 +6,7 @@
  */
 export const SCHEMA_JSONB_ALLOWLIST = [
   { table: 'document_layout_ir', column: 'ir' },
+  { table: 'document_e_invoices', column: 'invoice' },
   { table: 'document_embeddings', column: 'embedding' },
   { table: 'document_text_chunks', column: 'embedding' },
   { table: 'tag_embedding_centroids', column: 'centroid' },

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type {
   DocumentRepresentationDto,
+  EInvoiceDto,
   ExtractedFactDto,
   ExtractedField,
   ExtractionBlock,
@@ -333,6 +334,16 @@ function parseExtractionImages(value: unknown): ExtractionImageIngestDto[] | und
   return out.length > 0 ? out : undefined;
 }
 
+/** The worker validates the invoice; this only guards against an answer of another shape. */
+function isEInvoice(value: unknown): value is EInvoiceDto {
+  return (
+    isRecord(value) &&
+    typeof value.number === 'string' &&
+    Array.isArray(value.lines) &&
+    [value.seller, value.buyer, value.payment, value.totals].every(isRecord)
+  );
+}
+
 function parseExtractionResultBody(value: unknown): ExtractionResult {
   const row = isRecord(value) ? value : {};
   const text = parseString(row.text);
@@ -349,6 +360,7 @@ function parseExtractionResultBody(value: unknown): ExtractionResult {
     text,
     fields: parseExtractedFields(row.fields),
     fieldSuggestions,
+    eInvoice: isEInvoice(row.eInvoice) ? row.eInvoice : null,
   };
   if (blocks) {
     result.blocks = blocks;

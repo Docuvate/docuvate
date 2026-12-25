@@ -601,9 +601,9 @@ export const cloudGuidesDe: CloudGuides = {
         bullets: [
           '**Beträge:** Ohne Tausenderpunkt kann die erste Ziffer fehlen, etwa 644,76 statt 1644,76. Prüfen Sie Beträge vor dem Bestätigen.',
           '**Fundstelle:** Docuvate markiert einen gelesenen Wert im Dokument. Kommt derselbe Wert mehrmals vor, kann die Markierung an der falschen Stelle sitzen.',
-          '**E-Rechnungen:** Die eingebetteten Daten von ZUGFeRD und Factur-X werden noch nicht ausgelesen, nur die sichtbare Seite.',
+          '**E-Rechnungen:** Docuvate liest ZUGFeRD ab Version 2, Factur-X und XRechnung. Bei ZUGFeRD 1.0 zählt nur die sichtbare Seite. Früher hochgeladene Rechnungen brauchen eine neue Analyse. E-Rechnungen ausstellen kann Docuvate nicht.',
           '**Am Anfang mehr Fragen:** Docuvate braucht einige bestätigte Beispiele, bevor es Labels vorschlägt und Werte sicher liest.',
-          '**Originale herunterladen:** In der App gibt es dafür noch keinen Knopf. Ihre Daten bekommen Sie als CSV. Brauchen Sie Ihre Dateien, schreiben Sie uns.',
+          '**Originale herunterladen:** Das geht im geöffneten Dokument, immer eine Datei auf einmal. Ihre Daten bekommen Sie als CSV. Brauchen Sie alle Dateien, schreiben Sie uns.',
         ],
       },
       {

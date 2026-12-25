@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: 2026 Thomas Faust
+// SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+/* The data of an e-invoice as label and text. The wording matches the page view the worker makes
+ * (apps/worker, invoice.typ). Amounts arrive as decimal strings, dates as yyyy-mm-dd. */
+import { showDate, showMoney } from '../lib/values.js';
+
+const decimal = (value, min = 0) =>
+  Number(value).toLocaleString('de-DE', { minimumFractionDigits: min, maximumFractionDigits: 6 });
+const percent = (value) => `${decimal(value)} %`;
+/** The currency is whatever the file says; one that is no code is shown behind the amount. */
+const money = (value, currency) =>
+  /^[A-Z]{3}$/.test(currency ?? '')
+    ? showMoney(Number(value), currency)
+    : `${decimal(value, 2)} ${currency ?? ''}`.trim();
+const nonzero = (value) => value !== null && Number(value) !== 0;
+const day = (iso) => iso && showDate(iso);
+const filled = (rows) => rows.filter((r) => r && r[1] !== null && r[1] !== '');
+
+export function partyLines(p) {
+  return {
+    name: p.name ?? '–',
+    address: [
+      p.tradingName,
+      ...p.street,
+      [p.postalCode, p.city].filter(Boolean).join(' '),
+      p.country === 'DE' ? null : p.country,
+    ].filter(Boolean),
+    details: filled([
+      ['USt-IdNr.', p.vatId],
+      ['Steuernummer', p.taxNumber],
+      ['Ansprechpartner', p.contact],
+      ['Telefon', p.phone],
+      ['E-Mail', p.email],
+    ]),
+  };
+}
+
+export const invoiceRows = (d) =>
+  filled([
+    ['Rechnungsnummer', d.number],
+    ['Rechnungsdatum', day(d.issueDate)],
+    ['Fällig am', day(d.dueDate)],
+    ['Lieferdatum', day(d.deliveryDate)],
+    ['Leistungszeitraum', [d.periodStart, d.periodEnd].filter(Boolean).map(day).join(' bis ')],
+    ['Bestellnummer', d.orderReference],
+    ['Vertragsnummer', d.contractReference],
+    ['Projektnummer', d.projectReference],
+    ['Käuferreferenz', d.buyerReference],
+    ['Bezug auf Rechnung', d.precedingInvoices.join(', ')],
+  ]);
+
+export function lineCells(line, currency) {
+  const { quantity, unit, unitPrice, priceQuantity, adjustment, vatRate, netAmount } = line;
+  const per =
+    priceQuantity !== null && Number(priceQuantity) !== 1 ? ` je ${decimal(priceQuantity)}` : '';
+  return {
+    details: [
+      line.description,
+      line.itemNumber && `Artikelnummer: ${line.itemNumber}`,
+      adjustment !== null &&
+        `${Number(adjustment) < 0 ? 'Rabatt' : 'Zuschlag'}: ${money(adjustment, currency)}`,
+    ].filter(Boolean),
+    quantity: quantity === null ? '' : [decimal(quantity), unit].filter(Boolean).join(' '),
+    // A price per unit may have more decimals than an amount, for example 0,0345 € per kWh.
+    unitPrice:
+      unitPrice === null
+        ? ''
+        : `${decimal(unitPrice, 2)}${currency === 'EUR' ? ' €' : currency ? ` ${currency}` : ''}${per}`,
+    vatRate: vatRate === null ? '' : percent(vatRate),
+    netAmount: netAmount === null ? '' : money(netAmount, currency),
+  };
+}
+
+/** From the lines to the amount due; the third entry marks the totals that stand out. */
+export function sumRows(d) {
+  const t = d.totals;
+  const taxes = d.taxes.length
+    ? d.taxes.map((x) => [
+        'Umsatzsteuer' +
+          (x.rate === null ? '' : ` ${percent(x.rate)}`) +
+          (d.taxes.length > 1 && x.basis !== null ? ` auf ${money(x.basis, d.currency)}` : ''),
+        x.amount,
+      ])
+    : [['Umsatzsteuer', t.vat]];
+  return filled([
+    d.adjustments.length > 0 && ['Summe der Positionen', t.linesNet],
+    ...d.adjustments.map((a) => [
+      a.reason ?? (a.charge ? 'Zuschlag' : 'Rabatt'),
+      a.charge ? a.amount : String(-Number(a.amount)),
+    ]),
+    ['Nettobetrag', t.net],
+    ...taxes,
+    ['Gesamtbetrag', t.gross, true],
+    nonzero(t.prepaid) && ['Bereits gezahlt', t.prepaid],
+    nonzero(t.rounding) && ['Rundung', t.rounding],
+    t.due !== t.gross && ['Zu zahlen', t.due, true],
+  ]).map(([label, value, strong]) => [label, money(value, d.currency), !!strong]);
+}
+
+export function paymentRows(d) {
+  const p = d.payment;
+  return filled([
+    ['Zahlungsart', p.means],
+    ['Zahlungsempfänger', d.payee],
+    ['Kontoinhaber', p.accountName],
+    ['IBAN', p.iban && p.iban.replace(/(.{4})(?=.)/g, '$1 ')],
+    ['BIC', p.bic],
+    ['Verwendungszweck', p.reference],
+    ['Mandatsreferenz', p.mandateReference],
+    ...p.cashDiscounts.map((c) => [
+      'Skonto',
+      percent(c.percent) +
+        (c.until ? ` bis ${day(c.until)}` : ` innerhalb von ${c.days} Tagen`) +
+        (c.basis === null ? '' : ` auf ${money(c.basis, d.currency)}`),
+    ]),
+    ['Zahlungsbedingungen', p.terms],
+  ]);
+}

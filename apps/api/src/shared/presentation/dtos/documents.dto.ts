@@ -297,6 +297,11 @@ export class DocumentResponseDto implements DocumentDto {
   })
   layoutIrAvailable?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'True for an e-invoice (fetch its data via GET /documents/:id/e-invoice).',
+  })
+  eInvoiceAvailable?: boolean;
+
   @ApiPropertyOptional({ type: DocumentExtractionSummaryDto })
   extraction?: DocumentExtractionSummaryDto;
 }

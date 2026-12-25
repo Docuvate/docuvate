@@ -10,10 +10,12 @@ export * from './audit.js';
 export * from './field-roles.js';
 export * from './marketplace.js';
 export * from './setup.js';
+export * from './e-invoice.js';
 import type { CursorListResponse } from './cursor-list.js';
 import type { ConnectorSourceScopeDto } from './connector-source-scope.js';
 export type { SavedDocumentViewFieldFilterDto } from './saved-view-field-filter.js';
 import type { SavedDocumentViewFieldFilterDto } from './saved-view-field-filter.js';
+import type { EInvoiceDto } from './e-invoice.js';
 import type { ExtractedFactDto } from './extracted-facts.js';
 import type { RecognizedFieldExtractionAttemptDto } from './field-extraction-attempt.js';
 
@@ -326,6 +328,8 @@ export interface ExtractionResult {
   extractedFacts?: ExtractedFactDto[];
   /** Per-page orientation applied before OCR; persisted as document_page_transforms. */
   pageTransforms?: Array<{ page: number; rotationQuarterTurns: 0 | 1 | 2 | 3 }>;
+  /** Read from the file's XML; null: the file holds none. Absent: this run did not look for one. */
+  eInvoice?: EInvoiceDto | null;
 }
 
 /** Document GET/API extraction payload (no internal worker fields). */
@@ -641,6 +645,8 @@ export interface DocumentDto {
   ownerLine?: string | null;
   /** True when persisted layout IR exists (list convenience; detail also uses extraction.layoutIrAvailable). */
   layoutIrAvailable?: boolean;
+  /** True for an e-invoice; its data is at GET /documents/:id/e-invoice. */
+  eInvoiceAvailable?: boolean;
 }
 
 export interface DocumentListLibraryUiDto {

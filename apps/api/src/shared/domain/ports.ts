@@ -12,6 +12,7 @@ import type {
   DuplicateCandidateSource,
   DuplicateDetectionMode,
   DuplicateFeatureVector,
+  EInvoiceDto,
   ExtractedField,
   ExtractionBlock,
   ExtractionResult,
@@ -121,6 +122,7 @@ export interface DocumentRepository {
       thumbnailStorageKey: string;
     }[]
   ): Promise<void>;
+  findEInvoiceForUser(id: string, userId: string): Promise<EInvoiceDto | null>;
   findLayoutIrForUser(id: string, userId: string): Promise<Record<string, unknown> | null>;
   updateForUser(id: string, userId: string, patch: DocumentUpdatePatch): Promise<DocumentEntity>;
   deleteForUser(id: string, userId: string): Promise<DocumentEntity>;

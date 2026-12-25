@@ -6,6 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from docuvate_worker.domain.e_invoice import EInvoice
+
 if TYPE_CHECKING:
     from docuvate_worker.domain.cpu_pipeline.contracts import CpuPipelineExtractionArtifacts
     from docuvate_worker.domain.exact_fact_index.types import ExtractedFact
@@ -59,3 +61,5 @@ class ExtractionResult:
     images: list[ExtractedDocumentImage] | None = None
     # page (1-based) → clockwise quarter turns applied before OCR
     page_transforms: tuple[tuple[int, int], ...] | None = None
+    # Structured data when the document is an e-invoice
+    e_invoice: EInvoice | None = None

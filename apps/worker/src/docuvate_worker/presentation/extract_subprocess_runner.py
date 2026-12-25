@@ -17,6 +17,7 @@ import traceback
 from typing import Any
 
 from docuvate_worker.application.extract import extract_document
+from docuvate_worker.domain.e_invoice import EInvoice
 from docuvate_worker.domain.embedding_density.schemas import EmbeddingDensityStatePayload
 from docuvate_worker.domain.extract_errors import (
     CHILD_KILLED_ERROR_TYPE,
@@ -134,6 +135,9 @@ def extraction_result_from_wire(payload: dict[str, Any]) -> ExtractionResult:
         extracted_facts=None,
         preview_pdf=preview_pdf,
         images=images,
+        e_invoice=(
+            EInvoice.model_validate(payload["e_invoice"]) if payload.get("e_invoice") else None
+        ),
     )
 
 
@@ -171,6 +175,7 @@ def extraction_result_to_wire(result: ExtractionResult) -> dict[str, Any]:
         "layout_ir": result.layout_ir,
         "layout_reconstruction_reliable": result.layout_reconstruction_reliable,
         "layout_unreliable_reason": result.layout_unreliable_reason,
+        "e_invoice": result.e_invoice.model_dump() if result.e_invoice else None,
         "preview_pdf_base64": (
             base64.b64encode(result.preview_pdf).decode("ascii") if result.preview_pdf else None
         ),

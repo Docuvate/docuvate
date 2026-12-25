@@ -8487,6 +8487,85 @@
         ]
       }
     },
+    "/documents/{id}/e-invoice": {
+      "get": {
+        "operationId": "getDocumentEInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EInvoiceResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Structured data of an e-invoice (ZUGFeRD, Factur-X, XRechnung)",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
     "/documents/{id}/extraction-images/{imageId}/thumbnail": {
       "get": {
         "operationId": "documentExtractionImageThumbnail",
@@ -19907,6 +19986,10 @@
             "type": "boolean",
             "description": "True when persisted layout IR exists (list convenience)."
           },
+          "eInvoiceAvailable": {
+            "type": "boolean",
+            "description": "True for an e-invoice (fetch its data via GET /documents/:id/e-invoice)."
+          },
           "extraction": {
             "$ref": "#/components/schemas/DocumentExtractionSummaryDto"
           }
@@ -20153,6 +20236,465 @@
         "required": [
           "documentId",
           "stackId"
+        ]
+      },
+      "EInvoiceAdjustmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "charge": {
+            "type": "boolean"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "charge",
+          "amount",
+          "reason"
+        ]
+      },
+      "EInvoiceCashDiscountResponseDto": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "string"
+          },
+          "days": {
+            "type": "number"
+          },
+          "until": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last day, counted from the invoice date."
+          },
+          "basis": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "percent",
+          "days",
+          "until",
+          "basis"
+        ]
+      },
+      "EInvoiceLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "itemNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitPrice": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceQuantity": {
+            "type": "string",
+            "nullable": true,
+            "description": "The quantity the unit price is for, when it is not one."
+          },
+          "adjustment": {
+            "type": "string",
+            "nullable": true,
+            "description": "Discounts (negative) and surcharges of the line, already part of the net amount."
+          },
+          "netAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "vatRate": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "itemNumber",
+          "quantity",
+          "unit",
+          "unitPrice",
+          "priceQuantity",
+          "adjustment",
+          "netAmount",
+          "vatRate"
+        ]
+      },
+      "EInvoicePartyResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "tradingName": {
+            "type": "string",
+            "nullable": true
+          },
+          "street": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "postalCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "vatId": {
+            "type": "string",
+            "nullable": true
+          },
+          "taxNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "contact": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "tradingName",
+          "street",
+          "postalCode",
+          "city",
+          "country",
+          "vatId",
+          "taxNumber",
+          "contact",
+          "phone",
+          "email"
+        ]
+      },
+      "EInvoicePaymentResponseDto": {
+        "type": "object",
+        "properties": {
+          "means": {
+            "type": "string",
+            "nullable": true
+          },
+          "iban": {
+            "type": "string",
+            "nullable": true
+          },
+          "bic": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountName": {
+            "type": "string",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "mandateReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "terms": {
+            "type": "string",
+            "nullable": true
+          },
+          "cashDiscounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceCashDiscountResponseDto"
+            }
+          }
+        },
+        "required": [
+          "means",
+          "iban",
+          "bic",
+          "accountName",
+          "reference",
+          "mandateReference",
+          "terms",
+          "cashDiscounts"
+        ]
+      },
+      "EInvoiceResponseDto": {
+        "type": "object",
+        "properties": {
+          "syntax": {
+            "enum": [
+              "cii",
+              "ubl"
+            ],
+            "type": "string"
+          },
+          "container": {
+            "enum": [
+              "pdf",
+              "xml"
+            ],
+            "type": "string",
+            "description": "pdf: the XML is embedded in a PDF; xml: the file itself is the invoice."
+          },
+          "guideline": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile": {
+            "type": "string",
+            "nullable": true
+          },
+          "typeCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "typeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "number": {
+            "type": "string"
+          },
+          "issueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "periodStart": {
+            "type": "string",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "buyerReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "contractReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "precedingInvoices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seller": {
+            "$ref": "#/components/schemas/EInvoicePartyResponseDto"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/EInvoicePartyResponseDto"
+          },
+          "payee": {
+            "type": "string",
+            "nullable": true
+          },
+          "payment": {
+            "$ref": "#/components/schemas/EInvoicePaymentResponseDto"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceLineResponseDto"
+            }
+          },
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceAdjustmentResponseDto"
+            }
+          },
+          "taxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceTaxResponseDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/EInvoiceTotalsResponseDto"
+          },
+          "attachments": {
+            "description": "Names of files embedded in the XML.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "syntax",
+          "container",
+          "guideline",
+          "profile",
+          "typeCode",
+          "typeName",
+          "number",
+          "issueDate",
+          "dueDate",
+          "deliveryDate",
+          "periodStart",
+          "periodEnd",
+          "currency",
+          "buyerReference",
+          "orderReference",
+          "contractReference",
+          "projectReference",
+          "precedingInvoices",
+          "notes",
+          "seller",
+          "buyer",
+          "payee",
+          "payment",
+          "lines",
+          "adjustments",
+          "taxes",
+          "totals",
+          "attachments"
+        ]
+      },
+      "EInvoiceTaxResponseDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "rate": {
+            "type": "string",
+            "nullable": true
+          },
+          "basis": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "exemptionReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "category",
+          "rate",
+          "basis",
+          "amount",
+          "exemptionReason"
+        ]
+      },
+      "EInvoiceTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "linesNet": {
+            "type": "string",
+            "nullable": true
+          },
+          "net": {
+            "type": "string",
+            "nullable": true
+          },
+          "vat": {
+            "type": "string",
+            "nullable": true
+          },
+          "gross": {
+            "type": "string",
+            "nullable": true
+          },
+          "prepaid": {
+            "type": "string",
+            "nullable": true
+          },
+          "rounding": {
+            "type": "string",
+            "nullable": true
+          },
+          "due": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "linesNet",
+          "net",
+          "vat",
+          "gross",
+          "prepaid",
+          "rounding",
+          "due"
         ]
       },
       "EncoderReindexProgressDto": {

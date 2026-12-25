@@ -7,6 +7,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from docuvate_worker.domain.e_invoice import EInvoice
 from docuvate_worker.domain.label_automation_policy import (
     LabelAutoAssignPreset,
     LabelSuggestionPreset,
@@ -223,6 +224,7 @@ class ExtractResponse(BaseModel):
     page_transforms: list[PageTransformModel] = Field(
         default_factory=list, serialization_alias="pageTransforms"
     )
+    e_invoice: EInvoice | None = Field(default=None, serialization_alias="eInvoice")
 
 
 class BuildFactsFromTextRequest(BaseModel):

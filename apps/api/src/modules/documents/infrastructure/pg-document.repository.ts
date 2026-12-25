@@ -3,6 +3,7 @@
 import {
   dedupeExtractedFields,
   type DocumentListQuery,
+  type EInvoiceDto,
   type ExtractionResult,
 } from '@docuvate/contracts';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -61,6 +62,7 @@ const LIST_SELECT = `
     ${cursorTimestampSql('d.created_at')} AS cursor_created_at,
     d.document_date::text AS cursor_document_date,
     EXISTS (SELECT 1 FROM document_layout_ir li WHERE li.document_id = d.id) AS layout_ir_available,
+    EXISTS (SELECT 1 FROM document_e_invoices ei WHERE ei.document_id = d.id) AS e_invoice_available,
     (
       SELECT dfv.value_text
       FROM document_field_values dfv
@@ -530,6 +532,15 @@ export class PgDocumentRepository implements DocumentRepository {
           await upsertLayoutIrPages(client, id, parseLayoutIrPagesJson(result.layoutIr.pages));
         }
       }
+      if (result.eInvoice !== undefined) {
+        await client.query(`DELETE FROM document_e_invoices WHERE document_id = $1`, [id]);
+        if (result.eInvoice) {
+          await client.query(
+            `INSERT INTO document_e_invoices (document_id, invoice) VALUES ($1, $2::jsonb)`,
+            [id, JSON.stringify(result.eInvoice)]
+          );
+        }
+      }
       if (userId) {
         await replaceDocumentExtractionFields(
           client,
@@ -567,6 +578,17 @@ export class PgDocumentRepository implements DocumentRepository {
     } finally {
       client.release();
     }
+  }
+
+  async findEInvoiceForUser(id: string, userId: string): Promise<EInvoiceDto | null> {
+    const result = await this.pool.query<{ invoice: EInvoiceDto }>(
+      `SELECT ei.invoice
+       FROM document_e_invoices ei
+       INNER JOIN documents d ON d.id = ei.document_id
+       WHERE ei.document_id = $1 AND d.user_id = $2`,
+      [id, userId]
+    );
+    return result.rows.at(0)?.invoice ?? null;
   }
 
   async findLayoutIrForUser(id: string, userId: string): Promise<Record<string, unknown> | null> {

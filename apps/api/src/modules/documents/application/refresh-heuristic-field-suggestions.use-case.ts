@@ -28,6 +28,14 @@ export class RefreshHeuristicFieldSuggestionsUseCase {
     if (!doc?.extraction?.text.trim()) {
       return;
     }
+    // An e-invoice states these values itself; its analysis has already stored them.
+    if (doc.eInvoiceAvailable) {
+      await this.documents.setHeuristicFieldExtractorVersion(
+        documentId,
+        HEURISTIC_FIELD_EXTRACTOR_VERSION
+      );
+      return;
+    }
     const text = doc.extraction.text.trim();
     const suggestions = await fetchWorkerHeuristicFieldSuggestions(text);
     const existing = doc.extraction.fields;

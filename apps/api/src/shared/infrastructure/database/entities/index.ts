@@ -25,6 +25,7 @@ import { CorrectionPropagatedAssignmentEntity } from './correction-propagated-as
 import { DashboardWidgetsEntity } from './dashboard-widgets.entity.js';
 import { DocumentDuplicateCandidatesEntity } from './document-duplicate-candidates.entity.js';
 import { DocumentDuplicateStacksEntity } from './document-duplicate-stacks.entity.js';
+import { DocumentEInvoicesEntity } from './document-e-invoices.entity.js';
 import { DocumentEmbeddingsEntity } from './document-embeddings.entity.js';
 import { DocumentExtractionBlocksEntity } from './document-extraction-blocks.entity.js';
 import { DocumentExtractionImagesEntity } from './document-extraction-images.entity.js';
@@ -125,6 +126,7 @@ export const TYPEORM_ENTITIES = [
   DocumentExtractionBlocksEntity,
   DocumentExtractionImagesEntity,
   DocumentFieldValuesEntity,
+  DocumentEInvoicesEntity,
   DocumentLayoutIrEntity,
   DocumentLayoutIrPagesEntity,
   DocumentRecognizedFieldExtractionAttemptEntity,
