@@ -158,7 +158,7 @@ describe('ML pipeline profiles (integration)', () => {
       `UPDATE ml_pipeline_state SET active_revision = 0, candidate_revision = NULL,
          candidate_mode = 'off'`
     );
-    for (const id of [admin, alice, bob]) {
+    for (const id of [admin, alice, bob, 'ml-carol']) {
       await pool.query(
         `INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
          VALUES ($1, $1, $1 || '@example.com', true, now(), now()) ON CONFLICT DO NOTHING`,
@@ -344,6 +344,52 @@ describe('ML pipeline profiles (integration)', () => {
     expect(exemplars[0]?.position).toMatchObject({ page: 1 });
     expect(await repository.exemplars(bob, ['total'], randomUUID(), 50)).toEqual([]);
     expect(await repository.exemplars(alice, ['total'], documentId, 50)).toEqual([]);
+  });
+
+  it('takes examples from the documents most like this one, not from the newest', async () => {
+    const documents = new PgDocumentRepository(pool);
+    const carol = 'ml-carol';
+    const add = async (sender: string, value: string) => {
+      const id = randomUUID();
+      await pool.query(
+        `INSERT INTO documents (id, user_id, filename, title, mime_type, storage_key, status)
+         VALUES ($1, $2, 'a.pdf', $3, 'application/pdf', 'k', 'ready')`,
+        [id, carol, value]
+      );
+      await documents.saveExtraction(id, {
+        text: `${sender} Rechnung Betrag ${value}`,
+        fields: [{ key: 'global:total', value, userConfirmed: true }],
+        blocks: [{ page: 1, x: 0.5, y: 0.5, width: 0.1, height: 0.02, text: value }],
+      });
+      await new PgExtractionFieldFeedbackRepository(pool).upsertConfirmations(carol, [
+        {
+          documentId: id,
+          fieldKey: 'global:total',
+          value,
+          labelTagIds: [],
+          fieldTagId: null,
+          position: {
+            source: 'user_region',
+            page: 1,
+            docCharStart: null,
+            docCharEnd: null,
+            blockIndexes: [],
+            bbox: { x0: 0.5, y0: 0.5, x1: 0.6, y1: 0.52 },
+          },
+        },
+      ]);
+      return id;
+    };
+    const target = await add('Stadtwerke Musterstadt Kundenservice', '1,00');
+    await add('Stadtwerke Musterstadt Kundenservice', '2,00');
+    // Newer, but from other senders.
+    await add('Bäckerei Sonnenschein Backwaren', '3,00');
+    await add('Autohaus Nordlicht Werkstatt', '4,00');
+
+    const [best, ...rest] = await repository.exemplars(carol, ['total'], target, 1);
+    expect(rest).toEqual([]);
+    expect(best.value).toBe('2,00');
+    expect(await repository.exemplars(carol, ['total'], target, 50)).toHaveLength(3);
   });
 
   it('a new extraction never removes or replaces confirmed values', async () => {

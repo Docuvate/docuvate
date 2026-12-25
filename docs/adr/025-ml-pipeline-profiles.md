@@ -54,6 +54,12 @@ paths stay for comparison and for stored profiles that name them.
   and the comparison with up to three values a person confirmed in other documents.
 - It needs no E5 vectors. E5 was measured as an extra input and brought nothing on unseen fields.
 - `not in the document` competes as an answer of its own.
+- The confirmed examples come from the documents most like the one being read, not from the newest
+  ones: shared words, rare ones counting most, out of the 40 latest confirmed documents per field.
+  In a simulated archive with papers of many senders in mixed order this raised right answers from
+  about 65 % to about 75 % with the same model; wrong ones went from about 2 % to between 2 % and
+  3 %. The Legacy ranker keeps the newest examples: on real papers its wrong answers nearly doubled
+  with this choice.
 - The limit for accepting a value comes from document sources held out of training. A field name the
   model does not know is only suggested unless a confirmed example exists.
 - Weights are 0.7 MB of JSON with checksum. `DATA_SOURCES.md` next to them carries the attribution.
