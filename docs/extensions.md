@@ -105,14 +105,17 @@ available stays out of the menu) and optionally `versions(ctx) -> Promise<[{ lab
 (its lines under “Version” in the settings), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
 for the error keys of its API) and `startPage(ctx) -> Promise<mount | null>`, a
 page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx` is
-`{ api, toast, ask, user, errorText, select, number, toggle }`; `select({ 'aria-label', value, set, options })`,
-`number({ label, value, set, min, max, unit, unlimited })` and `toggle({ label, on, set })` return an element
-with the app's dropdown, number field and switch, which shows the change itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
+`{ api, toast, ask, user, errorText, nav, select, number, date, toggle }`; `nav(path)` opens a page of the app; `select({ 'aria-label', value, set, options })`,
+`number({ label, value, set, min, max, unit, unlimited })`, `date({ label, value, set })` (days as
+`2026-12-31`) and `toggle({ label, on, set })` return an element
+with the app's dropdown, number field, date field and switch, which shows the change itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
 app's React.
 
 `documentSections` and `schemaSections` have the same shape without `scope`. They appear as
 sections in the panel of a document, where a `<dl class="kv props">` lines up with the other rows, and as tabs of a schema, and their `ctx` also has `documentId` or
-`schemaId`. `beforeDelete(documentIds, { api }) -> Promise<string | null>` returns a sentence when the
+`schemaId`. `pages` (`{ id, label, icon, words?, mount, available? }`) are pages of their own at
+`/<id>`, with an entry in the menu and in the search, which also finds them by `words`; an `id` the
+app uses itself has no effect. `beforeDelete(documentIds, { api }) -> Promise<string | null>` returns a sentence when the
 documents cannot be deleted; the app shows it instead of asking. The API still decides.
 
 ## Database migrations

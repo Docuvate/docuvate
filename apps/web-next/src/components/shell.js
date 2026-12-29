@@ -107,6 +107,7 @@ export function Sidebar() {
       <${NavLink} to="overview" icon="layout-dashboard" on=${area === 'overview'}>Übersicht</${NavLink}>
       <${NavLink} to=${documentsPath(S.settings)} icon="files" on=${area === 'documents'} n=${S.docs.length}>Dokumente</${NavLink}>
       <${NavLink} to="tasks" icon="circle-help" on=${area === 'tasks'} n=${S.open.length}>Aufgaben</${NavLink}>
+      ${S.pages.map((p) => html`<${NavLink} key=${p.id} to=${p.id} icon=${p.icon} on=${area === p.id}>${p.label}</${NavLink}>`)}
       <hr />
       ${Fold('automations', 'workflow', 'Automationen', sumOf('automation'))}
       ${fold === 'automations' ? html`<div data-tour="autos">${List(S.automations, 'automation', 'automations', 'Alle Automationen', 'workflow')}</div>` : null}
@@ -159,6 +160,7 @@ export function Palette() {
     ['Daten', 'table-2', () => nav('data'), 'export exportieren csv excel tabelle'],
     ['Kalender', 'calendar-days', () => nav('deadlines'), 'fristen termine zahlungen'],
     ['Agenten', 'sparkles', () => nav('agents'), 'ki assistent mcp'],
+    ...S.pages.map((p) => [p.label, p.icon, () => nav(p.id), p.words ?? '']),
     ...STRUCTURE.map(([id, name, icon]) => [name, icon, () => nav(id), STRUCTURE_WORDS[id]]),
     [
       'Thema wechseln',

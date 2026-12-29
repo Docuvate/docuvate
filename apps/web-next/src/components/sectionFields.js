@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { html } from '../lib/html.js';
+import { DateField } from './dateField.js';
 import { Switch } from './kit.js';
 import { NumberField } from './numberField.js';
 import { Select } from './select.js';
@@ -22,7 +23,7 @@ function Own({ as: T, prop, set, ...p }) {
   />`;
 }
 
-/** `select(props)`, `number(props)` and `toggle(props)` return an element for `box`; `stop()` ends all. */
+/** `select(props)`, `number(props)`, `date(props)` and `toggle(props)` return an element for `box`; `stop()` ends all. */
 export function sectionFields(box) {
   const all = new Map();
   const end = (node) => {
@@ -47,6 +48,7 @@ export function sectionFields(box) {
   return {
     select: field(Select, 'value'),
     number: field(NumberField, 'value'),
+    date: field(DateField, 'value'),
     toggle: field(Switch, 'on'),
     stop() {
       watch.disconnect();

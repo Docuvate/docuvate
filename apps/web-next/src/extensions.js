@@ -6,15 +6,17 @@
  *     available?(ctx) -> Promise<boolean>: leave the section out while its feature is not set up
  *   documentSections?, schemaSections?: the same without `scope`, in the properties of a document and
  *     as tabs of a schema; their ctx also has `documentId` or `schemaId`
+ *   pages?: [{ id, label, icon, words?, mount, available? }]: pages at `/<id>` with a place in the menu;
+ *     `words` are more words the search finds them by
  *   beforeDelete?: (documentIds, ctx) => Promise<string | null>: why they cannot be deleted right now
  *   versions?: (ctx) => Promise<[{ label, version, revision }]>: its lines under „Version“ in the settings
  *   workspaceLabel?: (ctx) => Promise<string | null>
  *   errorTexts?: { key: text } for the error keys of its API
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
  *     `close()` to go on to the app and `signOut()`
- * `ctx` is { api, toast, user, errorText }; sections also get `ask` and the app's fields
- * as elements: `select(props)`, `number(props)` and `toggle(props)` (props as in components/select.js,
- * components/numberField.js and `Switch` in components/kit.js). Sections draw into their own container, so an extension needs no
+ * `ctx` is { api, toast, user, errorText }; sections also get `ask`,
+ * `nav(path)` and the app's fields as elements: `select(props)`, `number(props)`,
+ * `date(props)` and `toggle(props)` (props as in components/select.js, components/numberField.js, components/dateField.js and `Switch` in components/kit.js). Sections draw into their own container, so an extension needs no
  * access to this app's React. */
 const BASE = import.meta.env?.BASE_URL ?? '/';
 

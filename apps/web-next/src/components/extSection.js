@@ -7,7 +7,9 @@ import { api } from '../api/client.js';
 import { availableSections, loadWebExtension } from '../extensions.js';
 import { errorText } from '../i18n.js';
 import { html } from '../lib/html.js';
+import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
+import { Page } from './kit.js';
 import { sectionFields } from './sectionFields.js';
 
 /** One section. `about` says what it is about, for example `{ documentId }`; it is part of `ctx`. */
@@ -24,6 +26,7 @@ export function ExtSection({ section, about }) {
       ask: A.ask,
       user: S.user,
       errorText,
+      nav,
       ...fields,
     });
     return () => {
@@ -34,19 +37,25 @@ export function ExtSection({ section, about }) {
   return html`<div ref=${box}></div>`;
 }
 
-/** The sections an extension has for one place (`documentSections`, `schemaSections`). */
-export function useExtSections(place) {
-  const { S } = useApp();
-  const [sections, setSections] = useState([]);
+/** A page of the extension, at its own address and in the menu. */
+export const ExtPage = ({ page }) =>
+  html`<${Page} crumbs=${[{ t: page.label }]}><${ExtSection} section=${page} /></${Page}>`;
+
+/** What an extension has for one place; `null` until that is known. */
+export function useExtension(place, user) {
+  const [sections, setSections] = useState(null);
   useEffect(() => {
     let alive = true;
     loadWebExtension()
-      .then((m) => availableSections(m?.[place] ?? [], { api, user: S.user }))
+      .then((m) => availableSections(m?.[place] ?? [], { api, user }))
       .then((found) => alive && setSections(found))
-      .catch(() => {});
+      .catch(() => alive && setSections([]));
     return () => {
       alive = false;
     };
   }, [place]);
   return sections;
 }
+
+/** The sections an extension has for `documentSections` or `schemaSections`. */
+export const useExtSections = (place) => useExtension(place, useApp().S.user) ?? [];
