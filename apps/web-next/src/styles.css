@@ -271,6 +271,10 @@ button.chip:hover {
   background: var(--dv-color-bg-raised);
   flex: none;
 }
+/* The title gives way, the actions never leave the window. */
+.edhead > span:last-child {
+  flex: none;
+}
 .edhead h2 {
   margin: 0;
   font-size: var(--dv-font-size-sm);
@@ -1007,18 +1011,32 @@ button.chip:hover {
   height: 16px;
   background: var(--dv-color-border-subtle);
 }
+/* One line at every width: only the hint gives way. */
+.status > * {
+  flex: none;
+  white-space: nowrap;
+}
 .status .icon {
   width: var(--dv-control-inline-target);
   height: var(--dv-control-inline-target);
 }
+.status .btn.sm {
+  height: var(--dv-control-height-xs);
+  min-height: 0;
+}
 .status .select {
   width: auto;
 }
+.status .zoom {
+  min-width: 40px;
+  text-align: center;
+}
 .status .r {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--dv-space-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .proc {
   display: flex;
@@ -1481,27 +1499,39 @@ form.srow > :last-child .select {
     flex: 1;
   }
   .edhead > span:last-child {
+    flex: 0 1 auto;
     flex-wrap: wrap;
   }
+  .proc {
+    flex-wrap: wrap;
+  }
+  .proc > .stages + span {
+    flex: 1 1 260px;
+  }
   .status {
+    height: var(--dv-control-touch-target);
     gap: var(--dv-space-2xs);
   }
-  .status > * {
-    flex: none;
+  .status .icon {
+    width: var(--dv-control-height-sm);
+    height: var(--dv-control-touch-target);
+  }
+  .status > .select {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .edhead .btn svg,
   .edhead > .muted,
   .edhead > .badge,
   .status .btn,
+  .status .sep,
+  .status .zoom,
+  .status .num > span,
   .status .r {
     display: none;
   }
   .rtabs {
     overflow-x: auto;
-  }
-  .status .num {
-    white-space: nowrap;
-    width: auto !important;
   }
 }
 

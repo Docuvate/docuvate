@@ -665,7 +665,7 @@ export function Editor({ docId, focusKey }) {
     <div class="edhead">
       <${IconBtn} n="menu" label="Menü öffnen" class="only-s" onClick=${() => A.setNavOpen(true)} />
       <a class="icon" href=${BASE + documentsPath(S.settings)} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
-      <h2>${doc.title}</h2><${StateBadge} state=${doc.state} />
+      <h2 title=${doc.title}>${doc.title}</h2><${StateBadge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<${Badge} tone="warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</${Badge}>` : null}
       <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
         setSel(null);
@@ -989,9 +989,9 @@ export function Editor({ docId, focusKey }) {
         rep === 'invoice'
           ? null
           : html`<span class="sep"></span>
-      <${IconBtn} n="chevron-left" s=${14} label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)} /><span class="num">Seite ${pg} von ${source.count}</span><${IconBtn} n="chevron-right" s=${14} label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)} />
+      <${IconBtn} n="chevron-left" s=${14} label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)} /><span class="num"><span>Seite </span>${pg} von ${source.count}</span><${IconBtn} n="chevron-right" s=${14} label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)} />
       <span class="sep"></span>
-      <${IconBtn} n="minus" s=${14} label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))} /><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><${IconBtn} n="plus" s=${14} label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))} />
+      <${IconBtn} n="minus" s=${14} label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))} /><span class="num zoom">${zoom} %</span><${IconBtn} n="plus" s=${14} label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))} />
       <${Btn} kind="sm ghost" onClick=${() => fit('page')}>Ganze Seite</${Btn}><${Btn} kind="sm ghost" onClick=${() => fit('width')}>Seitenbreite</${Btn}>`
       }
       <span class="r muted">${saving ? 'Speichert … · ' : ''}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : marking ? 'Wort anklicken oder Bereich ziehen' : ''}</span>

@@ -350,6 +350,40 @@ export class PgGlobalSearchRepository {
     return { exact: toRanks(exact), phrase: toRanks(phrase) };
   }
 
+  /**
+   * Of the given documents those that contain the query as typed. All get the same rank: the leg
+   * separates them from documents that share only some words and leaves their own order alone.
+   */
+  private async findLiteralMatches(
+    userId: string,
+    q: string,
+    documentIds: string[]
+  ): Promise<RankedItem[]> {
+    const variants = searchTextVariants(q)
+      .map((variant) => variant.toLowerCase())
+      .filter((variant) => variant.length >= EXACT_TITLE_PHRASE_MIN_LENGTH);
+    if (variants.length === 0 || documentIds.length === 0) return [];
+    const { rows } = await this.pool.query<{ id: string }>(
+      `SELECT d.id
+       FROM documents d
+       WHERE d.user_id = $1
+         AND d.id = ANY($2::uuid[])
+         AND EXISTS (
+           SELECT 1
+           FROM unnest($3::text[]) AS v(term)
+           WHERE strpos(lower(d.title), v.term) > 0
+              OR strpos(lower(d.filename), v.term) > 0
+              OR strpos(lower(d.extracted_text), v.term) > 0
+              OR EXISTS (
+                SELECT 1 FROM document_field_values f
+                WHERE f.document_id = d.id AND strpos(lower(f.value_text), v.term) > 0
+              )
+         )`,
+      [userId, documentIds, variants]
+    );
+    return rows.map((row) => ({ id: row.id, rank: 1 }));
+  }
+
   private async searchDocuments(
     userId: string,
     q: string,
@@ -472,6 +506,14 @@ export class PgGlobalSearchRepository {
       { items: chunkFtsList, weight: SEARCH_LEG_WEIGHTS.chunkFullText },
       { items: fieldLeg.ranks, weight: SEARCH_LEG_WEIGHTS.fieldValue },
     ];
+    lexicalLegs.push({
+      items: await this.findLiteralMatches(
+        userId,
+        q,
+        idsByFusedScore(reciprocalRankFusion(lexicalLegs))
+      ),
+      weight: SEARCH_LEG_WEIGHTS.literal,
+    });
     let fused = reciprocalRankFusion(lexicalLegs);
 
     if (
@@ -576,8 +618,13 @@ export class PgGlobalSearchRepository {
     const snippets = new Map<string, { fieldLabel: string; valueText: string }>();
     const scored = new Map<string, number>();
 
+    const literal = q.trim().toLowerCase();
     const register = (documentId: string, fieldLabel: string, valueText: string, score: number) => {
-      const boosted = score >= 0.999 ? Math.max(score, 4) : score;
+      // The value that holds the whole query explains the hit better than one that shares a word.
+      const whole =
+        literal.length >= EXACT_TITLE_PHRASE_MIN_LENGTH &&
+        valueText.toLowerCase().includes(literal);
+      const boosted = whole ? 5 : score >= 0.999 ? Math.max(score, 4) : score;
       const prev = scored.get(documentId) ?? 0;
       if (boosted >= prev) {
         scored.set(documentId, boosted);

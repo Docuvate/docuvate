@@ -60,6 +60,25 @@ async function open(page: Page, route: string): Promise<void> {
   await expect(page.locator('.main')).toBeVisible({ timeout: 30_000 });
 }
 
+/** What sticks out of the bar below the document or lies under the mascot. */
+function outsideOfStatusBar(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const bar = document.querySelector('.status');
+    const mascot = document.querySelector('.masc');
+    if (!bar || !mascot) return ['no bar or no mascot'];
+    const { top, bottom } = bar.getBoundingClientRect();
+    const right = mascot.getBoundingClientRect().left;
+    return [...bar.children]
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        return (
+          box.width > 0 && (box.top < top || box.bottom > bottom + 1 || box.right > right + 1)
+        );
+      })
+      .map((el) => el.getAttribute('aria-label') ?? el.textContent ?? '');
+  });
+}
+
 for (const view of VIEWS) {
   test(`pages render without errors, side scrolling or weak contrast (${view.name})`, async ({
     page,
@@ -203,6 +222,14 @@ test('a title and a value entered by a person stay after a reload', async ({ pag
     await page.reload();
     await expect(page.getByLabel('Titel', { exact: true })).toHaveValue(`Titel ${mark}`);
     await expect(page.getByText('05.12.2026').first()).toBeVisible();
+
+    for (const width of [1440, 1024, 390, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(page.getByRole('button', { name: 'Dokument löschen' })).toBeInViewport({
+        ratio: 1,
+      });
+      expect(await outsideOfStatusBar(page), `bar below the document at ${width}px`).toEqual([]);
+    }
   } finally {
     const headers = { origin: webOrigin };
     await request.delete(`${apiBase}/v1/extraction-schemas/${schemaId}`, { headers });

@@ -9,6 +9,7 @@ import { loadWebExtension } from '../extensions.js';
 import { errorText } from '../i18n.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
+import { fitsCommand, hitLabel } from '../lib/search.js';
 import { usePersisted } from '../lib/store.js';
 import { useFileDrop } from '../lib/useFileDrop.js';
 import { plural } from '../lib/values.js';
@@ -26,6 +27,12 @@ const STRUCTURE = [
   ['connectors', 'Konnektoren', 'plug'],
   ['marketplace', 'Marktplatz', 'store'],
 ];
+const STRUCTURE_WORDS = {
+  schemas: 'dokumentarten dokumenttypen felder',
+  labels: 'tags schlagwörter kategorien',
+  connectors: 'e-mail postfach scanner schnittstellen verbindungen',
+  marketplace: 'vorlagen',
+};
 /** The menu stays short however many automations or agents there are. */
 const MAX_SUB = 7;
 const AREA_OF = {
@@ -139,19 +146,29 @@ export function Palette() {
   const [hits, setHits] = useState([]);
   const close = () => A.setPalette(false);
   const t = q.trim().toLowerCase();
+  // Every page of the menu, and after the action the words people know from other programs.
   const commands = [
-    ['Importieren', 'upload', () => A.setImportOpen(true)],
-    ['Aufgaben erledigen', 'list-checks', () => nav('tasks')],
-    ['Neue Automation', 'workflow', () => nav('automations/new')],
-    ['Neues Schema', 'blocks', () => nav('schemas/new')],
-    ['Ordner', 'columns-3', () => nav('folders')],
-    ['Daten', 'table-2', () => nav('data')],
-    ['Kalender', 'calendar-days', () => nav('deadlines')],
-    ['Agenten', 'sparkles', () => nav('agents')],
-    ['Thema wechseln', 'sun-moon', () => A.setTheme(S.dark ? 'light' : 'dark')],
-    ['Einstellungen', 'settings', () => nav('settings')],
-    ['Konto', 'user', () => nav('settings/account')],
-    ['Schnelleinrichtung', 'wand-sparkles', () => A.setSetup({})],
+    ['Importieren', 'upload', () => A.setImportOpen(true), 'hochladen upload scannen'],
+    ['Übersicht', 'layout-dashboard', () => nav('overview'), 'start dashboard'],
+    ['Dokumente', 'files', () => nav(documentsPath(S.settings)), 'archiv ablage dateien'],
+    ['Aufgaben erledigen', 'list-checks', () => nav('tasks'), 'prüfen freigeben'],
+    ['Neue Automation', 'workflow', () => nav('automations/new'), 'workflow regel'],
+    ['Alle Automationen', 'workflow', () => nav('automations'), 'workflow regel'],
+    ['Neues Schema', 'blocks', () => nav('schemas/new'), 'dokumentart dokumenttyp'],
+    ['Ordner', 'columns-3', () => nav('folders'), 'ablage'],
+    ['Daten', 'table-2', () => nav('data'), 'export exportieren csv excel tabelle'],
+    ['Kalender', 'calendar-days', () => nav('deadlines'), 'fristen termine zahlungen'],
+    ['Agenten', 'sparkles', () => nav('agents'), 'ki assistent mcp'],
+    ...STRUCTURE.map(([id, name, icon]) => [name, icon, () => nav(id), STRUCTURE_WORDS[id]]),
+    [
+      'Thema wechseln',
+      'sun-moon',
+      () => A.setTheme(S.dark ? 'light' : 'dark'),
+      'dunkel hell darstellung',
+    ],
+    ['Einstellungen', 'settings', () => nav('settings'), 'sprache zeitzone'],
+    ['Konto', 'user', () => nav('settings/account'), 'passwort passkey sicherheit'],
+    ['Schnelleinrichtung', 'wand-sparkles', () => A.setSetup({}), 'hilfe einrichten'],
   ];
   // Documents, values and labels come from the hybrid search of the API (full text, fields, semantics).
   useEffect(() => {
@@ -171,7 +188,7 @@ export function Palette() {
     };
   }, [t]);
   const results = commands
-    .filter(([name]) => !t || name.toLowerCase().includes(t))
+    .filter(([name, , , words]) => fitsCommand(t, name, words))
     .map(([name, icon, run]) => ({ t: name, icon, run, why: 'Befehl' }));
   for (const h of hits.flatMap((g) => g.items)) {
     if (h.type === 'document')
@@ -179,7 +196,9 @@ export function Palette() {
         t: S.docs.find((d) => d.id === h.id)?.title ?? h.title ?? h.filename,
         icon: 'file-text',
         run: () => nav('doc/' + h.id),
-        why: h.matchedFieldLabel ? html`${h.matchedFieldLabel}: <b>${h.snippet}</b>` : h.snippet,
+        why: h.matchedFieldLabel
+          ? html`${hitLabel(h.matchedFieldLabel)}: <b>${h.snippet}</b>`
+          : h.snippet,
       });
     else if (h.type === 'label')
       results.push({
@@ -196,7 +215,15 @@ export function Palette() {
         why: folderPath(S, h.id) || h.path,
       });
   }
-  return html`<${Commands} title="Suche und Befehle" label="Suchbegriff" placeholder="Dokumente, Werte, Labels, Befehle" q=${q} setQ=${setQ} results=${results} close=${close} />`;
+  return html`<${Commands}
+    title="Suche und Befehle"
+    label="Suchbegriff"
+    placeholder="Dokumente, Werte, Labels, Befehle"
+    q=${q}
+    setQ=${setQ}
+    results=${results}
+    close=${close}
+  />`;
 }
 
 /* ---------- import ---------- */
@@ -224,7 +251,14 @@ export function WindowDrop() {
         }
   );
   return over
-    ? html`<div class="dropw" aria-hidden="true"><div><${Icon} n="file-up" s=${32} /><b>Zum Importieren loslassen</b><span>${folder ? `Ablage in „${folderPath(S, folder)}“` : 'PDF, Bilder, Office und E-Mail'}</span></div></div>`
+    ? html`<div class="dropw" aria-hidden="true">
+        <div>
+          <${Icon} n="file-up" s=${32} /><b>Zum Importieren loslassen</b
+          ><span
+            >${folder ? `Ablage in „${folderPath(S, folder)}“` : 'PDF, Bilder, Office und E-Mail'}</span
+          >
+        </div>
+      </div>`
     : null;
 }
 
