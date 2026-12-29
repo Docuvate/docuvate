@@ -20,6 +20,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **An accepted value stays in its field.** Accepting or confirming a value could show „fehlt“ right after, when the document already had a field with a similar meaning under another name, for example a second invoice number or sender. Docuvate now keeps every field on its own. Values lost this way have to be entered once more.
 - Moving a line of a table by hand now moves the words into the right cells; cells edited by hand stay as they are.
 - Undoing the marking of a field gives back the value it had before.
 - **The search puts the document first that contains what was typed**, for example an invoice number, ahead of documents that share only a part of it. It also finds every page of the menu, and actions by other common words („Hochladen“, „Export“).

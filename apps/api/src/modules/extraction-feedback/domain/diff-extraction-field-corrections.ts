@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { ExtractedField } from '@docuvate/contracts';
 
-import { fieldsByCorrectionSlot } from './correction-diff-slots.js';
+import { pairFields } from './correction-diff-slots.js';
 import { extractionFieldValuesEquivalent } from './extraction-field-value-equivalence.js';
 
 interface ExtractionFieldCorrectionDraft {
@@ -16,20 +16,15 @@ function normalizeValue(value: string | undefined): string {
   return (value ?? '').trim();
 }
 
-/** Emits one draft per semantic field slot whose normalized value changed. */
+/** Emits one draft per field whose normalized value changed. */
 export function diffExtractionFieldCorrections(
   before: ExtractedField[],
   after: ExtractedField[]
 ): ExtractionFieldCorrectionDraft[] {
-  const beforeBySlot = fieldsByCorrectionSlot(before);
-  const afterBySlot = fieldsByCorrectionSlot(after);
-  const slots = new Set([...beforeBySlot.keys(), ...afterBySlot.keys()]);
   const drafts: ExtractionFieldCorrectionDraft[] = [];
 
-  for (const slot of slots) {
-    const prev = beforeBySlot.get(slot);
-    const next = afterBySlot.get(slot);
-    const fieldKey = next?.key ?? prev?.key ?? slot;
+  for (const { prev, next } of pairFields(before, after)) {
+    const fieldKey = next?.key ?? prev?.key ?? '';
     const oldValue = normalizeValue(prev?.value);
     const newValue = normalizeValue(next?.value);
     if (extractionFieldValuesEquivalent(fieldKey, oldValue, newValue)) {

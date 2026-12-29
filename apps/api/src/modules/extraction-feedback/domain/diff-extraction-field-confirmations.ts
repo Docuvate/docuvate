@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { ExtractedField } from '@docuvate/contracts';
 
-import { fieldsByCorrectionSlot } from './correction-diff-slots.js';
+import { pairFields } from './correction-diff-slots.js';
 import { extractionFieldValuesEquivalent } from './extraction-field-value-equivalence.js';
 
 interface ExtractionFieldConfirmationDraft {
@@ -19,14 +19,9 @@ export function diffExtractionFieldConfirmations(
   before: ExtractedField[],
   after: ExtractedField[]
 ): ExtractionFieldConfirmationDraft[] {
-  const beforeBySlot = fieldsByCorrectionSlot(before);
-  const afterBySlot = fieldsByCorrectionSlot(after);
-  const slots = new Set([...beforeBySlot.keys(), ...afterBySlot.keys()]);
   const drafts: ExtractionFieldConfirmationDraft[] = [];
 
-  for (const slot of slots) {
-    const prev = beforeBySlot.get(slot);
-    const next = afterBySlot.get(slot);
+  for (const { prev, next } of pairFields(before, after)) {
     if (!next) {
       continue;
     }

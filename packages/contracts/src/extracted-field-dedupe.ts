@@ -89,6 +89,9 @@ function pickPreferredField<T extends ExtractedFieldRow>(current: T, candidate: 
   if (candidateRank !== currentRank) {
     return candidateRank > currentRank ? candidate : current;
   }
+  if (!candidate.userConfirmed !== !current.userConfirmed) {
+    return candidate.userConfirmed ? candidate : current;
+  }
   const currentConfidence = current.confidence ?? 0;
   const candidateConfidence = candidate.confidence ?? 0;
   if (candidateConfidence !== currentConfidence) {
@@ -98,8 +101,11 @@ function pickPreferredField<T extends ExtractedFieldRow>(current: T, candidate: 
 }
 
 /**
- * One row per semantic field in shared (global/plain) scope; label-scoped fields stay per tag.
- * When a label defines the same semantic key as a global field, the label row wins and the shared row is dropped.
+ * Drops only rows that repeat another one. Every `global:<key>` belongs to a field definition of its
+ * own, so two of them are never merged, however alike their names are (`lieferant`, `absender`).
+ * Label rows stay per tag. A plain row, a heuristic reading, gives way to a global or label row of
+ * the same meaning; a global row gives way to a label row of the same key. What a person confirmed
+ * is never dropped in favour of another key.
  */
 export function dedupeExtractedFields<T extends ExtractedFieldRow>(fields: T[]): T[] {
   const sanitized = omitInvalidDateExtractedFields(fields);
@@ -107,49 +113,41 @@ export function dedupeExtractedFields<T extends ExtractedFieldRow>(fields: T[]):
     return sanitized;
   }
 
-  const labelSemantics = new Set<string>();
+  const covered = new Set<string>();
+  const labelKeys = new Set<string>();
   for (const field of sanitized) {
-    if (fieldTier(field) !== 'label') {
-      continue;
+    const tier = fieldTier(field);
+    if (tier !== 'plain') {
+      covered.add(semanticFieldKey(field));
     }
-    labelSemantics.add(semanticFieldKey(field));
+    if (tier === 'label') {
+      labelKeys.add(normalizeFieldKey(baseFieldKey(field)));
+    }
   }
 
-  const sharedBySemantic = new Map<string, T>();
-  const labelBySlot = new Map<string, T>();
-
+  const slots = new Map<string, T>();
   for (const field of sanitized) {
     const tier = fieldTier(field);
     const semantic = semanticFieldKey(field);
-
-    if (tier === 'label') {
-      const labelMatch = LABEL_STORAGE_PREFIX.exec(field.key);
-      const tagId = field.tagId ?? labelMatch?.[1] ?? '';
-      const slot = `${tagId}:${semantic}`;
-      const prev = labelBySlot.get(slot);
-      labelBySlot.set(slot, prev ? pickPreferredField(prev, field) : field);
+    const key = normalizeFieldKey(baseFieldKey(field));
+    const repeated =
+      tier === 'plain' ? covered.has(semantic) : tier === 'global' && labelKeys.has(key);
+    if (repeated && !field.userConfirmed) {
       continue;
     }
-
-    if (labelSemantics.has(semantic)) {
-      continue;
-    }
-
-    const prev = sharedBySemantic.get(semantic);
-    sharedBySemantic.set(semantic, prev ? pickPreferredField(prev, field) : field);
+    const tagId = field.tagId ?? LABEL_STORAGE_PREFIX.exec(field.key)?.[1] ?? '';
+    const slot =
+      tier === 'label'
+        ? `label:${tagId}:${semantic}`
+        : tier === 'global'
+          ? `global:${key}`
+          : `plain:${semantic}`;
+    const prev = slots.get(slot);
+    slots.set(slot, prev ? pickPreferredField(prev, field) : field);
   }
 
-  const sharedRows = [...sharedBySemantic.values()];
-  const labelRows = [...labelBySlot.values()];
-  const merged = [...sharedRows, ...labelRows];
-
-  if (merged.length === sanitized.length) {
-    const signature = (rows: T[]) =>
-      rows.map((r) => `${r.key}\0${r.value}\0${r.confidence ?? ''}`).join('\n');
-    if (signature(merged) === signature(sanitized)) {
-      return sanitized;
-    }
-  }
-
-  return merged;
+  const merged = [...slots.values()];
+  const unchanged =
+    merged.length === sanitized.length && merged.every((row, i) => row === sanitized[i]);
+  return unchanged ? sanitized : merged;
 }
