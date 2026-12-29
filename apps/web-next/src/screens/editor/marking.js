@@ -12,6 +12,7 @@ import { FieldState, fmtVal } from '../../components/ui.js';
 import { misfit, rankFields, textIn, wordAt, wordsIn } from '../../editor/marks.js';
 import { html } from '../../lib/html.js';
 import { parseDate, readValue } from '../../lib/values.js';
+import { TYPE_NAME } from './types.js';
 
 const NONE = [];
 
@@ -122,10 +123,13 @@ export function MarkLayer({ words, reads, armed, field, open, anchor, onMark, on
   </div>`;
 }
 
-/** What to do now, while a tool is active. */
-export const MarkGuide = ({ title, children, acts }) =>
+/** What to do now, while a tool is active. `field`: the one the next marked place is for. */
+export const MarkGuide = ({ field, type, skip, absent, stop }) =>
   html`<div class="guide ui" role="status">
-    <span><b>${title}</b> ${children}</span>${acts}
+    <span><b>${field ? field.label : TYPE_NAME[type]}:</b> ${type === 'field' ? 'Wort anklicken oder Bereich ziehen' : 'Bereich ziehen'}</span>
+    ${field ? html`<${Btn} kind="sm" onClick=${skip}>Überspringen</${Btn}>` : null}
+    ${field && !field.optional && field.value == null ? html`<${Btn} kind="sm" onClick=${absent}>Nicht vorhanden</${Btn}>` : null}
+    <${Btn} kind="sm" onClick=${stop}>Beenden</${Btn}>
   </div>`;
 
 /** Asks for the field of a marked place, and for its value when the text there cannot be one. */

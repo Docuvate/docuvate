@@ -18,7 +18,15 @@ const shown = (f) => {
 export const FieldList = ({ fields, value, pick }) =>
   fields.map(
     (f) =>
-      html`<button key=${f.key} class=${'fl' + (f.key === value ? ' on' : '')} title=${fmtVal(f)} onClick=${() => pick(f.key)}><${FieldState} f=${f} /><span>${f.label}</span><span class=${'num' + (f.value == null ? ' muted' : '')}>${shown(f)}</span></button>`
+      html`<button
+        key=${f.key}
+        class=${'fl' + (f.key === value ? ' on' : '')}
+        title=${fmtVal(f)}
+        onClick=${() => pick(f.key)}
+      >
+        <${FieldState} f=${f} /><span>${f.label}</span
+        ><span class=${'num' + (f.value == null ? ' muted' : '')}>${shown(f)}</span>
+      </button>`
   );
 
 export function SchemaField({ doc, cls = '', prefix = '' }) {

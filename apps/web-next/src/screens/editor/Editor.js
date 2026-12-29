@@ -14,9 +14,7 @@ import { allFields, misfit, nextEmpty, textIn } from '../../editor/marks.js';
 import { pageText } from '../../editor/objects.js';
 import {
   dismissObject,
-  editCell,
   loadRegions,
-  recognizeTable,
   regionToDismissed,
   regionToObject,
   removeObject,
@@ -36,12 +34,13 @@ import { Inspector } from './Inspector.js';
 import { InvoiceData } from './InvoiceData.js';
 import { MlSuggestions } from './MlSuggestions.js';
 import { Outline, Thumbs } from './Outline.js';
-import { FieldStrip, Group, RibbonBtn, RibbonSmall } from './Ribbon.js';
+import { FieldStrip, Group, RibbonBtn, RibbonSmall, TableTools } from './Ribbon.js';
 import { Resizer } from './Resizer.js';
 import { TableGrid } from './TableGrid.js';
 import { PageWait, useDocumentSource } from './documentSource.js';
 import { exportJson } from './exportJson.js';
 import { MarkCard, MarkGuide, MarkLayer, trackPointer, useWords } from './marking.js';
+import { tableEdits } from './tableEdits.js';
 import { TYPE_COLOR, TYPE_NAME } from './types.js';
 
 /* ---------- document editor ---------- */
@@ -55,13 +54,6 @@ const TABS = [
 ];
 /* Each tab shows the markings it works on; the others show all. */
 const SHOWS = { fields: 'field', tables: 'table' };
-/** Splits the given part between two lines, or the largest one. */
-function split(lines, part) {
-  const at = [0, ...lines, 1];
-  const sizes = at.slice(1).map((v, i) => v - at[i]);
-  const i = part ?? sizes.indexOf(Math.max(...sizes));
-  return lines.toSpliced(i, 0, (at[i] + at[i + 1]) / 2);
-}
 const placeOf = (o) => ({ ...boxOf(o), page: o.page });
 
 export function Editor({ docId, focusKey }) {
@@ -580,157 +572,13 @@ export function Editor({ docId, focusKey }) {
       }
     );
   }
-  // A cell joins its right neighbour, if there is one and neither is part of a joined cell yet.
-  const canMerge =
-    cell &&
-    selObj?.type === 'table' &&
-    cell.c < selObj.cols.length &&
-    !(selObj.merges ?? []).some((m) => m.r === cell.r && Math.abs(m.c - cell.c) < 2);
-  const joined =
-    cell &&
-    selObj?.type === 'table' &&
-    (selObj.merges ?? []).find((m) => m.r === cell.r && m.c === cell.c);
-  const rowRole = cell && selObj?.type === 'table' ? selObj.roles?.[cell.r] : null;
-  function tableOp(op) {
-    const t = selObj;
-    if (!t || t.type !== 'table') return;
-    const cur = { cols: t.cols, rows: t.rows, merges: t.merges || [], roles: t.roles || {} };
-    let next = { ...cur };
-    if (op === 'addcol') next.cols = split(cur.cols, cell?.c);
-    if (op === 'addrow') next.rows = split(cur.rows, cell?.r);
-    if (op === 'delcol' && cell && cur.cols.length)
-      next.cols = cur.cols.filter((_, i) => i !== Math.min(cell.c, cur.cols.length - 1));
-    if (op === 'delrow' && cell && cur.rows.length)
-      next.rows = cur.rows.filter((_, i) => i !== Math.min(cell.r, cur.rows.length - 1));
-    if (op === 'merge' && canMerge) next.merges = [...cur.merges, { r: cell.r, c: cell.c, cs: 2 }];
-    if (op === 'split' && joined) next.merges = cur.merges.filter((m) => m !== joined);
-    if (op.startsWith('role:') && cell)
-      next.roles = { ...cur.roles, [cell.r]: rowRole === op.slice(5) ? 'data' : op.slice(5) };
-    const label =
-      {
-        addcol: 'Spaltengrenze',
-        addrow: 'Zeilengrenze',
-        delcol: 'Spaltengrenze löschen',
-        delrow: 'Zeilengrenze löschen',
-        merge: 'Zellen verbinden',
-        split: 'Zelle teilen',
-      }[op] || 'Zellrolle';
-    editTable(t, next, label);
-  }
-  // Like a moved marking: shown at once, written in order, taken back when it fails.
-  function putTable(o) {
-    const prev = current(o.id);
-    // The object may come from the history: it is stored on top of the region there is now.
-    setManual((ms) =>
-      prev
-        ? ms.map((m) => (m.id === o.id ? { ...m, ...o, regionId: m.regionId } : m))
-        : [...ms, { ...o, regionId: undefined }]
-    );
-    writes.current = writes.current
-      .then(() => persist({ ...o, regionId: current(o.id)?.regionId }))
-      .catch(() =>
-        setManual((ms) =>
-          prev ? ms.map((m) => (m.id === o.id ? prev : m)) : ms.filter((m) => m.id !== o.id)
-        )
-      );
-  }
-  function editTable(t, next, label) {
-    const before = adopt(t);
-    if (!t.manual) setSel(before.id);
-    commit(
-      label,
-      () => putTable({ ...before, ...next }),
-      () => {
-        if (t.manual) putTable(before);
-        else
-          writes.current = writes.current.then(() => unpersist(current(before.id))).catch(() => {});
-      }
-    );
-  }
-  /** Moves an inner line of a table; it stays between its neighbours. */
-  function dragLine(e, t, axis, i) {
-    if (e.button !== 0) return;
-    e.stopPropagation();
-    const [lo, hi] = [t[axis][i - 1] ?? 0, t[axis][i + 1] ?? 1];
-    const gap = Math.min(0.01, (hi - lo) / 4);
-    let lines = null;
-    const mv = (ev) => {
-      const p = pt(ev);
-      const v = axis === 'cols' ? (p.x - t.x) / t.w : (p.y - t.y) / t.h;
-      lines = { [axis]: t[axis].with(i, Math.min(hi - gap, Math.max(lo + gap, v))) };
-      setDrag({ id: t.id, box: t, lines });
-    };
-    const end = (ev) => {
-      setDrag(null);
-      if (lines && ev.type === 'pointerup') editTable(t, lines, 'Grenze verschieben');
-    };
-    trackPointer(mv, end);
-  }
-  /** Rows and columns of a drawn table from the words inside it. */
-  async function readTable(t) {
-    setSaving((n) => n + 1);
-    try {
-      const region = await recognizeTable(doc.id, { ...t, regionId: current(t.id)?.regionId });
-      const next = region ? { ...regionToObject(region, labelOf), id: t.id } : t;
-      setManual((ms) =>
-        ms.some((m) => m.id === t.id) ? ms.map((m) => (m.id === t.id ? next : m)) : [...ms, next]
-      );
-      return next;
-    } catch (e) {
-      A.toast('Erkennung im Bereich fehlgeschlagen: ' + e.message);
-      throw e;
-    } finally {
-      setSaving((n) => n - 1);
-    }
-  }
-  async function recognizeInRegion() {
-    const t = selObj;
-    const m = adopt(t);
-    const next = await readTable(m).catch(() => null);
-    if (!next) return;
-    setSel(m.id);
-    setCell(null);
-    // Undoable like any other change: undo restores the boundaries drawn before.
-    setHist((h) => ({
-      past: [
-        ...h.past,
-        {
-          label: 'Im Bereich erkennen',
-          apply: () => putTable(next),
-          revert: () => {
-            if (t.manual) putTable(t);
-            else
-              writes.current = writes.current.then(() => unpersist(current(m.id))).catch(() => {});
-          },
-        },
-      ],
-      future: [],
-    }));
-  }
-  async function writeCell(r, c, text) {
-    const o = selObj;
-    const old = (o.grid ?? [o.head ?? [], ...(o.cells ?? [])])[r]?.[c] ?? '';
-    const m = adopt(o);
-    const put = (t) => {
-      writes.current = writes.current
-        .then(async () => {
-          // A recognized table becomes the document's own with its first change.
-          const own = current(m.id) ?? (await persist({ ...m, regionId: undefined }));
-          const reg = await editCell(doc.id, own, r, c, t);
-          if (reg)
-            setManual((ms) =>
-              ms.map((x) => (x.id === m.id ? { ...regionToObject(reg, labelOf), id: m.id } : x))
-            );
-        })
-        .catch((e) => A.toast('Nicht gespeichert: ' + e.message));
-    };
-    if (!o.manual) setSel(m.id);
-    commit(
-      'Zelle ändern',
-      () => put(text),
-      () => put(old)
-    );
-  }
+  const { editTable, dragLine, readTable, recognizeInRegion, writeCell } = tableEdits({
+    docId: doc.id,
+    table: selObj,
+    toast: A.toast,
+    ...{ labelOf, current, adopt, persist, unpersist, commit, writes, pt },
+    ...{ setManual, setSel, setCell, setDrag, setHist, setSaving },
+  });
   function nextOpen() {
     const at = openFields.findIndex((x) => x.key === field?.key);
     const nx = openFields[(at + 1) % openN];
@@ -756,7 +604,6 @@ export function Editor({ docId, focusKey }) {
     t,
     html`<span class="state-dot" style=${{ background: TYPE_COLOR[t] }}></span>${TYPE_NAME[t]}`,
   ])} /></${Group}>`;
-  const isTable = selObj?.type === 'table';
   const fieldOpen = field && !['confirmed', 'corrected'].includes(field.st);
   const bands = {
     home: html`${history}${tools}<${Group} cap="Einordnen"><div class="rcol" style=${{ gap: 'var(--dv-space-2xs)' }}>
@@ -772,9 +619,14 @@ export function Editor({ docId, focusKey }) {
         A.decide(doc.id, field.key, 'absent');
       }} /><${RibbonSmall} ic="list-checks" l="Nächster offener" k="N" dis=${!openN} why="Keine offenen Werte mehr in diesem Dokument." run=${nextOpen} /></div></${Group}>`
       : html`${history}<${Group} cap="Die Felder kommen aus dem Schema"><${SchemaField} doc=${doc} cls="rsel" /></${Group}>`,
-    tables: html`${history}<${Group} cap="Anlegen"><${RibbonBtn} ic="table-2" l="Tabelle zeichnen" on=${tool === 'draw' && drawType === 'table'} run=${() => draw('table')} /><${RibbonBtn} ic="wand-sparkles" l="Im Bereich erkennen" dis=${!isTable} why="Zeichnen oder wählen Sie zuerst eine Tabelle." run=${recognizeInRegion} /></${Group}>
-      <${Group} cap="Grenzen"><div class="rcol"><${RibbonSmall} ic="between-vertical-start" l="Spalte teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addcol')} /><${RibbonSmall} ic="between-horizontal-start" l="Zeile teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addrow')} /></div><div class="rcol"><${RibbonSmall} ic="eraser" l="Spaltengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delcol')} /><${RibbonSmall} ic="eraser" l="Zeilengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delrow')} /></div></${Group}>
-      <${Group} cap="Zellen"><div class="rcol"><${RibbonSmall} ic="merge" l="Verbinden" dis=${!canMerge} why=${cell ? 'Rechts davon gibt es keine freie Zelle.' : 'Wählen Sie eine Zelle.'} run=${() => tableOp('merge')} /><${RibbonSmall} ic="split" l="Teilen" dis=${!joined} why="Wählen Sie eine verbundene Zelle." run=${() => tableOp('split')} /></div><div class="rcol"><${RibbonSmall} ic="heading" l="Kopfzeile" on=${rowRole === 'header'} dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:header')} /><${RibbonSmall} ic="sigma" l="Summenzeile" on=${rowRole === 'total'} dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:total')} /></div></${Group}>`,
+    tables: html`${history}<${TableTools}
+        table=${selObj?.type === 'table' ? selObj : null}
+        cell=${cell}
+        drawing=${tool === 'draw' && drawType === 'table'}
+        draw=${() => draw('table')}
+        read=${recognizeInRegion}
+        edit=${editTable}
+      />`,
     structure: html`${history}${tools}${drawAs}<${Group} cap="Gliederung"><${RibbonBtn} ic="list-tree" l="Gliederung" on=${leftShown && leftTab === 'outline'} run=${() => {
       if (!leftShown) toggleLeft();
       setLeftTab('outline');
@@ -790,21 +642,6 @@ export function Editor({ docId, focusKey }) {
   const markHere = marking && mark?.page === pg ? mark : null;
   const only = !expert || (tool === 'draw' && drawType === 'field') ? 'field' : SHOWS[tab];
   const shown = objs.filter((o) => !only || o.type === only || o.id === sel);
-  const guide = html`<${MarkGuide}
-    title=${(armed ? armed.label : TYPE_NAME[drawType]) + ':'}
-    acts=${html`${
-      armed
-        ? html`<${Btn} kind="sm" onClick=${() => goOn(arm.key)}>Überspringen</${Btn}>${
-            armed.optional || armed.value != null
-              ? null
-              : html`<${Btn} kind="sm" onClick=${() => {
-                  A.decide(doc.id, arm.key, 'absent');
-                }}>Nicht vorhanden</${Btn}>`
-          }`
-        : null
-    }<${Btn} kind="sm" onClick=${stopTool}>Beenden</${Btn}>`}
-    >${drawType === 'field' ? 'Wort anklicken oder Bereich ziehen' : 'Bereich ziehen'}</${MarkGuide}
-  >`;
   function fit(kind) {
     const v = viewerRef.current;
     if (!v) return;
@@ -988,7 +825,7 @@ export function Editor({ docId, focusKey }) {
           : null
       }
       <div class="viewer-w">
-      ${tool === 'draw' ? guide : null}
+      ${tool === 'draw' ? html`<${MarkGuide} field=${armed} type=${drawType} skip=${() => goOn(arm.key)} absent=${() => A.decide(doc.id, arm.key, 'absent')} stop=${stopTool} />` : null}
       <div class=${'viewer' + (expert ? ' tools' : '')} ref=${viewerRef} style=${{ cursor: tool === 'draw' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default' }}>
         ${
           rep === 'invoice'

@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* Parts of the ribbon: buttons, groups and the fields of the schema. */
-import { useEffect, useRef } from 'react';
+/* Parts of the ribbon: buttons, groups and the fields of the schema and the table tools. */
+import { Fragment, useEffect, useRef } from 'react';
 
 import { FieldState, fmtVal } from '../../components/ui.js';
+import { cellState, tableChange } from '../../editor/tableOps.js';
 import { Icon, html } from '../../lib/html.js';
 
 /** `why` says what is missing while the button is disabled, `k` its key. */
@@ -60,4 +61,34 @@ export function FieldStrip({ fields, value, pick }) {
         </button>`
     )}
   </div>`;
+}
+
+/** Tools for the chosen `table` and `cell`; `edit(table, change, name)` stores what they do. */
+export function TableTools({ table, cell, drawing, draw, read, edit }) {
+  const { joined, canMerge, role } = cellState(table, cell);
+  const onCell = table && cell;
+  const Tool = (ic, l, op, ok, why, on) =>
+    html`<${RibbonSmall}
+      ic=${ic}
+      l=${l}
+      on=${on}
+      dis=${!ok}
+      why=${why}
+      run=${() => {
+        const [name, change] = tableChange(table, cell, op);
+        edit(table, change, name);
+      }}
+    />`;
+  const [noTable, noCell] = ['Wählen Sie eine Tabelle.', 'Wählen Sie eine Zelle.'];
+  return html`<${Fragment}>
+    <${Group} cap="Anlegen"><${RibbonBtn} ic="table-2" l="Tabelle zeichnen" on=${drawing} run=${draw} /><${RibbonBtn} ic="wand-sparkles" l="Im Bereich erkennen" dis=${!table} why="Zeichnen oder wählen Sie zuerst eine Tabelle." run=${read} /></${Group}>
+    <${Group} cap="Grenzen: Ziehen verschiebt, Doppelklick entfernt">
+      <div class="rcol">${Tool('between-vertical-start', 'Spalte teilen', 'addcol', table, noTable)}${Tool('between-horizontal-start', 'Zeile teilen', 'addrow', table, noTable)}</div>
+      <div class="rcol">${Tool('eraser', 'Spaltengrenze weg', 'delcol', onCell && table.cols.length, noCell)}${Tool('eraser', 'Zeilengrenze weg', 'delrow', onCell && table.rows.length, noCell)}</div>
+    </${Group}>
+    <${Group} cap="Zellen">
+      <div class="rcol">${Tool('merge', 'Verbinden', 'merge', canMerge, cell ? 'Rechts davon gibt es keine freie Zelle.' : noCell)}${Tool('split', 'Teilen', 'split', joined, 'Wählen Sie eine verbundene Zelle.')}</div>
+      <div class="rcol">${Tool('heading', 'Kopfzeile', 'header', onCell, noCell, role === 'header')}${Tool('sigma', 'Summenzeile', 'total', onCell, noCell, role === 'total')}</div>
+    </${Group}>
+  </${Fragment}>`;
 }

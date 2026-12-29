@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 // Curated schemas shipped with Docuvate. The schema definitions themselves are licensed CC BY 4.0.
 
+import { EVERYDAY_SCHEMAS } from './catalog-everyday-schemas.js';
 import type { ExtractionSchemaIcon } from './extraction-schemas.js';
 import type { SchemaFieldRole } from './field-roles.js';
 
@@ -57,6 +58,14 @@ export const MARKETPLACE_CATEGORIES: readonly SchemaCatalogCategory[] = [
     label: 'Immobilien',
   },
   {
+    id: 'familie',
+    label: 'Familie und Kind',
+  },
+  {
+    id: 'fahrzeug',
+    label: 'Fahrzeug',
+  },
+  {
     id: 'logistik',
     label: 'Einkauf und Logistik',
   },
@@ -71,6 +80,10 @@ export const MARKETPLACE_CATEGORIES: readonly SchemaCatalogCategory[] = [
   {
     id: 'startup',
     label: 'Gründung und Start-up',
+  },
+  {
+    id: 'soziales',
+    label: 'Ämter und Soziales',
   },
   {
     id: 'privat',
@@ -1450,7 +1463,7 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
     id: 'kfz_dokument',
     name: 'Fahrzeugkosten',
     icon: 'car',
-    category: 'privat',
+    category: 'fahrzeug',
     description: 'Werkstatt-, Tank- und Fahrzeugrechnungen mit Kilometerstand.',
     tags: ['Fahrzeug'],
     author: 'Docuvate',
@@ -2777,4 +2790,5 @@ export const BUILTIN_SCHEMA_CATALOG: readonly SchemaCatalogEntry[] = [
     ],
     license: 'CC-BY-4.0',
   },
+  ...EVERYDAY_SCHEMAS,
 ];
