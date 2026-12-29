@@ -14,6 +14,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **Long scans are read to the end.** The API stopped waiting for the text recognition after five minutes and the document failed, although the worker may take up to 15 minutes.
 - Automations now look at every document, not only the newest 500 that have not been handled yet.
 - Deleting a document removes every version of its files when the storage bucket keeps versions.
 - An automatic guess for vendor, date or amount no longer displaces the value a schema field already has.
