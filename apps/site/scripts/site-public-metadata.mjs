@@ -11,45 +11,45 @@ export const sitePublicOpenApiMetadata = {
       'Schnittstelle für Dokumente, Labels und Ordner. Für Automatisierung und Integrationen. Version 1 ist stabil versioniert.',
   },
   tagRenames: {
-    'Documents': 'Dokumente',
-    'search': 'Suche',
-    'Labels': 'Labels',
-    'Organizer': 'Ordner',
-    'workspace': 'Ansichten',
+    Documents: 'Dokumente',
+    search: 'Suche',
+    Labels: 'Labels',
+    Organizer: 'Ordner',
+    workspace: 'Ansichten',
     'review-queue': 'Prüfung',
-    'duplicates': 'Duplikate',
-    'schemas': 'Fristen',
-    'automations': 'Automationen',
-    'agents': 'Agenten',
-    'mcp': 'MCP',
-    'Connectors': 'Verbindungen',
+    duplicates: 'Duplikate',
+    schemas: 'Fristen',
+    automations: 'Automationen',
+    agents: 'Agenten',
+    mcp: 'MCP',
+    Connectors: 'Verbindungen',
     'sftp-ingress': 'SFTP-Eingang',
-    'Settings': 'Einstellungen',
+    Settings: 'Einstellungen',
     'access-tokens': 'Zugriffsschlüssel',
-    'invitations': 'Einladungen',
+    invitations: 'Einladungen',
     'remote-config': 'Funktionen',
     'API metadata': 'System',
   },
   // the order here is the order of the groups in the reference
   tagDescriptions: {
-    'Dokumente': 'Hochladen, Lesen und Suchen',
-    'Suche': 'Globale Suche (Volltext, Ähnlichkeit, semantisch)',
-    'Labels': 'Labels, Vorschläge, Muster und benutzerdefinierte Felder',
-    'Ordner': 'Ordner und Ablageorte',
-    'Ansichten': 'Übersicht und gespeicherte Ansichten',
-    'Prüfung': 'Offene Vorschläge prüfen und übernehmen',
-    'Duplikate': 'Mehrfach vorhandene Dokumente zusammenführen',
-    'Fristen': 'Fristen, Erinnerungen, Kalender-Link und Feldwerte',
-    'Automationen': 'Abläufe anlegen, ausführen und Rückfragen beantworten',
-    'Agenten': 'KI-Assistenten verbinden und beauftragen',
-    'MCP': 'Model Context Protocol für KI-Assistenten',
-    'Verbindungen': 'Anbindungen an externe Quellen',
+    Dokumente: 'Hochladen, Lesen und Suchen',
+    Suche: 'Globale Suche (Volltext, Ähnlichkeit, semantisch)',
+    Labels: 'Labels, Vorschläge, Muster und benutzerdefinierte Felder',
+    Ordner: 'Ordner und Ablageorte',
+    Ansichten: 'Übersicht und gespeicherte Ansichten',
+    Prüfung: 'Offene Vorschläge prüfen und übernehmen',
+    Duplikate: 'Mehrfach vorhandene Dokumente zusammenführen',
+    Fristen: 'Fristen, Erinnerungen, Kalender-Link und Feldwerte',
+    Automationen: 'Abläufe anlegen, ausführen und Rückfragen beantworten',
+    Agenten: 'KI-Assistenten verbinden und beauftragen',
+    MCP: 'Model Context Protocol für KI-Assistenten',
+    Verbindungen: 'Anbindungen an externe Quellen',
     'SFTP-Eingang': 'Dokumente vom Scanner per SFTP annehmen',
-    'Einstellungen': 'Konto, Schemas, Marktplatz und Erkennung',
-    'Zugriffsschlüssel': 'Persönliche Schlüssel für API und MCP',
-    'Einladungen': 'Einladungen annehmen und Passwort setzen',
-    'Funktionen': 'Aktive Funktionen des Mandanten',
-    'System': 'API-Beschreibung und Metadaten',
+    Einstellungen: 'Konto, Schemas, Marktplatz und Erkennung',
+    Zugriffsschlüssel: 'Persönliche Schlüssel für API und MCP',
+    Einladungen: 'Einladungen annehmen und Passwort setzen',
+    Funktionen: 'Aktive Funktionen des Mandanten',
+    System: 'API-Beschreibung und Metadaten',
   },
   pathSummaries: sitePublicDePathSummaries,
   pathDescriptions: {
@@ -75,6 +75,19 @@ export const sitePublicOpenApiMetadata = {
     'pdf: the XML is embedded in a PDF; xml: the file itself is the invoice.':
       'pdf: Die XML-Datei steckt in einer PDF-Datei. xml: Die Datei selbst ist die Rechnung.',
     'Names of files embedded in the XML.': 'Namen der Dateien, die in der XML-Datei stecken.',
+    'structured: has the data of a full invoice; incomplete: MINIMUM and BASIC WL have no lines; outdated: ZUGFeRD 1.0. The latter two are no e-invoices under German VAT law.':
+      'structured: Hat die Daten einer vollständigen Rechnung. incomplete: MINIMUM und BASIC WL haben keine Positionen. outdated: ZUGFeRD 1.0. Die beiden letzten gelten umsatzsteuerlich nicht als E-Rechnung.',
+    'error: missing or contradictory; hint: worth a look, but it can be right.':
+      'error: Fehlt oder widerspricht sich. hint: Sollte jemand ansehen, kann aber stimmen.',
+    'Number of the line, or VAT rate, the finding is about.':
+      'Nummer der Position oder Steuersatz, um den es geht.',
+    'Amount the invoice states.': 'Betrag, der in der Rechnung steht.',
+    'Amount the other amounts of the invoice add up to.':
+      'Betrag, der sich aus den anderen Beträgen der Rechnung ergibt.',
+    'VAT id of the representative of a foreign seller.':
+      'USt-IdNr. des Fiskalvertreters eines ausländischen Rechnungsstellers.',
+    'Required details and sums; not the full rule set of EN 16931.':
+      'Pflichtangaben und Summen, nicht das vollständige Regelwerk der EN 16931.',
     'Opaque keyset cursor from a previous response': 'Cursor aus einer vorherigen Antwort',
     'JSON array of { fieldKey, valueText } recognized field filters (AND).':
       'JSON-Array aus { fieldKey, valueText }, alle Filter müssen zutreffen.',
@@ -93,10 +106,8 @@ export const sitePublicOpenApiMetadata = {
     'Download format for field values.': 'Dateiformat für die Feldwerte.',
     'Optional comma-separated document UUIDs; when set, list filters are ignored.':
       'Dokument-IDs, durch Komma getrennt. Damit gelten die Listenfilter nicht.',
-    'Service API key as Bearer token':
-      'Service-Schlüssel als Bearer-Token',
-    'Service API key (alternative to Bearer)':
-      'Service-Schlüssel (statt Bearer-Token)',
+    'Service API key as Bearer token': 'Service-Schlüssel als Bearer-Token',
+    'Service API key (alternative to Bearer)': 'Service-Schlüssel (statt Bearer-Token)',
     '0 activates the built-in Legacy preset':
       '0 aktiviert die mitgelieferte Voreinstellung „Legacy“.',
     'Section headings and subtotals; replaces all row roles on create and set_headers.':
@@ -125,24 +136,19 @@ export const sitePublicOpenApiMetadata = {
       'Anzahl aller Treffer, nur bei Anfragen ohne `cursor`.',
     'Header rows; more than one is a nested header.':
       'Anzahl der Kopfzeilen. Mehr als eine ergibt einen verschachtelten Tabellenkopf.',
-    'Trailing summary rows (results footer).':
-      'Anzahl der Ergebniszeilen am Ende.',
-    'Leading index columns.':
-      'Anzahl der Kopfspalten links.',
+    'Trailing summary rows (results footer).': 'Anzahl der Ergebniszeilen am Ende.',
+    'Leading index columns.': 'Anzahl der Kopfspalten links.',
     'Trailing index columns (right or, with headerCols, double index).':
       'Anzahl der Kopfspalten rechts, zusammen mit headerCols auf beiden Seiten.',
-    'Alternating row tint (appearance only).':
-      'Zeilen abwechselnd eingefärbt (nur Darstellung).',
+    'Alternating row tint (appearance only).': 'Zeilen abwechselnd eingefärbt (nur Darstellung).',
     'Line evidence; unknown until observed or set.':
       'Ob eine Linie sichtbar ist. Unbekannt, bis sie erkannt oder festgelegt wurde.',
-    'Original upload size in bytes':
-      'Größe der hochgeladenen Datei in Byte',
+    'Original upload size in bytes': 'Größe der hochgeladenen Datei in Byte',
     'True when persisted layout IR exists (list convenience).':
       'true, wenn Layoutdaten gespeichert sind.',
     'Documents already at the target encoder revision.':
       'Dokumente, die bereits mit der neuen Encoder-Version verarbeitet sind.',
-    'Extracted ready documents in this tenant.':
-      'Fertig ausgelesene Dokumente dieses Mandanten.',
+    'Extracted ready documents in this tenant.': 'Fertig ausgelesene Dokumente dieses Mandanten.',
     'Documents still queued for background re-embedding.':
       'Dokumente, die noch auf die Neuberechnung im Hintergrund warten.',
     'Commit the image was built from; null for own builds.':
