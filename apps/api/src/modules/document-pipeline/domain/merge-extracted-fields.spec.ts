@@ -78,6 +78,38 @@ describe('dedupeExtractedFields', () => {
   });
 });
 
+describe('dedupeExtractedFields keeps fields of their own', () => {
+  const tag = '11111111-1111-4111-8111-111111111111';
+
+  it('never merges two global fields that only mean something alike', () => {
+    const fields: ExtractedField[] = [
+      { key: 'global:invoice_number', value: 'A 1', confidence: 1 },
+      { key: 'global:rechnungsnummer', value: 'A 1', confidence: 1, userConfirmed: true },
+      { key: 'global:absender', value: 'Firma', confidence: 0.9 },
+      { key: 'global:lieferant', value: 'Firma', confidence: 0.4 },
+    ];
+    expect(dedupeExtractedFields(fields)).toEqual(fields);
+  });
+
+  it('keeps a global field beside a label field of another name', () => {
+    const fields: ExtractedField[] = [
+      { key: 'global:rechnungsnummer', value: 'A 1' },
+      { key: `label:${tag}:invoice_number`, value: 'A 1', tagId: tag },
+    ];
+    expect(dedupeExtractedFields(fields)).toEqual(fields);
+  });
+
+  it('keeps what a person confirmed', () => {
+    const fields: ExtractedField[] = [
+      { key: 'global:datum', value: '01.01.2025', userConfirmed: true },
+      { key: `label:${tag}:datum`, value: '16.04.2025', tagId: tag },
+      { key: 'vendor', value: 'Firma', userConfirmed: true },
+      { key: 'global:vendor', value: 'Andere' },
+    ];
+    expect(dedupeExtractedFields(fields)).toEqual(fields);
+  });
+});
+
 describe('mergeExtractedFields', () => {
   it('dedupes after merging patches', () => {
     const existing: ExtractedField[] = [{ key: 'date', value: '16.04.2025' }];
