@@ -14,6 +14,8 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The search puts the document first that contains what was typed**, for example an invoice number, ahead of documents that share only a part of it. It also finds every page of the menu, and actions by other common words („Hochladen“, „Export“).
+- The bar below a document stays on one line at every width, and its buttons and those above the document stay reachable on small windows and phones ([usability audit](./docs/usability-audit.md)).
 - Automations now look at every document, not only the newest 500 that have not been handled yet.
 - Deleting a document removes every version of its files when the storage bucket keeps versions.
 - An automatic guess for vendor, date or amount no longer displaces the value a schema field already has.
