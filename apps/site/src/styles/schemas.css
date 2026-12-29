@@ -224,7 +224,13 @@
 }
 
 .compare-pair {
-  grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+}
+
+.docs-prose .compare-pair h2.docs-heading {
+  margin-top: 0;
+  padding-right: 0;
+  font-size: var(--dv-font-size-md);
 }
 
 .trust-card {

@@ -7,13 +7,19 @@ import { DocsMobileNav, DocsSidebar } from './DocsSidebar';
 import { DocsTocDesktop, DocsTocMobile } from './DocsToc';
 import { useDocsTocItems } from '../hooks/useDocsTocItems';
 
-export function DocsPageLayout({ children }: { children: ReactNode }) {
+type DocsPageLayoutProps = {
+  children: ReactNode;
+  /** For wide tables: the content also takes the column of the table of contents. */
+  wide?: boolean;
+};
+
+export function DocsPageLayout({ children, wide = false }: DocsPageLayoutProps) {
   const articleRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const tocItems = useDocsTocItems(articleRef, location.pathname);
 
   return (
-    <div className="site-container docs-layout">
+    <div className={`site-container docs-layout${wide ? ' docs-wide' : ''}`}>
       <DocsAreaSwitch />
       <DocsSidebar />
       <div className="docs-main">
@@ -23,7 +29,7 @@ export function DocsPageLayout({ children }: { children: ReactNode }) {
           {children}
         </article>
       </div>
-      <DocsTocDesktop items={tocItems} />
+      {!wide && <DocsTocDesktop items={tocItems} />}
     </div>
   );
 }

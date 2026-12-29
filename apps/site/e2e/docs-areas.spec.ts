@@ -108,13 +108,13 @@ test.describe('docs areas', () => {
       await page.goto(path);
       await expect(page).toHaveTitle(title);
       await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText(menu);
-      await expect(page.locator('.schemas-actions a').first()).toHaveText(cta);
+      await expect(page.locator('.docs-compare-actions a').first()).toHaveText(cta);
       const german = /\b(nicht|und|oder|keine|mit)\b/;
       if (path.startsWith('/en')) {
         for (const text of await page.locator('main table, main li, main p').allInnerTexts())
           expect(text).not.toMatch(german);
       }
-      await page.locator('.schemas-actions a').first().click();
+      await page.locator('.docs-compare-actions a').first().click();
       await expect(page).toHaveURL(new RegExp(`${beta}$`));
       await expect(page.locator('#beta')).toBeInViewport();
     });

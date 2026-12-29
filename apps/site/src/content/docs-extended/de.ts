@@ -18,7 +18,6 @@ export const docsExtendedDe: DocsExtendedContent = {
             { path: '/docs/erste-schritte', label: 'Erste Schritte' },
             { path: '/docs/konzepte', label: 'Grundbegriffe' },
             { path: '/docs/motivation', label: 'Warum Docuvate' },
-            { path: '/docs/vergleiche/docuware', label: 'Alternative zu DocuWare' },
           ],
         },
         {
@@ -38,6 +37,18 @@ export const docsExtendedDe: DocsExtendedContent = {
           items: [
             { path: '/docs/konto', label: 'Konto und Datenschutz' },
             { path: '/docs/ausblick', label: 'Stand und Ausblick' },
+          ],
+        },
+        {
+          title: 'Vergleiche',
+          items: [
+            { path: '/docs/vergleiche', label: 'Alle im Überblick' },
+            { path: '/docs/vergleiche/docuware', label: 'DocuWare' },
+            { path: '/docs/vergleiche/paperless-ngx', label: 'Paperless-ngx' },
+            { path: '/docs/vergleiche/papra', label: 'Papra' },
+            { path: '/docs/vergleiche/docspell', label: 'Docspell' },
+            { path: '/docs/vergleiche/mayan-edms', label: 'Mayan EDMS' },
+            { path: '/docs/vergleiche/methodik', label: 'Kriterien und Methodik' },
           ],
         },
       ],
