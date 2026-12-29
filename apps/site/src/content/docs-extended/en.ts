@@ -18,6 +18,7 @@ export const docsExtendedEn: DocsExtendedContent = {
             { path: '/docs/getting-started', label: 'First steps' },
             { path: '/docs/concepts', label: 'Basic terms' },
             { path: '/docs/motivation', label: 'Why Docuvate' },
+            { path: '/docs/comparisons/docuware', label: 'Alternative to DocuWare' },
           ],
         },
         {
@@ -587,6 +588,10 @@ export const docsExtendedEn: DocsExtendedContent = {
     methodologyTitle: 'Rubric and methodology',
     allLink: 'Rubric and methodology',
     selfHostCta: 'Self-host',
+    waitlistCta: 'Join the waitlist',
+    waitlistHeading: 'Try it with your own invoices',
+    waitlistBody:
+      'Docuvate Cloud is in closed beta. Sign up and we will invite you as places open.',
     testCtaHeading: 'Try Docuvate in 10 minutes',
     testCtaBody: 'Start the stack with Docker Compose on your machine.',
     correctionNote: 'Something outdated? Email hello@docuvate.de and we will update the tables.',

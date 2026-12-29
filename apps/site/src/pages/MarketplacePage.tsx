@@ -118,9 +118,17 @@ function NameInApp({
 /** Colours come from other people's entries, so only plain hex values reach the page. */
 const dotColor = (color: string) => (/^#[0-9a-f]{3,8}$/i.test(color) ? color : 'currentcolor');
 
+/** The app can be newer than this website: a category unknown here has its name from the app. */
 function useCategoryLabel() {
   const { locale } = useLocale();
-  return useCallback((id: string) => localizeCategory(id, locale === 'en' ? 'en' : 'de'), [locale]);
+  const { categories } = useMarketplace().market;
+  return useCallback(
+    (id: string) => {
+      const label = localizeCategory(id, locale === 'en' ? 'en' : 'de');
+      return label === id ? (categories.find((c) => c.id === id)?.label ?? id) : label;
+    },
+    [locale, categories]
+  );
 }
 
 function adoptUrl(entry: SchemaCatalogEntry): string {

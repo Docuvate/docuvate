@@ -805,38 +805,180 @@
 .lp-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--dv-space-md);
+  gap: var(--dv-space-xl) var(--dv-space-lg);
   margin: 0;
   padding: 0;
   list-style: none;
-  counter-reset: none;
 }
 
-.lp-step {
+/* each step is a picture in the light of the hero, with the same invoice in it */
+.lp-stage {
   position: relative;
-  padding: var(--dv-space-lg) var(--dv-space-lg) var(--dv-space-lg);
+  height: 21rem;
+  overflow: hidden;
+  border: 1px solid var(--lp-line);
+  border-radius: var(--lp-radius);
+  background:
+    radial-gradient(18rem 15rem at 50% 42%, oklch(90% 0.11 76deg / 80%), transparent 75%),
+    radial-gradient(28rem 22rem at 50% 75%, oklch(80% 0.14 56deg / 45%), transparent 75%),
+    var(--landing-card-bg);
+}
+
+[data-docuvate-theme='dark'] .lp-stage {
+  background:
+    radial-gradient(18rem 15rem at 50% 42%, oklch(66% 0.16 55deg / 50%), transparent 75%),
+    radial-gradient(28rem 22rem at 50% 75%, oklch(48% 0.15 38deg / 45%), transparent 75%),
+    var(--landing-card-bg);
+}
+
+/* paper in both colour schemes, like the contract in the hero */
+.lp-stage-paper {
+  position: absolute;
+  inset: 2rem 14% auto;
+  min-height: 21rem;
+  padding: var(--dv-space-lg);
+  border-radius: var(--dv-radius-sm);
+  background: linear-gradient(160deg, oklch(100% 0 0deg), oklch(97.5% 0.014 80deg));
+  color: oklch(28% 0.012 75deg);
+  font-size: var(--dv-font-size-sm);
+  box-shadow:
+    0 0 0 1px oklch(60% 0.08 50deg / 14%),
+    0 1.6rem 2.5rem -1rem oklch(35% 0.08 40deg / 45%);
+}
+
+.is-1 .lp-stage-paper {
+  transform: rotate(-3deg);
+}
+
+/* closer, to read the values */
+.is-2 .lp-stage-paper {
+  inset: -3rem 6% auto;
+  font-size: var(--dv-font-size-md);
+}
+
+.lp-stage-paper > b {
+  display: block;
+  margin: var(--dv-space-md) 0 var(--dv-space-sm);
+  font-size: var(--dv-font-size-md);
+}
+
+.lp-stage-paper dl {
+  display: grid;
+  gap: var(--dv-space-xs);
+  margin: 0;
+}
+
+.lp-stage-paper dl div {
+  display: flex;
+  gap: var(--dv-space-sm);
+  justify-content: space-between;
+}
+
+.lp-stage-paper dt {
+  color: oklch(47% 0.012 75deg);
+}
+
+.lp-stage-paper dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-stage-paper .is-total {
+  padding-top: var(--dv-space-xs);
+  border-top: 1px solid oklch(60% 0.02 60deg / 35%);
+  font-weight: var(--dv-font-weight-bold);
+}
+
+.lp-stage-paper mark {
+  padding: var(--dv-space-3xs) var(--dv-space-2xs);
+  border-radius: var(--dv-radius-xs);
+  background: oklch(94% 0.05 75deg);
+  color: inherit;
+  box-shadow: 0 0 0 1px oklch(74% 0.11 55deg);
+}
+
+.lp-stage-paper .is-asked {
+  background: oklch(90% 0.12 80deg);
+  font-weight: var(--dv-font-weight-semibold);
+  box-shadow:
+    0 0 0 2px oklch(62% 0.19 42deg),
+    0 0 1.6rem oklch(78% 0.17 62deg / 80%);
+}
+
+.lp-stage-month {
+  position: absolute;
+  inset: 1rem 10% auto;
+  padding: var(--dv-space-sm) var(--dv-space-md);
   border: 1px solid var(--lp-line);
   border-radius: var(--lp-radius);
   background: var(--landing-card-bg);
+  color: var(--landing-card-fg);
 }
 
-.lp-step:not(:last-child)::after {
-  content: '';
+.lp-stage-month .lp-month {
+  margin-top: var(--dv-space-2xs);
+  gap: 0;
+}
+
+.lp-stage-card {
   position: absolute;
-  top: 2.9rem;
-  right: -1.25rem;
-  width: 1.25rem;
-  border-top: 2px dashed var(--lp-line);
+  inset: auto 6% 1.25rem;
+  display: flex;
+  gap: var(--dv-space-sm);
+  align-items: center;
+  padding: var(--dv-space-sm) var(--dv-space-md);
+  border: 1px solid var(--lp-line);
+  border-radius: var(--lp-radius);
+  background: var(--landing-card-bg);
+  color: var(--landing-card-fg);
+  line-height: var(--dv-font-line-height-snug);
+  box-shadow: 0 1rem 2rem -0.8rem oklch(25% 0.05 40deg / 50%);
+}
+
+.lp-stage-card > svg {
+  flex: none;
+  color: var(--lp-accent-text);
+}
+
+.lp-stage-card :is(small, strong) {
+  display: block;
+}
+
+.lp-stage-card small {
+  font-size: var(--dv-font-size-xs);
+  color: var(--landing-card-fg-muted);
+}
+
+.lp-stage-ok {
+  display: inline-flex;
+  gap: var(--dv-space-2xs);
+  align-items: center;
+  margin-left: auto;
+  padding: var(--dv-space-2xs) var(--dv-space-sm);
+  border-radius: var(--dv-radius-lg);
+  background: var(--lp-accent);
+  color: var(--landing-vivid-on);
+  font-size: var(--dv-font-size-xs);
+  font-weight: var(--dv-font-weight-semibold);
+  white-space: nowrap;
+}
+
+.lp-step h3 {
+  display: flex;
+  gap: var(--dv-space-sm);
+  align-items: center;
 }
 
 .lp-step-num {
-  position: absolute;
-  top: 1.3rem;
-  right: 1.4rem;
-  font-size: var(--dv-font-size-2xl);
-  font-weight: var(--dv-font-weight-bold);
-  line-height: 1;
-  color: var(--lp-line);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--dv-radius-md);
+  background: var(--lp-accent-soft);
+  color: var(--lp-accent-text);
+  font-size: var(--dv-font-size-sm);
 }
 
 .lp-step h3,
@@ -1089,17 +1231,38 @@
   .lp-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-@media (max-width: 760px) {
-  .lp-steps,
-  .lp-editions,
-  .lp-cards {
+  .lp-steps {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lp-step:not(:last-child)::after {
-    display: none;
+  .lp-step {
+    display: grid;
+    grid-template: 1fr auto auto 1fr / 22rem minmax(0, 1fr);
+    column-gap: var(--dv-space-xl);
+  }
+
+  .lp-stage {
+    grid-area: 1 / 1 / -1 / 2;
+  }
+
+  .lp-step h3 {
+    grid-area: 2 / 2;
+  }
+
+  .lp-step p {
+    grid-area: 3 / 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .lp-step {
+    display: block;
+  }
+
+  .lp-editions,
+  .lp-cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* the question follows the marked line; the mascot stands beside the contract */

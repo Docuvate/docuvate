@@ -117,8 +117,9 @@ function pageTextForPath(pathname: string): PageText {
         description: docsExt.comparisons.meta.description,
       };
     }
-    const page = comparePageBySlug(slug);
+    const page = comparePageBySlug(locale, slug);
     if (page) {
+      if (page.meta) return { ...base, ...page.meta };
       return {
         ...base,
         title: `${page.title} | Docuvate`,
@@ -132,6 +133,16 @@ function pageTextForPath(pathname: string): PageText {
 
   if (path === '/prism') {
     return { ...base, ...(locale === 'de' ? prismDe : prismEn).meta };
+  }
+  if (path === '/funktionen') {
+    return {
+      ...base,
+      title: locale === 'de' ? 'Funktionen | Docuvate' : 'Features | Docuvate',
+      description:
+        locale === 'de'
+          ? 'Was Docuvate kann: Rechnungen und Verträge lesen, an Fristen erinnern, alles wiederfinden, Automationen. Und was es noch nicht gibt.'
+          : 'What Docuvate does: reads invoices and contracts, reminds you of deadlines, finds everything again, automations. And what is still missing.',
+    };
   }
   if (path === '/vertrauen') {
     return {

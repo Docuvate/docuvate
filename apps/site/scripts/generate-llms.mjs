@@ -90,6 +90,7 @@ ${links('technical')}
 
 ## More
 
+- [Features](${baseUrl}/en/funktionen): what Docuvate does today and what is still missing
 - [Marketplace](${baseUrl}/en/marktplatz): ready-made schemas, label sets and automations
 - [Docuvate Prism](${baseUrl}/en/prism): how the experimental model for reading fields works
 - [Trust and security](${baseUrl}/en/vertrauen): hosting, data protection, known limits

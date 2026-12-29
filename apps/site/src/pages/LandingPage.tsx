@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
   ArrowRight,
+  BellRing,
   Braces,
   Check,
   CircleCheck,
@@ -21,14 +22,17 @@ import {
 import { Link } from 'react-router-dom';
 import { FaqItem } from '../components/FaqItem';
 import { AppShot } from '../components/AppShot';
-import { HeroDemo } from '../components/HeroDemo';
+import { HeroDemo, Month } from '../components/HeroDemo';
 import { WaitlistForm } from '../components/WaitlistForm';
 import { useLocale } from '../context/LocaleContext';
-import type { LandingIcon } from '../content/types';
+import type { LandingContent, LandingIcon } from '../content/types';
+import { comparisonsDetailPath } from '../lib/compareData';
 import '../styles/landing.css';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
 const APP_URL = 'https://app.docuvate.de/';
+
+type FlowExample = LandingContent['flow']['example'];
 
 const ICONS: Record<LandingIcon, LucideIcon> = {
   inbox: Inbox,
@@ -89,6 +93,80 @@ function Mascot({ className, eager = false }: { className: string; eager?: boole
   );
 }
 
+const STEP_DUE = new Date('2027-01-08T00:00:00Z');
+
+/** One invoice on its way through the steps; the text below says the same in words. */
+function StepStage({
+  step,
+  example: x,
+  locale,
+}: {
+  step: number;
+  example: FlowExample;
+  locale: string;
+}) {
+  return (
+    <div className={`lp-stage is-${step + 1}`} aria-hidden="true">
+      {step < 2 ? (
+        <div className="lp-stage-paper">
+          <strong>{x.from}</strong>
+          <b>{x.title}</b>
+          <dl>
+            {x.rows.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+            <div className="is-total">
+              <dt>{x.amount[0]}</dt>
+              <dd>{step === 1 ? <mark>{x.amount[1]}</mark> : x.amount[1]}</dd>
+            </div>
+            <div>
+              <dt>{x.due[0]}</dt>
+              <dd>{step === 1 ? <mark className="is-asked">{x.due[1]}</mark> : x.due[1]}</dd>
+            </div>
+          </dl>
+        </div>
+      ) : (
+        <div className="lp-stage-month">
+          <strong>{x.month}</strong>
+          <Month day={STEP_DUE} locale={locale === 'en' ? 'en-GB' : 'de-DE'} />
+        </div>
+      )}
+      <div className="lp-stage-card">
+        {step === 0 ? (
+          <>
+            <Mail size={20} strokeWidth={1.8} />
+            <strong>{x.source}</strong>
+          </>
+        ) : null}
+        {step === 1 ? (
+          <>
+            <span>
+              <small>{x.ask}</small>
+              <strong>{x.due[1]}</strong>
+            </span>
+            <span className="lp-stage-ok">
+              <Check size={14} strokeWidth={3} />
+              {x.confirmed}
+            </span>
+          </>
+        ) : null}
+        {step === 2 ? (
+          <>
+            <BellRing size={20} strokeWidth={1.8} />
+            <span>
+              <small>{x.remind}</small>
+              <strong>{x.title}</strong>
+            </span>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function LandingPage() {
   const { content, locale, localizePath } = useLocale();
   const l = content.landing;
@@ -145,11 +223,13 @@ export function LandingPage() {
           <ol className="lp-steps">
             {l.flow.steps.map((s, i) => (
               <li key={s.title} className="lp-step">
-                <span className="lp-step-num" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <CardIcon icon={s.icon} />
-                <h3>{s.title}</h3>
+                <StepStage step={i} example={l.flow.example} locale={locale} />
+                <h3>
+                  <span className="lp-step-num" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  {s.title}
+                </h3>
                 <p>{s.body}</p>
               </li>
             ))}
@@ -164,6 +244,59 @@ export function LandingPage() {
             <p>{l.timeline.lead}</p>
           </header>
           <AppShot name="overview" height={566} text={l.timeline} />
+        </div>
+      </section>
+
+      <section className="lp-section lp-tint" aria-labelledby="integrations-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.integrations.kicker}</p>
+            <h2 id="integrations-heading">{l.integrations.heading}</h2>
+            <p>{l.integrations.lead}</p>
+          </header>
+          <ul className="lp-integrations">
+            {l.integrations.items.map((it) => (
+              <li key={it.id}>
+                <span className="lp-int-mark">
+                  <IntegrationMark id={it.id} />
+                </span>
+                <span>
+                  <strong>{it.name}</strong>
+                  <small>{it.description}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="lp-section lp-trades" aria-labelledby="trades-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.trades.kicker}</p>
+            <h2 id="trades-heading">{l.trades.heading}</h2>
+            <p>{l.trades.lead}</p>
+          </header>
+          <AppShot name="cases" height={503} phoneHeight={815} text={l.trades} />
+          <Link
+            className="lp-textlink lp-vision-link"
+            to={localizePath(locale === 'de' ? '/docs/vorgaenge' : '/docs/cases')}
+          >
+            {l.trades.cta}
+          </Link>
+        </div>
+      </section>
+
+      <section className="lp-section lp-tint" aria-labelledby="compare-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.compare.kicker}</p>
+            <h2 id="compare-heading">{l.compare.heading}</h2>
+            <p>{l.compare.lead}</p>
+          </header>
+          <Link className="btn lg" to={localizePath(comparisonsDetailPath(locale, 'docuware'))}>
+            {l.compare.cta}
+          </Link>
         </div>
       </section>
 
@@ -188,46 +321,6 @@ export function LandingPage() {
               ))}
             </ul>
           </div>
-        </div>
-      </section>
-
-      <section className="lp-section lp-trades" aria-labelledby="trades-heading">
-        <div className="lp-container">
-          <header className="lp-section-head">
-            <p className="lp-kicker">{l.trades.kicker}</p>
-            <h2 id="trades-heading">{l.trades.heading}</h2>
-            <p>{l.trades.lead}</p>
-          </header>
-          <AppShot name="cases" height={503} phoneHeight={815} text={l.trades} />
-          <Link
-            className="lp-textlink lp-vision-link"
-            to={localizePath(locale === 'de' ? '/docs/vorgaenge' : '/docs/cases')}
-          >
-            {l.trades.cta}
-          </Link>
-        </div>
-      </section>
-
-      <section className="lp-section lp-tint" aria-labelledby="integrations-heading">
-        <div className="lp-container">
-          <header className="lp-section-head">
-            <p className="lp-kicker">{l.integrations.kicker}</p>
-            <h2 id="integrations-heading">{l.integrations.heading}</h2>
-            <p>{l.integrations.lead}</p>
-          </header>
-          <ul className="lp-integrations">
-            {l.integrations.items.map((it) => (
-              <li key={it.id}>
-                <span className="lp-int-mark">
-                  <IntegrationMark id={it.id} />
-                </span>
-                <span>
-                  <strong>{it.name}</strong>
-                  <small>{it.description}</small>
-                </span>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -301,6 +394,9 @@ export function LandingPage() {
               </div>
             </article>
           </div>
+          <Link className="lp-textlink lp-vision-link" to={localizePath('/vertrauen')}>
+            {l.editions.trustCta}
+          </Link>
         </div>
       </section>
 

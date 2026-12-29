@@ -154,7 +154,7 @@ export const cloudGuidesEn: CloudGuides = {
           '**Evidence, not claims:** every value should point to its place in the original. How far we are is under [status and outlook](/docs/outlook#limits).',
           '**You have the last word:** what you correct takes precedence. Docuvate shows you uncertain values instead of simply accepting them.',
           '**Honest uncertainty:** better to report a gap than to guess wrong.',
-          '**Your documents stay here:** Docuvate Cloud reads them on servers in Germany. Content does not go to outside AI services.',
+          '**Your documents stay here:** Docuvate Cloud stores and reads them on servers in Germany.',
           '**No lock-in:** you download your data as CSV. You can also [run Docuvate yourself](/docs/self-hosting).',
         ],
       },
@@ -553,7 +553,7 @@ export const cloudGuidesEn: CloudGuides = {
         paragraphs: [],
         bullets: [
           'On servers in Germany. Docuvate also reads them there.',
-          'Content does not go to outside AI services, unless you connect an assistant yourself.',
+          'Only you can connect an AI assistant, and you decide what it may see.',
           'Your workspace is separated from all others.',
           'Database and files are backed up every night; backups are kept for 14 days.',
         ],

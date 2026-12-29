@@ -8,11 +8,11 @@ export const deContent: SiteContent = {
     docs: 'Dokumentation',
     api: 'API',
     sdks: 'SDKs',
-    technical: 'Entwickler',
-    github: 'GitHub',
     comparisons: 'Vergleiche',
     marketplace: 'Marktplatz',
-    editions: 'Editionen',
+    features: 'Funktionen',
+    compare: 'Vergleich',
+    trust: 'Vertrauen',
   },
   footer: {
     tagline: 'Verträge, Rechnungen und Fristen im Blick.',
@@ -93,17 +93,17 @@ export const deContent: SiteContent = {
     meta: {
       title: 'Docuvate: Verträge, Rechnungen und Fristen im Blick',
       description:
-        'Dokumentenverwaltung, die Verträge und Rechnungen liest, bei Unsicherheit nachfragt und zeigt, was wann fällig ist. Server in Deutschland, kostenlos in der Closed Beta.',
+        'Dokumentenverwaltung, die Verträge und Rechnungen liest, bei Unsicherheit nachfragt und zeigt, was wann fällig ist. Server in Deutschland, derzeit in der Closed Beta.',
     },
     hero: {
-      badge: 'Closed Beta · kostenlos',
+      badge: 'Closed Beta',
       titleLine1: 'Kündigungsfrist?',
       titleAccent: 'Schon gefunden.',
       lead: 'Geben Sie Docuvate Ihre Verträge und Rechnungen. Es liest heraus, was wichtig ist, fragt bei Zweifeln nach und zeigt Ihnen, was wann ansteht.',
       primaryCta: 'Auf die Warteliste',
       secondaryCta: 'So funktioniert es',
       signIn: 'Schon eingeladen? Anmelden',
-      facts: ['Server in Deutschland', 'Keine fremden KI-Dienste', 'Sie haben das letzte Wort'],
+      facts: ['Server in Deutschland', 'Von anderen Kunden getrennt', 'Sie haben das letzte Wort'],
     },
     demo: {
       label: 'Probieren Sie es aus',
@@ -154,25 +154,43 @@ export const deContent: SiteContent = {
     },
     flow: {
       kicker: 'So funktioniert es',
-      heading: 'Hochladen, kurz bestätigen, Bescheid wissen',
-      lead: 'Dafür brauchen Sie nur einen Browser. Installieren müssen Sie nichts.',
+      heading: 'Rechnung rein, kurz bestätigen, Frist im Blick',
+      lead: 'Am Beispiel einer Rechnung. Sie brauchen nur einen Browser, installieren müssen Sie nichts.',
       steps: [
         {
-          icon: 'inbox',
-          title: 'Hochladen',
-          body: 'Ziehen Sie Ihre Dateien ins Fenster oder verbinden Sie Ihr Postfach. Dann landen neue Rechnungen von selbst in Docuvate.',
+          title: 'Kommt von allein',
+          body: 'Verbinden Sie Ihr Postfach oder Ihren Scanner, dann landen neue Rechnungen von selbst in Docuvate. Einzelne Dateien ziehen Sie ins Fenster.',
         },
         {
-          icon: 'scan',
           title: 'Kurz bestätigen',
-          body: 'Docuvate liest zum Beispiel Beträge und Fristen heraus. Ist etwas unklar, fragt es Sie. Aus Ihren Antworten lernt es.',
+          body: 'Docuvate liest Absender, Betrag und Fristen heraus. Ist etwas unklar, fragt es Sie. Was Sie korrigieren, bleibt.',
         },
         {
-          icon: 'check',
-          title: 'Bescheid wissen',
+          title: 'Frist im Blick',
           body: 'Fälligkeiten und Kündigungstage stehen im Kalender. Auf Wunsch bekommen Sie vorher eine E-Mail.',
         },
       ],
+      example: {
+        from: 'Elektro Beispiel GmbH',
+        title: 'Rechnung 2026-0412',
+        rows: [
+          ['Leuchtmittel', '70,76 €'],
+          ['19 % MwSt.', '13,44 €'],
+        ],
+        amount: ['Betrag', '84,20 €'],
+        due: ['Fällig am', '08.01.2027'],
+        source: 'Aus Ihrem Postfach',
+        ask: 'Stimmt das?',
+        confirmed: 'Bestätigt',
+        month: 'Januar 2027',
+        remind: 'Erinnerung per E-Mail',
+      },
+    },
+    compare: {
+      kicker: 'Für kleine Betriebe',
+      heading: 'DocuWare ist Ihnen zu groß?',
+      lead: 'Docuvate liest Rechnungen und Verträge und zeigt, was wann fällig ist. Mehrstufige Freigaben und DATEV gibt es in Docuvate noch nicht. Der Vergleich zeigt beides.',
+      cta: 'Zum Vergleich',
     },
     principles: {
       kicker: 'Warum Docuvate',
@@ -270,6 +288,7 @@ export const deContent: SiteContent = {
       kicker: 'Cloud oder eigener Server',
       heading: 'Wir kümmern uns. Oder Sie machen es selbst.',
       lead: 'In der Cloud brauchen Sie nur einen Browser. Wer lieber alles selbst betreibt, nimmt die Community Edition.',
+      trustCta: 'Wie wir Docuvate Cloud betreiben und absichern',
       beta: {
         title: 'Docuvate Cloud',
         tag: 'Closed Beta',
@@ -277,7 +296,6 @@ export const deContent: SiteContent = {
           'Nichts zu installieren, nichts zu warten',
           'Updates und tägliche Sicherungen inklusive',
           'Ihre Dokumente sind von allen anderen getrennt',
-          'Während der Beta kostenlos',
         ],
         cta: 'Auf die Warteliste',
       },
@@ -304,7 +322,7 @@ export const deContent: SiteContent = {
         {
           question: 'Wo liegen meine Dokumente?',
           answer:
-            'Auf einem Server in Deutschland. Dort liest Docuvate sie auch. An fremde KI-Dienste schickt es nichts.',
+            'Auf einem Server in Deutschland. Ihr Arbeitsbereich ist von allen anderen getrennt.',
         },
         {
           question: 'Was passiert, wenn sich Docuvate irrt?',

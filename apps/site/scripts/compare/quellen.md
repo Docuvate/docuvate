@@ -7,6 +7,9 @@ Kürzel werden in allen Vergleichstabellen verwendet.
 - **W2** Dokumentation: https://docuvate.de/docs (Schnellstart, Konzepte, Self-Hosting-Variablen)
 - **W3** SDKs: https://docuvate.de/docs/sdks (Preview-Status, Service-Schlüssel)
 - **W4** Konzepte (Ordner, Labels): https://docuvate.de/docs/konzepte
+- **W5** Automationen: https://docuvate.de/docs/automationen
+- **W6** Fristen: https://docuvate.de/docs/fristen
+- **W7** Stand und Ausblick (E-Rechnungen, Grenzen): https://docuvate.de/docs/ausblick
 - **R1** README (Version 0.1.0, Sustainable Use License 1.0 / fair-code, Kubernetes, ABAC): https://github.com/Docuvate/docuvate/blob/main/README.md
 - **R2** KI-Modelle (PaddleOCR, Embeddings): https://github.com/Docuvate/docuvate/blob/main/docs/ai-models.md
 - **R3** Unterstützte Scan-Dateitypen (PDF/JPEG/PNG/TIFF): https://github.com/Docuvate/docuvate/blob/main/apps/api/src/modules/sftp-ingress/domain/scan-file-validation.ts
@@ -15,6 +18,7 @@ Kürzel werden in allen Vergleichstabellen verwendet.
 - **R6** Konnektoren (Gmail/Outlook OAuth, S3, Paperless, Home Assistant): https://github.com/Docuvate/docuvate/blob/main/docs/connectors.md
 - **R7** SFTP-Eingang: https://github.com/Docuvate/docuvate/blob/main/docs/connectors/sftp.md
 - **R8** Benutzer und Rollen: https://github.com/Docuvate/docuvate/blob/main/docs/user-administration.md
+- **R12** MCP-Server: https://github.com/Docuvate/docuvate/blob/main/docs/mcp.md
 
 ## Paperless-ngx
 - **P1** README: https://github.com/paperless-ngx/paperless-ngx (GPL-3.0 via GitHub-API)
@@ -46,12 +50,16 @@ Kürzel werden in allen Vergleichstabellen verwendet.
 - **M2** Features 4.12.2: https://docs.mayan-edms.com/chapters/features.html
 - **M3** LICENSE (GPL-2.0, Markenhinweis): https://gitlab.com/mayan-edms/mayan-edms/-/blob/master/LICENSE
 - **M4** PyPI (4.12.2, 16.09.2026): https://pypi.org/project/mayan-edms/
-## DocuWare
+
+## DocuWare (abgerufen am 29.12.2026)
 - **X1** DocuWare Cloud (Pakete, enthaltene Funktionen): https://start.docuware.com/de/docuware-cloud
 - **X2** Preis-FAQ (30 bis 125+ $/Nutzer/Monat, Add-ons): https://start.docuware.com/faq/docuware-pricing
 - **X3** IDP-Funktionen: https://start.docuware.com/de/blog/produkt/docuware-idp-funktionen-ueberblick
 - **X5** Neues DocuWare, Aura, Mobile-App, Version 7.15: https://start.docuware.com/de/blog/produkt/eine-neue-aera-im-dokumenten-management
-- **X6** Entwickler-Doku REST/OAuth2/.NET: https://developer.docuware.com/rest/documentation.html · https://support.docuware.com/en-US/knowledgebase/article/KBA-37505
+- **X6** Entwickler-Doku REST/OAuth: https://developer.docuware.com/rest/documentation.html
+- **X7** Funktionen (Freigaben, Rechte, Versionen, Löschen, DATEV, Import): https://start.docuware.com/en-gb/features-and-capabilities
+- **X8** E-Rechnungen: https://start.docuware.com/blog/product-news/receive-and-process-e-invoices
+- **X9** Angebot eines deutschen Partners (Drittquelle, kein Listenpreis des Herstellers, ohne Datum auf der Seite): https://www.system.ag/dokumentenmanagement-cloud-loesung?view=article&id=498&catid=2
 
 ## Nicht verglichen, aber geprüft
 - Paperless-AI (MIT, „currently not maintained“): https://github.com/clusterzx/paperless-ai

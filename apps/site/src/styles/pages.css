@@ -1155,6 +1155,24 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
   background: var(--dv-color-bg-overlay);
 }
 
+/* All three columns fit on a phone. */
+@media (max-width: 640px) {
+  .compare-highlights {
+    table-layout: fixed;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .compare-highlights th:first-child {
+    width: 26%;
+  }
+
+  .compare-highlights th,
+  .compare-highlights td {
+    padding: var(--dv-space-xs);
+  }
+}
+
 .compare-legend {
   font-size: var(--dv-font-size-sm);
   color: var(--dv-color-text-muted);
@@ -1226,4 +1244,31 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
   .landing-editions-cards {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+/* Overview tables: Docuvate column shaded, source numbers linked. */
+.compare-hub-own {
+  background: var(--dv-color-accent-soft);
+}
+
+.compare-hub-status {
+  display: block;
+  white-space: nowrap;
+}
+
+.compare-hub-text {
+  display: block;
+}
+
+.compare-hub-sources {
+  margin-top: var(--dv-space-sm);
+}
+
+/* Keep the overview tables readable: they scroll sideways instead of squeezing. */
+.compare-hub {
+  min-width: 46rem;
+}
+
+.compare-hub th[scope='row'] {
+  min-width: 9rem;
 }

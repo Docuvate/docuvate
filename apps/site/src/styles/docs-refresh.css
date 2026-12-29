@@ -331,6 +331,7 @@
 }
 
 .docs-cards a:hover {
+  text-decoration: none;
   border-color: color-mix(in oklch, var(--landing-vivid) 55%, transparent);
   transform: translateY(-1px);
 }

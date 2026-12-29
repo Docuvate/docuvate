@@ -4,8 +4,11 @@
 import json
 import os
 import textwrap
+
+import compare_en as EN
+
 OUT = os.path.dirname(os.path.abspath(__file__))
-STAND = "09.10.2026 (Docuvate-Spalte: 22.12.2026)"
+STAND = "09.10.2026 (Docuvate-Spalte: 29.12.2026)"
 
 RUBRIC = [
  ("K1","Zielgruppe","Für wen das Produkt laut eigener Aussage gebaut ist."),
@@ -38,6 +41,10 @@ SOURCES = {
     "W2": ("Docuvate Dokumentation", "https://docuvate.de/docs"),
     "W3": ("Docuvate SDKs", "https://docuvate.de/docs/sdks"),
     "W4": ("Docuvate Konzepte", "https://docuvate.de/docs/konzepte"),
+    "W5": ("Docuvate Automationen", "https://docuvate.de/docs/automationen"),
+    "W6": ("Docuvate Fristen", "https://docuvate.de/docs/fristen"),
+    "W7": ("Docuvate Stand und Grenzen", "https://docuvate.de/docs/ausblick"),
+    "R12": ("Docuvate MCP-Server", "https://github.com/Docuvate/docuvate/blob/main/docs/mcp.md"),
     "R1": ("Docuvate README", "https://github.com/Docuvate/docuvate/blob/main/README.md"),
     "R2": ("Docuvate KI-Modelle", "https://github.com/Docuvate/docuvate/blob/main/docs/ai-models.md"),
     "R3": ("Docuvate Scan-Dateitypen", "https://github.com/Docuvate/docuvate/blob/main/apps/api/src/modules/sftp-ingress/domain/scan-file-validation.ts"),
@@ -76,31 +83,34 @@ SOURCES = {
     "X2": ("DocuWare Preise", "https://start.docuware.com/faq/docuware-pricing"),
     "X3": ("DocuWare IDP", "https://start.docuware.com/de/blog/produkt/docuware-idp-funktionen-ueberblick"),
     "X5": ("DocuWare Aura und Version 7.15", "https://start.docuware.com/de/blog/produkt/eine-neue-aera-im-dokumenten-management"),
+    "X7": ("DocuWare Funktionen", "https://start.docuware.com/en-gb/features-and-capabilities"),
+    "X8": ("DocuWare E-Rechnungen", "https://start.docuware.com/blog/product-news/receive-and-process-e-invoices"),
+    "X9": ("Partnerangebot DocuWare Cloud 4 (system.ag)", "https://www.system.ag/dokumentenmanagement-cloud-loesung?view=article&id=498&catid=2"),
     "X6": ("DocuWare Entwickler-Doku", "https://developer.docuware.com/rest/documentation.html"),
 }
 
 # Source keys -> see quellen.md
 TOOLS = {
 "docuvate": dict(name="Docuvate", short="Docuvate", rows={
- "K1":("i","Teams, Selbständige und Entwickler, die Dokumente selbst hosten und per API anbinden wollen","W1"),
- "K2":("i","Sustainable Use License 1.0 (Community, source-available/fair-code): kostenlos für privates und internes Self-Hosting (privat/intern). Enterprise/Cloud: separates kommerzielles Produkt auf Basis der CE (docuvate.de), nicht in diesem Repo und noch nicht allgemein verfügbar","W1,R1"),
- "K3":("i","Self-hosted: Docker Compose; Kubernetes (Kustomize/Helm) laut Repo. Docuvate Cloud: Closed Beta auf Einladung","W1,W2,R1"),
- "K4":("i","Kostenlos (Community). Keine Preise für kommerzielle Editionen veröffentlicht","W1,R1"),
- "K5":("i","Version 0.1.0; öffentliches Repo seit 08.10.2026; SDKs im Status Preview","R1,W3"),
+ "K1":("i","Selbstständige, kleine Betriebe und Haushalte in der Cloud; Teams und Entwickler, die selbst hosten","W1"),
+ "K2":("i","Community Edition: Sustainable Use License 1.0 (source-available/fair-code), kostenlos für privates und internes Self-Hosting. Cloud: eigenes kommerzielles Produkt auf dieser Basis","W1,R1"),
+ "K3":("i","Docuvate Cloud auf Servern in Deutschland (Closed Beta, auf Einladung) oder selbst betrieben mit Docker Compose oder Kubernetes","W1,W2,R1"),
+ "K4":("i","Community Edition kostenlos. Cloud in der Closed Beta, Preise sind noch nicht veröffentlicht","W1,R1"),
+ "K5":("i","Jung: Version 0.1.0, öffentliches Repo seit 08.10.2026, Cloud in der Closed Beta","R1,W3"),
  "K6":("y","PP-OCRv5 mobile (lateinische Schrift inkl. Deutsch) lokal; Text-Layer-PDFs ohne OCR; PaddleOCR, Tesseract oder Docling optional","R2,R11"),
- "K7":("y","PDF, Bilder, Office (Word, Excel, PowerPoint, OpenDocument), Text und E-Mail-Dateien (EML, MSG)","R3,R9"),
+ "K7":("y","PDF, Bilder, Office (Word, Excel, PowerPoint, OpenDocument), Text, E-Mail-Dateien (EML, MSG) und XRechnung als XML","R3,R9"),
  "K8":("y","Matching-Regeln (any/all/exact/regex) und Label-Vorschläge per Embeddings; Vorschläge werden bestätigt, nicht erzwungen","W1,R2"),
- "K9":("n","Keine Sprachmodell-Funktionen in der Community Edition; Label-Vorschläge nutzen Embeddings, kein LLM","R1,R2"),
- "K10":("y","Vorschläge für Betrag, Datum, Absender plus eigener Feldkatalog; Bestätigung per Klick; Korrekturen werden gespeichert","W1,R4"),
- "K11":("n","Nicht in der Community Edition. Dokumenten-Chat gehört zu Enterprise/Cloud (noch nicht allgemein verfügbar)","W1,R1"),
+ "K9":("p","Keine eingebauten Sprachmodell-Funktionen in der Community Edition. Eigene KI-Assistenten lassen sich über MCP anbinden; sie dürfen vorschlagen, aber nicht bestätigen","R2,R12"),
+ "K10":("y","Vorschläge für Betrag, Datum, Absender, dazu eigene Felder und Schemas; bei E-Rechnungen direkt aus den eingebetteten Daten. Bestätigte und korrigierte Werte bleiben","W1,R4,R10"),
+ "K11":("n","Nicht in der Community Edition","R1"),
  "K12":("y","Volltext; laut Repo hybrid mit Tippfehler-Toleranz (pg_trgm) und optionaler semantischer Komponente; Feldfilter wie betrag:12,50","W1,R5"),
- "K13":("y","Farbige Labels, hierarchische Ordner (Mehrfachzuordnung), Korrespondenten, erkannte Felder, Duplikat-Stapel","W4,R1"),
- "K14":("p","Feste Verarbeitungs-Pipeline und Matching-Regeln; kein frei konfigurierbarer Workflow-Editor. Webhooks: nicht verifiziert","R4"),
- "K15":("y","Upload, Gmail und Outlook (OAuth), IMAP, Amazon S3, Paperless-ngx, SFTP-Scanner; Home Assistant als Ausgabe. Überwachter Ordner fehlt noch","W1,R6,R7"),
- "K16":("y","REST-API /v1 mit OpenAPI, Service-Schlüssel mit Berechtigungen (ABAC). SDKs Node/TypeScript und Flutter: Preview, noch nicht auf npm/pub.dev","W3,R1"),
- "K17":("p","Rollen Administrator/Mitglied, Einladungen, Sperren; 2FA (TOTP) und Passkeys. Keine Rechte pro Dokument beschrieben. SSO: nicht verifiziert","R8,R10"),
- "K18":("p","Responsive Weboberfläche. Keine App; Flutter-SDK für eigene Apps (Preview)","W3"),
- "K19":("y","Nein: OCR und Embeddings laufen im Standard lokal; kein Cloud-KI-Dienst nötig","W1,R2"),
+ "K13":("y","Labels, verschachtelte Ordner, Schemas, erkannte Felder; zusammengehörige Dokumente als Vorgang auf dem Zeitstrahl; Duplikate werden gefunden","W4,R10"),
+ "K14":("p","Fertige Automationen und ein eigener Editor mit Auslösern, Bedingungen, Aktionen und Fragen. Keine Freigabe durch bestimmte Personen, keine Webhooks","W5,R10"),
+ "K15":("y","Upload, Gmail und Outlook (OAuth), IMAP, Amazon S3, Paperless-ngx, Scanner über SFTP. Überwachter Ordner fehlt noch","W1,R6,R7"),
+ "K16":("y","REST-API mit OpenAPI, Service-Schlüssel mit Berechtigungen, MCP-Server. SDKs für Node/TypeScript und Flutter als Preview","W3,R1,R12"),
+ "K17":("p","Administrator und Mitglied, Einladungen; 2FA (TOTP) und Passkeys. Keine Rechte je Ordner oder Dokument. SSO: nicht verifiziert","R8,R10"),
+ "K18":("p","Responsive Weboberfläche, keine App","W3"),
+ "K19":("y","Selbst betrieben: nein, OCR und Embeddings laufen lokal. In der Docuvate Cloud liegen die Dokumente auf unseren Servern in Deutschland","W1,R2"),
 }),
 "paperless-ngx": dict(name="Paperless-ngx", short="Paperless-ngx", slug="paperless-ngx", rows={
  "K1":("i","Privatpersonen, Haushalte, kleine Büros: Papier scannen, durchsuchbar archivieren","P1"),
@@ -187,25 +197,25 @@ TOOLS = {
  "K19":("p","Im Standard lokal; OpenAI-Integration sendet Inhalte an OpenAI (Ollama-Variante lokal)","M2"),
 }),
 "docuware": dict(name="DocuWare", short="DocuWare", slug="docuware", rows={
- "K1":("i","Unternehmen (KMU bis Konzern) mit Dokumenten-Workflows, z. B. Rechnungseingang, Personalakten","X1"),
+ "K1":("i","Unternehmen vom kleinen Betrieb bis zum Konzern mit Dokumenten-Workflows, z. B. Rechnungseingang, Personalakten","X1"),
  "K2":("i","Proprietär","X1"),
- "K3":("i","DocuWare Cloud oder On-Premises (laut Hersteller)","X1"),
- "K4":("i","Auf Anfrage; Hersteller nennt typisch 30 bis 125+ US-$ pro Nutzer/Monat. Cloud-Pakete 4/15/40/100 Nutzer. IDP volumenbasiertes Add-on","X1,X2,X3"),
- "K5":("i","Etabliertes Produkt; neue Oberfläche ab Mitte Oktober 2026 mit Version 7.15 (Cloud zuerst)","X5"),
- "K6":("y","OCR enthalten; IDP-Add-on mit Handschrifterkennung (HTR). Verarbeitung in der Cloud oder on-prem","X3,X5"),
- "K7":("u","nicht verifiziert (Formatliste nicht geprüft)","—"),
- "K8":("y","Intelligent Indexing in allen Cloud-Paketen; IDP-Klassifizierung als Add-on","X1,X3"),
- "K9":("y","DocuWare Aura: Zusammenfassungen, Schlüsselinformationen, Dokumentvergleich per natürlicher Sprache. Lokale Modelle: nicht vorgesehen/nicht verifiziert","X5"),
- "K10":("y","IDP extrahiert Daten inkl. Einzelpositionen und Tabellen (Add-on)","X3"),
- "K11":("p","Fragen in natürlicher Sprache über Aura beschrieben; Umfang (Archiv-RAG): nicht verifiziert","X5"),
+ "K3":("i","DocuWare Cloud (Microsoft Azure, Rechenzentren u. a. in der EU) oder On-Premises","X1,X2"),
+ "K4":("i","Auf Anfrage; Hersteller nennt typisch 30 bis 125+ US-$ pro Nutzer und Monat. Cloud-Pakete ab 4 Nutzern. IDP, SAP und digitale Signatur als Add-on","X1,X2"),
+ "K5":("i","Etabliertes Produkt; neue Oberfläche seit Oktober 2026 mit Version 7.15 (Cloud zuerst)","X5"),
+ "K6":("y","OCR enthalten; IDP-Pakete mit Handschrifterkennung","X3,X7"),
+ "K7":("y","Office und Dateien anderer Programme, E-Mails, E-Rechnungen; vollständige Liste nicht verifiziert","X7,X8"),
+ "K8":("y","Intelligent Indexing in allen Cloud-Paketen; IDP-Klassifizierung eigens lizenziert","X1,X3"),
+ "K9":("y","DocuWare Aura: Zusammenfassungen, Schlüsselinformationen, Dokumentvergleich in natürlicher Sprache. Lokale Modelle: nicht verifiziert","X5"),
+ "K10":("y","IDP extrahiert Daten inkl. Einzelpositionen und Tabellen (nach Volumen lizenziert)","X3"),
+ "K11":("p","Fragen in natürlicher Sprache für Aura beschrieben; Umfang (über das Archiv) nicht verifiziert","X5"),
  "K12":("y","Volltextsuche in allen Cloud-Plänen","X2"),
- "K13":("y","Aktenschränke mit Indexfeldern, Versionen, Zugriffsrechte","X2,X6"),
- "K14":("y","Workflow Manager und Formulare in allen Cloud-Paketen","X1,X2"),
- "K15":("p","Integrationen u. a. SAP (Add-on); weitere Konnektoren: nicht verifiziert","X2"),
- "K16":("y","REST-API (OAuth2) und .NET-SDK","X6"),
- "K17":("y","Mehrbenutzer mit Zugriffsrechten; Identity Service mit OAuth2/OIDC. Details SSO/2FA: nicht verifiziert","X2,X6"),
+ "K13":("y","Aktenschränke mit Indexfeldern, Versionen, Zugriffsrechte","X2,X7"),
+ "K14":("y","Workflow Manager und Formulare in allen Cloud-Paketen; mehrstufige Freigaben mit Vertretung","X1,X7"),
+ "K15":("y","Outlook und andere Postfächer, Windows-Ordner, Druckausgabe, Scanner; SAP als Add-on","X2,X7"),
+ "K16":("y","REST-API mit OAuth","X6"),
+ "K17":("y","Fein einstellbare Rechte für Ablegen, Ansehen, Bearbeiten, Exportieren und Löschen. SSO/2FA: nicht verifiziert","X7"),
  "K18":("y","Offizielle Mobile-App","X5"),
- "K19":("p","Cloud: Dokumente liegen beim Anbieter. On-Premises möglich; ob IDP/Aura on-prem voll verfügbar sind: nicht verifiziert","X1,X3,X5"),
+ "K19":("p","Cloud: Dokumente liegen beim Anbieter. On-Premises ist möglich; die neue Oberfläche mit Aura startet in der Cloud","X1,X5"),
 }),
 }
 
@@ -216,7 +226,7 @@ PROSE = {
  audience="Paperless-ngx passt zu allen, die Papier zuverlässig digitalisieren und ein ausgereiftes, breit unterstütztes Archiv wollen. Docuvate richtet sich an Teams und Entwickler, die erkannte Felder bestätigen und Dokumente per API in eigene Systeme einbinden wollen.",
  better=[
   "Reife und Community: viele Jahre Betrieb, sehr große Nutzerbasis, viele Anleitungen und Drittanbieter-Apps.",
-  "Mehr Formate: Office-Dokumente und E-Mails (über Apache Tika), Archivierung als PDF/A, über 100 OCR-Sprachen.",
+  "Mehr OCR-Sprachen (über 100) und Ablage als PDF/A. Office-Dokumente und E-Mails gehen über einen Zusatzdienst (Apache Tika), Docuvate liest sie direkt.",
   "Workflow-System, Consume-Ordner, E-Mail-Regeln für mehrere Konten.",
   "Objektbezogene Rechte, OIDC-Login und Zwei-Faktor-Anmeldung sind dokumentiert.",
   "Optionale LLM-Vorschläge und Chat mit Dokumenten (lokal mit Ollama oder OpenAI-kompatibel); in der Docuvate Community Edition nicht enthalten.",
@@ -296,25 +306,41 @@ PROSE = {
  migration="Kein direkter Import bekannt.",
 ),
 "docuware": dict(
- title="Docuvate vs. DocuWare",
- lead="DocuWare ist eine kommerzielle DMS- und Workflow-Plattform für Unternehmen, vor allem als Cloud-Dienst. Docuvate ist source-available (fair-code) und läuft nur auf Ihrer eigenen Infrastruktur.",
- audience="DocuWare passt zu Unternehmen, die einen Anbieter mit Vertrag, Support, Workflows und Integrationen wie SAP suchen. Docuvate passt zu Teams, die Kontrolle über Daten und Kosten wollen und selbst betreiben können.",
+ title="Docuvate als DocuWare-Alternative für kleine Betriebe",
+ stand="29.12.2026",
+ cta="waitlist",
+ meta_title="DocuWare-Alternative für kleine Betriebe | Docuvate",
+ meta_description="Docuvate und DocuWare im Vergleich: Preis, Rechnungen, Abläufe, Aufbewahrung. Was zu einem kleinen Betrieb passt und wann DocuWare die bessere Wahl ist.",
+ lead="DocuWare ist eine umfangreiche Plattform für Dokumente und Abläufe. Docuvate ist kleiner: Es liest Rechnungen und Verträge, fragt bei Zweifeln nach und zeigt, was wann fällig ist. Hier sehen Sie, was zu Ihnen passt, auch was Docuvate noch nicht kann.",
+ audience="Docuvate passt zu Betrieben mit einer Handvoll Leuten, die ablegen, wiederfinden und Fristen einhalten wollen, ohne ein Einführungsprojekt. DocuWare passt zu Unternehmen, die mehrstufige Freigaben, feine Rechte, DATEV oder SAP brauchen.",
+ # (Thema, Docuvate, Quellen, DocuWare, Quellen)
+ highlights=[
+  ("Preis", "Community Edition für interne Nutzung kostenlos, ohne Gebühr pro Nutzer. Cloud in der Closed Beta, Preise stehen noch nicht fest", "W1", "Pro Nutzer: Hersteller nennt 30 bis 125+ US-$ im Monat. Ein deutscher Partner nennt ab 215 € netto im Monat für 4 Nutzer, Einführung ab 2.990 € netto", "X2,X9"),
+  ("Einstieg", "Cloud auf Einladung oder auf dem eigenen Server mit Docker Compose", "W1", "Cloud-Pakete ab 4 Nutzern oder auf eigenen Servern", "X1,X2"),
+  ("Eingangsrechnungen", "Liest ZUGFeRD (ab Version 2), Factur-X und XRechnung aus den eingebetteten Daten, PDFs und Scans per Erkennung. Stellt keine E-Rechnungen aus", "W7", "Liest XRechnung, ZUGFeRD und Formate anderer Länder", "X8"),
+  ("Freigaben", "Automationen fragen nach, etwa ab einem Betrag, den Sie festlegen. Eine Freigabe bestimmten Personen zuweisen geht noch nicht", "W5", "Mehrstufige Freigaben mit Vertretung und Fristen", "X7"),
+  ("Fristen", "Erkennt Fälligkeiten und Kündigungsfristen, mit Kalender und Erinnerung per E-Mail", "W6", "Fristen für Aufgaben in Workflows", "X7"),
+  ("Aufbewahrung nach GoBD", "Keine Zusage. Das Original bleibt unverändert", "R10", "Hersteller nennt GoBD-konforme Archivierung, Versionen und automatisches Löschen", "X7"),
+  ("Übergabe ans Steuerbüro", "Werte als CSV, Dateien über einen Konnektor. Keine DATEV-Schnittstelle", "W5,W7", "Übergabe an DATEV mit Buchungsdaten", "X7"),
+ ],
  better=[
-  "Vollständige Unternehmensplattform: Workflow Manager, Formulare, Integrationen (z. B. SAP), Mobile-App.",
-  "Intelligent Document Processing mit Handschrifterkennung, Einzelpositionen und Tabellen.",
-  "Herstellersupport, Partnernetz, Verträge; ISO/SOC-Zertifizierungen: nicht verifiziert (keine belastbare DocuWare-Quelle im Review).",
-  "Betrieb ohne eigenes IT-Team möglich (Cloud).",
-  "Fragen in natürlicher Sprache über DocuWare Aura; in der Docuvate Community Edition nicht enthalten.",
+  "Freigaben und Abläufe: mehrere Stufen, Vertretung, Fristen und Formulare. Docuvate kann nachfragen, aber eine Freigabe noch nicht bestimmten Personen zuweisen.",
+  "Aufbewahrung: Versionen, automatisches Löschen und eine laut Hersteller GoBD-konforme Archivierung. Docuvate gibt dazu keine Zusage.",
+  "Rechte: Wer darf was sehen, ändern oder löschen? In Docuvate sehen alle Mitglieder eines Arbeitsbereichs alle seine Dokumente.",
+  "Anbindungen: DATEV, SAP (Add-on), elektronische Signatur (Add-on) und eine mobile App.",
+  "Erfahrung: ein etablierter Hersteller mit Partnern und Verträgen. Docuvate ist in der Beta.",
  ],
  ours=[
-  "Source-available (SUL 1.0) ohne Lizenzgebühr pro Nutzer für Self-Hosting auf eigener Infrastruktur.",
-  "Daten und KI bleiben auf Ihrer Hardware; keine Cloud nötig.",
-  "Offene API mit OpenAPI-Spezifikation und SDKs; Sie können den Code prüfen und anpassen.",
-  "Schnell testbar: docker compose up statt Vertriebsgespräch.",
+  "Keine Gebühr pro Nutzer in der Community Edition: Kollegen kosten nichts extra.",
+  "Ausprobieren ohne Vertriebsgespräch: selbst installieren oder für die Cloud auf die Warteliste.",
+  "Nachfragen statt raten: Unklare Werte werden zur Aufgabe, und was Sie bestätigen oder korrigieren, bleibt, auch wenn ein Dokument neu gelesen wird.",
+  "Fristen aus Verträgen und Rechnungen, ohne vorher einen Workflow zu bauen, mit Kalender und Erinnerung.",
+  "Die Erkennung läuft auf Servern in Deutschland oder auf Ihrem eigenen, ohne Grafikkarte.",
+  "Offen: Der Quellcode ist einsehbar, die Schnittstelle mit OpenAPI dokumentiert.",
  ],
- choose_them="Sie brauchen bewährte Workflows, Compliance-Nachweise des Anbieters, Support mit SLA oder SAP-Integration, und Cloud-Betrieb ist für Sie in Ordnung.",
- choose_us="Sie wollen Daten im eigenen Haus, keine Nutzerlizenzen, und die Kernfunktionen Ablage, Erkennung und Suche reichen.",
- migration="Kein direkter Import bekannt.",
+ choose_them="Sie brauchen heute Freigaben durch bestimmte Personen, Rechte je Bereich, Personalakten, DATEV oder SAP, oder eine Zusage zur GoBD-konformen Archivierung.",
+ choose_us="Sie sind ein kleines Team, wollen Rechnungen, Verträge und Fristen im Griff haben, nicht pro Kopf zahlen und können mit einer Beta leben.",
+ migration="Einen fertigen Umzug aus DocuWare gibt es nicht. Dateien, die Sie dort exportieren, können Sie in Docuvate hochladen; Indexdaten kommen nicht von selbst mit, Docuvate liest die Dokumente neu. Testen Sie vor der Entscheidung beides nebeneinander mit ein paar echten Rechnungen und Verträgen.",
 ),
 }
 
@@ -391,11 +417,19 @@ Die vollständige Matrix aller Produkte in einer Tabelle entfällt. Jeder Einzel
 - **Nanonets und ähnliche IDP-APIs:** Cloud-Extraktionsdienste für Entwickler, eher Bausteine als Archiv.
 """
 
+def highlights_md(t):
+    rows=PROSE[t].get("highlights")
+    if not rows:
+        return ""
+    lines=[f"| Thema | Docuvate | {TOOLS[t]['name']} |","|---|---|---|"]
+    lines+=[f"| {topic} | {a}{src(sa)} | {b}{src(sb)} |" for topic,a,sa,b,sb in rows]
+    return "## Auf einen Blick\n\n"+"\n".join(lines)+"\n\n"
+
 def vs_md(t):
     p=PROSE[t]; n=TOOLS[t]["name"]
     return f"""# {p['title']}
 
-> Seitenvorschlag: `/docs/vergleiche/{t}` · Stand: {STAND} · Rubrik: [00-rubrik.md](./00-rubrik.md)
+> Seitenvorschlag: `/docs/vergleiche/{t}` · Stand: {p.get('stand', STAND)} · Rubrik: [00-rubrik.md](./00-rubrik.md)
 
 {p['lead']}
 
@@ -405,7 +439,7 @@ def vs_md(t):
 
 **Für wen:** {p['audience']}
 
-## Vergleich nach Kriterien
+{highlights_md(t)}## Vergleich nach Kriterien
 
 {LEGEND}
 
@@ -430,7 +464,7 @@ def vs_md(t):
 
 ## Hinweis
 
-Dieser Vergleich beruht auf öffentlichen Quellen vom {STAND} (siehe [quellen.md](./quellen.md)). Funktionen ändern sich. Wenn etwas nicht mehr stimmt, schreiben Sie an hello@docuvate.de; wir korrigieren es.
+Dieser Vergleich beruht auf öffentlichen Quellen vom {p.get('stand', STAND)} (siehe [quellen.md](./quellen.md)). Funktionen ändern sich. Wenn etwas nicht mehr stimmt, schreiben Sie an hello@docuvate.de; wir korrigieren es.
 
 **CTA-Block (wie mailtrap.io):** „Docuvate in 10 Minuten testen“ · Button *Selbst hosten* (primär) · *Quellcode auf GitHub* (sekundär)
 """
@@ -455,6 +489,9 @@ def collect_source_keys():
                 continue
             for part in sr.split(","):
                 keys.add(part.strip())
+    for page in PROSE.values():
+        for _, _, own, _, other in page.get("highlights", []):
+            keys.update(f"{own},{other}".split(","))
     return keys
 
 def validate_sources():
@@ -469,46 +506,71 @@ def validate_sources():
         if not url.startswith("https://"):
             raise SystemExit(f"Source {key} must have https URL")
 
-def compare_json():
+def page_json(t, texts, english):
+    """One page. `texts` has the words; marks and sources always come from TOOLS and PROSE."""
+    p = PROSE[t]
+    rows = []
+    for k, name, _ in RUBRIC:
+        own, other = row_payload("docuvate", k), row_payload(t, k)
+        if english:
+            name = EN.RUBRIC[k][0]
+            for payload, tool, text in zip((own, other), ("docuvate", t), texts["rows"][k]):
+                icon = S[TOOLS[tool]["rows"][k][0]]
+                payload["text"] = f"{icon} {text}" if icon else text
+        rows.append({"id": k, "criterion": name, "docuvate": own, "other": other})
+    page = {
+        "slug": t,
+        "competitorName": TOOLS[t]["name"],
+        "title": texts["title"],
+        "lead": texts["lead"],
+        "audience": texts["audience"],
+        "rows": rows,
+        "competitorStrengths": texts["better"],
+        "docuvateStrengths": texts["ours"],
+        "chooseThem": texts["choose_them"],
+        "chooseUs": texts["choose_us"],
+        "migration": texts["migration"],
+    }
+    if "meta_title" in texts:
+        page["meta"] = {"title": texts["meta_title"], "description": texts["meta_description"]}
+    if "stand" in p:
+        page["stand"] = texts["stand"]
+    if "cta" in p:
+        page["cta"] = p["cta"]
+    if "highlights" in p:
+        words = texts["highlights"] if english else [(h[0], h[1], h[3]) for h in p["highlights"]]
+        page["highlights"] = [
+            {"topic": topic,
+             "docuvate": {"text": a, "sources": h[2]},
+             "other": {"text": b, "sources": h[4]}}
+            for h, (topic, a, b) in zip(p["highlights"], words, strict=True)
+        ]
+    return page
+
+def compare_json(english=False):
     validate_sources()
     rubric = [{"id": k, "title": n, "description": d} for k, n, d in RUBRIC]
+    if english:
+        rubric = [{"id": k, "title": EN.RUBRIC[k][0], "description": EN.RUBRIC[k][1]} for k, _, _ in RUBRIC]
     sources = {
-        key: {"id": key, "label": label, "url": url}
+        key: {"id": key, "label": EN.SOURCES.get(key, label) if english else label, "url": url}
         for key, (label, url) in sorted(SOURCES.items())
     }
-    pages = []
-    for t in ORDER:
-        p = PROSE[t]
-        rows = []
-        for k, name, _ in RUBRIC:
-            rows.append({
-                "id": k,
-                "criterion": name,
-                "docuvate": row_payload("docuvate", k),
-                "other": row_payload(t, k),
-            })
-        pages.append({
-            "slug": t,
-            "competitorName": TOOLS[t]["name"],
-            "title": p["title"],
-            "lead": p["lead"],
-            "audience": p["audience"],
-            "rows": rows,
-            "competitorStrengths": p["better"],
-            "docuvateStrengths": p["ours"],
-            "chooseThem": p["choose_them"],
-            "chooseUs": p["choose_us"],
-            "migration": p["migration"],
-        })
+    # A page without English words stays German.
+    pages = [
+        page_json(t, EN.PAGES[t], True) if english and t in EN.PAGES else page_json(t, PROSE[t], False)
+        for t in ORDER
+    ]
     return {
         "stand": STAND,
-        "legend": LEGEND,
+        "legend": EN.LEGEND if english else LEGEND,
         "rubric": rubric,
         "sources": sources,
         "competitors": [{"slug": t, "name": TOOLS[t]["name"]} for t in ORDER],
         "pages": pages,
     }
 
-with open(os.path.join(GENERATED, "compare.de.json"), "w", encoding="utf-8") as f:
-    json.dump(compare_json(), f, ensure_ascii=False, indent=2)
+for lang in ("de", "en"):
+    with open(os.path.join(GENERATED, f"compare.{lang}.json"), "w", encoding="utf-8") as f:
+        json.dump(compare_json(lang == "en"), f, ensure_ascii=False, indent=2)
 print("ok")

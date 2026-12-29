@@ -86,6 +86,40 @@ test.describe('docs areas', () => {
     }
   });
 
+  for (const [path, menu, title, cta, beta] of [
+    [
+      '/docs/vergleiche/docuware',
+      'Dokumentation',
+      /^DocuWare-Alternative/,
+      'Auf die Warteliste',
+      '/#beta',
+    ],
+    [
+      '/en/docs/comparisons/docuware',
+      'Documentation',
+      /^DocuWare alternative/,
+      'Join the waitlist',
+      '/en#beta',
+    ],
+  ] as const) {
+    test(`${path} counts as documentation, is in one language and leads to the waitlist`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await expect(page).toHaveTitle(title);
+      await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText(menu);
+      await expect(page.locator('.schemas-actions a').first()).toHaveText(cta);
+      const german = /\b(nicht|und|oder|keine|mit)\b/;
+      if (path.startsWith('/en')) {
+        for (const text of await page.locator('main table, main li, main p').allInnerTexts())
+          expect(text).not.toMatch(german);
+      }
+      await page.locator('.schemas-actions a').first().click();
+      await expect(page).toHaveURL(new RegExp(`${beta}$`));
+      await expect(page.locator('#beta')).toBeInViewport();
+    });
+  }
+
   test('old section links on the overview lead to the new pages', async ({ page }) => {
     await page.goto('/docs#quickstart');
     await expect(page).toHaveURL(/\/docs\/self-hosting#quickstart$/);

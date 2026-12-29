@@ -10,6 +10,8 @@ test.describe('schema gallery showcase', () => {
     await page.getByRole('searchbox').fill('kassenbon');
     await expect(cards).toHaveCount(1);
     await expect(cards.first()).toContainText('Kassenbon');
+    await cards.first().hover();
+    await expect(cards.first()).toHaveCSS('text-decoration-line', 'none');
     await page.getByRole('searchbox').fill('');
     await page.getByRole('button', { name: 'Energie' }).click();
     await expect(cards.first()).toBeVisible();
@@ -76,7 +78,7 @@ test.describe('schema gallery showcase', () => {
       id: 'c-hund12345',
       name: 'Hundesteuer',
       icon: 'receipt',
-      category: 'privat',
+      category: 'haustiere',
       description: 'Bescheide über Hundesteuer.',
       tags: [],
       author: 'Community',
@@ -86,7 +88,7 @@ test.describe('schema gallery showcase', () => {
       fields: [{ key: 'betrag', label: 'Betrag', type: 'currency', description: 'Steuer im Jahr' }],
     };
     const live = {
-      categories: MARKETPLACE_CATEGORIES,
+      categories: [...MARKETPLACE_CATEGORIES, { id: 'haustiere', label: 'Haustiere' }],
       schemas: [community],
       labelSets: [],
       automations: [
@@ -112,6 +114,8 @@ test.describe('schema gallery showcase', () => {
       await page.route(LIVE, (r) => r.fulfill({ json: live }));
       await page.goto('/marktplatz');
       await expect(page.locator('.schemas-card')).toHaveCount(1);
+      // a category this website does not know yet has its name from the app
+      await expect(page.locator('.schemas-card-meta')).toHaveText(/^Haustiere · /);
       await page.locator('.schemas-card').click();
       await expect(page.locator('h1')).toHaveText('Hundesteuer');
       await expect(page.locator('.schemas-fields')).toContainText('Steuer im Jahr');
