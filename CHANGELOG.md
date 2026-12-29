@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **Structuring by hand starts with the fields.** The ribbon always shows every field of the schema with its value. Choose a field and point at the place, or click a word and choose the field; Docuvate shows what it reads while you draw, warns when the text does not fit the field, and goes on to the next field without a value. Drawn tables get their rows and columns at once, and their lines can be moved with the mouse.
 - **Automations from the marketplace remember their template.** The copy belongs to the workspace; when the template has a newer version, its steps can be taken over and the values stay.
 - **Extensions can refuse deletions and add events, actions and templates for automations** ([docs](./docs/extensions.md)).
 - **E-invoices are read, not guessed.** Docuvate takes the data of ZUGFeRD (from version 2), Factur-X and XRechnung (CII and UBL) from the XML, fills the schema fields with it and shows it in the document under „Rechnungsdaten“. XRechnung files can be uploaded as `.xml` and get a page view. The original stays unchanged and can be downloaded from every open document.
@@ -14,6 +15,8 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Moving a line of a table by hand now moves the words into the right cells; cells edited by hand stay as they are.
+- Undoing the marking of a field gives back the value it had before.
 - Automations now look at every document, not only the newest 500 that have not been handled yet.
 - Deleting a document removes every version of its files when the storage bucket keeps versions.
 - An automatic guess for vendor, date or amount no longer displaces the value a schema field already has.

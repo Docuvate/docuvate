@@ -452,6 +452,18 @@
           "title": "Document panel",
           "lead": "The panel next to an open document, made of the components."
         }
+      },
+      {
+        "slug": "marking-fields",
+        "id": "patterns-marking-fields",
+        "de": {
+          "title": "Felder markieren",
+          "lead": "Alle Felder des Schemas im Blick, und die Frage nach dem Feld direkt neben der markierten Stelle."
+        },
+        "en": {
+          "title": "Marking fields",
+          "lead": "All fields of the schema in view, and the question for the field right next to the marked place."
+        }
       }
     ]
   }

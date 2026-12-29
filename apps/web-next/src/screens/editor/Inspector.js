@@ -8,7 +8,7 @@ import { ExtSection } from '../../components/extSection.js';
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
 import { PaneSection, Props } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
-import { ValState, confTone, fmtVal } from '../../components/ui.js';
+import { FieldState, confTone, fmtVal } from '../../components/ui.js';
 import { pct } from '../../lib/format.js';
 import { BASE, html } from '../../lib/html.js';
 import { fieldText, parseDate, readValue } from '../../lib/values.js';
@@ -89,7 +89,7 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
   /* The chosen object: its own section first, with the way back, then the place in the document. */
   const main = (children) => html`<${PaneSection}
     title=${html`<${IconBtn} n="arrow-left" s=${14} label="Zurück zu allen Werten" title="Alle Werte" onClick=${onBack} /><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 'var(--dv-radius-xs)' }}></span>${TYPE_NAME[o.type]}`}
-    right=${o.pending ? 'noch nicht gespeichert' : o.virtual ? null : o.manual ? 'manuell' : 'erkannt'}
+    right=${o.virtual ? null : o.manual ? 'manuell' : 'erkannt'}
     >${children}</${PaneSection}
   >`;
   const remove =
@@ -111,8 +111,8 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
       ]} />`)}${geom}`;
     const done = ['confirmed', 'corrected'].includes(field.st);
     return html`${main(html`<div class="pane-v">
-            <${ValState} st=${field.st} conf=${field.conf} /><b
-              >${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: field.notPresent ? 'Nicht vorhanden (bestätigt)' : 'Nicht gefunden', extracted: field.bad ? 'Passt nicht zum Feld' : needsLook(field) ? 'Unsicher' : 'Erkannt' }[field.st]}</b
+            <${FieldState} f=${field} /><b
+              >${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: field.notPresent ? 'Nicht vorhanden (bestätigt)' : field.optional ? 'Noch ohne Wert' : 'Nicht gefunden', extracted: field.bad ? 'Passt nicht zum Feld' : needsLook(field) ? 'Unsicher' : 'Erkannt' }[field.st]}</b
             >${field.st === 'extracted' ? html`<${Badge} tone=${confTone(field.conf)}>${pct(field.conf)}</${Badge}>` : null}
         </div>
         <form
@@ -140,12 +140,12 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
           ${error && field.type !== 'date' ? html`<small class="err" role="alert">${error}</small>` : null}
         </form>
         <div class="btns">
-          <${Btn} kind="primary sm" icon="check" disabled=${done || field.value == null || field.bad} onClick=${() => A.decide(doc.id, field.key, 'confirm')}>Bestätigen</${Btn}><${Btn} kind="sm" onClick=${() => A.decide(doc.id, field.key, 'absent')}>
+          <${Btn} kind="primary sm" icon="check" disabled=${done || field.value == null || field.bad} onClick=${() => A.decide(doc.id, field.key, 'confirm')}>Bestätigen</${Btn}><${Btn} kind="sm" disabled=${field.optional || field.notPresent} onClick=${() => A.decide(doc.id, field.key, 'absent')}>
             Nicht vorhanden</${Btn}>${done ? html`<${Btn} kind="sm ghost" onClick=${() => A.decide(doc.id, field.key, 'reopen')}>Wieder öffnen</${Btn}>` : null}
         </div>`)}
       <${PaneSection} title="Beleg">
         <div class="crop">
-          ${field.value == null ? html`<span style=${{ color: 'var(--dv-color-paper-muted)' }}>Keine Fundstelle. Sie können den Wert oben eintragen${expert ? ' oder die Stelle mit „Neu markieren“ zeigen' : ''}.</span>` : html`<mark>${field.raw ?? fmtVal(field)}</mark>`}
+          ${field.value == null ? html`<span style=${{ color: 'var(--dv-color-paper-muted)' }}>Keine Fundstelle. Sie können den Wert oben eintragen${expert ? ' oder die Stelle mit „Markieren“ zeigen' : ''}.</span>` : html`<mark>${field.raw ?? fmtVal(field)}</mark>`}
         </div>
         ${o.virtual || field.st === 'missing' ? null : html`<small>Seite ${o.page} · Konfidenz ${pct(field.conf)}</small>`}
       </${PaneSection}>

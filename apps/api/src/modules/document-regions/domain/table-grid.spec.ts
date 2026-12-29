@@ -4,7 +4,7 @@ import type { DocumentRegionTableDto, LayoutToken } from '@docuvate/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { ValidationError } from '../../../shared/domain/errors.js';
-import { gridRect, padTableRect, parseGridLines, tableWithGrid } from './table-grid.js';
+import { gridRect, padTableRect, parseGridLines, sameGrid, tableWithGrid } from './table-grid.js';
 
 const lines = (rows: number[], cols: number[]) => [
   ...rows.map((pos) => ({ axis: 'row' as const, pos })),
@@ -70,6 +70,15 @@ describe('parseGridLines', () => {
   });
 });
 
+describe('sameGrid', () => {
+  it('sees a moved boundary but not rounding', () => {
+    const at = (col: number) =>
+      tableWithGrid(base, parseGridLines(lines([0.1, 0.2, 0.3], [0.1, col, 0.9])), []);
+    expect(sameGrid(base, at(0.50001))).toBe(true);
+    expect(sameGrid(base, at(0.51))).toBe(false);
+  });
+});
+
 describe('tableWithGrid', () => {
   it('moving a boundary keeps the others, line evidence and edited cells', () => {
     const next = tableWithGrid(base, parseGridLines(lines([0.1, 0.25, 0.3], [0.1, 0.5, 0.9])), []);
@@ -78,6 +87,31 @@ describe('tableWithGrid', () => {
     expect(next.rules.every((r) => r.line === 'thin')).toBe(true);
     expect(next.cells.find((c) => c.row === 0 && c.col === 0)?.text).toBe('Manuell');
     expect(next.merges).toEqual(base.merges);
+  });
+
+  it('moving a boundary moves the words with it, except in cells edited by hand', () => {
+    const tokens = [
+      token(1, 0.15, 0.12, 'Pos'),
+      token(2, 0.44, 0.12, 'Preis'),
+      token(3, 0.15, 0.22, 'a'),
+      token(4, 0.44, 0.22, 'b'),
+    ];
+    const table: DocumentRegionTableDto = {
+      ...base,
+      cells: [
+        { row: 0, col: 0, text: 'Pos Preis' },
+        { row: 0, col: 1, text: '' },
+        { row: 1, col: 0, text: 'Von Hand' },
+        { row: 1, col: 1, text: '' },
+      ],
+    };
+    const grid = parseGridLines(lines([0.1, 0.2, 0.3], [0.1, 0.4, 0.9]));
+    expect(tableWithGrid(table, grid, tokens).cells.map((cell) => cell.text)).toEqual([
+      'Pos',
+      'Preis',
+      'Von Hand',
+      'b',
+    ]);
   });
 
   it('adding a column re-reads cells from tokens and drops spans that no longer fit', () => {

@@ -140,3 +140,13 @@ export async function editCell(docId, o, row, col, text) {
   });
   return res?.region ?? null;
 }
+
+/** Rows and columns of a drawn table, taken from the words inside it. Returns the server region,
+ * or null when it already reads like that. */
+export async function recognizeTable(docId, o) {
+  const res = await api(`/documents/${docId}/table-corrections`, {
+    method: 'POST',
+    body: { id: uuid(), op: 'create', beforeRegionId: o.regionId ?? null, page: o.page, x0: clamp(o.x), y0: clamp(o.y), x1: clamp(o.x + o.w), y1: clamp(o.y + o.h) },
+  });
+  return res?.region ?? null;
+}
