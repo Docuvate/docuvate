@@ -54,8 +54,29 @@ test.describe('site header nav active state', () => {
       'href',
       '/docs/vergleiche/docuware'
     );
-    await expect(page.locator('.docs-sidebar')).toHaveCount(0);
   });
+
+  for (const [root, method] of [
+    ['/docs/vergleiche', 'methodik'],
+    ['/en/docs/comparisons', 'methodology'],
+  ] as const) {
+    test(`${root}: the sidebar lists every comparison on every comparison page`, async ({
+      page,
+    }) => {
+      const slugs = ['docuware', 'paperless-ngx', 'papra', 'docspell', 'mayan-edms', method];
+      const paths = [root, ...slugs.map((slug) => `${root}/${slug}`)];
+      for (const path of paths) {
+        await page.goto(path);
+        const links = page.locator(`.docs-sidebar a[href^="${root}"]`);
+        expect(await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')))).toEqual(
+          paths
+        );
+        const current = page.locator('.docs-sidebar a[aria-current="page"]');
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveAttribute('href', path);
+      }
+    });
+  }
 
   for (const [path, label, cta] of [
     ['/funktionen', 'Funktionen', 'Auf die Warteliste'],

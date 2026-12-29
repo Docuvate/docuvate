@@ -9,6 +9,8 @@ import { sourceIdsFromRows } from '../lib/compareSourceIds';
 import { CompareCriteriaTable } from './CompareCriteriaTable';
 import { CompareHighlightsTable } from './CompareHighlightsTable';
 import { CompareReferencesList } from './CompareReferencesList';
+import { DocsPageHeader } from './DocsPageHeader';
+import { DocsPageLayout } from './DocsPageLayout';
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -27,7 +29,7 @@ const list = (items: string[]) => (
   </ul>
 );
 
-/** A comparison for people deciding what to buy: full width, without the frame of the docs. */
+/** A comparison for people deciding what to buy: who it suits first, all criteria last. */
 export function CompareSalesPage({ page, cta }: { page: ComparePageData; cta: ReactNode }) {
   const { locale, localizePath } = useLocale();
   const de = locale === 'de';
@@ -36,21 +38,17 @@ export function CompareSalesPage({ page, cta }: { page: ComparePageData; cta: Re
   const highlights = page.highlights ?? [];
 
   return (
-    <div className="site-container schemas-page trust-page">
-      <header className="schemas-hero">
-        <p className="schemas-kicker">{de ? 'Vergleich' : 'Comparison'}</p>
-        <h1>{page.title}</h1>
-        <p className="schemas-lead">{page.lead}</p>
-        <div className="schemas-actions">
-          {cta}
-          <Link className="btn lg" to={localizePath(comparisonsRootPath(locale))}>
-            {de ? 'Alle Vergleiche' : 'All comparisons'}
-          </Link>
-        </div>
-        <p className="schemas-note">
-          {de ? 'Daten abgerufen am' : 'Data retrieved on'} {page.stand ?? data.stand}
-        </p>
-      </header>
+    <DocsPageLayout>
+      <DocsPageHeader title={page.title} lead={page.lead} />
+      <p className="compare-stand">
+        {de ? 'Daten abgerufen am' : 'Data retrieved on'} {page.stand ?? data.stand}
+      </p>
+      <div className="hero-actions docs-compare-actions">
+        {cta}
+        <Link className="btn lg" to={localizePath(comparisonsRootPath(locale))}>
+          {de ? 'Alle Vergleiche' : 'All comparisons'}
+        </Link>
+      </div>
       <div className="trust-grid compare-pair">
         <Card title={ui.chooseUsLabel}>
           <p>{page.chooseUs}</p>
@@ -83,6 +81,6 @@ export function CompareSalesPage({ page, cta }: { page: ComparePageData; cta: Re
         <p>{ui.waitlistBody}</p>
         {cta}
       </section>
-    </div>
+    </DocsPageLayout>
   );
 }

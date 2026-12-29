@@ -3,9 +3,11 @@
 import { Link } from 'react-router-dom';
 import { CompareHubTable } from '../components/CompareHubTable';
 import { DocsHeading } from '../components/DocsHeading';
+import { DocsPageHeader } from '../components/DocsPageHeader';
+import { DocsPageLayout } from '../components/DocsPageLayout';
 import { useLocale } from '../context/LocaleContext';
 import { HUB_COMMERCIAL, HUB_OPEN_SOURCE } from '../lib/compareHub';
-import { comparisonsDetailPath, comparisonsHubPath } from '../lib/compareData';
+import { compareDataset, comparisonsDetailPath, comparisonsHubPath } from '../lib/compareData';
 
 /** Overview of all comparisons, with one table for commercial and one for open-source software. */
 export function DocsCompareHubPage() {
@@ -17,12 +19,8 @@ export function DocsCompareHubPage() {
     : 'What Docuvate does, what others do better, and which software suits which purpose. Every cell names its source with the vendor. What we could not find is marked “Not verified”.';
 
   return (
-    <div className="site-container schemas-page">
-      <header className="schemas-hero">
-        <p className="schemas-kicker">{de ? 'Vergleich' : 'Comparison'}</p>
-        <h1>{title}</h1>
-        <p className="schemas-lead">{lead}</p>
-      </header>
+    <DocsPageLayout wide>
+      <DocsPageHeader title={title} lead={lead} />
       <DocsHeading as="h2" id="kommerziell">
         {HUB_COMMERCIAL.title[locale]}
       </DocsHeading>
@@ -37,22 +35,19 @@ export function DocsCompareHubPage() {
         {de ? 'Einzelvergleiche' : 'Individual comparisons'}
       </DocsHeading>
       <ul className="compare-link-list">
-        <li>
-          <Link to={localizePath(comparisonsDetailPath(locale, 'docuware'))}>
-            {de ? 'Docuvate und DocuWare' : 'Docuvate and DocuWare'}
-          </Link>
-        </li>
-        <li>
-          <Link to={localizePath(comparisonsDetailPath(locale, 'paperless-ngx'))}>
-            {de ? 'Docuvate und Paperless-ngx' : 'Docuvate and Paperless-ngx'}
-          </Link>
-        </li>
+        {compareDataset(locale).competitors.map((c) => (
+          <li key={c.slug}>
+            <Link to={localizePath(comparisonsDetailPath(locale, c.slug))}>
+              {de ? 'Docuvate und' : 'Docuvate and'} {c.name}
+            </Link>
+          </li>
+        ))}
       </ul>
       <p>
         <Link to={localizePath(comparisonsHubPath(locale))}>
           {de ? 'Kriterien und Methodik' : 'Criteria and methodology'}
         </Link>
       </p>
-    </div>
+    </DocsPageLayout>
   );
 }

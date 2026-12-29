@@ -62,7 +62,8 @@
 }
 
 @media (min-width: 1024px) {
-  .docs-layout.docs-design {
+  .docs-layout.docs-design,
+  .docs-layout.docs-wide {
     grid-template-columns: 14rem minmax(0, 1fr);
   }
 }
@@ -178,6 +179,15 @@
 .docs-article {
   max-width: 46rem;
   line-height: var(--dv-font-line-height-relaxed);
+}
+
+.docs-wide .docs-article {
+  max-width: none;
+}
+
+.docs-wide .docs-page-header,
+.docs-wide .docs-article > p {
+  max-width: 46rem;
 }
 
 .docs-prose h2,
