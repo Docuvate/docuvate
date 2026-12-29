@@ -57,6 +57,12 @@ export const HUB_SOURCES: HubSource[] = [
   { label: 'Papra: Preise', url: 'https://papra.app/pricing' },
   { label: 'Mayan EDMS: Website', url: 'https://www.mayan-edms.com/' },
   { label: 'Mayan EDMS: Funktionen', url: 'https://docs.mayan-edms.com/chapters/features.html' },
+  { label: 'Papra: Auto-Tagging', url: 'https://docs.papra.app/guides/auto-tagging/' },
+  { label: 'Mayan EDMS: Lizenz', url: 'https://docs.mayan-edms.com/parts/license.html' },
+  {
+    label: 'DocuWare: Intelligent Indexing',
+    url: 'https://start.docuware.com/glossary/intelligent-indexing',
+  },
 ];
 
 const c = (s: HubStatus | undefined, de: string, en: string, ...src: number[]): HubCell => ({
@@ -73,7 +79,10 @@ export const HUB_COMMERCIAL: HubTable = {
     de: 'Für Betriebe, die ein fertiges Produkt mit Anbieter suchen.',
     en: 'For firms that want a finished product from a vendor.',
   },
-  date: { de: 'Daten abgerufen am 28. und 29.12.2026', en: 'Data retrieved on 28 and 29 Dec 2026' },
+  date: {
+    de: 'Daten abgerufen am 28. und 29.12.2026 (DocuWare Cloud: Stand 01.12.2026)',
+    en: 'Data retrieved on 28 and 29 Dec 2026 (DocuWare Cloud: as of 1 Dec 2026)',
+  },
   columns: ['Docuvate', 'DocuWare', 'fileee', 'ecoDMS'],
   pages: [{ label: 'Docuvate und DocuWare', href: 'docuware' }],
   rows: [
@@ -153,9 +162,20 @@ export const HUB_COMMERCIAL: HubTable = {
       topic: { de: 'Liest Betrag, Datum und Absender', en: 'Reads amount, date and sender' },
       cells: [
         c('y', 'Schlägt die Werte vor, Sie bestätigen', 'Suggests the values, you confirm them', 1),
-        c('p', 'Erkennung über das IDP-Zusatzpaket', 'Extraction via the IDP add-on', 6),
+        c(
+          'y',
+          'Lernt aus Ihren Zuordnungen, mehr über das IDP-Zusatzpaket',
+          'Learns from what you assign, more via the IDP add-on',
+          24,
+          7
+        ),
         c('y', 'Auch die IBAN', 'Also the IBAN', 12),
-        c('u', 'Nicht belegt', 'Not verified', 14),
+        c(
+          'p',
+          'Erkennt und ordnet zu, einzelne Werte nicht genannt',
+          'Recognises and classifies, single values not named',
+          14
+        ),
       ],
     },
     {
@@ -169,7 +189,12 @@ export const HUB_COMMERCIAL: HubTable = {
         ),
         c('y', 'XRechnung, ZUGFeRD', 'XRechnung, ZUGFeRD', 9),
         c('u', 'Laut Website in Arbeit', 'Stated as in progress on the website', 13),
-        c('y', 'XRechnung, ZUGFeRD', 'XRechnung, ZUGFeRD', 14),
+        c(
+          'p',
+          'Archiviert XRechnung und ZUGFeRD, Auslesen nicht belegt',
+          'Archives XRechnung and ZUGFeRD, reading the data not verified',
+          14
+        ),
       ],
     },
     {
@@ -217,8 +242,8 @@ export const HUB_COMMERCIAL: HubTable = {
         c('y', 'Laut Hersteller', 'According to the vendor', 11),
         c(
           'y',
-          'GoBD- und DSGVO-konform laut Hersteller',
-          'GoBD and GDPR compliant according to the vendor',
+          'Technische Anforderungen erfüllt, laut Hersteller',
+          'Technical requirements met, according to the vendor',
           14
         ),
       ],
@@ -238,7 +263,7 @@ export const HUB_COMMERCIAL: HubTable = {
         c('n', 'Läuft im Browser', 'Runs in the browser', 1),
         c('y', 'Ja', 'Yes', 10),
         c('y', 'Ja', 'Yes', 12),
-        c('p', 'Zugriff per Smartphone', 'Access from a smartphone', 14),
+        c('p', 'Zugriff im Browser am Smartphone', 'Access in the browser on a smartphone', 14),
       ],
     },
   ],
@@ -252,8 +277,8 @@ export const HUB_OPEN_SOURCE: HubTable = {
     en: 'For anyone who wants to run the archive on their own server.',
   },
   date: {
-    de: 'Daten abgerufen am 29.12.2026 (Paperless-ngx und Mayan EDMS: Stand 05.11.2026 bzw. unbestätigt)',
-    en: 'Data retrieved on 29 Dec 2026 (Paperless-ngx and Mayan EDMS: as of 5 Nov 2026 or not verified)',
+    de: 'Daten abgerufen am 29.12.2026 (Lizenz von Paperless-ngx: Stand 05.11.2026, Quellcode von Papra: Stand 15.12.2026)',
+    en: 'Data retrieved on 29 Dec 2026 (licence of Paperless-ngx: as of 5 Nov 2026, source code of Papra: as of 15 Dec 2026)',
   },
   columns: ['Docuvate', 'Paperless-ngx', 'Papra', 'Mayan EDMS'],
   pages: [{ label: 'Docuvate und Paperless-ngx', href: 'paperless-ngx' }],
@@ -269,21 +294,22 @@ export const HUB_OPEN_SOURCE: HubTable = {
         ),
         c(
           undefined,
-          'Haushalte und kleine Büros, die Papier digitalisieren',
-          'Households and small offices digitising paper',
+          'Alle, die ihr Papier auf einem Server zu Hause archivieren',
+          'Anyone archiving paper on a server at home',
           16
         ),
         c(
           undefined,
-          'Familien und kleine Teams, die es einfach wollen',
-          'Families and small teams that want it simple',
+          'Familien, Freunde und Kollegen, die es einfach wollen',
+          'Families, friends and colleagues who want it simple',
           18
         ),
         c(
           undefined,
-          'Organisationen mit festen Abläufen',
-          'Organisations with fixed workflows',
-          20
+          'Behörden, Firmen und Vereine mit festen Abläufen',
+          'Authorities, companies and non-profits with fixed workflows',
+          20,
+          21
         ),
       ],
     },
@@ -298,7 +324,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         ),
         c(undefined, 'Open Source, GPL-3.0', 'Open source, GPL-3.0', 16),
         c(undefined, 'Open Source, AGPL-3.0', 'Open source, AGPL-3.0', 18),
-        c(undefined, 'Nicht belegt', 'Not verified', 20),
+        c(undefined, 'Open Source, GPL-2.0', 'Open source, GPL-2.0', 23),
       ],
     },
     {
@@ -331,7 +357,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
           'Free, Plus from 7.50 USD per month on an annual plan',
           19
         ),
-        c('n', 'Nein, nur selbst betreiben', 'No, self-hosting only', 20),
+        c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
@@ -345,12 +371,22 @@ export const HUB_OPEN_SOURCE: HubTable = {
         ),
         c(
           'p',
-          'Eigene Felder, Werte von Hand oder per Vorlage',
-          'Custom fields, values by hand or via template',
+          'Lernt Absender, Beträge als eigenes Feld',
+          'Learns senders, amounts as a custom field',
           17
         ),
-        c('u', 'Nicht belegt', 'Not verified', 18),
-        c('u', 'Nicht belegt', 'Not verified', 20),
+        c(
+          'p',
+          'Eigene Felder, automatisches Auslesen nicht belegt',
+          'Custom fields, automatic reading not verified',
+          18
+        ),
+        c(
+          'p',
+          'Eigene Felder, Auslesen mit Sprachmodell',
+          'Custom fields, reading with a language model',
+          21
+        ),
       ],
     },
     {
@@ -362,9 +398,15 @@ export const HUB_OPEN_SOURCE: HubTable = {
           'y',
           'Nach Regeln, optional mit Sprachmodell',
           'By rules, optionally with a language model',
-          18
+          18,
+          22
         ),
-        c('u', 'Nicht belegt', 'Not verified', 20),
+        c(
+          'p',
+          'Vergibt Tags automatisch, Vorschläge nicht belegt',
+          'Assigns tags automatically, suggestions not verified',
+          21
+        ),
       ],
     },
     {
@@ -378,7 +420,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         ),
         c('y', 'Optional, mit Sprachmodell', 'Optional, with a language model', 17),
         c('u', 'Nicht belegt', 'Not verified', 18),
-        c('u', 'Nicht belegt', 'Not verified', 20),
+        c('u', 'Nicht belegt', 'Not verified', 21),
       ],
     },
     {
@@ -392,7 +434,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         ),
         c('y', 'Auslöser und Aktionen', 'Triggers and actions', 17),
         c('p', 'Regeln für Tags', 'Rules for tags', 18),
-        c('u', 'Nicht belegt', 'Not verified', 20),
+        c('y', 'Eigene Abläufe, auch für Freigaben', 'Custom workflows, also for approvals', 21),
       ],
     },
     {
@@ -406,7 +448,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         ),
         c('y', 'Ja, je Objekt', 'Yes, per object', 17),
         c('u', 'Nicht belegt', 'Not verified', 18),
-        c('u', 'Nicht belegt', 'Not verified', 20),
+        c('y', 'Ja, je Version eines Dokuments', 'Yes, per version of a document', 20),
       ],
     },
     {
@@ -415,12 +457,17 @@ export const HUB_OPEN_SOURCE: HubTable = {
         c('n', 'Läuft im Browser', 'Runs in the browser', 5),
         c(
           'p',
-          'Mobile Geräte werden unterstützt, keine eigene App',
-          'Mobile devices are supported, no own app',
+          'Apps aus der Community, keine offizielle',
+          'Apps from the community, no official one',
           17
         ),
-        c('n', 'Noch nicht, geplant', 'Not yet, planned', 18),
-        c('u', 'Nicht belegt', 'Not verified', 20),
+        c(
+          'u',
+          'Läuft im Browser, eigene App nicht belegt',
+          'Runs in the browser, own app not verified',
+          18
+        ),
+        c('u', 'Nicht belegt', 'Not verified', 21),
       ],
     },
   ],
