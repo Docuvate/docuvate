@@ -3,9 +3,7 @@
 import type { UserPreferencesEntity } from '../../../shared/domain/ports.js';
 import type { UserSettingsResponseDto } from '../../../shared/presentation/dtos/settings.dto.js';
 
-export function toUserSettingsResponseDto(
-  row: UserPreferencesEntity
-): UserSettingsResponseDto {
+export function toUserSettingsResponseDto(row: UserPreferencesEntity): UserSettingsResponseDto {
   return {
     preferredExtractorEngine: row.preferredExtractorEngine,
     advancedFeaturesEnabled: row.advancedFeaturesEnabled,
@@ -16,6 +14,10 @@ export function toUserSettingsResponseDto(
     themePreference: row.themePreference,
     locale: row.locale,
     documentsView: row.documentsView,
+    labelsView: row.labelsView,
+    schemasView: row.schemasView,
+    connectorsView: row.connectorsView,
+    connectorSides: row.connectorSides,
     setupSeen: row.setupSeen,
   };
 }

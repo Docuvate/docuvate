@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_THEME_PREFERENCE,
   isDocumentsView,
+  isListView,
   isThemePreference,
   isUiLocale,
 } from './ui-preferences.js';
@@ -18,6 +19,9 @@ describe('ui-preferences', () => {
     expect(isDocumentsView('deadlines')).toBe(true);
     expect(isDocumentsView('grid')).toBe(false);
     expect(isDocumentsView(null)).toBe(false);
+    expect(isListView('cards')).toBe(true);
+    expect(isListView('folders')).toBe(false);
+    expect(isListView(null)).toBe(false);
     expect(DEFAULT_THEME_PREFERENCE).toBe('system');
   });
 });

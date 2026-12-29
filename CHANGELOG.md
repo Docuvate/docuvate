@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **Labels, schemas and connectors show as cards or as a list**, each with a search. Connectors can be narrowed down to incoming, outgoing or both. Docuvate remembers the choice for each person. Labels and schemas taken over from the marketplace are marked as such.
 - **Automations from the marketplace remember their template.** The copy belongs to the workspace; when the template has a newer version, its steps can be taken over and the values stay.
 - **Extensions can refuse deletions and add events, actions and templates for automations** ([docs](./docs/extensions.md)).
 - **Schemas and label sets for everyday life.** The marketplace has 41 more schemas and 10 more label sets for family, children, property, house, flat, tax office, social security, provision, pets and travel, and more labels in the set „Fahrzeug“. Three categories are new: „Familie und Kind“, „Fahrzeug“ and „Ämter und Soziales“.
@@ -15,6 +16,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Creating an access for a scanner (SFTP) shows its password again, and existing accesses are listed.
 - **Long PDFs with a text layer are read completely.** After about 2,500 words the text of all further pages was missing, without a notice. Documents analysed before need a new analysis.
 - **Long scans are read to the end.** The API stopped waiting for the text recognition after five minutes and the document failed, although the worker may take up to 15 minutes.
 - Automations now look at every document, not only the newest 500 that have not been handled yet.

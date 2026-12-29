@@ -68,7 +68,7 @@ The web app's building blocks live in `apps/web-next/src/components/kit.js`, the
 
 - **Actions:** `Btn` (`kind`: primary, ghost, danger, or sm for a low one) and `IconBtn` for a symbol alone.
 - **Choices:** `Switch` for on and off, `Seg` for one of a few options.
-- **Lists:** `Search` narrows a list while typing, `Filter` by kind, `Tabs` lead to the parts of a page. All in `components/parts.js`, like the next line.
+- **Lists:** `Search` narrows a list while typing, `Filter` by kind, `Tabs` lead to the parts of a page. `ListBar` puts search, filters and the switch between cards and list above a list, `NoHits` stands there when nothing fits; the choice is kept per person with `A.keepView`. All in `components/parts.js`, like the next line.
 - **Information:** `Note` for something to know at this place, `Toast` after an action, `Tag` for a label, `Bar` for a share, `DropZone` for files. `Commands` (`components/commands.js`) is the search over the page.
 - **State:** `Badge` with a `tone`: ok, warn, err, info, acc, or none for neutral.
 - **Code:** `CodeBlock` (`components/codeBlock.js`) for every example, command and response, with a copy

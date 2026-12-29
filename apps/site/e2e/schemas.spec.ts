@@ -45,7 +45,7 @@ test.describe('schema gallery showcase', () => {
   test('label sets tab lists sets and links into the app', async ({ page }) => {
     await page.goto('/marktplatz/labels');
     await expect(page.locator('.schemas-card').first()).toBeVisible();
-    await page.getByRole('link', { name: /Steuererklärung/ }).click();
+    await page.getByRole('link', { name: /^Steuererklärung/ }).click();
     await expect(page.locator('.schemas-fields tbody tr')).not.toHaveCount(0);
     await expect(page.getByRole('link', { name: 'In Docuvate übernehmen' })).toHaveAttribute(
       'href',
