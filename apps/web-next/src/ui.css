@@ -2773,6 +2773,7 @@ body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
     }
     .bar-t > .search,
     .bar-t > .seg,
+    .bar-t > .chips,
     .bar-t > .cal-t {
       grid-column: 1/-1;
     }

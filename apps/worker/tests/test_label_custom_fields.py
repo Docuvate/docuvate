@@ -17,7 +17,7 @@ def test_extract_near_label_and_amount() -> None:
     )
     by_key = {f.key: f.value for f in fields}
     assert by_key["invoice_date"] == "01.02.2024"
-    assert by_key["amount"] == "12,50"
+    assert by_key["amount"] == "EUR 12,50"
 
 
 @pytest.mark.parametrize(
@@ -92,7 +92,7 @@ def test_invoice_vendor_suggestion_fixture_date_and_amount() -> None:
     )
     by_key = {f.key: f.value for f in fields}
     assert by_key["rechnungsdatum"] == "15.03.2026"
-    assert by_key["betrag"] == "12.500,00"
+    assert by_key["betrag"] == "12.500,00 EUR"
 
 
 def test_absender_from_catalog_label_line() -> None:
@@ -114,7 +114,7 @@ def test_correction_example_fills_missing_currency_field() -> None:
         fields=[{"key": "bruttoentgelt", "label": "Bruttoentgelt", "field_type": "currency"}],
         examples=[{"field_key": "bruttoentgelt", "value": "3.500,00", "label_tag_ids": []}],
     )
-    assert any(row.key == "bruttoentgelt" and row.value == "3.500,00" for row in fields)
+    assert any(row.key == "bruttoentgelt" and row.value == "3.500,00 EUR" for row in fields)
 
 
 def test_correction_teaches_ebeschv_gesamtbrutto_first_amount() -> None:
@@ -187,7 +187,7 @@ def test_correction_generalizes_rechnungsbetrag_from_catalog_label() -> None:
     text = "Rechnung\nRechnungsbetrag 250,00 EUR"
     spec = [{"key": "rechnungsbetrag", "label": "Rechnungsbetrag", "field_type": "currency"}]
     rows = extract_label_custom_fields(text, tag_name="Rechnung", fields=spec, examples=examples)
-    assert {row.value for row in rows} == {"250,00"}
+    assert {row.value for row in rows} == {"250,00 EUR"}
 
 
 def test_date_without_colon_uses_near_label_confidence() -> None:
@@ -236,3 +236,28 @@ def test_bare_date_regex_stays_below_normal_gate() -> None:
     assert fields[0].value == "01.02.2026"
     assert fields[0].confidence is not None
     assert fields[0].confidence < 0.62
+
+
+@pytest.mark.parametrize(
+    ("line", "field_type", "expected"),
+    [
+        ("Gesamtbetrag: 348,67 €", "currency", "348,67 €"),
+        ("Gesamtbetrag: 1.204,90€", "currency", "1.204,90€"),
+        ("Gesamtbetrag 4.890,00 EUR", "currency", "4.890,00 EUR"),
+        ("Gesamtbetrag: CHF 79,99", "currency", "CHF 79,99"),
+        ("Gesamtbetrag: 1234,50 $", "currency", "1234,50 $"),
+        ("Gesamtbetrag: 348,67", "currency", "348,67"),
+        ("Gesamtbetrag: 10,00 20,00 €", "currency", "10,00"),
+        ("Gesamtbetrag: 348,67 Europa", "currency", "348,67"),
+        ("Gesamtbetrag: 348,67 €", "number", "348,67"),
+    ],
+)
+def test_amount_keeps_the_currency_written_next_to_it(
+    line: str, field_type: str, expected: str
+) -> None:
+    fields = extract_label_custom_fields(
+        f"Rechnung\n{line}\nVielen Dank",
+        tag_name="Rechnung",
+        fields=[{"key": "brutto", "label": "Gesamtbetrag", "field_type": field_type}],
+    )
+    assert [field.value for field in fields] == [expected]
