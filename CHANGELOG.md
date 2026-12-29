@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **The website has a new page on Docuvate as an alternative to DocuWare for small firms**, in German and English, with a short comparison and what Docuvate cannot do yet. The Docuvate column of the other comparison pages is up to date again.
 - **Automations from the marketplace remember their template.** The copy belongs to the workspace; when the template has a newer version, its steps can be taken over and the values stay.
 - **Extensions can refuse deletions and add events, actions and templates for automations** ([docs](./docs/extensions.md)).
 - **Schemas and label sets for everyday life.** The marketplace has 41 more schemas and 10 more label sets for family, children, property, house, flat, tax office, social security, provision, pets and travel, and more labels in the set „Fahrzeug“. Three categories are new: „Familie und Kind“, „Fahrzeug“ and „Ämter und Soziales“.

@@ -1155,6 +1155,24 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
   background: var(--dv-color-bg-overlay);
 }
 
+/* All three columns fit on a phone. */
+@media (max-width: 640px) {
+  .compare-highlights {
+    table-layout: fixed;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .compare-highlights th:first-child {
+    width: 26%;
+  }
+
+  .compare-highlights th,
+  .compare-highlights td {
+    padding: var(--dv-space-xs);
+  }
+}
+
 .compare-legend {
   font-size: var(--dv-font-size-sm);
   color: var(--dv-color-text-muted);

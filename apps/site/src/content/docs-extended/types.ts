@@ -55,6 +55,9 @@ export type DocsExtendedContent = Record<DocsGuideKey, DocGuidePage> & {
     methodologyTitle: string;
     allLink: string;
     selfHostCta: string;
+    waitlistCta: string;
+    waitlistHeading: string;
+    waitlistBody: string;
     testCtaHeading: string;
     testCtaBody: string;
     correctionNote: string;

@@ -10,11 +10,11 @@ const { prerenderRoutes, pageMetaForPath } = await import(
 );
 
 const baseUrl = process.env.SITE_URL ?? 'https://docuvate.de';
-// The comparison pages stay reachable by their address but are no longer promoted. The set drops
-// earlier addresses that point to another page as the canonical one.
+// Of the comparison pages only DocuWare is promoted; the others stay reachable by their address. The
+// set drops earlier addresses that point to another page as the canonical one.
 const paths = new Set(
   prerenderRoutes
-    .filter((p) => !/\/docs\/(vergleiche|comparisons)\//.test(p))
+    .filter((p) => !/\/docs\/(vergleiche|comparisons)\/(?!docuware$)/.test(p))
     .map((p) => pageMetaForPath(p).canonicalPath)
 );
 

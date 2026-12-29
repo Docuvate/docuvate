@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import compareDe from '../generated/compare.de.json';
+import compareEn from '../generated/compare.en.json';
 import type { SiteLocale } from './routes';
 
 export type CompareSource = { id: string; label: string; url: string };
@@ -12,6 +13,9 @@ export type CompareRow = {
   docuvate: CompareCell;
   other: CompareCell;
 };
+
+/** One line of the short comparison above the criteria. */
+export type CompareHighlight = { topic: string; docuvate: CompareCell; other: CompareCell };
 
 export type ComparePageData = {
   slug: string;
@@ -25,6 +29,12 @@ export type ComparePageData = {
   chooseThem: string;
   chooseUs: string;
   migration: string;
+  meta?: { title: string; description: string };
+  /** Date of this page when it differs from the data set. */
+  stand?: string;
+  /** `waitlist` leads to the cloud first, otherwise to self-hosting. */
+  cta?: 'waitlist';
+  highlights?: CompareHighlight[];
 };
 
 export type CompareDataset = {
@@ -36,18 +46,21 @@ export type CompareDataset = {
   pages: ComparePageData[];
 };
 
-const dataset = compareDe as CompareDataset;
+const datasets: Record<SiteLocale, CompareDataset> = {
+  de: compareDe as CompareDataset,
+  en: compareEn as CompareDataset,
+};
 
-export function compareDataset(_locale: SiteLocale): CompareDataset {
-  return dataset;
+export function compareDataset(locale: SiteLocale): CompareDataset {
+  return datasets[locale];
 }
 
-export function comparePageBySlug(slug: string): ComparePageData | undefined {
-  return dataset.pages.find((p) => p.slug === slug);
+export function comparePageBySlug(locale: SiteLocale, slug: string): ComparePageData | undefined {
+  return datasets[locale].pages.find((p) => p.slug === slug);
 }
 
 export function compareSourceById(id: string): CompareSource | undefined {
-  return dataset.sources[id];
+  return datasets.de.sources[id];
 }
 
 export function comparisonsRootPath(locale: SiteLocale): string {

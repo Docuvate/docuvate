@@ -18,6 +18,7 @@ export const docsExtendedDe: DocsExtendedContent = {
             { path: '/docs/erste-schritte', label: 'Erste Schritte' },
             { path: '/docs/konzepte', label: 'Grundbegriffe' },
             { path: '/docs/motivation', label: 'Warum Docuvate' },
+            { path: '/docs/vergleiche/docuware', label: 'Alternative zu DocuWare' },
           ],
         },
         {
@@ -591,6 +592,10 @@ export const docsExtendedDe: DocsExtendedContent = {
     methodologyTitle: 'Rubrik und Methodik',
     allLink: 'Rubrik und Methodik',
     selfHostCta: 'Selbst hosten',
+    waitlistCta: 'Auf die Warteliste',
+    waitlistHeading: 'Mit eigenen Rechnungen ausprobieren',
+    waitlistBody:
+      'Docuvate Cloud ist in der Closed Beta und so lange kostenlos. Tragen Sie sich ein, wir laden nach und nach ein.',
     testCtaHeading: 'Docuvate in 10 Minuten testen',
     testCtaBody: 'Starten Sie den Stack mit Docker Compose auf Ihrer Maschine.',
     correctionNote:

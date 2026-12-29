@@ -1,6 +1,6 @@
 # Vergleiche: Docuvate und Alternativen
 
-> Seitenvorschlag: `/docs/vergleiche` (EN später: `/en/docs/comparisons`). Stand: 09.10.2026 (Docuvate-Spalte: 22.12.2026).
+> Seitenvorschlag: `/docs/vergleiche` (EN später: `/en/docs/comparisons`). Stand: 09.10.2026 (Docuvate-Spalte: 29.12.2026).
 
 Es gibt gute Werkzeuge für Dokumentenablage. Hier sehen Sie ehrlich, wo Docuvate passt und wo eine Alternative besser zu Ihnen passt. Alle Vergleiche nutzen dieselben 19 Kriterien in derselben Reihenfolge ([Rubrik](./00-rubrik.md)). Unbekanntes markieren wir als „nicht verifiziert“.
 
@@ -14,7 +14,7 @@ Es gibt gute Werkzeuge für Dokumentenablage. Hier sehen Sie ehrlich, wo Docuvat
 | [Docuvate vs. Papra](./vs-papra.md) | Papra ist ein bewusst schlankes Dokumentenarchiv, selbst gehostet oder als Cloud-Dienst. |
 | [Docuvate vs. Docspell](./vs-docspell.md) | Docspell ist ein ausgereifter Dokumenten-Organizer mit klassischem Machine Learning und starker E-Mail-Integration. |
 | [Docuvate vs. Mayan EDMS](./vs-mayan-edms.md) | Mayan EDMS ist ein umfangreiches Open-Source-DMS für Organisationen mit Prozessen, Rechten und Compliance-Anforderungen. |
-| [Docuvate vs. DocuWare](./vs-docuware.md) | DocuWare ist eine kommerzielle DMS- und Workflow-Plattform für Unternehmen, vor allem als Cloud-Dienst. |
+| [Docuvate vs. DocuWare](./vs-docuware.md) | DocuWare ist eine umfangreiche Plattform für Dokumente und Abläufe. |
 
 Die vollständige Matrix aller Produkte in einer Tabelle entfällt. Jeder Einzelvergleich nutzt dieselbe Rubrik; Quellen stehen in den Tabellen und in [quellen.md](./quellen.md).
 

@@ -117,8 +117,9 @@ function pageTextForPath(pathname: string): PageText {
         description: docsExt.comparisons.meta.description,
       };
     }
-    const page = comparePageBySlug(slug);
+    const page = comparePageBySlug(locale, slug);
     if (page) {
+      if (page.meta) return { ...base, ...page.meta };
       return {
         ...base,
         title: `${page.title} | Docuvate`,
