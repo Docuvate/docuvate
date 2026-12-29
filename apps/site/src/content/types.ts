@@ -67,14 +67,15 @@ export type LandingContent = {
     steps: { title: string; body: string }[];
     /** One invoice, followed through the three steps. */
     example: {
-      file: string;
-      source: string;
+      from: string;
+      title: string;
+      rows: [string, string][];
       amount: [string, string];
       due: [string, string];
+      source: string;
       ask: string;
-      day: string;
+      confirmed: string;
       month: string;
-      title: string;
       remind: string;
     };
   };

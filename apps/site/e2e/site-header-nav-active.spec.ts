@@ -41,22 +41,22 @@ test.describe('site header nav active state', () => {
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Documentation');
   });
 
-  test('the menu has three entries and marks the DocuWare comparison', async ({ page }) => {
+  test('the menu has one entry, the DocuWare comparison is in the footer', async ({ page }) => {
     await initLocale(page, 'de');
     await page.goto('/docs/vergleiche/docuware');
-    await expect(page.locator('.site-nav a')).toHaveText([
-      'Vergleich',
-      'Vertrauen',
-      'Dokumentation',
-    ]);
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Vergleich');
+    await expect(page.locator('.site-nav a')).toHaveText(['Dokumentation']);
+    await expect(page.locator('.site-footer a', { hasText: 'Vergleich' })).toHaveAttribute(
+      'href',
+      '/docs/vergleiche/docuware'
+    );
     await expect(page.locator('.docs-sidebar')).toHaveCount(0);
   });
 
-  test('EN trust page highlights only Trust', async ({ page }) => {
+  test('EN trust page marks nothing in the menu and is in the footer', async ({ page }) => {
     await initLocale(page, 'en');
     await page.goto('/en/vertrauen');
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Trust');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(0);
+    await expect(page.locator('.site-footer a', { hasText: 'Trust' })).toBeVisible();
   });
 
   test('the marketplace is in the footer and marks nothing in the menu', async ({ page }) => {

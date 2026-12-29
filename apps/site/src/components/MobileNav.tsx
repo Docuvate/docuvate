@@ -29,7 +29,7 @@ export function MobileNav({ onLanding = false, ctaTo, ctaLabel }: MobileNavProps
 
   const path = location.pathname.replace(/^\/en/, '') || '/';
   const activeNavKey = resolvePrimaryNavKey(path);
-  const links = primaryNavLinks(locale, content.nav);
+  const links = primaryNavLinks(content.nav);
 
   useEffect(() => {
     if (!open) {

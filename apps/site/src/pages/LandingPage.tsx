@@ -8,7 +8,6 @@ import {
   CircleCheck,
   Cpu,
   FileSearch,
-  FileText,
   Inbox,
   ListChecks,
   LogIn,
@@ -23,7 +22,7 @@ import {
 import { Link } from 'react-router-dom';
 import { FaqItem } from '../components/FaqItem';
 import { AppShot } from '../components/AppShot';
-import { HeroDemo } from '../components/HeroDemo';
+import { HeroDemo, Month } from '../components/HeroDemo';
 import { WaitlistForm } from '../components/WaitlistForm';
 import { useLocale } from '../context/LocaleContext';
 import type { LandingContent, LandingIcon } from '../content/types';
@@ -94,51 +93,76 @@ function Mascot({ className, eager = false }: { className: string; eager?: boole
   );
 }
 
-/** What the step looks like for one invoice; the text beside it says the same in words. */
-function StepExample({ step, example: x }: { step: number; example: FlowExample }) {
+const STEP_DUE = new Date('2027-01-08T00:00:00Z');
+
+/** One invoice on its way through the steps; the text below says the same in words. */
+function StepStage({
+  step,
+  example: x,
+  locale,
+}: {
+  step: number;
+  example: FlowExample;
+  locale: string;
+}) {
   return (
-    <div className="lp-step-example" aria-hidden="true">
-      {step === 0 ? (
-        <p className="lp-step-row">
-          <FileText size={20} strokeWidth={1.8} />
-          <span>
-            <strong>{x.file}</strong>
-            <small>
-              <Mail size={13} /> {x.source}
-            </small>
-          </span>
-        </p>
-      ) : null}
-      {step === 1 ? (
-        <dl>
-          <div>
-            <dt>{x.amount[0]}</dt>
-            <dd>
-              {x.amount[1]} <Check size={14} strokeWidth={3} />
-            </dd>
-          </div>
-          <div className="is-open">
-            <dt>
-              {x.due[0]} <small>{x.ask}</small>
-            </dt>
-            <dd>{x.due[1]}</dd>
-          </div>
-        </dl>
-      ) : null}
-      {step === 2 ? (
-        <p className="lp-step-row">
-          <span className="lp-step-day">
-            <strong>{x.day}</strong>
-            {x.month}
-          </span>
-          <span>
-            <strong>{x.title}</strong>
-            <small>
-              <BellRing size={13} /> {x.remind}
-            </small>
-          </span>
-        </p>
-      ) : null}
+    <div className={`lp-stage is-${step + 1}`} aria-hidden="true">
+      {step < 2 ? (
+        <div className="lp-stage-paper">
+          <strong>{x.from}</strong>
+          <b>{x.title}</b>
+          <dl>
+            {x.rows.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+            <div className="is-total">
+              <dt>{x.amount[0]}</dt>
+              <dd>{step === 1 ? <mark>{x.amount[1]}</mark> : x.amount[1]}</dd>
+            </div>
+            <div>
+              <dt>{x.due[0]}</dt>
+              <dd>{step === 1 ? <mark className="is-asked">{x.due[1]}</mark> : x.due[1]}</dd>
+            </div>
+          </dl>
+        </div>
+      ) : (
+        <div className="lp-stage-month">
+          <strong>{x.month}</strong>
+          <Month day={STEP_DUE} locale={locale === 'en' ? 'en-GB' : 'de-DE'} />
+        </div>
+      )}
+      <div className="lp-stage-card">
+        {step === 0 ? (
+          <>
+            <Mail size={20} strokeWidth={1.8} />
+            <strong>{x.source}</strong>
+          </>
+        ) : null}
+        {step === 1 ? (
+          <>
+            <span>
+              <small>{x.ask}</small>
+              <strong>{x.due[1]}</strong>
+            </span>
+            <span className="lp-stage-ok">
+              <Check size={14} strokeWidth={3} />
+              {x.confirmed}
+            </span>
+          </>
+        ) : null}
+        {step === 2 ? (
+          <>
+            <BellRing size={20} strokeWidth={1.8} />
+            <span>
+              <small>{x.remind}</small>
+              <strong>{x.title}</strong>
+            </span>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -199,11 +223,13 @@ export function LandingPage() {
           <ol className="lp-steps">
             {l.flow.steps.map((s, i) => (
               <li key={s.title} className="lp-step">
-                <span className="lp-step-num" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <StepExample step={i} example={l.flow.example} />
-                <h3>{s.title}</h3>
+                <StepStage step={i} example={l.flow.example} locale={locale} />
+                <h3>
+                  <span className="lp-step-num" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  {s.title}
+                </h3>
                 <p>{s.body}</p>
               </li>
             ))}

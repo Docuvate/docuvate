@@ -7,6 +7,7 @@ import { observeSiteHeaderHeight } from '../lib/siteHeaderHeight';
 import { isScalarApiHash } from '../lib/apiPageScroll';
 import { useLocale } from '../context/LocaleContext';
 import { switchLocalePath, type SiteLocale } from '../lib/routes';
+import { comparisonsDetailPath } from '../lib/compareData';
 import { primaryNavLinks, resolvePrimaryNavKey } from '../lib/sitePrimaryNav';
 import { useDocuvateTheme } from '../lib/useDocuvateTheme';
 import { MobileNav } from './MobileNav';
@@ -79,7 +80,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <SiteLogo />
           </Link>
           <nav className="site-nav" aria-label="Primary">
-            {primaryNavLinks(locale, content.nav).map(({ key, to, label }) => (
+            {primaryNavLinks(content.nav).map(({ key, to, label }) => (
               <Link
                 key={key}
                 to={localizePath(to)}
@@ -115,6 +116,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <nav aria-labelledby="footer-product">
             <strong id="footer-product">{content.footer.product}</strong>
             <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
+            <Link to={comparisonsDetailPath(locale, 'docuware')}>{content.nav.compare}</Link>
             <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>
             <Link to={localizePath('/vertrauen')}>{content.nav.trust}</Link>
             <a href="/status/">Status</a>

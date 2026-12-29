@@ -26,7 +26,7 @@ function validDate(iso: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(iso) && iso >= '2000-01-01' && !Number.isNaN(+utc(iso));
 }
 
-function Month({ day, remind, locale }: { day: Date; remind: Date; locale: string }) {
+export function Month({ day, remind, locale }: { day: Date; remind?: Date; locale: string }) {
   const year = day.getUTCFullYear();
   const month = day.getUTCMonth();
   const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
@@ -39,7 +39,7 @@ function Month({ day, remind, locale }: { day: Date; remind: Date; locale: strin
   for (let i = 0; i < offset; i += 1) cells.push(<i key={`o${i}`} />);
   for (let d = 1; d <= count; d += 1) {
     const time = Date.UTC(year, month, d);
-    const mark = time === +day ? 'is-day' : time === +remind ? 'is-remind' : undefined;
+    const mark = time === +day ? 'is-day' : time === remind?.getTime() ? 'is-remind' : undefined;
     cells.push(
       <span key={d} className={mark}>
         {d}

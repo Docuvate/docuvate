@@ -89,20 +89,20 @@ test.describe('docs areas', () => {
   for (const [path, menu, title, cta, beta] of [
     [
       '/docs/vergleiche/docuware',
-      'Vergleich',
+      'Dokumentation',
       /^DocuWare-Alternative/,
       'Auf die Warteliste',
       '/#beta',
     ],
     [
       '/en/docs/comparisons/docuware',
-      'Comparison',
+      'Documentation',
       /^DocuWare alternative/,
       'Join the waitlist',
       '/en#beta',
     ],
   ] as const) {
-    test(`${path} is in the menu, in one language and leads to the waitlist`, async ({ page }) => {
+    test(`${path} counts as documentation, is in one language and leads to the waitlist`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveTitle(title);
       await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText(menu);
