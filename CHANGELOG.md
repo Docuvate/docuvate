@@ -8,6 +8,7 @@ All notable changes to this project are documented here.
 
 - **Automations from the marketplace remember their template.** The copy belongs to the workspace; when the template has a newer version, its steps can be taken over and the values stay.
 - **Extensions can refuse deletions and add events, actions and templates for automations** ([docs](./docs/extensions.md)).
+- **Schemas and label sets for everyday life.** The marketplace has 41 more schemas and 10 more label sets for family, children, property, house, flat, tax office, social security, provision, pets and travel, and more labels in the set „Fahrzeug“. Three categories are new: „Familie und Kind“, „Fahrzeug“ and „Ämter und Soziales“.
 - **E-invoices are read, not guessed.** Docuvate takes the data of ZUGFeRD (from version 2), Factur-X and XRechnung (CII and UBL) from the XML, fills the schema fields with it and shows it in the document under „Rechnungsdaten“. XRechnung files can be uploaded as `.xml` and get a page view. The original stays unchanged and can be downloaded from every open document.
 - **Prism 6 can be tried out**, like `prism-fusion-4`, next to `prism-fusion-1`. Prism 6 also finds values that run over up to three lines, uses confirmed documents of the same layout better and checks amounts that add up. It is not approved: it suggests values, and only what a person accepts is saved.
 - **The panel next to a document is made of equal sections**, for the document, its data and a chosen value. New in the design system: the number field.
@@ -17,6 +18,8 @@ All notable changes to this project are documented here.
 - **The search puts the document first that contains what was typed**, for example an invoice number, ahead of documents that share only a part of it. It also finds every page of the menu, and actions by other common words („Hochladen“, „Export“).
 - The bar below a document stays on one line at every width, and its buttons and those above the document stay reachable on small windows and phones ([usability audit](./docs/usability-audit.md)).
 - **Amounts keep the currency the document states.** An amount read next to the name of its field („Gesamtbetrag: 348,67 €“) lost it, so lists and sums showed a bare number. Documents read before need a new analysis.
+- **Long PDFs with a text layer are read completely.** After about 2,500 words the text of all further pages was missing, without a notice. Documents analysed before need a new analysis.
+- **Long scans are read to the end.** The API stopped waiting for the text recognition after five minutes and the document failed, although the worker may take up to 15 minutes.
 - Automations now look at every document, not only the newest 500 that have not been handled yet.
 - Deleting a document removes every version of its files when the storage bucket keeps versions.
 - An automatic guess for vendor, date or amount no longer displaces the value a schema field already has.

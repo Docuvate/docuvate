@@ -26,7 +26,9 @@ import { stripNulDeep } from '../../../shared/domain/strip-nul.js';
 import { workerApiUrl } from '../../../shared/infrastructure/worker/worker-api-path.js';
 import {
   fetchWorkerJson,
+  withoutAnswerLimit,
   workerCompareTimeoutMs,
+  workerExtractTimeoutMs,
 } from '../../../shared/infrastructure/worker/worker-fetch.js';
 import { workerRequestHeaders } from '../../../shared/infrastructure/worker/worker-request-headers.js';
 import { parseExtractedFacts } from '../../exact-facts/infrastructure/parse-extracted-facts.js';
@@ -469,7 +471,7 @@ export class HttpExtractionAdapter implements ExtractionPort {
       embeddingDensityState: options?.embeddingDensityState,
       buildExactFactIndex: options?.buildExactFactIndex === true,
     });
-    const signal = AbortSignal.timeout(extractionWorkerFetchTimeoutMs());
+    const signal = AbortSignal.timeout(extractionWorkerFetchTimeoutMs(workerExtractTimeoutMs()));
     let response: Response;
     try {
       response = await fetch(url, {
@@ -477,6 +479,7 @@ export class HttpExtractionAdapter implements ExtractionPort {
         headers: this.workerHeaders(),
         body,
         signal,
+        ...withoutAnswerLimit,
       });
     } catch (error: unknown) {
       // Single attempt: BullMQ owns retries. A fired timeout signal is the API-side deadline;
