@@ -67,6 +67,10 @@ module gets by injection and configures in `onModuleInit`:
   on someone else's data, or `null`. The auth guard then sets `session.user.id` to `scopeId`, so
   every owner-scoped query follows, and keeps the signed-in person in `session.user.actorId`
   (`actorIdOf(session)`). Use the actor for identity checks, the scope for data.
+  An optional `database: { role, settings }` runs every query of the request with that PostgreSQL role
+  and those settings, so row-level security can narrow the data further; `app.writes` is `on` for
+  requests that change something. Outside a request use `runWithDatabaseSession(session, run)`.
+  Automations run as the person who last changed or switched them on.
 - `addInvitationAcceptedHook(({ client, invitationId, userId }) => ...)` runs inside the
   transaction that creates the user from an invitation; throw to roll it back.
 
@@ -78,7 +82,8 @@ so an extension can create invitations and attach its own data to the invitation
 `DeletionExtensionHooks` (by injection, configured in `onModuleInit`) offers
 `addBeforeDeletionHook((target) => ...)`. The hook runs before the first change when documents or a
 schema are deleted through the app, the API or an automation; `target` is
-`{ kind: 'documents', userId, documentIds }` or `{ kind: 'schema', userId, schemaId }`. Throw an
+`{ kind: 'documents', userId, documentIds }`, `{ kind: 'schema', userId, schemaId }` or
+`{ kind: 'folder', userId, folderId }`. Throw an
 `HttpException` whose message is an error key to refuse. Deleting a schema removes its published
 revisions. `deleteUserAccount(pool, storage, userId, before?)` does not run these hooks; `before`
 runs first in its transaction and may throw.
@@ -88,12 +93,17 @@ client and the bucket of the instance; in a bucket with versions the core delete
 
 ## Automations (API)
 
-`AutomationExtensionHooks.register({ events, actions, templates })` adds to the automations:
+`AutomationExtensionHooks.register({ events, actions, tasks, templates })` adds to the automations:
 
 - `events`: `{ id: 'x:…', name, dates(userId, documentIds) }`, a day per document on which it happens.
   A person can add a number of days. Only automations that wait for such events may delete without asking.
 - `actions`: `{ id: 'x:…', name, valueType, run({ userId, documentId, value, automationName }) }`;
   `run` returns one line for the history.
+  `fields(userId)` lists what a person also chooses for the action (`{ key, name, required, options }`);
+  `run` gets the chosen ids in `options`.
+- `tasks`: `{ list(userId, actorId, locale), answer({ userId, actorId, taskId, answer, note }) }`, the
+  extension's own tasks (`OpenTaskDto` with `kind: 'extension'`) among all others. An answer with
+  `note: true` asks for a reason.
 - `templates`: `AutomationTemplate` entries for the marketplace of the app. They are not on the public list.
 
 ## Web
@@ -112,8 +122,15 @@ app's React.
 
 `documentSections` and `schemaSections` have the same shape without `scope`. They appear as
 sections in the panel of a document, where a `<dl class="kv props">` lines up with the other rows, and as tabs of a schema, and their `ctx` also has `documentId` or
-`schemaId`. `beforeDelete(documentIds, { api }) -> Promise<string | null>` returns a sentence when the
+`schemaId`; for a document `available` gets it too, so a section can stay out where it has nothing
+to say, and `refresh()` asks for the open tasks again. `beforeDelete(documentIds, { api }) -> Promise<string | null>` returns a sentence when the
 documents cannot be deleted; the app shows it instead of asking. The API still decides.
+
+`folderSections` (with an `icon`) become entries in the menu of a folder and open in a dialog; their
+`ctx` also has `folderId` and `close()`. `rights({ api })` says what this person may do:
+`{ folders: { [id]: { level, restricted } }, documents: { [id]: level } }` with 1 see, 2 edit,
+3 manage, or `null` for everything. The app then hides what would be refused, asks nothing about
+documents that are only seen, and marks restricted folders. The API still decides.
 
 ## Database migrations
 

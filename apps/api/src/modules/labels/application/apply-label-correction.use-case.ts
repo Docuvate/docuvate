@@ -9,6 +9,7 @@ import {
   TAXONOMY_REPOSITORY,
   type TaxonomyRepository,
 } from '../../../shared/domain/ports.js';
+import { runWithDatabaseSession } from '../../../shared/infrastructure/database/request-database-session.js';
 import { ApplySparkLabelPropagationUseCase } from './apply-spark-label-propagation.use-case.js';
 import { AssignDocumentTagUseCase } from './document-label.use-cases.js';
 import { RecordEmbeddingDensityCorrectionUseCase } from './record-embedding-density-correction.use-case.js';
@@ -50,11 +51,9 @@ export class ApplyLabelCorrectionUseCase {
       toTagId,
       createdBy: userId,
     });
-    const similarDocumentsUpdated = await this.sparkPropagation.propagateAfterLabelCorrection(
-      userId,
-      toTagId,
-      documentId,
-      correctionId
+    // What Docuvate learns from it reaches documents beyond those this person may edit.
+    const similarDocumentsUpdated = await runWithDatabaseSession(null, () =>
+      this.sparkPropagation.propagateAfterLabelCorrection(userId, toTagId, documentId, correctionId)
     );
     return { correctionId, similarDocumentsUpdated };
   }

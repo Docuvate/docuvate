@@ -15,6 +15,7 @@ import type { FastifyRequest } from 'fastify';
 import { InstallationMembershipService } from '../../../modules/auth/infrastructure/installation-membership.service.js';
 import type { AuthorizationSubject } from '../../domain/authorization.js';
 import { buildUserAuthorizationSubject } from '../../domain/user-authorization-subject.js';
+import type { DatabaseSession } from '../database/request-database-session.js';
 import { AuthExtensionHooks, type SessionScope } from './auth-extension-hooks.js';
 import { getAuth } from './better-auth.config.js';
 import { isInProcessCall } from './in-process-call.js';
@@ -46,6 +47,8 @@ export interface AuthSession {
 export type AuthenticatedRequest = FastifyRequest & {
   authSession?: AuthSession;
   authSubject?: AuthorizationSubject;
+  /** How the database limits this person, if an extension does so. */
+  databaseSession?: DatabaseSession;
   /** Set when the caller authenticated with a personal access token. */
   tokenScope?: PersonalAccessTokenScope;
   /** Set when that token is the key of an agent. */
@@ -118,8 +121,10 @@ export class AuthGuard implements CanActivate {
       if (membership.suspended) {
         throw new UnauthorizedException('Account suspended');
       }
+      const scope = await this.hooks.resolveScope(service.subject.tenantId);
+      req.databaseSession = scope?.database;
       req.authSession = {
-        user: inScope(service.sessionUser, await this.hooks.resolveScope(service.subject.tenantId)),
+        user: inScope(service.sessionUser, scope),
         session: { id: `service:${service.subject.id}`, token: 'service' },
       };
       req.authSubject = { ...service.subject, dataOwnerId: req.authSession.user.id };
@@ -143,8 +148,10 @@ export class AuthGuard implements CanActivate {
       if (membership.suspended) {
         throw new UnauthorizedException('Account suspended');
       }
+      const scope = await this.hooks.resolveScope(token.user.id);
+      req.databaseSession = scope?.database;
       req.authSession = {
-        user: inScope(token.user, await this.hooks.resolveScope(token.user.id)),
+        user: inScope(token.user, scope),
         session: { id: `pat:${token.id}`, token: 'personal-access-token' },
       };
       req.authSubject = buildUserAuthorizationSubject({
@@ -166,9 +173,11 @@ export class AuthGuard implements CanActivate {
     if (membership.suspended) {
       throw new UnauthorizedException('Account suspended');
     }
+    const scope = await this.hooks.resolveScope(session.user.id);
+    req.databaseSession = scope?.database;
     req.authSession = {
       ...session,
-      user: inScope(session.user, await this.hooks.resolveScope(session.user.id)),
+      user: inScope(session.user, scope),
     };
     req.authSubject = buildUserAuthorizationSubject({
       id: session.user.id,

@@ -37,6 +37,7 @@ export {
   type AutomationExtensionAction,
   type AutomationExtensionEvent,
   AutomationExtensionHooks,
+  type AutomationExtensionTasks,
 } from '../shared/infrastructure/extensions/automation-extension-hooks.js';
 
 // Hooks that run before documents or schemas are deleted and may refuse it
@@ -65,6 +66,10 @@ export {
 
 // Domain ports: injection tokens and their interfaces
 export * from '../shared/domain/ports.js';
+export {
+  type DatabaseSession,
+  runWithDatabaseSession,
+} from '../shared/infrastructure/database/request-database-session.js';
 export { withTenantPgClient } from '../shared/infrastructure/database/tenant-pg.js';
 export { PG_POOL } from '../shared/infrastructure/database/tokens.js';
 export { objectStorageBucket } from '../shared/infrastructure/storage/minio-object.storage.js';

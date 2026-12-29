@@ -14,7 +14,7 @@ import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { currencyOf, plural, showMoney, showNumber } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { activeSchemas } from '../state/model.js';
+import { activeSchemas, mayEdit } from '../state/model.js';
 import { DOCS_CRUMB, Views } from './documents.js';
 
 const isAmount = (c) => c.fieldType === 'currency' || c.fieldType === 'number';
@@ -74,7 +74,10 @@ export function DataViews({ sub }) {
     ? [...new Set(rows.map(groupOf))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }))
     : [null];
   // The same titles as everywhere else; the table itself only knows the stored one.
-  const titleOf = (r) => S.docs.find((d) => d.id === r.documentId)?.title ?? r.title;
+  const docOf = (r) => S.docs.find((d) => d.id === r.documentId);
+  const editable = (r) => !docOf(r) || mayEdit(S, docOf(r));
+  const titleOf = (r) => docOf(r)?.title ?? r.title;
+  const own = rows.filter((r) => editable(r));
   const picked = sel.filter((id) => rows.some((r) => r.documentId === id));
   const current = layer === 'current';
   const csv = () =>
@@ -89,7 +92,7 @@ export function DataViews({ sub }) {
       ])
     );
   const publish = async () => {
-    const ids = picked.length ? picked : rows.map((r) => r.documentId);
+    const ids = picked.length ? picked : own.map((r) => r.documentId);
     try {
       const { published } = await Api.publishRows(schema.id, ids);
       A.toast(
@@ -106,7 +109,7 @@ export function DataViews({ sub }) {
   const cell = (r, c) => {
     const v = r.values[c.key];
     if (!v?.text) return html`<span class="soft">–</span>`;
-    if (current && needsLook(v))
+    if (current && needsLook(v) && editable(r))
       return html`<a class="stt warn" href=${`${BASE}tasks/${r.documentId}/${c.key}`}
         >${v.text} ?</a
       >`;
@@ -128,7 +131,7 @@ export function DataViews({ sub }) {
       ${list.map(
         (r) =>
           html`<tr key=${r.documentId}>
-            ${current ? html`<td class="ck"><input type="checkbox" aria-label=${'Auswählen: ' + titleOf(r)} checked=${picked.includes(r.documentId)} onChange=${() => toggle(r.documentId)} /></td>` : null}
+            ${current ? html`<td class="ck"><input type="checkbox" aria-label=${'Auswählen: ' + titleOf(r)} disabled=${!editable(r)} checked=${picked.includes(r.documentId)} onChange=${() => toggle(r.documentId)} /></td>` : null}
             <td><a href=${BASE + 'doc/' + r.documentId}>${titleOf(r)}</a></td>
             ${columns.map((c) => html`<td key=${c.key} class=${isAmount(c) ? 'r num' : 'num'}>${cell(r, c)}</td>`)}
             <td>
@@ -153,7 +156,7 @@ export function DataViews({ sub }) {
       <table>
         <thead>
           <tr>
-            ${current ? html`<th class="ck"><input type="checkbox" aria-label="Alle auswählen" checked=${picked.length === rows.length} onChange=${() => setSel(picked.length === rows.length ? [] : rows.map((r) => r.documentId))} /></th>` : null}
+            ${current ? html`<th class="ck"><input type="checkbox" aria-label="Alle auswählen" disabled=${!own.length} checked=${own.length > 0 && picked.length === own.length} onChange=${() => setSel(picked.length === own.length ? [] : own.map((r) => r.documentId))} /></th>` : null}
             <th>Dokument</th>
             ${columns.map((c) => html`<th key=${c.key} class=${isAmount(c) ? 'r' : ''}>${c.label}</th>`)}
             <th>Fassung</th>
@@ -170,7 +173,7 @@ export function DataViews({ sub }) {
       ]} />
       <${Select} aria-label="Gruppieren" value=${group} set=${setGroup} options=${[['', 'Nicht gruppiert'], ...columns.filter((c) => c.fieldType === 'text').map((c) => [c.key, 'Nach ' + c.label])]} />
       ${current ? html`<span class="lab"><${Switch} on=${sure} set=${setSure} label="Nur bestätigte" />Nur bestätigte</span>` : null}<span class="grow"></span>
-      ${current ? html`<${Btn} icon="send" disabled=${!rows.length} onClick=${publish}>${picked.length ? `${picked.length} veröffentlichen` : 'Alle veröffentlichen'}</${Btn}>` : null}<${Btn} icon="download" disabled=${!rows.length} onClick=${csv}>CSV</${Btn}></div>
+      ${current ? html`<${Btn} icon="send" disabled=${!own.length} onClick=${publish}>${picked.length ? `${picked.length} veröffentlichen` : 'Alle veröffentlichen'}</${Btn}>` : null}<${Btn} icon="download" disabled=${!rows.length} onClick=${csv}>CSV</${Btn}></div>
     ${data?.truncated ? html`<${Note}>Es werden nur die neuesten ${data.rows.length} Dokumente gezeigt und summiert.</${Note}>` : null}
     ${
       !data

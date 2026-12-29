@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type pg from 'pg';
 
+import { databaseSessionCacheKey } from '../../../shared/infrastructure/database/request-database-session.js';
+
 function parseEmbeddingVector(raw: unknown): number[] | null {
   if (!Array.isArray(raw) || raw.length === 0) {
     return null;
@@ -30,7 +32,9 @@ export class DocumentEmbeddingVectorCache {
   private readonly users = new Map<string, UserCacheEntry>();
 
   invalidate(userId: string): void {
-    this.users.delete(userId);
+    for (const key of this.users.keys()) {
+      if (key === userId || key.startsWith(`${userId} `)) this.users.delete(key);
+    }
   }
 
   async loadForDocuments(
@@ -40,8 +44,9 @@ export class DocumentEmbeddingVectorCache {
     options: { bypassCache?: boolean } = {}
   ): Promise<Map<string, number[]>> {
     const now = Date.now();
+    const cacheKey = databaseSessionCacheKey(userId);
     if (!options.bypassCache) {
-      const hit = this.users.get(userId);
+      const hit = this.users.get(cacheKey);
       if (hit && now - hit.loadedAt < TTL_MS) {
         if (!documentIds) return hit.byDocumentId;
         const subset = new Map<string, number[]>();
@@ -90,7 +95,7 @@ export class DocumentEmbeddingVectorCache {
         )[0][0];
         this.users.delete(oldestKey);
       }
-      this.users.set(userId, { loadedAt: now, byDocumentId });
+      this.users.set(cacheKey, { loadedAt: now, byDocumentId });
       return byDocumentId;
     }
 

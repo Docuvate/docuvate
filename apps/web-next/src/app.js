@@ -108,7 +108,7 @@ function LinkedDocument({ id }) {
   return html`<${NotFound}
     crumbs=${[{ t: 'Dokumente', href: BASE + 'documents' }, { t: 'Nicht gefunden' }]}
     title="Dokument nicht gefunden"
-    text="Es wurde gelöscht oder gehört zu einem anderen Arbeitsbereich."
+    text="Es wurde gelöscht, oder Sie haben keinen Zugriff darauf."
     back="documents"
     backLabel="Zu den Dokumenten"
   />`;

@@ -12,8 +12,12 @@ import {
   docStatus,
   documentsPath,
   folderPath,
+  mayEdit,
+  mayFill,
+  mayManage,
   needsLook,
   sums,
+  targets,
   tasks,
   within,
 } from '../src/state/model.js';
@@ -160,4 +164,47 @@ test('Dokumente opens the view chosen last, and the list when there is none', ()
   assert.equal(documentsPath({ documentsView: null }), 'documents');
   assert.equal(documentsPath({}), 'documents');
   assert.equal(documentsPath({ documentsView: 'grid' }), 'documents');
+});
+
+test('without an extension everyone works with everything', () => {
+  const d = doc('d1', [], { folder: 'f1' });
+  const S = { folders: [{ id: 'f1', name: 'A' }], rights: null };
+  assert.ok(mayEdit(S, d) && mayFill(S, 'f1') && mayManage(S, 'f1'));
+});
+
+test('rights decide what is offered, and what is only seen asks nothing', () => {
+  const folders = ['see', 'edit', 'manage'].map((id) => ({ id, name: id }));
+  const rights = {
+    folders: { see: { level: 1 }, edit: { level: 2 }, manage: { level: 3 } },
+    documents: { opened: 2, shown: 1 },
+  };
+  const missing = [field('total', 'currency', null)];
+  const docs = [
+    doc('a', missing, { folder: 'see' }),
+    doc('b', missing, { folder: 'edit' }),
+    doc('opened', missing, { folder: 'see' }),
+    doc('shown', missing, { folder: 'hidden' }),
+    doc('unfiled', missing, { folder: 'all' }),
+  ];
+  const S = {
+    docs,
+    folders,
+    rights,
+    schemas: [invoice],
+    serverTasks: [{ id: 't', documentId: 'a' }],
+  };
+  assert.deepEqual(
+    docs.filter((d) => mayEdit(S, d)).map((d) => d.id),
+    ['b', 'opened', 'unfiled']
+  );
+  assert.deepEqual(
+    tasks(S).map((t) => t.doc.id),
+    ['b', 'opened', 'unfiled']
+  );
+  assert.deepEqual(
+    targets(S).map((f) => f.id),
+    ['edit', 'manage']
+  );
+  assert.ok(mayFill(S, null) && !mayFill(S, 'see') && !mayFill(S, 'unknown'));
+  assert.ok(mayManage(S, 'manage') && !mayManage(S, 'edit'));
 });

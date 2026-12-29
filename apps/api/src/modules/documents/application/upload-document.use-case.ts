@@ -127,7 +127,13 @@ export class UploadDocumentUseCase {
       updatedAt: now,
     };
 
-    const saved = await this.documents.create(doc);
+    let saved: DocumentEntity;
+    try {
+      saved = await this.documents.create(doc);
+    } catch (error: unknown) {
+      await this.storage.deleteObject(storageKey);
+      throw error;
+    }
     const contentHash = createHash('sha256').update(input.buffer).digest('hex');
     await this.documents.setContentHash(saved.id, contentHash);
     await this.scheduleDuplicateDetection.execute(saved.id, input.userId, contentHash);

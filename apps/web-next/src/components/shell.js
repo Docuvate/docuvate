@@ -15,7 +15,7 @@ import { useFileDrop } from '../lib/useFileDrop.js';
 import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { STAGES } from '../state/fieldTypes.js';
-import { documentsPath, folderPath, folderTree, isBusy } from '../state/model.js';
+import { documentsPath, folderPath, isBusy, mayFill, targets } from '../state/model.js';
 import { Btn, Dialog, IconBtn, Menu } from './kit.js';
 import { DropZone, Note } from './parts.js';
 import { Select } from './select.js';
@@ -230,7 +230,7 @@ export function Palette() {
 /** The folder on screen, if there is one: that is where new files go. */
 const openFolder = (S) => {
   const id = S.route[0] === 'folders' ? S.route[1] : S.route[1] === 'folder' ? S.route[2] : null;
-  return S.folders.some((f) => f.id === id) ? id : null;
+  return S.folders.some((f) => f.id === id) && mayFill(S, id) ? id : null;
 };
 
 /** Files dropped anywhere on the window are imported right away; problems open the import. */
@@ -284,6 +284,6 @@ export function ImportDrawer() {
         ? html`<${Note} tone="err"><b>Nicht importiert</b>${bad.map((b) => html`<div key=${b}>${b}</div>`)}</${Note}>`
         : null
     }
-    <label class="field"><span>Ablegen in</span><${Select} value=${folder} set=${setFolder} options=${[['', 'Kein Ordner'], ...folderTree(S).map((f) => [f.id, '\u00a0'.repeat(f.depth * 3) + f.name])]} /></label>
+    <label class="field"><span>Ablegen in</span><${Select} value=${folder} set=${setFolder} options=${[['', 'Kein Ordner'], ...targets(S).map((f) => [f.id, '\u00a0'.repeat(f.depth * 3) + f.name])]} /></label>
     <p class="soft">Docuvate liest die Dateien im Hintergrund. Regelmäßig aus Postfach oder Scanner holen? Richten Sie einen <a href=${BASE + 'connectors'} onClick=${close}>Konnektor</a> ein.</p></${Dialog}>`;
 }

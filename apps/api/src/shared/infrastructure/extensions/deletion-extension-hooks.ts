@@ -5,7 +5,9 @@ import { Injectable } from '@nestjs/common';
 /** What is about to be deleted. Deleting a schema takes its published revisions with it. */
 export type DeletionTarget =
   | { kind: 'documents'; userId: string; documentIds: readonly string[] }
-  | { kind: 'schema'; userId: string; schemaId: string };
+  | { kind: 'schema'; userId: string; schemaId: string }
+  /** With its subfolders; the documents inside stay and are in no folder afterwards. */
+  | { kind: 'folder'; userId: string; folderId: string };
 
 export type BeforeDeletionHook = (target: DeletionTarget) => Promise<void>;
 

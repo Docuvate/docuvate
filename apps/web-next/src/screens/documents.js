@@ -5,7 +5,7 @@ import { Seg } from '../components/kit.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
-import { isBusy, isRead } from '../state/model.js';
+import { isBusy, isRead, mayEdit } from '../state/model.js';
 
 export const DOCS_CRUMB = { t: 'Dokumente', href: BASE + 'documents' };
 
@@ -39,9 +39,17 @@ export const docIcon = (d) =>
   isBusy(d) ? 'loader' : d.state === 'failed' ? 'file-x' : 'file-text';
 
 export function docMenu(d, S, A, then) {
-  const open = S.open.some((t) => t.doc?.id === d.id && !['automation', 'agent'].includes(t.kind));
   return [
     { t: 'Öffnen', icon: 'file-text', run: () => nav('doc/' + d.id) },
+    ...(mayEdit(S, d) ? editItems(d, S, A, then) : []),
+  ];
+}
+
+function editItems(d, S, A, then) {
+  const open = S.open.some(
+    (t) => t.doc?.id === d.id && !['automation', 'agent', 'extension'].includes(t.kind)
+  );
+  return [
     isRead(d) &&
       d.schema && {
         t: 'Veröffentlichen',

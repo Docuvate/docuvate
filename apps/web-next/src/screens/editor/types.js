@@ -16,3 +16,9 @@ export const TYPE_NAME = {
   heading: 'Überschrift',
   text: 'Textblock',
 };
+
+/** The step of the analysis a document is at, as an index of `STAGES`. */
+export function stageOf({ state, stage }) {
+  if (state === 'processing') return stage ?? 2;
+  return { queued: -1, uploaded: -1, failed: 1, partial: 3 }[state] ?? 6;
+}

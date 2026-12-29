@@ -105,6 +105,7 @@ export class AutomationActionsService {
         userId: owner,
         documentId: document.id,
         value: raw,
+        options: action.options ?? {},
         automationName: automation.name,
       });
     }

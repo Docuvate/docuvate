@@ -69,9 +69,13 @@ export class CalendarFeedService {
     if (!TOKEN.test(token)) return null;
     const owner = await this.feeds.ownerOf(hashToken(token));
     if (!owner) return null;
-    const tenantId = await this.people.tenantOf(owner);
-    if (!tenantId) return null;
-    const { items } = await this.deadlines.list(tenantId, isoDay(-PAST_DAYS), isoDay(FUTURE_DAYS));
-    return deadlinesToIcs(items, { webOrigin: webOrigin() });
+    return this.people.runAs(owner, { writes: false }, async (tenantId) => {
+      const { items } = await this.deadlines.list(
+        tenantId,
+        isoDay(-PAST_DAYS),
+        isoDay(FUTURE_DAYS)
+      );
+      return deadlinesToIcs(items, { webOrigin: webOrigin() });
+    });
   }
 }
