@@ -11,7 +11,7 @@ const LABEL_FIELD_EXTRACTOR_SOURCE = join(
 
 /** SHA-256 of worker label-field extractor logic; update when `label_custom_fields.py` changes. */
 export const RECOGNIZED_FIELD_EXTRACTOR_LOGIC_SHA256 =
-  'f4b8d8a1a78ef86d95edf6c051eb521d480f901c7623f2d1273f5c880628337b';
+  'c65fd00b2d7a1b4fe14cd06f117f1152afc6c1753ae2d936f5c2a7e9c63796e0';
 
 export function fingerprintToExtractorVersion(sha256Hex: string): number {
   const slice = sha256Hex.slice(0, 7);

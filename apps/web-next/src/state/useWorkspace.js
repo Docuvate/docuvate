@@ -17,6 +17,7 @@ import {
   markDuplicates,
   toDraft,
 } from '../api/workspace.js';
+import { allFields } from '../editor/marks.js';
 import { deletionNotice } from '../extensions.js';
 import { errorText } from '../i18n.js';
 import { DELETE_GRACE_MS, deleteDocumentNow, pendingDeletes } from '../lib/deletes.js';
@@ -26,7 +27,7 @@ import { catalogFrom, loadMarketplace } from '../screens/marketplace.js';
 import { automationActions } from './automationActions.js';
 import { isBusy, tasks } from './model.js';
 import { areaPlan, chosen } from './setup.js';
-import { SCHEMA_ICONS, setLabelNames, setSchemaGlobals } from './workspace.js';
+import { SCHEMAS, SCHEMA_ICONS, setLabelNames, setSchemaGlobals } from './workspace.js';
 
 const POLL_BATCH = 20;
 
@@ -257,8 +258,14 @@ export function useWorkspace(workspace, onSignedOut) {
     },
     async decide(docId, key, kind, value) {
       const d = docs.find((x) => x.id === docId);
-      const fl = d?.fields.find((x) => x.key === key);
-      if (!d || !fl) return false;
+      // A person can also fill an optional field the document has no value for yet.
+      const fl =
+        d &&
+        allFields(
+          d,
+          SCHEMAS.find((x) => x.id === d.schema)
+        ).find((x) => x.key === key);
+      if (!fl) return false;
       const { apiKey } = fl;
       const lbl = {
         confirm: 'bestätigt',

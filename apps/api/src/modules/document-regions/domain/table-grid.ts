@@ -127,14 +127,15 @@ function cellTexts(grid: TableGrid, tokens: readonly LayoutToken[]) {
 
 /**
  * Applies explicit boundaries to a table. Line evidence of a boundary that keeps its ordinal is
- * kept; cell texts stay as they are while the grid size is unchanged (they may hold manual
- * edits) and are re-read from the tokens otherwise. Spans and row roles that no longer fit are
- * dropped.
+ * kept. Cell texts are re-read from the tokens; while the grid size is unchanged a text that differs
+ * from what its cell read before is a manual edit and stays (`before`: tokens of the old frame).
+ * Spans and row roles that no longer fit are dropped.
  */
 export function tableWithGrid(
   base: DocumentRegionTableDto,
   grid: TableGrid,
-  tokens: readonly LayoutToken[]
+  tokens: readonly LayoutToken[],
+  before: readonly LayoutToken[] = tokens
 ): DocumentRegionTableDto {
   const rows = grid.rows.length - 1;
   const cols = grid.cols.length - 1;
@@ -168,6 +169,38 @@ export function tableWithGrid(
       })),
     ],
     merges: validTableMerges(merges, rows, cols) ? merges : [],
-    cells: sameSize ? base.cells.map((cell) => ({ ...cell })) : cellTexts(grid, tokens),
+    cells: sameSize ? movedCells(base, grid, tokens, before) : cellTexts(grid, tokens),
   };
+}
+
+/** True when both tables have the same boundaries, apart from rounding on the way. */
+export function sameGrid(a: DocumentRegionTableDto, b: DocumentRegionTableDto): boolean {
+  const [left, right] = [gridOf(a), gridOf(b)];
+  const same = (x: number[], y: number[]) =>
+    x.length === y.length && x.every((pos, index) => Math.abs(pos - (y[index] ?? 0)) < 1e-4);
+  return same(left.rows, right.rows) && same(left.cols, right.cols);
+}
+
+function movedCells(
+  base: DocumentRegionTableDto,
+  grid: TableGrid,
+  tokens: readonly LayoutToken[],
+  before: readonly LayoutToken[]
+) {
+  const at = (cell: { row: number; col: number }) => `${String(cell.row)}:${String(cell.col)}`;
+  const read = new Map(cellTexts(gridOf(base), before).map((cell) => [at(cell), cell.text]));
+  const next = new Map(cellTexts(grid, tokens).map((cell) => [at(cell), cell.text]));
+  return base.cells.map((cell) => ({
+    ...cell,
+    text: cell.text === read.get(at(cell)) ? (next.get(at(cell)) ?? '') : cell.text,
+  }));
+}
+
+function gridOf(table: DocumentRegionTableDto): TableGrid {
+  const axis = (name: 'row' | 'col') =>
+    table.rules
+      .filter((rule) => rule.axis === name)
+      .map((rule) => rule.pos)
+      .sort((a, b) => a - b);
+  return { rows: axis('row'), cols: axis('col') };
 }

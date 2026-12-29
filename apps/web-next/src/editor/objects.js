@@ -92,11 +92,13 @@ function tableObject(t, i) {
   };
 }
 
-/** Find where a field value is printed: the block whose text contains it. */
-function locate(value, blocks) {
-  const needle = norm(value);
+/** Find where a field value is printed: the block that names the field, else the one that contains it. */
+function locate({ raw, label }, blocks) {
+  const needle = norm(raw);
   if (!needle) return null;
+  const name = norm(label);
   return (
+    blocks.find((b) => name && norm(b.text).startsWith(name) && norm(b.text).includes(needle)) ??
     blocks.find((b) => norm(b.text) === needle) ??
     blocks.find((b) => norm(b.text).includes(needle)) ??
     null
@@ -179,7 +181,7 @@ export function buildObjects(ir, doc, dismissed = []) {
     (p.blocks ?? []).map((b) => ({ ...withDescent(b), page: b.page ?? p.page }))
   );
   for (const fl of doc.fields) {
-    const hit = fl.raw ? locate(fl.raw, allBlocks) : null;
+    const hit = fl.raw ? locate(fl, allBlocks) : null;
     if (hit)
       objs.push({
         id: 'f-' + fl.key,

@@ -50,8 +50,32 @@ describe('SEARCH_LEG_WEIGHTS', () => {
     ];
     const scores = reciprocalRankFusion([
       { weight: w.exactTitle, items: [{ id: 'exact', rank: 1 }] },
+      {
+        weight: w.literal,
+        items: [
+          { id: 'exact', rank: 1 },
+          { id: 'other', rank: 1 },
+        ],
+      },
       ...otherLegs.map((weight) => ({ weight, items: [{ id: 'other', rank: 1 }] })),
     ]);
     expect(idsByFusedScore(scores)[0]).toBe('exact');
+  });
+
+  it('ranks a document that contains the query above one that tops every looser leg', () => {
+    const w = SEARCH_LEG_WEIGHTS;
+    const looserLegs = [
+      w.titlePhrase,
+      w.fullText,
+      w.titleTrigram,
+      w.chunkFullText,
+      w.fieldValue,
+      w.embedding,
+    ];
+    const scores = reciprocalRankFusion([
+      { weight: w.literal, items: [{ id: 'literal', rank: 1 }] },
+      ...looserLegs.map((weight) => ({ weight, items: [{ id: 'other', rank: 1 }] })),
+    ]);
+    expect(idsByFusedScore(scores)[0]).toBe('literal');
   });
 });

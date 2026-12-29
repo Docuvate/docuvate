@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Badge } from '@docuvate/web-next/src/components/kit.js';
-import { StateBadge, ValState } from '@docuvate/web-next/src/components/ui.js';
+import { FieldState, StateBadge } from '@docuvate/web-next/src/components/ui.js';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 import { STATE } from '@docuvate/web-next/src/state/fieldTypes.js';
 
@@ -52,7 +52,7 @@ export const ValueStates = {
         ['rejected', 1, t('Verworfen', 'Rejected')],
       ].map(
         ([st, conf, text]) =>
-          html`<div key=${text} class="sb-row"><${ValState} st=${st} conf=${conf} />${text}</div>`
+          html`<div key=${text} class="sb-row"><${FieldState} f=${{ st, conf }} />${text}</div>`
       )}
     </div>`;
   },

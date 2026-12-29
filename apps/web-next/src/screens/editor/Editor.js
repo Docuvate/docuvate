@@ -3,17 +3,18 @@
 /* Document editor. */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
-import { api } from '../../api/client.js';
+import { writeField } from '../../api/actions.js';
 import { useExtSections } from '../../components/extSection.js';
-import { Badge, Btn, IconBtn, Seg, useKeydown } from '../../components/kit.js';
+import { Badge, Btn, IconBtn, Seg, useKeydown, useNarrow } from '../../components/kit.js';
 import { PaneSection } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
-import { StateBadge, ValState, fmtVal } from '../../components/ui.js';
+import { StateBadge } from '../../components/ui.js';
 import { boxOf, dragBox, overlap } from '../../editor/geometry.js';
+import { allFields, misfit, nextEmpty, textIn } from '../../editor/marks.js';
 import { pageText } from '../../editor/objects.js';
+import { openRows } from '../../editor/review.js';
 import {
   dismissObject,
-  editCell,
   loadRegions,
   regionToDismissed,
   regionToObject,
@@ -29,17 +30,32 @@ import { useApp } from '../../state/context.js';
 import { STAGES } from '../../state/fieldTypes.js';
 import { documentsPath, needsLook } from '../../state/model.js';
 import { SCHEMAS } from '../../state/workspace.js';
-import { LabelChips, LabelField, SchemaField } from './fields.js';
+import { FieldList, LabelChips, LabelField, SchemaField } from './fields.js';
 import { Inspector } from './Inspector.js';
 import { InvoiceData } from './InvoiceData.js';
-import { MlSuggestions } from './MlSuggestions.js';
 import { Outline, Thumbs } from './Outline.js';
+import { FieldStrip, Group, RibbonBtn, RibbonSmall, TableTools } from './Ribbon.js';
+import { Resizer } from './Resizer.js';
+import { ReviewList, useSuggestions } from './Review.js';
+import { TableGrid } from './TableGrid.js';
 import { PageWait, useDocumentSource } from './documentSource.js';
+import { exportJson } from './exportJson.js';
+import { MarkCard, MarkGuide, MarkLayer, trackPointer, useWords } from './marking.js';
+import { tableEdits } from './tableEdits.js';
 import { TYPE_COLOR, TYPE_NAME } from './types.js';
 
 /* ---------- document editor ---------- */
 const PW = 600;
 const CORNERS = ['nw', 'ne', 'sw', 'se'];
+const TABS = [
+  ['home', 'Start'],
+  ['fields', 'Felder'],
+  ['tables', 'Tabellen'],
+  ['structure', 'Struktur'],
+];
+/* Each tab shows the markings it works on; only the structure is all of them. */
+const SHOWS = { home: 'field', fields: 'field', tables: 'table' };
+const placeOf = (o) => ({ ...boxOf(o), page: o.page });
 
 export function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
@@ -50,6 +66,8 @@ export function Editor({ docId, focusKey }) {
   const source = useDocumentSource(doc, pg, dismissed);
   const PH = PW * (source.img?.ratio || 1.414);
   const items = pageText(source.ir, pg);
+  const docSchema = SCHEMAS.find((x) => x.id === doc.schema);
+  const fields = allFields(doc, docSchema);
   // Manual structure: persisted as regions (corrections), never overwritten by analysis.
   const [manual, setManualState] = useState([]);
   const manualRef = useRef([]);
@@ -63,7 +81,7 @@ export function Editor({ docId, focusKey }) {
   const [saving, setSaving] = useState(0); // pending region writes; shown in the status bar
   const labelOf = (k) =>
     doc.fields.find((f) => f.key === k)?.label ||
-    SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((f) => f.key === k)?.name ||
+    docSchema?.fields.find((f) => f.key === k)?.name ||
     k;
   useEffect(() => {
     let alive = true;
@@ -162,12 +180,20 @@ export function Editor({ docId, focusKey }) {
   // A recognized object becomes manual on its first edit.
   const adopt = (o) =>
     o.manual ? o : { ...o, id: 'm-' + uid(), manual: true, regionId: undefined };
-  const [tab, setTab] = usePersisted('ed.tab', 'home');
-  // Reading and confirming values needs no tools; the ribbon and structure view come with "Bearbeiten".
-  const [expert, setExpert] = usePersisted('ed.expert', false);
+  const [keptTab, setTab] = usePersisted('ed.tab', 'fields');
+  const tab = TABS.some(([id]) => id === keptTab) ? keptTab : 'home';
+  // Reading and confirming values needs no tools: every document opens without them.
+  const [expert, setExpert] = useState(false);
   const [ribbonOpen, setRibbonOpen] = usePersisted('ed.ribbon', true);
-  const [leftOpen, setLeftOpen] = usePersisted('ed.left', true);
+  const [leftOpen, setLeftOpen] = usePersisted('ed.outline', false);
   const [rightOpen, setRightOpen] = usePersisted('ed.right', true);
+  // Beside both panes a narrow window has no room for the page, so one gives way to the other.
+  const narrow = useNarrow(1100);
+  const leftShown = leftOpen && !(narrow && rightOpen);
+  const toggleLeft = () => {
+    setLeftOpen(!leftShown);
+    if (narrow && !leftShown) setRightOpen(false);
+  };
   const [lw, setLw] = usePersisted('ed.lw', 230);
   const [rw, setRw] = usePersisted('ed.rw', 320);
   // Fits the page width until someone chooses a zoom; a narrow window is no reason to remember one.
@@ -183,12 +209,16 @@ export function Editor({ docId, focusKey }) {
   const [showAnn, setShowAnn] = usePersisted('ed.ann', true);
   const [sel, setSel] = useState(() => (focusKey ? 'f-' + focusKey : null));
   const [cell, setCell] = useState(null);
-  const [draft, setDraft] = useState(null);
-  const [drag, setDrag] = useState(null); // { id, box } while a marking is moved or resized
-  const [mlSource, setMlSource] = useState(null); // source box of a suggestion being reviewed
+  const [arm, setArm] = useState(null); // { key, done, empty }: the field the next marked place is for
+  const [mark, setMark] = useState(null); // { page, box, key } a marked place waiting for an answer
+  const markRef = useRef(null);
+  const reveal = useRef(false); // the chosen marking may lie outside the visible part of the page
+  const [drag, setDrag] = useState(null); // { id, box, lines } while a marking or a line is moved
+  const [spot, setSpot] = useState(null); // { page, bbox } the place of the value being reviewed
   const [leftTab, setLeftTab] = useState('outline');
   const sheetRef = useRef(null);
   const viewerRef = useRef(null);
+  const words = useWords(doc.id, pg, expert, doc.state);
   useEffect(() => {
     if (focusKey) {
       setSel('f-' + focusKey);
@@ -207,7 +237,7 @@ export function Editor({ docId, focusKey }) {
   const virtualKey = sel?.startsWith('f-') ? sel.slice(2) : null;
   const selObj =
     objs.find((o) => o.id === sel) ??
-    (virtualKey && doc.fields.some((x) => x.key === virtualKey)
+    (virtualKey && fields.some((x) => x.key === virtualKey)
       ? {
           id: sel,
           type: 'field',
@@ -220,10 +250,142 @@ export function Editor({ docId, focusKey }) {
   const selectField = (key) => {
     const o = [...manual, ...source.objs].find((x) => x.type === 'field' && x.key === key);
     if (o && o.page !== pg) setPg(o.page);
+    reveal.current = true;
     setSel(o ? o.id : 'f-' + key);
     setCell(null);
   };
-  const field = selObj?.type === 'field' ? doc.fields.find((x) => x.key === selObj.key) : null;
+  useEffect(() => {
+    if (!reveal.current || !sel) return;
+    reveal.current = false;
+    viewerRef.current.querySelector('.ann.sel')?.scrollIntoView({ block: 'nearest' });
+  }, [sel, pg]);
+  useEffect(() => {
+    viewerRef.current.querySelector('[data-spot]')?.scrollIntoView({ block: 'nearest' });
+  }, [spot]);
+  useEffect(() => setSpot(null), [sel, docId]);
+  /* ---- values to decide ---- */
+  const {
+    items: proposed,
+    labels,
+    decide,
+  } = useSuggestions(doc.id, doc.state, A.toast, () => A.reload(doc.id));
+  const rows = openRows(fields, proposed, (key) => labels[key] ?? key);
+  const openN = rows.length;
+  const showSpot = (row) => {
+    const o = row && !row.s && allObjs.find((x) => x.type === 'field' && x.key === row.f.key);
+    const at = row?.s ?? (o && { page: o.page, bbox: [o.x, o.y, o.x + o.w, o.y + o.h] });
+    if (at) setPg(at.page);
+    setSpot(at || null);
+  };
+  const answer = ({ f, s }, yes) =>
+    s ? decide(s, yes ? 'accept' : 'reject') : A.decide(doc.id, f.key, yes ? 'confirm' : 'absent');
+  /** Another value than the one read; a suggestion for the field is answered with it. */
+  const correct = async ({ f, s }, text) => {
+    const same = s?.value === text;
+    if (same) return (await decide(s, 'accept'), true);
+    const ok = await A.decide(doc.id, f.key, 'correct', text);
+    if (ok && s) await decide(s, 'reject');
+    return ok;
+  };
+  const markPlace = ({ f }) => {
+    setExpert(true);
+    setTab('fields');
+    setSpot(null);
+    armField(f.key);
+  };
+  const review = (some) =>
+    some.length
+      ? html`<${ReviewList}
+          rows=${some}
+          decide=${answer}
+          correct=${correct}
+          show=${showSpot}
+          mark=${markPlace}
+        />`
+      : null;
+  /* ---- marking fields ---- */
+  const stopTool = () => {
+    setTool('select');
+    setArm(null);
+    setMark(null);
+  };
+  const draw = (type) => {
+    setDrawType(type);
+    setTool('draw');
+    setArm(null);
+    setMark(null);
+    setShowAnn(true);
+    setRep('original');
+  };
+  /** The next place shown in the document belongs to this field. */
+  const armField = (key, done = []) => {
+    draw('field');
+    selectField(key);
+    setArm({ key, done, empty: fields.find((f) => f.key === key).value == null });
+  };
+  /** A field was chosen in a list: shows its place, or asks for it while there is no value yet. */
+  const openField = (key) => {
+    const f = fields.find((x) => x.key === key);
+    if (expert && f.value == null && !f.notPresent) {
+      setTab('fields');
+      armField(key);
+      return;
+    }
+    stopTool();
+    selectField(key);
+  };
+  const goOn = (key) => {
+    const done = [...(arm?.done ?? []), key];
+    const next = nextEmpty(fields, key, done);
+    if (next) armField(next, done);
+    else stopTool();
+  };
+  // The value may also be typed beside the page or declared absent; then the next field is up.
+  const armed = arm && fields.find((f) => f.key === arm.key);
+  const answered = !!arm?.empty && (armed.value != null || !!armed.notPresent);
+  useEffect(() => {
+    if (answered) goOn(arm.key);
+  }, [answered]);
+  /** Stores a marked place as the place of a field; its value is what stands there, or `value`. */
+  function saveMark(key, { page, box }, value) {
+    const fl = fields.find((f) => f.key === key);
+    const prev = [...manualRef.current, ...source.objs].find(
+      (o) => o.type === 'field' && o.key === key
+    );
+    const after = {
+      ...prev,
+      ...box,
+      page,
+      id: prev?.manual ? prev.id : 'm-' + uid(),
+      type: 'field',
+      manual: true,
+      key,
+      apiKey: prev?.apiKey ?? fl.apiKey,
+      label: fl.label,
+      value,
+    };
+    commit(
+      `„${fl.label}“ markieren`,
+      () => putBox(after),
+      () => {
+        if (prev?.manual) return putBox({ ...prev, value: fl.raw ?? '' });
+        // Removing the marking removes the value too, so an earlier one is written again.
+        writes.current = writes.current
+          .then(() => unpersist(current(after.id)))
+          .then(() => fl.raw != null && restoreValue(fl))
+          .catch(() => {});
+      }
+    );
+    setMark(null);
+    setSel(after.id);
+    if (arm && fl.value == null) goOn(key);
+    else if (arm) stopTool();
+  }
+  async function restoreValue(fl) {
+    await writeField(doc.id, fl.apiKey, fl.raw, fl.st === 'confirmed', fl.conf);
+    await A.reload(doc.id);
+  }
+  const field = selObj?.type === 'field' ? fields.find((x) => x.key === selObj.key) : null;
   const scale = zoom / 100;
   const busy = ['processing', 'queued', 'uploaded'].includes(doc.state);
 
@@ -231,7 +393,9 @@ export function Editor({ docId, focusKey }) {
   const canRemove = (o) => !!o && !o.virtual && (o.manual || o.type !== 'field');
   const goTo = (n) => {
     setPg(n);
-    setSel(null);
+    setMark(null);
+    setSpot(null);
+    if (!arm) setSel(null);
     setCell(null);
   };
 
@@ -239,21 +403,19 @@ export function Editor({ docId, focusKey }) {
     apply();
     setHist((h) => ({ past: [...h.past, { label, apply, revert }], future: [] }));
   };
-  const undo = () =>
-    setHist((h) => {
-      const last = h.past.at(-1);
-      if (!last) return h;
-      last.revert();
-      A.toast('Rückgängig: ' + last.label);
-      return { past: h.past.slice(0, -1), future: [last, ...h.future] };
-    });
-  const redo = () =>
-    setHist((h) => {
-      const nx = h.future[0];
-      if (!nx) return h;
-      nx.apply();
-      return { past: [...h.past, nx], future: h.future.slice(1) };
-    });
+  const undo = () => {
+    const last = hist.past.at(-1);
+    if (!last) return;
+    last.revert();
+    A.toast('Rückgängig: ' + last.label);
+    setHist({ past: hist.past.slice(0, -1), future: [last, ...hist.future] });
+  };
+  const redo = () => {
+    const [next, ...future] = hist.future;
+    if (!next) return;
+    next.apply();
+    setHist({ past: [...hist.past, next], future });
+  };
 
   useKeydown((e) => {
     if (e.target.closest('input,textarea,[role=combobox],[role=dialog],[role=menu]')) return;
@@ -270,12 +432,13 @@ export function Editor({ docId, focusKey }) {
       return;
     }
     if (mod) return;
-    if (k === 'v' || k === 'escape') {
-      setTool('select');
-      setDraft(null);
-    } else if (k === 'b' && expert) setTool('draw');
-    else if (k === 'h') setTool('pan');
-    else if (k === '[' && expert) setLeftOpen((x) => !x);
+    if (k === 'v' || k === 'escape') stopTool();
+    else if (k === 'b' && expert) draw(SHOWS[tab] ?? drawType);
+    else if (k === 'h') {
+      stopTool();
+      setTool('pan');
+    } else if (k === 'n' && expert) nextOpen();
+    else if (k === '[' && expert) toggleLeft();
     else if (k === ']') setRightOpen((x) => !x);
     else if (k === '+' || k === '=') setZoom((z) => Math.min(300, z + 10));
     else if (k === '-') setZoom((z) => Math.max(40, z - 10));
@@ -290,11 +453,6 @@ export function Editor({ docId, focusKey }) {
   });
 
   function removeObj(o) {
-    if (o.pending) {
-      setManual((ms) => ms.filter((m) => m.id !== o.id));
-      setSel(null);
-      return;
-    }
     // Without its manual version the recognized object below would come back at once.
     const recognized = !o.manual
       ? [o]
@@ -348,76 +506,46 @@ export function Editor({ docId, focusKey }) {
       window.addEventListener('mouseup', up);
       return;
     }
-    if (tool !== 'draw') {
-      if (e.target === sheetRef.current || e.target.classList.contains('pg-txt')) {
-        setSel(null);
-        setCell(null);
-      }
+    if (e.target === sheetRef.current) {
+      setSel(null);
+      setCell(null);
+    }
+  }
+  // A place was marked with the active tool, or without one while the fields are open.
+  function onMark(box) {
+    if (tool !== 'draw' || drawType === 'field') {
+      const place = { page: pg, box };
+      if (arm && !misfit(armed, textIn(words, box))) saveMark(arm.key, place);
+      else setMark({ ...place, key: arm?.key });
       return;
     }
-    const p0 = pt(e);
-    setDraft({ x: p0.x, y: p0.y, w: 0, h: 0 });
-    const mv = (ev) => {
-      const p = pt(ev);
-      setDraft({
-        x: Math.min(p0.x, p.x),
-        y: Math.min(p0.y, p.y),
-        w: Math.abs(p.x - p0.x),
-        h: Math.abs(p.y - p0.y),
-      });
+    const o = {
+      id: 'm-' + uid(),
+      type: drawType,
+      page: pg,
+      ...box,
+      label: TYPE_NAME[drawType] + ' (manuell)',
+      manual: true,
+      ...(drawType === 'table'
+        ? { cols: [0.5], rows: [0.5], roles: { 0: 'header' }, semantic: 'Nicht zugeordnet' }
+        : {}),
+      ...(drawType === 'heading' ? { level: 2 } : {}),
+      ...(drawType === 'image' ? { meta: { kind: 'Bild' } } : {}),
     };
-    const up = (ev) => {
-      window.removeEventListener('mousemove', mv);
-      window.removeEventListener('mouseup', up);
-      const p = pt(ev);
-      const r = {
-        x: Math.min(p0.x, p.x),
-        y: Math.min(p0.y, p.y),
-        w: Math.abs(p.x - p0.x),
-        h: Math.abs(p.y - p0.y),
-      };
-      setDraft(null);
-      if (r.w < 0.02 || r.h < 0.012) return;
-      const snap = (v) => Math.round(v * 200) / 200; // snaps to a 0.5 % grid (text-hull snapping in the product)
-      const o = {
-        id: 'm-' + uid(),
-        type: drawType,
-        page: pg,
-        x: snap(r.x),
-        y: snap(r.y),
-        w: snap(r.w),
-        h: snap(r.h),
-        label: TYPE_NAME[drawType] + ' (manuell)',
-        manual: true,
-        ...(drawType === 'table'
-          ? {
-              cols: [0.5],
-              rows: [0.5],
-              roles: { 0: 'header' },
-              cells: [],
-              head: [],
-              semantic: 'Nicht zugeordnet',
-              borders: 'keine',
-            }
-          : {}),
-        ...(drawType === 'heading' ? { level: 2 } : {}),
-        ...(drawType === 'image'
-          ? { meta: { kind: 'Bild', px: '—', cls: 'nicht klassifiziert', conf: null } }
-          : {}),
-      };
-      if (o.type === 'field')
-        setManual((ms) => [...ms, { ...o, pending: true }]); // persisted once a field is chosen
-      else
-        commit(
-          'Bereich anlegen',
-          () => persist({ ...o, regionId: undefined }),
-          () => unpersist(current(o.id))
-        );
-      setSel(o.id);
-      setTool('select');
-    };
-    window.addEventListener('mousemove', mv);
-    window.addEventListener('mouseup', up);
+    // Rows and columns come from the words in the area; without words the halves are a start.
+    const reads = drawType === 'table' && textIn(words, box);
+    commit(
+      TYPE_NAME[drawType] + ' anlegen',
+      () => (reads ? readTable(o) : persist({ ...o, regionId: undefined })).catch(() => {}),
+      () => unpersist(current(o.id))
+    );
+    setSel(o.id);
+    setCell(null);
+    // A table is worked on next; of the others there are often several.
+    if (drawType === 'table') {
+      stopTool();
+      setTab('tables');
+    }
   }
   // Moves a marking, or resizes it at a corner. A mouse can grab any marking at once; a finger first
   // selects it, so the page still scrolls.
@@ -434,23 +562,18 @@ export function Editor({ docId, focusKey }) {
       setDrag({ id: o.id, box });
     };
     const end = (ev) => {
-      window.removeEventListener('pointermove', mv);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
       setDrag(null);
       if (box && ev.type === 'pointerup')
         place(o, box, grab === 'move' ? 'Verschieben' : 'Größe ändern');
     };
-    window.addEventListener('pointermove', mv);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
+    trackPointer(mv, end);
   }
   // Box changes show at once and are written one after another, so a second one finds the region
   // the first one created. A failed one goes back.
   function putBox(o) {
     const prev = current(o.id);
     setManual((ms) =>
-      prev ? ms.map((m) => (m.id === o.id ? { ...m, ...boxOf(o) } : m)) : [...ms, o]
+      prev ? ms.map((m) => (m.id === o.id ? { ...m, ...placeOf(o) } : m)) : [...ms, o]
     );
     writes.current = writes.current
       .then(() =>
@@ -459,16 +582,12 @@ export function Editor({ docId, focusKey }) {
       .catch(() =>
         setManual((ms) =>
           prev
-            ? ms.map((m) => (m.id === o.id ? { ...m, ...boxOf(prev) } : m))
+            ? ms.map((m) => (m.id === o.id ? { ...m, ...placeOf(prev) } : m))
             : ms.filter((m) => m.id !== o.id)
         )
       );
   }
   function place(o, box, label) {
-    if (o.pending) {
-      setManual((ms) => ms.map((m) => (m.id === o.id ? { ...m, ...box } : m)));
-      return;
-    }
     const fl = o.type === 'field' ? doc.fields.find((f) => f.key === o.key) : null;
     const before = fl
       ? { ...adopt(o), apiKey: o.apiKey ?? fl.apiKey, value: fl.raw ?? '' }
@@ -499,230 +618,75 @@ export function Editor({ docId, focusKey }) {
       }
     );
   }
-  // A cell joins its right neighbour, if there is one and neither is part of a joined cell yet.
-  const canMerge =
-    cell &&
-    selObj?.type === 'table' &&
-    cell.c < selObj.cols.length &&
-    !(selObj.merges ?? []).some((m) => m.r === cell.r && Math.abs(m.c - cell.c) < 2);
-  function tableOp(op) {
-    const t = selObj;
-    if (!t || t.type !== 'table') return;
-    const cur = { cols: t.cols, rows: t.rows, merges: t.merges || [], roles: t.roles || {} };
-    let next = { ...cur };
-    if (op === 'addcol') {
-      const at = cell ? ([0, ...cur.cols, 1][cell.c] + [0, ...cur.cols, 1][cell.c + 1]) / 2 : 0.5;
-      next.cols = [...cur.cols, at].sort((a, b) => a - b);
-    }
-    if (op === 'addrow') {
-      const at = cell ? ([0, ...cur.rows, 1][cell.r] + [0, ...cur.rows, 1][cell.r + 1]) / 2 : 0.5;
-      next.rows = [...cur.rows, at].sort((a, b) => a - b);
-    }
-    if (op === 'delcol' && cell && cur.cols.length)
-      next.cols = cur.cols.filter((_, i) => i !== Math.min(cell.c, cur.cols.length - 1));
-    if (op === 'delrow' && cell && cur.rows.length)
-      next.rows = cur.rows.filter((_, i) => i !== Math.min(cell.r, cur.rows.length - 1));
-    if (op === 'merge' && canMerge) next.merges = [...cur.merges, { r: cell.r, c: cell.c, cs: 2 }];
-    if (op === 'split' && cell)
-      next.merges = cur.merges.filter((m) => !(m.r === cell.r && m.c === cell.c));
-    if (op.startsWith('role:') && cell) next.roles = { ...cur.roles, [cell.r]: op.slice(5) };
-    const label =
-      {
-        addcol: 'Spaltengrenze',
-        addrow: 'Zeilengrenze',
-        delcol: 'Spaltengrenze löschen',
-        delrow: 'Zeilengrenze löschen',
-        merge: 'Zellen verbinden',
-        split: 'Zelle teilen',
-      }[op] || 'Zellrolle';
-    const m = adopt(t);
-    if (!t.manual) {
-      setSel(m.id);
-      commit(
-        label,
-        () => persist({ ...m, ...next, regionId: undefined }),
-        () => unpersist(current(m.id))
-      );
-    } else change(label, { ...t, ...cur }, { ...t, ...next });
-  }
-  async function recognizeInRegion() {
-    const t = selObj;
-    if (!t || t.type !== 'table') return;
-    if (!t.manual) {
-      A.toast('Diese Tabelle stammt bereits aus der Erkennung.');
-      return;
-    }
-    try {
-      const r = await api(`/documents/${doc.id}/table-corrections`, {
-        method: 'POST',
-        body: {
-          id: crypto.randomUUID(),
-          op: 'create',
-          beforeRegionId: t.regionId ?? null,
-          page: t.page,
-          x0: t.x,
-          y0: t.y,
-          x1: t.x + t.w,
-          y1: t.y + t.h,
-        },
-      });
-      if (r?.region) {
-        const next = { ...regionToObject(r.region, labelOf), id: t.id };
-        setManual((ms) => ms.map((m) => (m.id === t.id ? next : m)));
-        // Undoable like any other change: undo restores the boundaries drawn before.
-        setHist((h) => ({
-          past: [
-            ...h.past,
-            {
-              label: 'Im Bereich erkennen',
-              apply: () => persist({ ...next, regionId: current(t.id)?.regionId }),
-              revert: () => persist({ ...t, regionId: current(t.id)?.regionId }),
-            },
-          ],
-          future: [],
-        }));
-        A.toast(
-          'Zeilen und Spalten aus dem Text im Bereich vorgeschlagen. Sie bleiben bearbeitbar.'
-        );
-      }
-    } catch (e) {
-      A.toast('Erkennung im Bereich fehlgeschlagen: ' + e.message);
-    }
+  const { editTable, dragLine, readTable, recognizeInRegion, writeCell } = tableEdits({
+    docId: doc.id,
+    table: selObj,
+    toast: A.toast,
+    ...{ labelOf, current, adopt, persist, unpersist, commit, writes, pt },
+    ...{ setManual, setSel, setCell, setDrag, setHist, setSaving },
+  });
+  function nextOpen() {
+    const open = rows.filter((x) => !x.f.foreign);
+    const at = open.findIndex((x) => x.f.key === field?.key);
+    const nx = open[(at + 1) % open.length];
+    if (nx) openField(nx.f.key);
+    else A.toast('Keine offenen Werte mehr in diesem Dokument.');
   }
 
-  function exportJson() {
-    const data = {
-      document: {
-        id: doc.id,
-        title: doc.title,
-        file: doc.file,
-        date: doc.date,
-        labels: doc.labels,
-        schema: SCHEMAS.find((x) => x.id === doc.schema)?.name ?? null,
-      },
-      fields: doc.fields.map((f) => ({
-        key: f.key,
-        label: f.label,
-        value: f.raw ?? f.value,
-        confirmed: f.st === 'confirmed' || f.st === 'corrected',
-        confidence: f.conf,
-      })),
-      structure: allObjs.map((o) => ({
-        type: o.type,
-        page: o.page,
-        box: [o.x, o.y, o.x + o.w, o.y + o.h],
-        manual: !!o.manual,
-        label: o.label,
-        ...(o.type === 'table' ? { rows: o.grid ?? [o.head ?? [], ...(o.cells ?? [])] } : {}),
-      })),
-    };
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    );
-    const a = Object.assign(document.createElement('a'), {
-      href: url,
-      download: (doc.title || 'dokument') + '.json',
-    });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   /* ---- ribbon content ---- */
-  const RB = ({ ic, l, on, dis, why, run, k }) =>
-    html`<button class="rb" aria-pressed=${on} disabled=${dis} title=${dis ? why : k ? `${l} (${k})` : l} onClick=${run}><${Icon} n=${ic} s=${18} />${l}</button>`;
-  const RS = ({ ic, l, dis, why, run, on }) =>
-    html`<button class="rb small" aria-pressed=${on} disabled=${dis} title=${dis ? why : l} onClick=${run}><${Icon} n=${ic} s=${14} />${l}</button>`;
-  const docSchema = SCHEMAS.find((x) => x.id === doc.schema);
-  const G = ({ cap, children }) =>
-    html`<div class="grp"><div class="items">${children}</div><div class="cap">${cap}</div></div>`;
-  const tools = html`<${G} cap="Werkzeug"><${RB} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${() => setTool('select')} /><${RB} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => setTool('pan')} /><${RB} ic="square-dashed" l="Bereich" k="B" on=${tool === 'draw'} run=${() => setTool('draw')} /></${G}>`;
-  const history = html`<${G} cap="Verlauf"><div class="rcol"><${RS} ic="undo-2" l="Rückgängig" dis=${!hist.past.length} why="Nichts rückgängig zu machen" run=${undo} /><${RS} ic="redo-2" l="Wiederholen" dis=${!hist.future.length} why="Nichts zu wiederholen" run=${redo} /></div></${G}>`;
-  const drawAs = html`<${G} cap="Neuer Bereich als"><${Seg} label="Neuer Bereich als" value=${drawType} set=${(
-    t
-  ) => {
-    setDrawType(t);
-    setTool('draw');
-  }} items=${['heading', 'text', 'field', 'table', 'image'].map((t) => [
+  const tools = html`<${Group} cap="Werkzeug"><${RibbonBtn} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${stopTool} /><${RibbonBtn} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => {
+    stopTool();
+    setTool('pan');
+  }} /></${Group}>`;
+  const history = html`<${Group} cap="Verlauf"><div class="rcol"><${RibbonSmall} ic="undo-2" l="Rückgängig" dis=${!hist.past.length} why="Nichts rückgängig zu machen" run=${undo} /><${RibbonSmall} ic="redo-2" l="Wiederholen" dis=${!hist.future.length} why="Nichts zu wiederholen" run=${redo} /></div></${Group}>`;
+  const drawAs = html`<${Group} cap="Neuer Bereich als"><${Seg} label="Neuer Bereich als" value=${tool === 'draw' ? drawType : null} set=${draw} items=${[
+    'heading',
+    'text',
+    'field',
+    'table',
+    'image',
+  ].map((t) => [
     t,
     html`<span class="state-dot" style=${{ background: TYPE_COLOR[t] }}></span>${TYPE_NAME[t]}`,
-  ])} /></${G}>`;
-  const isTable = selObj?.type === 'table';
+  ])} /></${Group}>`;
   const fieldOpen = field && !['confirmed', 'corrected'].includes(field.st);
   const bands = {
-    home: html`${history}${tools}<${G} cap="Einordnen"><div class="rcol" style=${{ gap: 'var(--dv-space-2xs)' }}>
+    home: html`${history}${tools}<${Group} cap="Einordnen"><div class="rcol" style=${{ gap: 'var(--dv-space-2xs)' }}>
         <${SchemaField} doc=${doc} cls="rsel" prefix="Schema: " />
         <${LabelField} doc=${doc} cls="rsel" /></div>
-        <div class="rchips">${doc.labels.length ? html`<${LabelChips} doc=${doc} />` : html`<span class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Keine Labels</span>`}</div></${G}>
-      <${G} cap="Anzeigen"><${RB} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${G}>
-      <${G} cap="Dokument"><${RB} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RB} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Fassung.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RB} ic="download" l="Exportieren" run=${exportJson} /></${G}>`,
-    page: html`${history}<${G} cap="Erkennung"><${RB} ic="scan-text" l="Neu lesen" dis=${busy} why="Analyse läuft bereits." run=${() => A.retry(doc.id)} /></${G}>`,
-    text: html`${history}<${G} cap="Text"><${RB} ic="text-cursor" l="Textblock" on=${tool === 'draw' && drawType === 'text'} run=${() => {
-      setDrawType('text');
-      setTool('draw');
-    }} /><${RB} ic="list-ordered" l="Lesereihenfolge" run=${() => {
-      setLeftOpen(true);
+        <div class="rchips">${doc.labels.length ? html`<${LabelChips} doc=${doc} />` : html`<span class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Keine Labels</span>`}</div></${Group}>
+      <${Group} cap="Anzeigen"><${RibbonBtn} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${Group}>
+      <${Group} cap="Dokument"><${RibbonBtn} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RibbonBtn} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Fassung.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RibbonBtn} ic="download" l="Exportieren" run=${() => exportJson(doc, docSchema, allObjs)} /></${Group}>`,
+    fields: docSchema
+      ? html`${history}<${Group} cls="wide" cap="Felder: Anklicken und im Dokument zeigen, oder gleich das Wort im Dokument anklicken"><${FieldStrip} fields=${fields} value=${field?.key} pick=${openField} /></${Group}>
+      <${Group} cap=${field ? field.label : 'Gewähltes Feld'}><div class="rcol"><${RibbonSmall} ic="crosshair" l=${field && field.value == null ? 'Markieren' : 'Neu markieren'} on=${!!arm} dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => (arm ? stopTool() : armField(field.key))} /><${RibbonSmall} ic="check" l="Bestätigen" k="Enter" dis=${!fieldOpen || field.value == null || field.bad} why=${!field ? 'Wählen Sie zuerst ein Feld.' : field.value == null ? 'Das Feld hat noch keinen Wert.' : field.bad ? 'Der Wert passt nicht zum Feld.' : 'Wert ist bereits bestätigt.'} run=${() => A.decide(doc.id, field.key, 'confirm')} /></div><div class="rcol"><${RibbonSmall} ic="circle-off" l="Nicht vorhanden" dis=${!field || field.optional || field.notPresent} why=${field ? 'Das Feld hat keinen Wert und braucht auch keinen.' : 'Wählen Sie zuerst ein Feld.'} run=${() => {
+        stopTool();
+        A.decide(doc.id, field.key, 'absent');
+      }} /><${RibbonSmall} ic="list-checks" l="Nächster offener" k="N" dis=${!openN} why="Keine offenen Werte mehr in diesem Dokument." run=${nextOpen} /></div></${Group}>`
+      : html`${history}<${Group} cap="Die Felder kommen aus dem Schema"><${SchemaField} doc=${doc} cls="rsel" /></${Group}>`,
+    tables: html`${history}<${TableTools}
+        table=${selObj?.type === 'table' ? selObj : null}
+        cell=${cell}
+        drawing=${tool === 'draw' && drawType === 'table'}
+        draw=${() => draw('table')}
+        read=${recognizeInRegion}
+        edit=${editTable}
+      />`,
+    structure: html`${history}${tools}${drawAs}<${Group} cap="Gliederung"><${RibbonBtn} ic="list-tree" l="Gliederung" on=${leftShown && leftTab === 'outline'} run=${() => {
+      if (!leftShown) toggleLeft();
       setLeftTab('outline');
-    }} /></${G}><${G} cap="Darstellung"><${RB} ic="file-type" l="Erkannter Text" on=${rep === 'text'} run=${() => setRep(rep === 'text' ? 'original' : 'text')} /></${G}>`,
-    fields: html`${history}<${G} cap="Wert"><${RB} ic="check" l="Bestätigen" k="Enter" dis=${!fieldOpen} why=${field ? 'Wert ist bereits bestätigt.' : 'Wählen Sie ein Feld im Dokument oder links.'} run=${() => A.decide(doc.id, field.key, 'confirm')} /><${RB} ic="pencil" l="Korrigieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => {
-      setRightOpen(true);
-      document.getElementById('insp-value')?.focus();
-    }} /><${RB} ic="circle-off" l="Nicht vorhanden" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => A.decide(doc.id, field.key, 'absent')} /></${G}>
-      <${G} cap="Position"><${RB} ic="crosshair" l="Neu markieren" dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => {
-        setDrawType('field');
-        setTool('draw');
-      }} /></${G}>
-      <${G} cap="Dokument"><${RB} ic="list-checks" l="Nächster offener" run=${() => {
-        const nx = doc.fields.find((x) => needsLook(x) && x.key !== field?.key);
-        if (nx) setSel('f-' + nx.key);
-        else A.toast('Keine offenen Werte mehr in diesem Dokument.');
-      }} /></${G}>`,
-    tables: html`${history}<${G} cap="Anlegen"><${RB} ic="table-2" l="Tabelle zeichnen" on=${tool === 'draw' && drawType === 'table'} run=${() => {
-      setDrawType('table');
-      setTool('draw');
-    }} /><${RB} ic="wand-sparkles" l="Im Bereich erkennen" dis=${!isTable} why="Zeichnen oder wählen Sie zuerst eine Tabelle." run=${recognizeInRegion} /></${G}>
-      <${G} cap="Grenzen"><div class="rcol"><${RS} ic="between-vertical-start" l="Spalte teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addcol')} /><${RS} ic="between-horizontal-start" l="Zeile teilen" dis=${!isTable} why="Wählen Sie eine Tabelle." run=${() => tableOp('addrow')} /></div><div class="rcol"><${RS} ic="eraser" l="Spaltengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delcol')} /><${RS} ic="eraser" l="Zeilengrenze weg" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('delrow')} /></div></${G}>
-      <${G} cap="Zellen"><div class="rcol"><${RS} ic="merge" l="Verbinden" dis=${!canMerge} why=${cell ? 'Rechts davon gibt es keine freie Zelle.' : 'Wählen Sie eine Zelle.'} run=${() => tableOp('merge')} /><${RS} ic="split" l="Teilen" dis=${!cell} why="Wählen Sie eine verbundene Zelle." run=${() => tableOp('split')} /></div><div class="rcol"><${RS} ic="heading" l="Kopfzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:header')} /><${RS} ic="sigma" l="Summenzeile" dis=${!cell} why="Wählen Sie eine Zelle." run=${() => tableOp('role:total')} /></div></${G}>`,
-    images: html`${history}<${G} cap="Bild"><${RB} ic="image-plus" l="Bild markieren" on=${tool === 'draw' && drawType === 'image'} run=${() => {
-      setDrawType('image');
-      setTool('draw');
-    }} /></${G}>`,
-    structure: html`${history}${tools}${drawAs}<${G} cap="Gliederung"><${RB} ic="list-tree" l="Gliederung" on=${leftOpen && leftTab === 'outline'} run=${() => {
-      setLeftOpen(true);
-      setLeftTab('outline');
-    }} /></${G}>`,
+    }} /></${Group}>`,
   };
-  const openFields = doc.fields.filter(needsLook);
-  const openN = openFields.length;
-  const firstOpen = doc.dupOf ? null : openFields[0];
-  const TABS = [
-    ['home', 'Start'],
-    ['page', 'Seite'],
-    ['text', 'Text'],
-    ['fields', 'Felder', openN],
-    ['tables', 'Tabellen'],
-    ['images', 'Bilder'],
-    ['structure', 'Struktur'],
-  ];
 
-  function dragPane(side, e) {
-    const sx = e.clientX,
-      w0 = side === 'l' ? lw : rw;
-    const el = e.currentTarget;
-    el.classList.add('drag');
-    const mv = (ev) => {
-      const d = ev.clientX - sx;
-      const w = Math.max(180, Math.min(460, side === 'l' ? w0 + d : w0 - d));
-      side === 'l' ? setLw(w) : setRw(w);
-    };
-    const up = () => {
-      el.classList.remove('drag');
-      window.removeEventListener('mousemove', mv);
-      window.removeEventListener('mouseup', up);
-    };
-    window.addEventListener('mousemove', mv);
-    window.addEventListener('mouseup', up);
-  }
+  /* ---- marking on the page ---- */
+  // While the fields are open every word can be marked at once, without choosing a tool first.
+  const marking =
+    expert && (tool === 'draw' || (tool === 'select' && tab === 'fields' && !!docSchema));
+  const readsWords = tool !== 'draw' || drawType === 'field';
+  const markHere = marking && mark?.page === pg ? mark : null;
+  const only = !expert || (tool === 'draw' && drawType === 'field') ? 'field' : SHOWS[tab];
+  const settled = doc.fields.filter((f) => !rows.some((x) => x.f.key === f.key));
+  const shown = objs.filter((o) => !only || o.type === only || o.id === sel);
   function fit(kind) {
     const v = viewerRef.current;
     if (!v) return;
@@ -746,19 +710,27 @@ export function Editor({ docId, focusKey }) {
     <div class="edhead">
       <${IconBtn} n="menu" label="Menü öffnen" class="only-s" onClick=${() => A.setNavOpen(true)} />
       <a class="icon" href=${BASE + documentsPath(S.settings)} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
-      <h2>${doc.title}</h2><${StateBadge} state=${doc.state} />
+      <h2 title=${doc.title}>${doc.title}</h2><${StateBadge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<${Badge} tone="warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</${Badge}>` : null}
-      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
+      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from && doc.from !== '—' ? doc.from + ' · ' : ''}<button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
         setSel(null);
+        if (expert) setTab('home');
         setRightOpen(true);
       }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
-        ${firstOpen ? html`<a class="btn sm" href=${`${BASE}tasks/${doc.id}/${firstOpen.key}`}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
+        ${
+          openN && !rightOpen
+            ? html`<${Btn} kind="sm" icon="list-checks" onClick=${() => {
+                setSel(null);
+                setRightOpen(true);
+              }}>Werte prüfen</${Btn}>`
+            : null
+        }
         ${doc.state === 'ready' && docSchema ? html`<${Btn} kind="sm primary" icon="send" onClick=${() => A.publish(doc.id)}>Veröffentlichen</${Btn}>` : null}
         ${eInvoice ? html`<${Btn} kind="sm" icon="receipt-text" aria-pressed=${rep === 'invoice'} title="Was in der XML-Datei der E-Rechnung steht" onClick=${() => setRep(rep === 'invoice' ? 'original' : 'invoice')}>Rechnungsdaten</${Btn}>` : null}
         <${Btn} kind="sm" icon=${expert ? 'check' : 'pencil-ruler'} aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
           setExpert(!expert);
-          setTool('select');
+          stopTool();
           if (expert && selObj && selObj.type !== 'field') setSel(null);
         }}>${expert ? 'Fertig' : 'Bearbeiten'}</${Btn}>
         ${expert ? null : html`<${IconBtn} n="panel-right" label="Werte ein/aus" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} title="Werte ( ] )" />`}
@@ -771,211 +743,271 @@ export function Editor({ docId, focusKey }) {
     ${
       expert
         ? html`<div class=${'ribbon' + (ribbonOpen ? '' : ' collapsed')}>
-      <div class="rtabs" role="tablist" aria-label="Werkzeugleiste">
-        ${TABS.map(
-          ([id, l, n]) =>
-            html`<button key=${id} role="tab" aria-selected=${tab === id} class=${'rtab' + (tab === id ? ' on' : '')} onClick=${() => {
-              setTab(id);
-              if (!ribbonOpen) setRibbonOpen(true);
-            }}>${l}${n ? html`<span class="n num">${n}</span>` : null}</button>`
-        )}
-        <span class="r">
-          <${IconBtn} n="panel-left" label="Strukturbereich ein/aus" aria-pressed=${leftOpen} onClick=${() => setLeftOpen(!leftOpen)} title="Struktur ( [ )" />
-          <${IconBtn} n="panel-right" label="Inspektor ein/aus" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} title="Inspektor ( ] )" />
-          <${IconBtn} n=${ribbonOpen ? 'chevron-up' : 'chevron-down'} label=${ribbonOpen ? 'Ribbon einklappen' : 'Ribbon ausklappen'} onClick=${() => setRibbonOpen(!ribbonOpen)} title="Ribbon ein/aus" />
-        </span>
-      </div>
-      <div class="band" role="tabpanel">${bands[tab]}</div>
-    </div>`
+            <div class="rtabs" role="tablist" aria-label="Werkzeugleiste">
+              ${TABS.map(
+                ([id, l]) =>
+                  html`<button
+                    key=${id}
+                    role="tab"
+                    aria-selected=${tab === id}
+                    class=${'rtab' + (tab === id ? ' on' : '')}
+                    onClick=${() => {
+                      setTab(id);
+                      stopTool();
+                      if (!ribbonOpen) setRibbonOpen(true);
+                      // One table on the page needs no choosing: its tools work at once.
+                      const tables = objs.filter((o) => o.type === 'table');
+                      if (id === 'tables' && selObj?.type !== 'table' && tables.length === 1)
+                        setSel(tables[0].id);
+                    }}
+                  >
+                    ${l}${id === 'fields' && openN ? html`<span class="n num" title="Offene Werte">${openN}</span>` : null}
+                  </button>`
+              )}
+              <span class="r">
+                <${IconBtn}
+                  n="panel-left"
+                  label="Strukturbereich ein/aus"
+                  aria-pressed=${leftShown}
+                  onClick=${toggleLeft}
+                  title="Struktur ( [ )"
+                />
+                <${IconBtn}
+                  n="panel-right"
+                  label="Inspektor ein/aus"
+                  aria-pressed=${rightOpen}
+                  onClick=${() => setRightOpen(!rightOpen)}
+                  title="Inspektor ( ] )"
+                />
+                <${IconBtn}
+                  n=${ribbonOpen ? 'chevron-up' : 'chevron-down'}
+                  label=${ribbonOpen ? 'Ribbon einklappen' : 'Ribbon ausklappen'}
+                  onClick=${() => setRibbonOpen(!ribbonOpen)}
+                  title="Ribbon ein/aus"
+                />
+              </span>
+            </div>
+            <div class="band" role="tabpanel">${bands[tab]}</div>
+          </div>`
         : null
     }
     ${
       doc.state !== 'ready' && doc.state !== 'published' && doc.state !== 'review'
         ? html`<div class="proc" role="status">
-      <span class="stages" style=${{ width: 220, flex: 'none' }}>${STAGES.map((s, i) => html`<span key=${s} title=${s} class=${doc.state === 'failed' && i === procIdx ? 'fail' : i < procIdx ? 'done' : i === procIdx && doc.state === 'processing' ? 'run' : ''}></span>`)}</span>
-      <span>${doc.state === 'failed' ? doc.note : doc.state === 'partial' ? doc.note || 'Text und Layout fertig; Felder nur teilweise.' : doc.state === 'processing' ? `Analyse läuft: ${STAGES[procIdx]}. Sie können weiterarbeiten; manuelle Bereiche bleiben erhalten.` : 'Wartet auf einen freien Analyse-Platz.'}</span>
-      ${doc.state === 'failed' ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => A.retry(doc.id)}>Erneut versuchen</${Btn}>` : null}
-      ${
-        doc.state === 'partial'
-          ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => {
-              setExpert(true);
-              setTab('structure');
-              setTool('draw');
-            }}>Manuell strukturieren</${Btn}>`
-          : null
-      }</div>`
+            <span class="stages" style=${{ width: 220, flex: 'none' }}
+              >${STAGES.map((s, i) => html`<span key=${s} title=${s} class=${doc.state === 'failed' && i === procIdx ? 'fail' : i < procIdx ? 'done' : i === procIdx && doc.state === 'processing' ? 'run' : ''}></span>`)}</span
+            >
+            <span
+              >${doc.state === 'failed' ? doc.note : doc.state === 'partial' ? doc.note || 'Text und Layout fertig; Felder nur teilweise.' : doc.state === 'processing' ? `Analyse läuft: ${STAGES[procIdx]}. Sie können weiterarbeiten; manuelle Bereiche bleiben erhalten.` : 'Wartet auf einen freien Analyse-Platz.'}</span
+            >
+            ${doc.state === 'failed' ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => A.retry(doc.id)}>Erneut versuchen</${Btn}>` : null}
+            ${
+              doc.state === 'partial'
+                ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => {
+                    setExpert(true);
+                    setTab('fields');
+                  }}>Manuell strukturieren</${Btn}>`
+                : null
+            }
+          </div>`
         : null
     }
     <div class="edbody">
       ${
-        expert && leftOpen
+        expert && leftShown
           ? html`<aside class="pane l" style=${{ width: lw }} aria-label="Struktur">
-        <div class="ptabs">${[
-          ['pages', 'Seiten'],
-          ['outline', 'Gliederung'],
-          ['fields', 'Felder'],
-        ].map(
-          ([id, l]) =>
-            html`<button key=${id} class=${'chip' + (leftTab === id ? ' on' : '')} onClick=${() => setLeftTab(id)}>${l}</button>`
-        )}</div>
-        ${
-          leftTab === 'pages'
-            ? source.status === 'ready'
-              ? html`<${Thumbs} count=${source.count} page=${pg} load=${source.thumb} onOpen=${goTo} />`
-              : null
-            : leftTab === 'fields'
-              ? html`<div class="outline" style=${{ padding: 'var(--dv-space-xs)' }}>${
-                  doc.fields.length
-                    ? doc.fields.map(
-                        (fl) =>
-                          html`<button key=${fl.key} class=${sel === 'f-' + fl.key ? 'on' : ''} onClick=${() => {
-                            selectField(fl.key);
-                            setTab('fields');
-                          }}><${ValState} st=${fl.st} conf=${fl.conf} /><span style=${{ flex: 1 }}>${fl.label}</span><span class="muted num" style=${{ fontSize: 'var(--dv-font-size-xs)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>${fmtVal(fl)}</span></button>`
-                      )
-                    : html`<div class="empty" style=${{ padding: 'var(--dv-space-lg)' }}><p>Keine Felder. Ordnen Sie ein Schema zu oder markieren Sie ein Feld.</p><${Btn} kind="sm" onClick=${() => {
-                        setDrawType('field');
-                        setTool('draw');
-                      }}>Feld markieren</${Btn}></div>`
-                }</div>`
-              : html`<${Outline} objs=${allObjs} count=${source.count} page=${pg} sel=${sel} onPage=${goTo} onPick=${(
-                  o
-                ) => {
-                  if (o.page !== pg) setPg(o.page);
-                  setSel(o.id);
-                  setCell(null);
-                }} />`
-        }
-      </aside><div class="resizer" role="separator" aria-orientation="vertical" aria-label="Struktur-Breite" onMouseDown=${(e) => dragPane('l', e)}></div>`
+                <div class="ptabs">
+                  ${[
+                    ['pages', 'Seiten'],
+                    ['outline', 'Gliederung'],
+                  ].map(
+                    ([id, l]) =>
+                      html`<button
+                        key=${id}
+                        class=${'chip' + (leftTab === id ? ' on' : '')}
+                        onClick=${() => setLeftTab(id)}
+                      >
+                        ${l}
+                      </button>`
+                  )}
+                </div>
+                ${
+                  leftTab === 'pages'
+                    ? source.status === 'ready'
+                      ? html`<${Thumbs}
+                          count=${source.count}
+                          page=${pg}
+                          load=${source.thumb}
+                          onOpen=${goTo}
+                        />`
+                      : null
+                    : html`<${Outline}
+                        objs=${allObjs}
+                        count=${source.count}
+                        page=${pg}
+                        sel=${sel}
+                        onPage=${goTo}
+                        onPick=${(o) => {
+                          if (o.page !== pg) setPg(o.page);
+                          reveal.current = true;
+                          setSel(o.id);
+                          setCell(null);
+                        }}
+                      />`
+                }
+              </aside>
+              <${Resizer} label="Struktur-Breite" width=${lw} set=${setLw} />`
           : null
       }
-      <div class="viewer" ref=${viewerRef} style=${{ cursor: tool === 'draw' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default' }}>
+      <div class="viewer-w">
+      ${tool === 'draw' ? html`<${MarkGuide} field=${armed} type=${drawType} skip=${() => goOn(arm.key)} absent=${() => A.decide(doc.id, arm.key, 'absent')} stop=${stopTool} />` : null}
+      <div class=${'viewer' + (expert ? ' tools' : '')} ref=${viewerRef} style=${{ cursor: tool === 'draw' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default' }}>
         ${
           rep === 'invoice'
             ? html`<${InvoiceData} docId=${doc.id} docState=${doc.state} />`
             : rep === 'text'
               ? html`<div
-                class="sheet"
-                style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'var(--dv-font-family-sans)', minHeight: PH * scale }}
-              >
-                ${items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 var(--dv-space-xs)', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}
-              </div>`
+                  class="sheet"
+                  style=${{ width: PW * scale, padding: 40 * scale, fontSize: 13 * scale, fontFamily: 'var(--dv-font-family-sans)', minHeight: PH * scale }}
+                >
+                  ${items.map((it, i) => html`<p key=${i} style=${{ margin: '0 0 var(--dv-space-xs)', fontWeight: it.bold ? 700 : 400 }}>${it.txt}</p>`)}
+                </div>`
               : html`<div
-                class="sheet"
-                ref=${sheetRef}
-                style=${{ width: PW * scale, height: PH * scale, '--gap': Math.min(3, 3 * scale) + 'px' }}
-                onMouseDown=${onDown}
-              >
-                ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<${PageWait} doc=${doc} status=${source.status} />`}
-                ${
-                  (showAnn || !expert) &&
-                  (expert ? objs : objs.filter((x) => x.type === 'field')).map((o) => {
-                    const fl = o.type === 'field' ? doc.fields.find((x) => x.key === o.key) : null;
-                    const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
-                    const color = TYPE_COLOR[o.type];
-                    const b = drag?.id === o.id ? drag.box : o;
-                    return html`<div key=${o.id} class=${'ann' + (sel === o.id ? ' sel' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')} style=${{ left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,var(--dv-color-danger-soft) 4px 8px)' : undefined }}
-              onPointerDown=${(e) => startDrag(e, o, 'move')} onMouseDown=${(e) => {
-                if (tool === 'select') {
-                  e.stopPropagation();
-                  setSel(o.id);
-                  if (o.type !== 'table') setCell(null);
-                  if (o.type === 'field')
-                    setTab((t) => (t === 'home' || t === 'structure' ? 'fields' : t));
-                }
-              }} title=${TYPE_NAME[o.type] + ': ' + o.label}>
-              ${sel === o.id ? html`<span class="tag" style=${{ background: color }}>${TYPE_NAME[o.type]} · ${o.label}${fl ? ' · ' + ({ confirmed: 'bestätigt', corrected: 'korrigiert', missing: 'fehlt', rejected: 'verworfen' }[fl.st] || pct(fl.conf)) : ''}</span>` : null}
-              ${
-                o.type === 'table' &&
-                html`${o.cols.map((c, i) => html`<div key=${'c' + i} class="vline" style=${{ left: c * 100 + '%' }}></div>`)}${o.rows.map((r, i) => html`<div key=${'r' + i} class="hline" style=${{ top: r * 100 + '%', borderTopStyle: (o.roles || {})[i] === 'header' ? 'solid' : 'dashed' }}></div>`)}
-                ${
-                  sel === o.id
-                    ? (() => {
-                        const cs = [0, ...o.cols, 1],
-                          rs = [0, ...o.rows, 1];
-                        return rs.slice(0, -1).flatMap((r0, ri) =>
-                          cs.slice(0, -1).map((c0, ci) => {
-                            const m = (o.merges || []).find((x) => x.r === ri && x.c === ci);
-                            const c1 = m ? cs[Math.min(ci + m.cs, cs.length - 1)] : cs[ci + 1];
-                            const on = cell && cell.r === ri && cell.c === ci;
-                            return html`<div key=${ri + '-' + ci} onMouseDown=${(e) => {
-                              e.stopPropagation();
+                  class="sheet"
+                  ref=${sheetRef}
+                  style=${{ width: PW * scale, height: PH * scale, '--gap': Math.min(3, 3 * scale) + 'px' }}
+                  onMouseDown=${onDown}
+                >
+                  ${source.img ? html`<img class="pg-img" src=${source.img.src} alt=${'Seite ' + pg} draggable="false" />` : html`<${PageWait} doc=${doc} status=${source.status} />`}
+                  ${
+                    marking
+                      ? html`<${MarkLayer}
+                          key=${pg}
+                          words=${words}
+                          reads=${readsWords}
+                          armed=${tool === 'draw'}
+                          field=${armed}
+                          open=${markHere?.box}
+                          anchor=${markRef}
+                          onMark=${onMark}
+                          onBlank=${() => {
+                            setSel(null);
+                            setCell(null);
+                          }}
+                        />`
+                      : null
+                  }
+                  ${
+                    (showAnn || !expert) &&
+                    shown.map((o) => {
+                      const fl = o.type === 'field' ? fields.find((x) => x.key === o.key) : null;
+                      const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
+                      const color = TYPE_COLOR[o.type];
+                      const quiet = o.type === 'text';
+                      const b = drag?.id === o.id ? drag.box : o;
+                      return html`<div
+                        key=${o.id}
+                        class=${'ann' + (sel === o.id ? ' sel' : '') + (b.x > 0.6 ? ' end' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '') + (quiet ? ' quiet' : '')}
+                        style=${{ left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto' }}
+                        onPointerDown=${(e) => startDrag(e, o, 'move')}
+                        onMouseDown=${(e) => {
+                          if (tool === 'select') {
+                            e.stopPropagation();
+                            setSel(o.id);
+                            if (o.type !== 'table') setCell(null);
+                            if (o.type === 'field') setTab((t) => (t === 'home' ? 'fields' : t));
+                          }
+                        }}
+                        title=${TYPE_NAME[o.type] + ': ' + o.label}
+                      >
+                        ${sel === o.id ? html`<span class="tag" style=${{ background: color }}>${TYPE_NAME[o.type]} · ${o.label}${fl && drag?.id === o.id ? ` · ${textIn(words, b) || 'Kein Text'}` : fl ? ' · ' + ({ confirmed: 'bestätigt', corrected: 'korrigiert', missing: 'fehlt', rejected: 'verworfen' }[fl.st] || pct(fl.conf)) : ''}</span>` : null}
+                        ${
+                          o.type === 'table' &&
+                          html`<${TableGrid}
+                            table=${{ ...o, ...(drag?.id === o.id ? drag.lines : null) }}
+                            open=${sel === o.id}
+                            cell=${cell}
+                            onCell=${(next) => {
                               setSel(o.id);
-                              setCell({ r: ri, c: ci });
-                              setTab('tables');
-                            }} class=${on ? 'cellsel' : ''} style=${{ position: 'absolute', left: c0 * 100 + '%', top: r0 * 100 + '%', width: (c1 - c0) * 100 + '%', height: (rs[ri + 1] - r0) * 100 + '%', cursor: 'cell' }}></div>`;
-                          })
-                        );
-                      })()
-                    : null
-                }`
-              }
-              ${sel === o.id && tool === 'select' ? CORNERS.map((c) => html`<span key=${c} class=${'h ' + c} data-corner=${c} onPointerDown=${(e) => startDrag(e, o, c)}></span>`) : null}
-            </div>`;
-                  })
-                }
-          ${mlSource && mlSource.page === pg ? html`<div class="draw" data-ml-source style=${{ left: mlSource.bbox[0] * 100 + '%', top: mlSource.bbox[1] * 100 + '%', width: (mlSource.bbox[2] - mlSource.bbox[0]) * 100 + '%', height: (mlSource.bbox[3] - mlSource.bbox[1]) * 100 + '%', pointerEvents: 'none' }}></div>` : null}
-          ${draft ? html`<div class="draw" style=${{ left: draft.x * 100 + '%', top: draft.y * 100 + '%', width: draft.w * 100 + '%', height: draft.h * 100 + '%' }}></div>` : null}
-        </div>`
+                              setCell(next);
+                              if (expert) setTab('tables');
+                            }}
+                            onLine=${expert && tool === 'select' ? (e, axis, i) => dragLine(e, o, axis, i) : null}
+                            dropLine=${(axis, i) => {
+                              setCell(null);
+                              editTable(
+                                o,
+                                { [axis]: o[axis].toSpliced(i, 1) },
+                                axis === 'cols' ? 'Spaltengrenze löschen' : 'Zeilengrenze löschen'
+                              );
+                            }}
+                          />`
+                        }
+                        ${sel === o.id && tool === 'select' ? CORNERS.map((c) => html`<span key=${c} class=${'h ' + c} data-corner=${c} onPointerDown=${(e) => startDrag(e, o, c)}></span>`) : null}
+                      </div>`;
+                    })
+                  }
+                  ${spot?.page === pg ? html`<div class="ann st-suggested" data-spot style=${{ color: TYPE_COLOR.field, left: spot.bbox[0] * 100 + '%', top: spot.bbox[1] * 100 + '%', width: (spot.bbox[2] - spot.bbox[0]) * 100 + '%', height: (spot.bbox[3] - spot.bbox[1]) * 100 + '%', pointerEvents: 'none' }}></div>` : null}
+                </div>`
         }
       </div>
       ${
+        markHere
+          ? html`<${MarkCard}
+              key=${JSON.stringify(mark.box)}
+              anchor=${markRef}
+              text=${textIn(words, mark.box)}
+              fields=${fields}
+              field=${fields.find((f) => f.key === mark.key)}
+              missing=${html`<p class="pop-p">Fehlt ein Feld? <a href=${BASE + 'schema/' + docSchema?.id}>Schema öffnen</a></p>`}
+              save=${(key, value) => saveMark(key, mark, value)}
+              close=${() => setMark(null)}
+            />`
+          : null
+      }
+      </div>
+      ${
         rightOpen
-          ? html`<div class="resizer" role="separator" aria-orientation="vertical" aria-label="Inspektor-Breite" onMouseDown=${(e) => dragPane('r', e)}></div><aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">${
-              !selObj
-                ? html`<${MlSuggestions} docId=${doc.id} docState=${doc.state} toast=${A.toast} fieldLabel=${(key) => doc.fields.find((x) => x.key === key || x.apiKey === 'global:' + key)?.label ?? SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((x) => x.key === key)?.name ?? key} onShow=${(
-                    s
-                  ) => {
-                    if (s) setPg(s.page);
-                    setMlSource(s);
-                  }} onAccepted=${() => A.reload(doc.id)} />`
-                : null
-            }${!selObj && doc.fields.length ? html`<${PaneSection} title="Werte"><div class="outline">${doc.fields.map((fl) => html`<button key=${fl.key} onClick=${() => selectField(fl.key)}><${ValState} st=${fl.st} conf=${fl.conf} /><span class="muted" style=${{ flex: '1 1 45%' }}>${fl.label}</span><span class="num" title=${fmtVal(fl)} style=${{ flex: '0 1 auto', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${fl.st === 'missing' ? html`<span class="muted">${fl.notPresent ? 'nicht vorhanden' : 'fehlt'}</span>` : fmtVal(fl)}</span></button>`)}</div></${PaneSection}>` : null}<${Inspector} sections=${sections} doc=${doc} o=${selObj} field=${field} cell=${cell} expert=${expert} onBack=${() => {
-              setSel(null);
-              setCell(null);
-            }} onChange=${(patch) => {
-              const o = selObj;
-              if (o.pending) {
-                const next = { ...o, ...patch, pending: false };
-                setManual((ms) => ms.filter((m) => m.id !== o.id));
-                commit(
-                  'Feld markieren',
-                  () => persist({ ...next, regionId: undefined }),
-                  () => unpersist(current(next.id))
-                );
-              } else {
-                const m = adopt(o);
-                if (!o.manual) {
-                  setSel(m.id);
-                  commit(
-                    'Ändern',
-                    () => persist({ ...m, ...patch, regionId: undefined }),
-                    () => unpersist(current(m.id))
-                  );
-                } else change('Ändern', o, { ...o, ...patch });
-              }
-            }}
-              onCell=${async (r, c, text) => {
-                const o = selObj;
-                if (!o.manual || !o.regionId) {
-                  A.toast(
-                    'Erst die Tabelle übernehmen: eine Grenze verschieben oder „Im Bereich erkennen“.'
-                  );
-                  return;
-                }
-                try {
-                  const reg = await editCell(doc.id, o, r, c, text);
-                  if (reg)
-                    setManual((ms) =>
-                      ms.map((m) =>
-                        m.id === o.id ? { ...regionToObject(reg, labelOf), id: o.id } : m
-                      )
-                    );
-                } catch (e) {
-                  A.toast('Nicht gespeichert: ' + e.message);
-                }
-              }}
-              onDelete=${canRemove(selObj) ? () => removeObj(selObj) : null} /></aside>`
+          ? html`<${Resizer} label="Inspektor-Breite" width=${rw} set=${setRw} right />
+              <aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">
+                ${
+                  !selObj && (!expert || tab === 'fields')
+                    ? html`${review(rows)}${expert ? !openN && html`<p class="pane-b muted">Alle Werte sind geprüft. Oben stehen alle Felder; klicken Sie eines an, um es zu ändern.</p>` : settled.length ? html`<${PaneSection} title="Werte"><div class="outline"><${FieldList} fields=${settled} pick=${openField} /></div></${PaneSection}>` : null}`
+                    : selObj
+                      ? review(rows.filter((x) => x.s && x.f.key === field?.key))
+                      : tab !== 'home' &&
+                        html`<p class="pane-b muted">
+                          Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.
+                        </p>`
+                }<${Inspector}
+                  sections=${sections}
+                  doc=${doc}
+                  o=${selObj}
+                  field=${field}
+                  cell=${cell}
+                  expert=${expert}
+                  about=${!expert || tab === 'home'}
+                  onBack=${() => {
+                    setSel(null);
+                    setCell(null);
+                  }}
+                  onChange=${(patch) => {
+                    const o = selObj;
+                    if (o.type === 'table') return editTable(o, patch, 'Ändern');
+                    const m = adopt(o);
+                    if (!o.manual) {
+                      setSel(m.id);
+                      commit(
+                        'Ändern',
+                        () => persist({ ...m, ...patch, regionId: undefined }),
+                        () => unpersist(current(m.id))
+                      );
+                    } else change('Ändern', o, { ...o, ...patch });
+                  }}
+                  onCell=${writeCell}
+                  onDelete=${canRemove(selObj) ? () => removeObj(selObj) : null}
+                />
+              </aside>`
           : null
       }
     </div>
@@ -989,12 +1021,12 @@ export function Editor({ docId, focusKey }) {
         rep === 'invoice'
           ? null
           : html`<span class="sep"></span>
-      <${IconBtn} n="chevron-left" s=${14} label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)} /><span class="num">Seite ${pg} von ${source.count}</span><${IconBtn} n="chevron-right" s=${14} label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)} />
+      <${IconBtn} n="chevron-left" s=${14} label="Vorherige Seite" disabled=${pg <= 1} onClick=${() => goTo(pg - 1)} /><span class="num"><span>Seite </span>${pg} von ${source.count}</span><${IconBtn} n="chevron-right" s=${14} label="Nächste Seite" disabled=${pg >= source.count} onClick=${() => goTo(pg + 1)} />
       <span class="sep"></span>
-      <${IconBtn} n="minus" s=${14} label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))} /><span class="num" style=${{ width: 40, textAlign: 'center' }}>${zoom} %</span><${IconBtn} n="plus" s=${14} label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))} />
+      <${IconBtn} n="minus" s=${14} label="Verkleinern" onClick=${() => setZoom(Math.max(40, zoom - 10))} /><span class="num zoom">${zoom} %</span><${IconBtn} n="plus" s=${14} label="Vergrößern" onClick=${() => setZoom(Math.min(300, zoom + 10))} />
       <${Btn} kind="sm ghost" onClick=${() => fit('page')}>Ganze Seite</${Btn}><${Btn} kind="sm ghost" onClick=${() => fit('width')}>Seitenbreite</${Btn}>`
       }
-      <span class="r muted">${saving ? 'Speichert … · ' : ''}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : expert ? 'V Auswahl · B Bereich · [ ] Bereiche' : ''}</span>
+      <span class="r muted">${saving ? 'Speichert … · ' : ''}${tool === 'draw' ? `Ziehen Sie einen Bereich: ${TYPE_NAME[drawType]} · Esc beendet` : tool === 'pan' ? 'Verschieben · V für Auswahl' : selObj ? TYPE_NAME[selObj.type] + ' ausgewählt' : marking ? 'Wort anklicken oder Bereich ziehen' : ''}</span>
     </footer>
   </div></${Fragment}>`;
 }

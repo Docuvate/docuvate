@@ -27,12 +27,20 @@ def _label_search_variants(label: str) -> tuple[str, ...]:
 
 
 _DATE_TOKEN = re.compile(r"\b(\d{2}[./-]\d{2}[./-]\d{2,4})\b")
+#: Currencies the app knows, written before or after an amount on the same line.
+_MARK = r"(?:€|\$|£|\b(?:EUR|CHF|USD|GBP)\b)"
+_MARK_BEFORE = re.compile(rf"{_MARK}[ \t]*$", re.IGNORECASE)
+_MARK_AFTER = re.compile(rf"[ \t]*{_MARK}", re.IGNORECASE)
 _AMOUNT_ON_LABEL_LINE = re.compile(
     r"(?i)(?:betrag|bruttobetrag|nettobetrag|summe|total|amount|gesamtbetrag)\s*[:\-\u2013\u2014]\s*"
-    r"(?:EUR|€\s*)?([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2}|[0-9]+[.,][0-9]{2})\s*(?:EUR|€)?"
+    rf"((?:{_MARK}\s*)?"
+    r"(?:[0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2}|[0-9]+[.,][0-9]{2})"
+    rf"(?:[ \t]*{_MARK})?)"
 )
 _CURRENCY_VALUE = re.compile(
-    r"^(?:(?:EUR|€)\s*)?([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2}|[0-9]+[.,][0-9]{2})\s*(?:EUR|€)?$",
+    rf"^(?:{_MARK}\s*)?"
+    r"([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2}|[0-9]+[.,][0-9]{2})"
+    rf"\s*(?:{_MARK})?$",
     re.IGNORECASE,
 )
 _DATE_FRAGMENT = re.compile(r"^\d{1,2}[./]\d{1,2}$")
@@ -46,7 +54,8 @@ def _parse_date_field_value(raw: str) -> str | None:
     return written.group(0) if written else None
 
 
-def _parse_currency_field_value(raw: str) -> str | None:
+def _parse_currency_field_value(raw: str, *, keep_mark: bool) -> str | None:
+    """The amount as written; with its currency when ``keep_mark``."""
     stripped = raw.strip()
     if not stripped or _DATE_FRAGMENT.match(stripped):
         return None
@@ -58,13 +67,14 @@ def _parse_currency_field_value(raw: str) -> str | None:
         return None
     if re.match(r"^\d{2}[./-]\d{2}[./-]\d{2,4}$", amount):
         return None
-    has_currency_hint = bool(re.search(r"(?i)EUR|€", stripped))
+    has_currency_hint = stripped != amount
+    value = stripped if keep_mark else amount
     if re.match(r"^[0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2}$", amount):
-        return amount
+        return value
     if re.match(r"^[0-9]+,[0-9]{2}$", amount) and has_currency_hint:
-        return amount
+        return value
     if re.match(r"^[0-9]+[.,][0-9]{2}$", amount) and has_currency_hint:
-        return amount
+        return value
     return None
 
 
@@ -72,16 +82,19 @@ def _is_single_line_field_type(field_type: str) -> bool:
     return field_type.strip().lower() in ("date", "currency", "number")
 
 
-def _extract_inline_currency_after_label(text: str, label: str) -> str | None:
+def _extract_inline_currency_after_label(text: str, label: str, *, keep_mark: bool) -> str | None:
     if not label.strip():
         return None
     for variant in _label_search_variants(label):
         esc = _escape_label(variant)
-        pattern = rf"(?i){esc}\s*(?:\([^)]+\))?\s+([0-9]{{1,3}}(?:\.[0-9]{{3}})*,[0-9]{{2}})"
+        pattern = (
+            rf"(?i){esc}\s*(?:\([^)]+\))?\s+"
+            rf"((?:{_MARK}[ \t]*)?[0-9]{{1,3}}(?:\.[0-9]{{3}})*,[0-9]{{2}}(?:[ \t]*{_MARK})?)"
+        )
         match = re.search(pattern, text)
         if not match:
             continue
-        parsed = _parse_currency_field_value(match.group(1))
+        parsed = _parse_currency_field_value(match.group(1), keep_mark=keep_mark)
         if parsed:
             return parsed
     return None
@@ -129,8 +142,9 @@ def _extract_near_label(
         )
         if value:
             break
-    if not value and field_type.strip().lower() in ("currency", "number"):
-        value = _extract_inline_currency_after_label(text, label)
+    kind = field_type.strip().lower()
+    if not value and kind in ("currency", "number"):
+        value = _extract_inline_currency_after_label(text, label, keep_mark=kind == "currency")
     if not value and field_type.strip().lower() == "date":
         value = _extract_inline_date_after_label(text, label)
     if value:
@@ -158,16 +172,27 @@ def _tokenize_value_candidates(line: str) -> list[str]:
     return tokens
 
 
-def _first_currency_in_value(raw: str) -> str | None:
+def _with_mark(line: str, start: int, end: int) -> str:
+    """The span of an amount and the currency written next to it."""
+    after = _MARK_AFTER.match(line, end)
+    before = None if after else _MARK_BEFORE.search(line[:start])
+    return line[before.start() if before else start : after.end() if after else end]
+
+
+def _first_currency_in_value(raw: str, *, keep_mark: bool) -> str | None:
     for line in raw.splitlines():
         stripped = line.strip()
-        if not stripped:
-            continue
+        pos = 0
         for token in _tokenize_value_candidates(stripped):
-            parsed = _parse_currency_field_value(token)
+            start = stripped.index(token, pos)
+            pos = start + len(token)
+            parsed = _parse_currency_field_value(
+                _with_mark(stripped, start, pos), keep_mark=keep_mark
+            )
             if parsed:
                 return parsed
-    return _parse_currency_field_value(raw.strip())
+    return _parse_currency_field_value(raw.strip(), keep_mark=keep_mark)
+
 
 def _extract_by_type(
     text: str,
@@ -183,7 +208,7 @@ def _extract_by_type(
             if parsed:
                 return parsed, _DATE_NEAR_LABEL_CONFIDENCE
         elif field_type in ("currency", "number"):
-            parsed = _first_currency_in_value(near)
+            parsed = _first_currency_in_value(near, keep_mark=field_type == "currency")
             if parsed:
                 return parsed, 0.78
         else:
@@ -197,7 +222,9 @@ def _extract_by_type(
     if field_type in ("currency", "number"):
         labeled = _AMOUNT_ON_LABEL_LINE.search(text)
         if labeled:
-            parsed = _parse_currency_field_value(labeled.group(1))
+            parsed = _parse_currency_field_value(
+                labeled.group(1), keep_mark=field_type == "currency"
+            )
             if parsed:
                 return parsed, 0.6
 
@@ -248,7 +275,9 @@ def _extract_from_correction_examples(
                 if parsed:
                     return parsed, 0.88
             elif example_type in ("currency", "number"):
-                parsed = _first_currency_in_value(value)
+                parsed = _first_currency_in_value(
+                    value, keep_mark=example_type == "currency"
+                )
                 if parsed:
                     return parsed, 0.88
             else:

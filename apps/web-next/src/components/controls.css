@@ -178,6 +178,8 @@
 }
 .fchip {
   min-height: var(--dv-control-height-sm);
+  /* The row wraps, a chip does not. */
+  white-space: nowrap;
   padding: 0 var(--dv-space-sm);
   border: var(--dv-border-width-hairline) solid var(--dv-color-border);
   border-radius: var(--dv-radius-surface);
