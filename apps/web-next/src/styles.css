@@ -656,6 +656,7 @@ button.chip:hover {
 }
 .review li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--dv-space-3xs);
   padding-right: var(--dv-space-2xs);
@@ -680,6 +681,17 @@ button.chip:hover {
 }
 .review .icon.yes {
   color: var(--dv-color-accent-text);
+}
+.review-fix {
+  display: grid;
+  gap: var(--dv-space-2xs);
+  flex-basis: 100%;
+  padding: 0 var(--dv-space-xs) var(--dv-space-xs);
+}
+.review-fix .btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-2xs);
 }
 .outline .o-head {
   color: var(--dv-color-text);

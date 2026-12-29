@@ -39,7 +39,7 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 ### One thing at a time
 
 - A document opens for reading, with the tools only after "Bearbeiten". The outline is closed until someone opens it.
-- Everything still open stands in one list, "Zu prüfen" (`editor/review.js` `openRows`, `screens/editor/Review.js`): suggestions of the model, unsure and missing values. After an answer the next row is up and its place is shown. There is no button to accept all suggestions, because some of them are wrong.
+- Everything still open stands in one list, "Zu prüfen" (`editor/review.js` `openRows`, `screens/editor/Review.js`): suggestions of the model, unsure and missing values. After an answer the next row is up and its place is shown. Each row can also be corrected in place (value, or the place on the page, which opens the tools). There is no button to accept all suggestions, because some of them are wrong.
 - With the tools the pane on the right follows the tab: **Start** the document, **Felder** the open values, the others the chosen object.
 
 ### Open

@@ -279,13 +279,28 @@ export function Editor({ docId, focusKey }) {
   };
   const answer = ({ f, s }, yes) =>
     s ? decide(s, yes ? 'accept' : 'reject') : A.decide(doc.id, f.key, yes ? 'confirm' : 'absent');
+  /** Another value than the one read; a suggestion for the field is answered with it. */
+  const correct = async ({ f, s }, text) => {
+    const same = s?.value === text;
+    if (same) return (await decide(s, 'accept'), true);
+    const ok = await A.decide(doc.id, f.key, 'correct', text);
+    if (ok && s) await decide(s, 'reject');
+    return ok;
+  };
+  const markPlace = ({ f }) => {
+    setExpert(true);
+    setTab('fields');
+    setSpot(null);
+    armField(f.key);
+  };
   const review = (some) =>
     some.length
       ? html`<${ReviewList}
           rows=${some}
           decide=${answer}
+          correct=${correct}
           show=${showSpot}
-          open=${({ f }) => openField(f.key)}
+          mark=${markPlace}
         />`
       : null;
   /* ---- marking fields ---- */

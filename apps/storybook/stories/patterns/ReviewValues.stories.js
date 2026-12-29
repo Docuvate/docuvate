@@ -34,7 +34,12 @@ function Review({ decide }) {
       setRows((all) => all.filter((x) => x !== row));
     }}
     show=${() => {}}
-    open=${() => {}}
+    correct=${async (row, text) => {
+      decide(row.f.key, text);
+      setRows((all) => all.filter((x) => x !== row));
+      return true;
+    }}
+    mark=${() => {}}
   />`;
 }
 
@@ -47,5 +52,10 @@ export const Values = {
     await expect(args.decide).toHaveBeenCalledWith('sum', true);
     const next = await canvas.findByRole('button', { name: 'Übernehmen: IBAN' });
     await expect(next).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', { name: 'Korrigieren: IBAN' }));
+    const input = canvas.getByRole('textbox', { name: 'IBAN' });
+    await userEvent.clear(input);
+    await userEvent.type(input, 'DE11{enter}');
+    await expect(args.decide).toHaveBeenCalledWith('iban', 'DE11');
   },
 };
