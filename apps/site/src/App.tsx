@@ -11,7 +11,7 @@ import { DocsApiPage } from './pages/DocsApiPage';
 import { DocsDesignPage } from './pages/DocsDesignPage';
 import { DocsSdksPage } from './pages/DocsSdksPage';
 import { ImprintPage, LicensePage, PrivacyPage } from './pages/LegalPage';
-import { DocsCompareIndexRedirect } from './pages/DocsCompareIndexRedirect';
+import { DocsCompareHubPage } from './pages/DocsCompareHubPage';
 import { DocsCompareMethodologyPage } from './pages/DocsCompareMethodologyPage';
 import { DocsCompareDetailRoute } from './pages/docs/DocsCompareDetailRoute';
 import { DocsGuidePage } from './pages/DocsGuidePage';
@@ -48,7 +48,7 @@ function SiteRoutes() {
           {DOCS_GUIDES.map((guide) => (
             <Route key={guide.key} path={guide.de} element={<DocsGuidePage guide={guide.key} />} />
           ))}
-          <Route path="/docs/vergleiche" element={<DocsCompareIndexRedirect />} />
+          <Route path="/docs/vergleiche" element={<DocsCompareHubPage />} />
           <Route path="/docs/vergleiche/methodik" element={<DocsCompareMethodologyPage />} />
           <Route path="/docs/vergleiche/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/docs/api" element={<DocsApiPage />} />
@@ -84,7 +84,7 @@ function SiteRoutes() {
               element={<DocsGuidePage guide={guide.key} />}
             />
           ))}
-          <Route path="/en/docs/comparisons" element={<DocsCompareIndexRedirect />} />
+          <Route path="/en/docs/comparisons" element={<DocsCompareHubPage />} />
           <Route path="/en/docs/comparisons/methodology" element={<DocsCompareMethodologyPage />} />
           <Route path="/en/docs/comparisons/:slug" element={<DocsCompareDetailRoute />} />
           <Route path="/en/docs/api" element={<DocsApiPage />} />

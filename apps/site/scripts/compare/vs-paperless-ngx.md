@@ -39,7 +39,7 @@ Paperless-ngx ist das bekannteste selbst gehostete Dokumentenarchiv und seit Jah
 ## Wo Paperless-ngx stärker ist
 
 - Reife und Community: viele Jahre Betrieb, sehr große Nutzerbasis, viele Anleitungen und Drittanbieter-Apps.
-- Mehr Formate: Office-Dokumente und E-Mails (über Apache Tika), Archivierung als PDF/A, über 100 OCR-Sprachen.
+- Mehr OCR-Sprachen (über 100) und Ablage als PDF/A. Office-Dokumente und E-Mails gehen über einen Zusatzdienst (Apache Tika), Docuvate liest sie direkt.
 - Workflow-System, Consume-Ordner, E-Mail-Regeln für mehrere Konten.
 - Objektbezogene Rechte, OIDC-Login und Zwei-Faktor-Anmeldung sind dokumentiert.
 - Optionale LLM-Vorschläge und Chat mit Dokumenten (lokal mit Ollama oder OpenAI-kompatibel); in der Docuvate Community Edition nicht enthalten.
