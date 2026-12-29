@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cases, projects, terms, withPayment } from '../src/state/cases.js';
+import { cases, eventDate, projects, terms, withPayment } from '../src/state/cases.js';
 
 const contract = {
   fields: [
@@ -105,4 +105,25 @@ test('one order runs across kinds of documents, and only invoices are added up',
     withPayment(schemas, p.docs).map((d) => d.id),
     ['rechnung']
   );
+});
+
+test('an invoice counts when it is due, else when it was issued, not when it was uploaded', () => {
+  const issued = { key: 'datum', type: 'date' };
+  const invoice = {
+    fields: [
+      issued,
+      { key: 'faellig', type: 'date', role: 'due' },
+      { key: 'summe', type: 'currency', role: 'payable' },
+    ],
+  };
+  const on = (schema, values) => eventDate(schema, doc('d', '2026-12-25', values));
+  assert.equal(on(invoice, { datum: '2026-10-02', faellig: '2026-11-01' }).date, '2026-11-01');
+  assert.equal(on(invoice, { datum: '2026-10-02', faellig: null }).date, '2026-10-02');
+  assert.equal(on(invoice, {}).date, '2026-12-25');
+  // A date without a role can mean anything where no money is asked for, such as "employed since".
+  assert.equal(on({ fields: [issued] }, { datum: '2019-01-01' }).date, '2026-12-25');
+
+  const doubtful = doc('d', '2026-12-25', { datum: '2026-10-02' });
+  doubtful.fields[0].conf = 0.1;
+  assert.deepEqual(eventDate(invoice, doubtful), { date: '2026-10-02', unsure: true });
 });

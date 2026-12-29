@@ -8,6 +8,7 @@ import { needsLook } from './model.js';
 
 const END = ['term_end', 'valid_until'];
 const NOTICE = 'notice_deadline';
+const EVENT = ['due', 'appointment', 'deadline'];
 
 /** Same number, however it is spaced or capitalised. */
 const plain = (text) => String(text).replace(/\s+/g, '').toLocaleUpperCase('de');
@@ -20,6 +21,19 @@ function valueOf(schema, doc, fits) {
     if (f) return { key: sf.key, value: f.value, unsure: needsLook(f) };
   }
   return null;
+}
+
+/**
+ * When a document counts on the timeline: its due date or appointment, else, where money is asked
+ * for, the date it was issued. The day it was uploaded says nothing about the month of a payment.
+ */
+export function eventDate(schema, doc) {
+  const found =
+    valueOf(schema, doc, (f) => EVENT.includes(f.role)) ??
+    (schema.fields.some((f) => isAmountFieldRole(f.role))
+      ? valueOf(schema, doc, (f) => f.type === 'date' && !f.role)
+      : null);
+  return { date: found?.value ?? doc.date, unsure: !!found?.unsure };
 }
 
 /** Documents grouped by their reference, oldest first; without a reference each stands alone. */
