@@ -7,15 +7,26 @@ All notable changes to this project are documented here.
 ### Added
 
 - **The website has a new page on Docuvate as an alternative to DocuWare for small firms**, in German and English, with a short comparison and what Docuvate cannot do yet. The Docuvate column of the other comparison pages is up to date again.
+- **Structuring by hand starts with the fields.** The ribbon always shows every field of the schema with its value. Choose a field and point at the place, or click a word and choose the field; Docuvate shows what it reads while you draw, warns when the text does not fit the field, and goes on to the next field without a value. Drawn tables get their rows and columns at once, and their lines can be moved with the mouse.
+- **Labels, schemas and connectors show as cards or as a list**, each with a search. Connectors can be narrowed down to incoming, outgoing or both. Docuvate remembers the choice for each person. Labels and schemas taken over from the marketplace are marked as such.
 - **Automations from the marketplace remember their template.** The copy belongs to the workspace; when the template has a newer version, its steps can be taken over and the values stay.
 - **Extensions can refuse deletions and add events, actions and templates for automations** ([docs](./docs/extensions.md)).
 - **Schemas and label sets for everyday life.** The marketplace has 41 more schemas and 10 more label sets for family, children, property, house, flat, tax office, social security, provision, pets and travel, and more labels in the set „Fahrzeug“. Three categories are new: „Familie und Kind“, „Fahrzeug“ and „Ämter und Soziales“.
 - **E-invoices are read, not guessed.** Docuvate takes the data of ZUGFeRD (from version 2), Factur-X and XRechnung (CII and UBL) from the XML, fills the schema fields with it and shows it in the document under „Rechnungsdaten“. XRechnung files can be uploaded as `.xml` and get a page view. The original stays unchanged and can be downloaded from every open document.
 - **Prism 6 can be tried out**, like `prism-fusion-4`, next to `prism-fusion-1`. Prism 6 also finds values that run over up to three lines, uses confirmed documents of the same layout better and checks amounts that add up. It is not approved: it suggests values, and only what a person accepts is saved.
 - **The panel next to a document is made of equal sections**, for the document, its data and a chosen value. New in the design system: the number field.
+- **An open document shows less at once.** Suggestions, unsure and missing values stand in one short list, „Zu prüfen“; after each answer the next one is up and its place is shown on the page. Each one can be corrected right there, or marked anew in the document. Only fields are framed, text blocks appear in the tab „Struktur“. The tools and the outline stay closed until someone opens them.
 
 ### Fixed
 
+- Moving a line of a table by hand now moves the words into the right cells; cells edited by hand stay as they are.
+- Undoing the marking of a field gives back the value it had before.
+- **The search puts the document first that contains what was typed**, for example an invoice number, ahead of documents that share only a part of it. It also finds every page of the menu, and actions by other common words („Hochladen“, „Export“).
+- The bar below a document stays on one line at every width, and its buttons and those above the document stay reachable on small windows and phones ([usability audit](./docs/usability-audit.md)).
+- **Amounts keep the currency the document states.** An amount read next to the name of its field („Gesamtbetrag: 348,67 €“) lost it, so lists and sums showed a bare number. Documents read before need a new analysis.
+- Creating an access for a scanner (SFTP) shows its password again, and existing accesses are listed.
+- **Long PDFs with a text layer are read completely.** After about 2,500 words the text of all further pages was missing, without a notice. Documents analysed before need a new analysis.
+- **Long scans are read to the end.** The API stopped waiting for the text recognition after five minutes and the document failed, although the worker may take up to 15 minutes.
 - Automations now look at every document, not only the newest 500 that have not been handled yet.
 - Deleting a document removes every version of its files when the storage bucket keeps versions.
 - An automatic guess for vendor, date or amount no longer displaces the value a schema field already has.

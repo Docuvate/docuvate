@@ -23743,6 +23743,38 @@
               "deadlines"
             ]
           },
+          "labelsView": {
+            "type": "string",
+            "enum": [
+              "cards",
+              "list"
+            ]
+          },
+          "schemasView": {
+            "type": "string",
+            "enum": [
+              "cards",
+              "list"
+            ]
+          },
+          "connectorsView": {
+            "type": "string",
+            "enum": [
+              "cards",
+              "list"
+            ]
+          },
+          "connectorSides": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "source",
+                "sink"
+              ]
+            }
+          },
           "setupSeen": {
             "type": "boolean"
           }
@@ -23835,6 +23867,41 @@
               "deadlines"
             ],
             "type": "string"
+          },
+          "labelsView": {
+            "nullable": true,
+            "enum": [
+              "list",
+              "cards"
+            ],
+            "type": "string"
+          },
+          "schemasView": {
+            "nullable": true,
+            "enum": [
+              "list",
+              "cards"
+            ],
+            "type": "string"
+          },
+          "connectorsView": {
+            "nullable": true,
+            "enum": [
+              "list",
+              "cards"
+            ],
+            "type": "string"
+          },
+          "connectorSides": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "source",
+                "sink"
+              ]
+            }
           },
           "setupSeen": {
             "type": "boolean"

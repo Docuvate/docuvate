@@ -8,7 +8,7 @@ import { ExtSection } from '../../components/extSection.js';
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
 import { PaneSection, Props } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
-import { ValState, confTone, fmtVal } from '../../components/ui.js';
+import { FieldState, confTone, fmtVal } from '../../components/ui.js';
 import { pct } from '../../lib/format.js';
 import { BASE, html } from '../../lib/html.js';
 import { fieldText, parseDate, readValue } from '../../lib/values.js';
@@ -24,7 +24,19 @@ const ROW_ROLES = [
   ['section', 'Abschnitt'],
   ['total', 'Summe'],
 ];
-export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCell, onDelete, sections = [] }) {
+export function Inspector({
+  doc,
+  o,
+  field,
+  cell,
+  expert,
+  about,
+  onBack,
+  onChange,
+  onCell,
+  onDelete,
+  sections = [],
+}) {
   const { S, A } = useApp();
   const [val, setVal] = useState('');
   const [error, setError] = useState(null);
@@ -37,6 +49,7 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
     setError(null);
   };
   const schema = SCHEMAS.find((x) => x.id === doc.schema);
+  if (!o && !about) return null;
   if (!o)
     return html`<${PaneSection} title="Dokument"><${Props} rows=${[
       [
@@ -69,13 +82,17 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
       ],
       [
         'Labels',
-        html`<${LabelField} doc=${doc} />${doc.labels.length ? html`<div class="chips"><${LabelChips} doc=${doc} /></div>` : null}`,
+        html`<${LabelField}
+            doc=${doc}
+          />${doc.labels.length ? html`<div class="chips"><${LabelChips} doc=${doc} /></div>` : null}`,
       ],
     ]} /></${PaneSection}>
     <${PaneSection} title="Daten"><${Props} rows=${[
       [
         'Schema',
-        html`<${SchemaField} doc=${doc} />${schema ? html`<small>${schema.assign.labels.length ? `Über Label „${schema.assign.labels[0]}“. ` : ''}<a href=${BASE + 'schema/' + schema.id}>Schema öffnen</a></small>` : null}`,
+        html`<${SchemaField}
+            doc=${doc}
+          />${schema ? html`<small>${schema.assign.labels.length ? `Über Label „${schema.assign.labels[0]}“. ` : ''}<a href=${BASE + 'schema/' + schema.id}>Schema öffnen</a></small>` : null}`,
       ],
       [
         'Fassungen',
@@ -84,12 +101,11 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
           : html`<span class="muted">Erst mit einem Schema</span>`,
       ],
     ]} /></${PaneSection}>
-    ${sections.map((x) => html`<${PaneSection} key=${x.id + doc.id} title=${x.label}><${ExtSection} section=${x} about=${{ documentId: doc.id }} /></${PaneSection}>`)}
-    ${expert ? html`<p class="pane-b muted">Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.</p>` : null}`;
+    ${sections.map((x) => html`<${PaneSection} key=${x.id + doc.id} title=${x.label}><${ExtSection} section=${x} about=${{ documentId: doc.id }} /></${PaneSection}>`)}`;
   /* The chosen object: its own section first, with the way back, then the place in the document. */
   const main = (children) => html`<${PaneSection}
     title=${html`<${IconBtn} n="arrow-left" s=${14} label="Zurück zu allen Werten" title="Alle Werte" onClick=${onBack} /><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 'var(--dv-radius-xs)' }}></span>${TYPE_NAME[o.type]}`}
-    right=${o.pending ? 'noch nicht gespeichert' : o.virtual ? null : o.manual ? 'manuell' : 'erkannt'}
+    right=${o.virtual ? null : o.manual ? 'manuell' : 'erkannt'}
     >${children}</${PaneSection}
   >`;
   const remove =
@@ -102,17 +118,28 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
       : html`<${PaneSection} title="Geometrie"><dl class="kv num"><dt>Seite</dt><dd>${o.page}</dd><dt>Position</dt><dd>x ${pct(o.x)} · y ${pct(o.y)}</dd><dt>Größe</dt><dd>${pct(o.w)} × ${pct(o.h)}</dd></dl>${remove}</${PaneSection}>`;
   if (o.type === 'field') {
     if (!field)
-      return html`${main(html`<${Props} rows=${[
-        [
-          'Feld',
-          html`<${Select} id="insp-fieldkey" placeholder="Feld wählen …" set=${(key) => onChange({ key, apiKey: undefined, label: schema.fields.find((x) => x.key === key)?.name })} options=${(schema?.fields || []).map((x) => [x.key, x.name])} /><small>${schema ? 'Der Text im Bereich wird zum Wert des Feldes; die Markierung lernt Docuvate als Beispiel.' : 'Ordnen Sie zuerst ein Schema zu.'}</small>`,
-          'insp-fieldkey',
-        ],
-      ]} />`)}${geom}`;
+      return html`${main(
+        html`<${Props}
+          rows=${[
+            [
+              'Feld',
+              html`<${Select}
+                  id="insp-fieldkey"
+                  placeholder="Feld wählen …"
+                  set=${(key) => onChange({ key, apiKey: undefined, label: schema.fields.find((x) => x.key === key)?.name })}
+                  options=${(schema?.fields || []).map((x) => [x.key, x.name])}
+                /><small
+                  >${schema ? 'Der Text im Bereich wird zum Wert des Feldes; die Markierung lernt Docuvate als Beispiel.' : 'Ordnen Sie zuerst ein Schema zu.'}</small
+                >`,
+              'insp-fieldkey',
+            ],
+          ]}
+        />`
+      )}${geom}`;
     const done = ['confirmed', 'corrected'].includes(field.st);
     return html`${main(html`<div class="pane-v">
-            <${ValState} st=${field.st} conf=${field.conf} /><b
-              >${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: field.notPresent ? 'Nicht vorhanden (bestätigt)' : 'Nicht gefunden', extracted: field.bad ? 'Passt nicht zum Feld' : needsLook(field) ? 'Unsicher' : 'Erkannt' }[field.st]}</b
+            <${FieldState} f=${field} /><b
+              >${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: field.notPresent ? 'Nicht vorhanden (bestätigt)' : field.optional ? 'Noch ohne Wert' : 'Nicht gefunden', extracted: field.bad ? 'Passt nicht zum Feld' : needsLook(field) ? 'Unsicher' : 'Erkannt' }[field.st]}</b
             >${field.st === 'extracted' ? html`<${Badge} tone=${confTone(field.conf)}>${pct(field.conf)}</${Badge}>` : null}
         </div>
         <form
@@ -127,7 +154,13 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
           <div class="pane-in">
             ${
               field.type === 'date'
-                ? html`<${DateField} key=${field.key} id="insp-value" value=${parseDate(val)} error=${error} set=${(_, text) => edit(text)} />`
+                ? html`<${DateField}
+                    key=${field.key}
+                    id="insp-value"
+                    value=${parseDate(val)}
+                    error=${error}
+                    set=${(_, text) => edit(text)}
+                  />`
                 : html`<input
                     id="insp-value"
                     class="input"
@@ -140,12 +173,12 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
           ${error && field.type !== 'date' ? html`<small class="err" role="alert">${error}</small>` : null}
         </form>
         <div class="btns">
-          <${Btn} kind="primary sm" icon="check" disabled=${done || field.value == null || field.bad} onClick=${() => A.decide(doc.id, field.key, 'confirm')}>Bestätigen</${Btn}><${Btn} kind="sm" onClick=${() => A.decide(doc.id, field.key, 'absent')}>
+          <${Btn} kind="primary sm" icon="check" disabled=${done || field.value == null || field.bad} onClick=${() => A.decide(doc.id, field.key, 'confirm')}>Bestätigen</${Btn}><${Btn} kind="sm" disabled=${field.optional || field.notPresent} onClick=${() => A.decide(doc.id, field.key, 'absent')}>
             Nicht vorhanden</${Btn}>${done ? html`<${Btn} kind="sm ghost" onClick=${() => A.decide(doc.id, field.key, 'reopen')}>Wieder öffnen</${Btn}>` : null}
         </div>`)}
       <${PaneSection} title="Beleg">
         <div class="crop">
-          ${field.value == null ? html`<span style=${{ color: 'var(--dv-color-paper-muted)' }}>Keine Fundstelle. Sie können den Wert oben eintragen${expert ? ' oder die Stelle mit „Neu markieren“ zeigen' : ''}.</span>` : html`<mark>${field.raw ?? fmtVal(field)}</mark>`}
+          ${field.value == null ? html`<span style=${{ color: 'var(--dv-color-paper-muted)' }}>Keine Fundstelle. Sie können den Wert oben eintragen${expert ? ' oder die Stelle mit „Markieren“ zeigen' : ''}.</span>` : html`<mark>${field.raw ?? fmtVal(field)}</mark>`}
         </div>
         ${o.virtual || field.st === 'missing' ? null : html`<small>Seite ${o.page} · Konfidenz ${pct(field.conf)}</small>`}
       </${PaneSection}>
@@ -158,33 +191,76 @@ export function Inspector({ doc, o, field, cell, expert, onBack, onChange, onCel
     if (cell) {
       const txt = grid[cell.r]?.[cell.c] ?? '';
       const role = (o.roles || {})[cell.r] || 'data';
-      return main(html`<b>Zelle Zeile ${cell.r + 1}, Spalte ${cell.c + 1}</b>
-        <${Props} rows=${[
-          [
-            'Inhalt',
-            html`<input id="insp-cell" key=${o.id + cell.r + ':' + cell.c + txt} class="input" defaultValue=${txt} onBlur=${(e) => e.target.value !== txt && onCell(cell.r, cell.c, e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} />`,
-            'insp-cell',
-          ],
-          [
-            'Zeilenrolle',
-            html`<${Select} id="insp-role" value=${role} set=${(v) => onChange({ roles: { ...(o.roles || {}), [cell.r]: v } })} options=${ROW_ROLES} />`,
-            'insp-role',
-          ],
-        ]} />${remove}`);
+      return main(
+        html`<b>Zelle Zeile ${cell.r + 1}, Spalte ${cell.c + 1}</b>
+          <${Props}
+            rows=${[
+              [
+                'Inhalt',
+                html`<input
+                  id="insp-cell"
+                  key=${o.id + cell.r + ':' + cell.c + txt}
+                  class="input"
+                  defaultValue=${txt}
+                  onBlur=${(e) => e.target.value !== txt && onCell(cell.r, cell.c, e.target.value)}
+                  onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()}
+                />`,
+                'insp-cell',
+              ],
+              [
+                'Zeilenrolle',
+                html`<${Select}
+                  id="insp-role"
+                  value=${role}
+                  set=${(v) => onChange({ roles: { ...(o.roles || {}), [cell.r]: v } })}
+                  options=${ROW_ROLES}
+                />`,
+                'insp-role',
+              ],
+            ]}
+          />${remove}`
+      );
     }
-    return html`${main(html`<dl class="kv"><dt>Art</dt><dd>${o.semantic ?? 'Tabelle'}</dd><dt>Struktur</dt><dd class="num">${nrows} Zeilen × ${ncols} Spalten${(o.merges || []).length ? ` · ${o.merges.length} verbunden` : ''}</dd></dl>
-      ${grid.some((r) => r.some((c) => c)) ? null : html`<small>Noch keine Zellinhalte. „Im Bereich erkennen“ schlägt Grenzen aus dem Text vor; Sie können sie auch selbst setzen.</small>`}
-      <small>Klicken Sie in eine Zelle, um sie zu bearbeiten. Grenzen gehören nur zu dieser Tabelle.</small>`)}${geom}`;
+    return html`${main(
+      html`<dl class="kv">
+          <dt>Art</dt>
+          <dd>${o.semantic ?? 'Tabelle'}</dd>
+          <dt>Struktur</dt>
+          <dd class="num">
+            ${nrows} Zeilen × ${ncols}${' '}
+            Spalten${(o.merges || []).length ? ` · ${o.merges.length} verbunden` : ''}
+          </dd>
+        </dl>
+        ${grid.some((r) => r.some((c) => c)) ? null : html`<small>Noch keine Zellinhalte. „Im Bereich erkennen“ schlägt Grenzen aus dem Text vor; Sie können sie auch selbst setzen.</small>`}
+        <small
+          >Klicken Sie in eine Zelle, um sie zu bearbeiten. Grenzen gehören nur zu dieser
+          Tabelle.</small
+        >`
+    )}${geom}`;
   }
   if (o.type === 'image')
-    return html`${main(html`<dl class="kv"><dt>Art</dt><dd>${o.meta?.kind ?? 'Bild'}</dd></dl>`)}${geom}`;
+    return html`${main(
+      html`<dl class="kv">
+        <dt>Art</dt>
+        <dd>${o.meta?.kind ?? 'Bild'}</dd>
+      </dl>`
+    )}${geom}`;
   if (o.type === 'heading')
-    return html`${main(html`<${Props} rows=${[
-      ['Text', o.label],
-      [
-        'Ebene',
-        html`<${Seg} label="Ebene" value=${o.level ?? 2} set=${(level) => onChange({ level })} items=${[1, 2, 3].map((l) => [l, 'H' + l])} />`,
-      ],
-    ]} />`)}${geom}`;
+    return html`${main(
+      html`<${Props}
+        rows=${[
+          ['Text', o.label],
+          [
+            'Ebene',
+            html`<${Seg}
+              label="Ebene"
+              value=${o.level ?? 2}
+              set=${(level) => onChange({ level })}
+              items=${[1, 2, 3].map((l) => [l, 'H' + l])}
+            />`,
+          ],
+        ]}
+      />`
+    )}${geom}`;
   return html`${main(html`<div class="crop" style=${{ whiteSpace: 'pre-wrap' }}>${o.text || '—'}</div>`)}${geom}`;
 }

@@ -105,3 +105,12 @@ test('a marking moves as a whole and resizes at each corner, always on the page'
   // Pulled past the opposite corner it stays small instead of turning inside out.
   near(dragBox(o, 'sw', 5, -5), { x: 0.39, y: 0.3, w: 0.01, h: 0.006 });
 });
+
+test('a value is marked where its field is named, not at an equal amount in a table', () => {
+  const page = { page: 1, blocks: [block('348,67 €', 0.3), block('Gesamtbetrag: 348,67 €', 0.6)] };
+  const field = (label) => ({ fields: [{ key: 'brutto', label, raw: '348,67 €' }] });
+  const marked = (label) =>
+    buildObjects({ pages: [page] }, field(label)).find((o) => o.type === 'field').y;
+  assert.equal(marked('Gesamtbetrag'), 0.6);
+  assert.equal(marked('Brutto'), 0.3);
+});

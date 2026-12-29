@@ -452,6 +452,30 @@
           "title": "Document panel",
           "lead": "The panel next to an open document, made of the components."
         }
+      },
+      {
+        "slug": "marking-fields",
+        "id": "patterns-marking-fields",
+        "de": {
+          "title": "Felder markieren",
+          "lead": "Alle Felder des Schemas im Blick, und die Frage nach dem Feld direkt neben der markierten Stelle."
+        },
+        "en": {
+          "title": "Marking fields",
+          "lead": "All fields of the schema in view, and the question for the field right next to the marked place."
+        }
+      },
+      {
+        "slug": "review-values",
+        "id": "patterns-review-values",
+        "de": {
+          "title": "Werte prüfen",
+          "lead": "Alles, was in einem Dokument noch offen ist, in einer kurzen Liste neben der Seite."
+        },
+        "en": {
+          "title": "Checking values",
+          "lead": "Everything still open in a document, in one short list next to the page."
+        }
       }
     ]
   }

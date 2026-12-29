@@ -20,12 +20,20 @@ export class GetUserSettingsUseCase {
     @Inject(USER_PREFERENCES_REPOSITORY) private readonly prefs: UserPreferencesRepository
   ) {}
 
-  /** `personId` is the signed-in person; settings belong to the workspace, the last view
-   * and the set-up to them. */
+  /** `personId` is the signed-in person; settings belong to the workspace, the last
+   * views and the set-up to them. */
   async execute(userId: string, personId: string) {
     const settings = await this.prefs.getForUser(userId);
     const own = personId === userId ? settings : await this.prefs.getForUser(personId);
-    const row = { ...settings, documentsView: own.documentsView, setupSeen: own.setupSeen };
+    const row = {
+      ...settings,
+      documentsView: own.documentsView,
+      labelsView: own.labelsView,
+      schemasView: own.schemasView,
+      connectorsView: own.connectorsView,
+      connectorSides: own.connectorSides,
+      setupSeen: own.setupSeen,
+    };
     const effectiveEngine =
       row.useArenaWinnerAsDefault && row.arenaWinnerEngine
         ? row.arenaWinnerEngine
@@ -48,7 +56,15 @@ export class UpdateUserSettingsUseCase {
         throw new ForbiddenError('Feature disabled: experimentalResearchModels');
       }
     }
-    const { documentsView, setupSeen, ...settings } = patch;
+    const {
+      documentsView,
+      labelsView,
+      schemasView,
+      connectorsView,
+      connectorSides,
+      setupSeen,
+      ...settings
+    } = patch;
     // Absent properties arrive as undefined, which the type does not say.
     const given: unknown[] = Object.values(settings);
     if (given.some((value) => value !== undefined)) {
@@ -56,6 +72,10 @@ export class UpdateUserSettingsUseCase {
     }
     if (documentsView) {
       await this.prefs.setDocumentsView(personId, documentsView);
+    }
+    const lists = { labelsView, schemasView, connectorsView, connectorSides };
+    if (Object.values(lists).some((value) => value !== undefined)) {
+      await this.prefs.setListPreferences(personId, lists);
     }
     if (setupSeen !== undefined) {
       await this.prefs.setSetupSeen(personId, setupSeen);

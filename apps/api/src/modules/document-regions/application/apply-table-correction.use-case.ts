@@ -39,6 +39,7 @@ import {
   gridRect,
   padTableRect,
   parseGridLines,
+  sameGrid,
   tableWithGrid,
 } from '../domain/table-grid.js';
 import {
@@ -175,7 +176,13 @@ export class ApplyTableCorrectionUseCase {
     if (body.op === 'create' && resolved.tokens.length === 0 && !body.gridLines) {
       throw new ValidationError('documents.tableRegionEmpty');
     }
-    const nextTable = this.nextTable(body, existing, resolved.tokens, resolved.rect);
+    const before = existing
+      ? tokensInsideRect(
+          tokens.filter((token) => token.page === existing.page),
+          existing
+        )
+      : [];
+    const nextTable = this.nextTable(body, existing, resolved.tokens, resolved.rect, before);
     const beforePayload = existing
       ? canonicalRegionPayload({
           role: 'table',
@@ -209,7 +216,10 @@ export class ApplyTableCorrectionUseCase {
             blockIndexes: uniqueBlockIndexes(resolved.tokens),
             attributes: tableAttributes(nextTable),
           });
-    if (beforePayload === afterPayload) {
+    // The payloads hold no boundaries, and a moved one may leave every word in its cell.
+    const sameLines =
+      body.op === 'remove' || !existing?.table || sameGrid(existing.table, nextTable);
+    if (beforePayload === afterPayload && sameLines) {
       return {
         noChange: true,
         correction: null,
@@ -367,14 +377,15 @@ export class ApplyTableCorrectionUseCase {
     body: ApplyTableCorrectionRequest,
     existing: DocumentRegionRecord | null,
     tokens: LayoutToken[],
-    rect: { x0: number; y0: number; x1: number; y1: number }
+    rect: { x0: number; y0: number; x1: number; y1: number },
+    before: LayoutToken[]
   ): DocumentRegionTableDto {
     if (body.op === 'set_grid' && !body.gridLines) {
       throw new ValidationError('documents.tableStructureInvalid');
     }
     const inferred = this.nextTableStructure(body, existing, tokens, rect);
     const table = body.gridLines
-      ? tableWithGrid(inferred, parseGridLines(body.gridLines), tokens)
+      ? tableWithGrid(inferred, parseGridLines(body.gridLines), tokens, before)
       : inferred;
     const structural = body.op === 'create' || body.op === 'set_headers' || body.op === 'set_grid';
     return structural ? withTableStructure(table, body) : table;

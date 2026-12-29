@@ -14,8 +14,14 @@ import { GetUserSettingsUseCase, UpdateUserSettingsUseCase } from './settings.us
 async function update() {
   const upsert = vi.fn();
   const setDocumentsView = vi.fn();
+  const setListPreferences = vi.fn();
   const setSetupSeen = vi.fn();
-  const prefs = createUserPreferencesRepositoryStub({ upsert, setDocumentsView, setSetupSeen });
+  const prefs = createUserPreferencesRepositoryStub({
+    upsert,
+    setDocumentsView,
+    setListPreferences,
+    setSetupSeen,
+  });
   const moduleRef = await Test.createTestingModule({
     providers: [
       UpdateUserSettingsUseCase,
@@ -23,7 +29,13 @@ async function update() {
       { provide: ResolveFeatureFlagsUseCase, useValue: { execute: vi.fn() } },
     ],
   }).compile();
-  return { upsert, setDocumentsView, setSetupSeen, useCase: moduleRef.get(UpdateUserSettingsUseCase) };
+  return {
+    upsert,
+    setDocumentsView,
+    setListPreferences,
+    setSetupSeen,
+    useCase: moduleRef.get(UpdateUserSettingsUseCase),
+  };
 }
 
 describe('last view on the documents', () => {
@@ -69,5 +81,37 @@ describe('last view on the documents', () => {
       ['person', false],
     ]);
     expect(upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('views on labels, schemas and connectors', () => {
+  it('are read from the person, not from the workspace', async () => {
+    const prefs = createUserPreferencesRepositoryStub({
+      getForUser: vi.fn((id: string) =>
+        Promise.resolve(
+          id === 'team'
+            ? createUserPreferencesEntity({ labelsView: 'list', connectorSides: ['sink'] })
+            : createUserPreferencesEntity({ labelsView: 'cards', connectorSides: ['source'] })
+        )
+      ),
+    });
+    const { row } = await new GetUserSettingsUseCase(prefs).execute('team', 'person');
+    expect(row).toMatchObject({ labelsView: 'cards', connectorSides: ['source'] });
+  });
+
+  it('are saved for the person, also when the filter is taken off', async () => {
+    const { upsert, setListPreferences, useCase } = await update();
+    await useCase.execute('team', 'person', { connectorSides: [] });
+    expect(setListPreferences).toHaveBeenCalledWith(
+      'person',
+      expect.objectContaining({ connectorSides: [], labelsView: undefined })
+    );
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('are not touched when another setting changes', async () => {
+    const { setListPreferences, useCase } = await update();
+    await useCase.execute('team', 'person', { themePreference: 'dark' });
+    expect(setListPreferences).not.toHaveBeenCalled();
   });
 });

@@ -271,6 +271,10 @@ button.chip:hover {
   background: var(--dv-color-bg-raised);
   flex: none;
 }
+/* The title gives way, the actions never leave the window. */
+.edhead > span:last-child {
+  flex: none;
+}
 .edhead h2 {
   margin: 0;
   font-size: var(--dv-font-size-sm);
@@ -336,6 +340,17 @@ button.chip:hover {
   overflow-x: auto;
   scrollbar-width: thin;
 }
+/* A shadow at the edge where more is to come; the plain cover moves along and hides it at the end. */
+.band,
+.fstrip {
+  --cover: var(--dv-color-bg-raised), transparent;
+  --more: color-mix(in srgb, var(--dv-color-text) 22%, transparent), transparent;
+  background:
+    linear-gradient(to right, var(--cover)) left / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--cover)) right / 32px 100% no-repeat local,
+    linear-gradient(to right, var(--more)) left / 12px 100% no-repeat scroll,
+    linear-gradient(to left, var(--more)) right / 12px 100% no-repeat scroll;
+}
 .grp {
   display: flex;
   flex-direction: column;
@@ -397,15 +412,82 @@ button.chip:hover {
 }
 .rb.small {
   flex-direction: row;
-  height: 22px;
+  height: var(--dv-control-inline-target);
   min-width: 0;
   gap: var(--dv-space-2xs);
   font-size: var(--dv-font-size-xs);
+}
+/* The fields take the room the other groups leave and scroll in two rows. */
+.grp.wide {
+  flex: 1 1 0;
+  min-width: 260px;
+}
+.grp.wide .items {
+  align-items: stretch;
+  min-width: 0;
+}
+.grp.wide .cap {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.fstrip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, var(--dv-control-inline-target));
+  grid-auto-columns: max-content;
+  justify-content: start;
+  gap: var(--dv-space-3xs) var(--dv-space-2xs);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.fs {
+  display: flex;
+  align-items: center;
+  max-width: 260px;
+  padding: 0 var(--dv-space-xs);
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
+  border-radius: var(--dv-radius-sm);
+  background: none;
+  color: var(--dv-color-text);
+  font-size: var(--dv-font-size-xs);
+  white-space: nowrap;
+}
+.fs:hover {
+  background: var(--dv-color-bg-overlay);
+}
+.fs:focus-visible {
+  outline-offset: calc(-1 * var(--dv-focus-ring-width));
+}
+.fs[aria-pressed='true'] {
+  border-color: var(--dv-color-accent-fill);
+  background: var(--dv-color-accent-soft);
+}
+.fs > span:not(.fs-v) {
+  flex: none;
+}
+.fs-v {
+  margin-left: var(--dv-space-xs);
+  overflow: hidden;
+  color: var(--dv-color-text-muted);
+  text-overflow: ellipsis;
 }
 .rcol {
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+@media (max-width: 767px) {
+  .fstrip {
+    grid-template-rows: var(--dv-control-touch-target);
+  }
+  .rb,
+  .rb.small {
+    height: var(--dv-control-touch-target);
+  }
+  .rcol {
+    flex-direction: row;
+  }
 }
 .ribbon.collapsed .band {
   display: none;
@@ -554,6 +636,63 @@ button.chip:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.outline .fl > span:nth-child(2) {
+  flex: 1 1 45%;
+}
+.outline .fl > .num {
+  flex: 0 1 auto;
+  max-width: 55%;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Values to decide: what was read stands out, the two answers are always at the same place. */
+.review {
+  display: grid;
+  margin: 0 calc(-1 * var(--dv-space-2xs));
+  padding: 0;
+  list-style: none;
+}
+.review li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dv-space-3xs);
+  padding-right: var(--dv-space-2xs);
+  border-radius: var(--dv-radius-sm);
+}
+.review li:hover,
+.review li.on {
+  background: var(--dv-color-bg-overlay);
+}
+.review-v {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border: 0;
+  background: none;
+  color: var(--dv-color-text);
+  text-align: left;
+}
+.review-v > span {
+  overflow-wrap: anywhere;
+}
+.review .icon.yes {
+  color: var(--dv-color-accent-text);
+}
+.review-fix {
+  display: grid;
+  gap: var(--dv-space-2xs);
+  flex-basis: 100%;
+  padding: 0 var(--dv-space-xs) var(--dv-space-xs);
+}
+.review-fix .btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-2xs);
+}
 .outline .o-head {
   color: var(--dv-color-text);
   font-weight: var(--dv-font-weight-medium);
@@ -612,6 +751,37 @@ button.chip:hover {
   border-radius: var(--dv-radius-xs);
   flex: none;
 }
+/* Holds what stays in place while the page scrolls. */
+.viewer-w {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+}
+.guide {
+  position: absolute;
+  z-index: var(--dv-z-sticky);
+  top: var(--dv-space-xs);
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--dv-space-xs));
+  padding: var(--dv-space-2xs) var(--dv-space-2xs) var(--dv-space-2xs) var(--dv-space-sm);
+  border: var(--dv-border-width-hairline) solid var(--dv-color-border-strong);
+  border-radius: var(--dv-radius-control);
+  background: var(--dv-color-bg-overlay);
+  box-shadow: var(--dv-elevation-3);
+  font-size: var(--dv-font-size-compact);
+}
+.guide > span {
+  min-width: 0;
+}
+.guide .btn {
+  flex: none;
+}
 .viewer {
   flex: 1;
   overflow: auto;
@@ -622,6 +792,10 @@ button.chip:hover {
   padding: var(--dv-space-lg);
   min-width: 0;
   position: relative;
+}
+/* Room for the guide above the page, so nothing on the page lies below it. */
+.viewer.tools {
+  padding-top: var(--dv-space-2xl);
 }
 .sheet {
   background: var(--dv-color-paper);
@@ -651,6 +825,11 @@ button.chip:hover {
   border: var(--dv-border-width-thick) solid;
   border-radius: var(--dv-radius-sm);
 }
+/* Text blocks often lie inside each other: they step back until someone points at them. */
+.ann.quiet:not(.sel, :hover)::before {
+  border-width: var(--dv-border-width-hairline);
+  opacity: 0.45;
+}
 .ann:hover {
   background: color-mix(in srgb, var(--dv-color-object-field) 6%, transparent);
 }
@@ -672,6 +851,11 @@ button.chip:hover {
   padding: 1px var(--dv-space-2xs);
   border-radius: var(--dv-radius-xs) var(--dv-radius-xs) 0 0;
   white-space: nowrap;
+}
+/* Near the right edge a tag grows to the left, so it stays on the page. */
+.end > .tag {
+  right: -3px;
+  left: auto;
 }
 .ann.st-suggested::before {
   border-style: dashed;
@@ -740,10 +924,131 @@ button.chip:hover {
   background: color-mix(in srgb, var(--dv-color-object-table) 22%, transparent);
   outline: var(--dv-border-width-thick) solid var(--dv-color-object-table);
 }
+/* The place of the value being reviewed. */
+.ann[data-spot] {
+  background: color-mix(in srgb, var(--dv-color-object-field) 16%, transparent);
+}
 .draw {
   position: absolute;
   border: var(--dv-border-width-thick) dashed var(--dv-color-accent-fill);
   background: color-mix(in srgb, var(--dv-color-object-field) 8%, transparent);
+}
+/* Takes the pointer below the markings, so those can still be chosen and moved. */
+.marks {
+  position: absolute;
+  inset: 0;
+  cursor: text;
+  user-select: none;
+}
+.marks.armed {
+  cursor: crosshair;
+  touch-action: none;
+}
+.mark-w {
+  position: absolute;
+  border-radius: var(--dv-radius-xs);
+  background: color-mix(in srgb, var(--dv-color-object-field) 28%, transparent);
+  pointer-events: none;
+}
+/* What the frame reads while it is drawn. */
+.mark-r {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + var(--dv-space-2xs));
+  left: 0;
+  display: flex;
+  gap: var(--dv-space-xs);
+  max-width: 340px;
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border-radius: var(--dv-radius-sm);
+  background: var(--dv-color-bg-overlay);
+  box-shadow: var(--dv-elevation-3);
+  color: var(--dv-color-text);
+  font-size: var(--dv-font-size-xs);
+  white-space: nowrap;
+}
+.end > .mark-r {
+  right: 0;
+  left: auto;
+}
+.mark-r.bad > span:last-child {
+  color: var(--dv-color-error-text);
+}
+.mark-r .cut,
+.mark-pop .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mark-pop {
+  width: 300px;
+  max-width: calc(100vw - 2 * var(--dv-space-xs));
+}
+.mark-pop > div {
+  display: grid;
+  gap: var(--dv-space-xs);
+  padding: var(--dv-space-2xs);
+}
+.mark-pop > div:focus {
+  outline: none;
+}
+.mark-t {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-weight: var(--dv-font-weight-semibold);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mark-pop form {
+  display: grid;
+  gap: var(--dv-space-2xs);
+}
+.mark-pop [role='listbox'] {
+  max-height: 240px;
+  overflow: auto;
+}
+.mark-pop [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  min-height: var(--dv-control-height-sm);
+  padding: 0 var(--dv-space-xs);
+  border-radius: var(--dv-radius-sm);
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .mark-pop [role='option'] {
+    min-height: var(--dv-control-touch-target);
+  }
+}
+.mark-pop [role='option'] > span:not(.val-state) {
+  flex: 1 0 auto;
+}
+.mark-pop [aria-selected='true'] {
+  background: var(--dv-color-bg-muted);
+}
+/* Inner lines of the chosen table, wider to grab than to see. */
+.grab {
+  position: absolute;
+  touch-action: none;
+}
+.grab.cols {
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  translate: -50%;
+  cursor: col-resize;
+}
+.grab.rows {
+  left: 0;
+  right: 0;
+  height: 7px;
+  translate: 0 -50%;
+  cursor: row-resize;
+}
+.grab:hover {
+  background: color-mix(in srgb, var(--dv-color-object-table) 35%, transparent);
 }
 .status {
   height: 30px;
@@ -761,18 +1066,32 @@ button.chip:hover {
   height: 16px;
   background: var(--dv-color-border-subtle);
 }
+/* One line at every width: only the hint gives way. */
+.status > * {
+  flex: none;
+  white-space: nowrap;
+}
 .status .icon {
   width: var(--dv-control-inline-target);
   height: var(--dv-control-inline-target);
 }
+.status .btn.sm {
+  height: var(--dv-control-height-xs);
+  min-height: 0;
+}
 .status .select {
   width: auto;
 }
+.status .zoom {
+  min-width: 40px;
+  text-align: center;
+}
 .status .r {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--dv-space-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .proc {
   display: flex;
@@ -936,6 +1255,9 @@ details.adv summary {
   margin-right: var(--dv-space-xs);
   vertical-align: middle;
 }
+.val-state.none {
+  border: var(--dv-border-width-hairline) solid var(--dv-color-text-subtle);
+}
 /* ---------- connectors, settings ---------- */
 .cpart + .cpart {
   margin-top: var(--dv-space-lg);
@@ -967,20 +1289,6 @@ details.adv summary {
   background: var(--dv-color-bg-muted);
   display: grid;
   place-items: center;
-}
-.cat {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--dv-space-xs);
-}
-.cat .item {
-  display: grid;
-  align-content: start;
-  gap: var(--dv-space-xs);
-  padding: var(--dv-space-sm);
-  border: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
-  border-radius: var(--dv-radius-control);
-  background: var(--dv-color-bg-raised);
 }
 .st {
   display: grid;
@@ -1213,6 +1521,10 @@ form.srow > :last-child .select {
   .edbody {
     flex-direction: column;
   }
+  /* The page gives way to the pane, so the pane never covers the bar below. */
+  .viewer-w {
+    min-height: 0;
+  }
   .pane.r {
     width: auto !important;
     max-height: 45%;
@@ -1228,27 +1540,39 @@ form.srow > :last-child .select {
     flex: 1;
   }
   .edhead > span:last-child {
+    flex: 0 1 auto;
     flex-wrap: wrap;
   }
+  .proc {
+    flex-wrap: wrap;
+  }
+  .proc > .stages + span {
+    flex: 1 1 260px;
+  }
   .status {
+    height: var(--dv-control-touch-target);
     gap: var(--dv-space-2xs);
   }
-  .status > * {
-    flex: none;
+  .status .icon {
+    width: var(--dv-control-height-sm);
+    height: var(--dv-control-touch-target);
+  }
+  .status > .select {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .edhead .btn svg,
   .edhead > .muted,
   .edhead > .badge,
   .status .btn,
+  .status .sep,
+  .status .zoom,
+  .status .num > span,
   .status .r {
     display: none;
   }
   .rtabs {
     overflow-x: auto;
-  }
-  .status .num {
-    white-space: nowrap;
-    width: auto !important;
   }
 }
 

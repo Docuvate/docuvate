@@ -80,6 +80,31 @@ describe('Global search field values (Testcontainers Postgres)', () => {
     await closeIntegrationPool();
   });
 
+  it('puts the document with the searched invoice number first', async () => {
+    const add = async (title: string, text: string, number: string, date: string) => {
+      const id = uuidv4();
+      await pool.query(
+        `INSERT INTO documents (id, user_id, filename, title, mime_type, storage_key, status, extracted_text, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,'application/pdf',$5,'ready',$6, now(), now())`,
+        [id, userId, `${id}.pdf`, title, `k/${id}`, text]
+      );
+      await replaceDocumentFieldValues(pool, id, userId, [
+        { key: 'global:rechnungsnummer', value: number },
+        { key: 'global:rechnungsdatum', value: date },
+      ]);
+      return id;
+    };
+    // Only the text and the value of the scan hold the number; the others share "RE" and "2026".
+    const scan = await add('Scan 7', 'Rechnungsnummer RE-2026-1041', 'RE-2026-1041', '12.11.2026');
+    await add('Rechnung RE-2026-1098', 'RE-2026-1098 vom 10.12.2026', 'RE-2026-1098', '10.12.2026');
+    await add('Rechnung 2026-117', 'RE 2026 zahlbar bis 30.12.2026', '2026-117', '21.10.2026');
+
+    const result = await repo.search(userId, 'RE-2026-1041', { includeDocuments: true });
+
+    expect(result.documents[0]?.id).toBe(scan);
+    expect(result.documents[0]?.matchedFieldLabel).toBe('Rechnungsnummer');
+  });
+
   it('finds currency field by digit-prefix query 1234 for stored 1.234,56', async () => {
     const amountDocId = uuidv4();
     await pool.query(

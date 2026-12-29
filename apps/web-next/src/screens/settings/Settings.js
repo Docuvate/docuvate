@@ -65,6 +65,9 @@ function VersionRow({ Row }) {
 }
 
 /* Addresses of the previous app that people may have bookmarked. */
+/** On a phone the areas are one scrolling row: the open one comes into view. */
+const showTab = (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
 const SETTINGS_ALIAS = {
   'document-analysis': 'analysis',
   extraction: 'analysis',
@@ -189,7 +192,7 @@ export function Settings({ sub, area = 'settings' }) {
         />`;
   const title = (CATS.find((c) => c[0] === cat) || CATS[0])[1];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }, { t: title }]} /><div class="content" style=${{ overflow: 'hidden' }}><div class="st">
-    <nav aria-label=${areaTitle}>${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>
+    <nav aria-label=${areaTitle}>${CATS.map(([k, l, ic]) => html`<button key=${k} class=${cat === k ? 'on' : ''} aria-current=${cat === k ? 'page' : undefined} ref=${cat === k ? showTab : null} onClick=${() => setCat(k)}><${Icon} n=${ic} s=${15} />${l}</button>`)}</nav>
     <div style=${{ overflow: 'auto' }}><div class="pad" style=${{ maxWidth: 820 }}><h1 style=${{ fontSize: 'var(--dv-font-size-lg)', margin: '0 0 var(--dv-space-sm)' }}>${title}</h1>${body}</div></div>
   </div></div></${Fragment}>`;
 }

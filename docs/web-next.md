@@ -15,22 +15,36 @@ config (image, Helm, Kustomize, homelab ConfigMap).
 Two goals decide what the app shows first: a person's documents are represented correctly, and
 automations and agents take over recurring work.
 
-| Area         | What it does                                                                                                                                                                                          |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Übersicht    | all schemas on one time axis, tasks, next dates, spending; first set-up of an empty archive                                                                                                           |
-| Dokumente    | the same documents as list, folder columns, data table (with revisions) and calendar; the view chosen last is kept per person (`documentsView` in `/settings`) and opens from the menu and the editor |
-| Aufgaben     | one queue: questions of automations, results of agents, unreadable files, duplicates, unknown kinds, single values                                                                                    |
-| Automationen | list, page with parameters and history, builder with preview, ready-made ones; rules shared with the API (`@docuvate/contracts`, ADR 015)                                                             |
-| Agenten      | the person's own programs over MCP, each with key, rights and scope (`docs/mcp.md`)                                                                                                                   |
-| Struktur     | schemas, labels, connectors, marketplace (a rejected submission shows its reason and can be sent again)                                                                                               |
-| Editor       | unchanged ribbon and geometry tools; typed values are checked before they are saved                                                                                                                   |
+| Area         | What it does                                                                                                                                                                                                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Übersicht    | all schemas on one time axis, tasks, next dates, spending; first set-up of an empty archive                                                                                                                                                                                         |
+| Dokumente    | the same documents as list, folder columns, data table (with revisions) and calendar; the view chosen last is kept per person (`documentsView` in `/settings`) and opens from the menu and the editor                                                                               |
+| Aufgaben     | one queue: questions of automations, results of agents, unreadable files, duplicates, unknown kinds, single values                                                                                                                                                                  |
+| Automationen | list, page with parameters and history, builder with preview, ready-made ones; rules shared with the API (`@docuvate/contracts`, ADR 015)                                                                                                                                           |
+| Agenten      | the person's own programs over MCP, each with key, rights and scope (`docs/mcp.md`)                                                                                                                                                                                                 |
+| Struktur     | schemas, labels and connectors, each with a search and as cards or list, connectors also by direction (kept per person: `labelsView`, `schemasView`, `connectorsView`, `connectorSides` in `/settings`); marketplace (a rejected submission shows its reason and can be sent again) |
+| Editor       | ribbon with Start, Felder, Tabellen, Struktur (below); typed values are checked before they are saved                                                                                                                                                                               |
 
 Code: `state/model.js` derives everything shown (pure, tested), `state/useWorkspace.js` holds the
 workspace and its actions, `components/kit.js` has the shared building blocks, `ui.css` their styles.
 `styles.css` still serves the editor, the schema editor, connectors and settings.
 
+### Structuring by hand
+
+- **Felder** always shows every field of the schema (`allFields`), also optional ones without a value. A field without a value is armed by choosing it: the next word clicked or area drawn belongs to it, then the next empty field follows. Without an armed field a clicked word opens a card that asks for the field, likely ones first.
+- What a place reads comes from `GET /documents/:id/layout/tokens` and the box rules of `@docuvate/contracts`, the same the API stores the value with (`editor/marks.js`). A text that does not fit the type of the field is never saved without asking.
+- A drawn table is read at once; its inner lines can be dragged. The API re-reads the cells and keeps those edited by hand.
+- Each tab shows the markings it works on: the fields, on **Tabellen** the tables, on **Struktur** all of them with text blocks in the background.
+
+### One thing at a time
+
+- A document opens for reading, with the tools only after "Bearbeiten". The outline is closed until someone opens it.
+- Everything still open stands in one list, "Zu prüfen" (`editor/review.js` `openRows`, `screens/editor/Review.js`): suggestions of the model, unsure and missing values. After an answer the next row is up and its place is shown. Each row can also be corrected in place (value, or the place on the page, which opens the tools). There is no button to accept all suggestions, because some of them are wrong.
+- With the tools the pane on the right follows the tab: **Start** the document, **Felder** the open values, the others the chosen object.
+
 ### Open
 
+- Adding or removing a line of a table reads all its cells again, so cells edited by hand before are lost.
 - The document editor and the schema editor use the older building blocks; move them to `kit.js`.
 - Ready-made automations come from the marketplace API. A copy belongs to the workspace and remembers its
   template and version (`automations.catalog_id`); a newer version can be taken over, values stay.

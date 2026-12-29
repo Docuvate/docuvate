@@ -19,7 +19,7 @@ export function confTone(c) {
   return c >= 0.9 ? 'ok' : c >= 0.75 ? 'warn' : 'acc';
 }
 
-export const ValState = ({ st, conf }) => {
+const ValState = ({ st, conf }) => {
   const map = {
     confirmed: ['var(--dv-color-ok)', 'Bestätigt'],
     corrected: ['var(--dv-color-ok)', 'Korrigiert'],
@@ -34,6 +34,12 @@ export const ValState = ({ st, conf }) => {
   const [c, l] = map[st] || map.extracted;
   return html`<span title=${l} class="val-state" style=${{ background: c }}></span>`;
 };
+
+/** State of a field; an optional one without a value is neither missing nor wrong. */
+export const FieldState = ({ f }) =>
+  f.optional
+    ? html`<span title="Noch ohne Wert" class="val-state none"></span>`
+    : html`<${ValState} st=${f.notPresent ? 'confirmed' : f.st} conf=${f.conf} />`;
 
 export const fmtVal = (fl) => fieldText(fl) || '—';
 

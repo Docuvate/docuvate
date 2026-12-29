@@ -46,7 +46,7 @@ function Panel(props) {
     setLabels: (_, labels) => change({ labels }),
     setSchema: (_, schema) => change({ schema }),
   };
-  return html`<${Ctx.Provider} value=${{ S: { folders: FOLDERS }, A }}><div class="sb-panel"><${Inspector} doc=${doc} ...${props} /></div></${Ctx.Provider}>`;
+  return html`<${Ctx.Provider} value=${{ S: { folders: FOLDERS }, A }}><div class="sb-panel"><${Inspector} doc=${doc} about ...${props} /></div></${Ctx.Provider}>`;
 }
 
 export default {

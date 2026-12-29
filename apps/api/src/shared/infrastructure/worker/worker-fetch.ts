@@ -1,7 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { Agent } from 'undici';
+
 import { DomainError, GatewayTimeoutError, ServiceUnavailableError } from '../../domain/errors.js';
 import { stripNulDeep } from '../../domain/strip-nul.js';
+
+/**
+ * The worker answers only when it is done, and Node's fetch gives up after 300 s without an answer.
+ * The abort signal of each request is the only time limit.
+ */
+export const withoutAnswerLimit: object = {
+  dispatcher: new Agent({ headersTimeout: 0, bodyTimeout: 0 }),
+};
 
 const DEFAULT_COMPARE_TIMEOUT_MS = 600_000;
 /** Matches worker `DOCUVATE_EXTRACT_TIMEOUT_SECONDS` (900s) so a hung `/extract` cannot run forever. */
@@ -93,6 +103,7 @@ export async function fetchWorkerJson(
   try {
     response = await fetch(url, {
       ...init,
+      ...withoutAnswerLimit,
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
