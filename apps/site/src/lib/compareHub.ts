@@ -25,7 +25,7 @@ export const HUB_SOURCES: HubSource[] = [
   { label: 'Docuvate: Stand und Ausblick', url: 'https://docuvate.de/docs/ausblick' },
   { label: 'Docuvate: Automationen', url: 'https://docuvate.de/docs/automationen' },
   { label: 'Docuvate: Fristen', url: 'https://docuvate.de/docs/fristen' },
-  { label: 'Docuvate: Quellcode', url: 'https://github.com/Docuvate/docuvate' },
+  { label: 'Docuvate: Quellcode und Lizenz', url: 'https://github.com/Docuvate/docuvate' },
   { label: 'DocuWare: Cloud', url: 'https://start.docuware.com/de/docuware-cloud' },
   { label: 'DocuWare: Preise', url: 'https://start.docuware.com/faq/docuware-pricing' },
   { label: 'DocuWare: Funktionen', url: 'https://start.docuware.com/en-gb/features-and-capabilities' },
@@ -119,7 +119,7 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Freigabe durch bestimmte Personen', en: 'Approval by named people' },
       cells: [
-        c('n', 'Fragt nach, weist aber niemandem zu', 'Asks, but cannot assign anyone', 3),
+        c('p', 'Fragt nach, Zuweisung an Personen nicht genannt', 'Asks, assignment to people not mentioned', 3),
         c('y', 'Mehrstufig, mit Vertretung', 'Multi-step, with deputies', 8),
         c('y', 'Als Aufgabe im Team', 'As a task in the team', 12),
         c('p', 'Mit einem Zusatzmodul', 'With an add-on module', 14),
@@ -128,19 +128,19 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Rechte je Bereich', en: 'Rights per area' },
       cells: [
-        c('n', 'Alle im Arbeitsbereich sehen alles', 'Everyone in the workspace sees everything', 5),
+        c('u', 'Nicht belegt', 'Not verified', 5),
         c('y', 'Ja', 'Yes', 8),
         c('y', 'Je Space', 'Per space', 12),
-        c('y', 'Ja', 'Yes', 14),
+        c('y', 'Zugriffsberechtigungen vergeben', 'Access rights can be assigned', 14),
       ],
     },
     {
       topic: { de: 'Zusage zur GoBD', en: 'GoBD statement' },
       cells: [
-        c('n', 'Keine Zusage', 'No statement', 2),
+        c('u', 'Keine Zusage gefunden', 'No statement found', 1, 2),
         c('y', 'Laut Hersteller', 'According to the vendor', 8),
         c('y', 'Laut Hersteller', 'According to the vendor', 11),
-        c('y', 'Laut Hersteller', 'According to the vendor', 14),
+        c('y', 'GoBD- und DSGVO-konform laut Hersteller', 'GoBD and GDPR compliant according to the vendor', 14),
       ],
     },
     {
@@ -155,7 +155,7 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'App fürs Handy', en: 'Phone app' },
       cells: [
-        c('n', 'Läuft im Browser', 'Runs in the browser', 5),
+        c('n', 'Läuft im Browser', 'Runs in the browser', 1),
         c('y', 'Ja', 'Yes', 10),
         c('y', 'Ja', 'Yes', 12),
         c('p', 'Zugriff per Smartphone', 'Access from a smartphone', 14),
@@ -172,8 +172,8 @@ export const HUB_OPEN_SOURCE: HubTable = {
     en: 'For anyone who wants to run the archive on their own server.',
   },
   date: {
-    de: 'Daten abgerufen am 29.12.2026 (Paperless-ngx: Stand 05.11.2026), Docuvate-Spalte am 29.12.2026',
-    en: 'Data retrieved on 29 Dec 2026 (Paperless-ngx: as of 5 Nov 2026), Docuvate column on 29 Dec 2026',
+    de: 'Daten abgerufen am 29.12.2026 (Paperless-ngx und Mayan EDMS: Stand 05.11.2026 bzw. unbestätigt)',
+    en: 'Data retrieved on 29 Dec 2026 (Paperless-ngx and Mayan EDMS: as of 5 Nov 2026 or not verified)',
   },
   columns: ['Docuvate', 'Paperless-ngx', 'Papra', 'Mayan EDMS'],
   pages: [{ label: 'Docuvate und Paperless-ngx', href: 'paperless-ngx' }],
@@ -193,7 +193,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         c('p', 'Quellcode einsehbar, aber kein Open Source (Sustainable Use License)', 'Source visible, but not open source (Sustainable Use License)', 5),
         c('y', 'Open Source, GPL-3.0', 'Open source, GPL-3.0', 16),
         c('y', 'Open Source, AGPL-3.0', 'Open source, AGPL-3.0', 18),
-        c('y', 'Open Source, GPL-2.0', 'Open source, GPL-2.0', 20),
+        c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
@@ -209,7 +209,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
       topic: { de: 'Cloud vom Hersteller', en: 'Vendor cloud' },
       cells: [
         c('p', 'Closed Beta, auf Einladung', 'Closed beta, by invitation', 1),
-        c('n', 'Nein', 'No', 16),
+        c('u', 'Nicht belegt', 'Not verified', 16),
         c('y', 'Kostenlos, Plus ab 7,50 $ im Monat bei Jahresabo', 'Free, Plus from 7.50 USD per month on an annual plan', 19),
         c('n', 'Nein, nur selbst betreiben', 'No, self-hosting only', 20),
       ],
@@ -217,19 +217,19 @@ export const HUB_OPEN_SOURCE: HubTable = {
     {
       topic: { de: 'Liest Betrag, Datum und Absender', en: 'Reads amount, date and sender' },
       cells: [
-        c('y', 'Ohne Sprachmodell', 'Without a language model', 1),
-        c('p', 'Eigene Felder, Werte von Hand', 'Custom fields, values entered by hand', 17),
-        c('p', 'Eigene Felder, Erkennung nicht belegt', 'Custom fields, extraction not verified', 18),
-        c('p', 'Metadaten je Dokumenttyp, Extraktion mit Sprachmodell', 'Metadata per document type, extraction with a language model', 21),
+        c('y', 'Ohne Sprachmodell, Werte bestätigen Sie', 'Without a language model, you confirm the values', 1),
+        c('p', 'Eigene Felder, Werte von Hand oder per Vorlage', 'Custom fields, values by hand or via template', 17),
+        c('u', 'Nicht belegt', 'Not verified', 18),
+        c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
       topic: { de: 'Schlägt Labels vor', en: 'Suggests labels' },
       cells: [
-        c('y', 'Ja', 'Yes', 1),
+        c('y', 'Ja, Vorschläge werden bestätigt', 'Yes, suggestions are confirmed by you', 1),
         c('y', 'Lernt aus dem Archiv', 'Learns from the archive', 17),
-        c('y', 'Nach Regeln oder mit Sprachmodell', 'By rules or with a language model', 18),
-        c('p', 'Mit Sprachmodell', 'With a language model', 21),
+        c('y', 'Nach Regeln, optional mit Sprachmodell', 'By rules, optionally with a language model', 18),
+        c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
@@ -238,7 +238,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         c('n', 'Nein', 'No', 5),
         c('y', 'Optional, mit Sprachmodell', 'Optional, with a language model', 17),
         c('u', 'Nicht belegt', 'Not verified', 18),
-        c('u', 'Nicht belegt', 'Not verified', 21),
+        c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
@@ -247,25 +247,25 @@ export const HUB_OPEN_SOURCE: HubTable = {
         c('p', 'Automationen, noch ohne Freigabe durch Personen', 'Automations, without approval by named people yet', 3),
         c('y', 'Auslöser und Aktionen', 'Triggers and actions', 17),
         c('p', 'Regeln für Tags', 'Rules for tags', 18),
-        c('y', 'Workflow-Engine mit Zuständen und Übergängen', 'Workflow engine with states and transitions', 21),
+        c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
       topic: { de: 'Rechte je Dokument', en: 'Rights per document' },
       cells: [
-        c('n', 'Alle im Arbeitsbereich sehen alles', 'Everyone in the workspace sees everything', 5),
-        c('y', 'Ja', 'Yes', 17),
-        c('p', 'Rollen je Organisation', 'Roles per organisation', 18),
-        c('y', 'Ja', 'Yes', 21),
+        c('u', 'Nicht belegt', 'Not verified', 5),
+        c('y', 'Ja, je Objekt', 'Yes, per object', 17),
+        c('u', 'Nicht belegt', 'Not verified', 18),
+        c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
       topic: { de: 'App fürs Handy', en: 'Phone app' },
       cells: [
         c('n', 'Läuft im Browser', 'Runs in the browser', 5),
-        c('p', 'Apps aus der Community', 'Apps from the community', 16),
-        c('y', 'Ja', 'Yes', 18),
-        c('u', 'Nicht belegt', 'Not verified', 21),
+        c('p', 'Mobile Geräte werden unterstützt, keine eigene App', 'Mobile devices are supported, no own app', 17),
+        c('n', 'Noch nicht, geplant', 'Not yet, planned', 18),
+        c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
   ],
