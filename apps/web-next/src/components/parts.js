@@ -39,7 +39,7 @@ export const Toast = ({
 /** A short word attached to something, such as a label. `c`: its colour, `remove`: takes it off. */
 export const Tag = ({ c, remove, removeLabel = 'Entfernen', children }) =>
   html`<span class="tagc"
-    >${c && html`<${Dot} c=${c} />`}${children}${
+    >${c && html`<${Dot} c=${c} />`}<span>${children}</span>${
       remove &&
       html`<button type="button" aria-label=${removeLabel} onClick=${remove}>
         <${Icon} n="x" s=${14} />

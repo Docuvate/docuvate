@@ -25,6 +25,21 @@ export const Labels = {
     return html`<div class="chips"><${Tag} c="var(--dv-color-label-preset-blue)">${t('Steuer', 'Tax')}</${Tag}><${Tag} c="var(--dv-color-label-preset-emerald)">${t('Haus und Garten', 'House and garden')}</${Tag}><${Tag}>${t('Ohne Farbe', 'No colour')}</${Tag}></div>`;
   },
 };
+/** As in the list of documents: labels go onto the next line, one that is too long is shortened. */
+export const Narrow = {
+  parameters: { text: { de: ['In einer schmalen Spalte'], en: ['In a narrow column'] } },
+  render: (_, context) => {
+    const t = words(context);
+    return html`<div class="c-l" style=${{ width: 150 }}><${Tag} c="var(--dv-color-label-preset-blue)">${t('Rechnung', 'Invoice')}</${Tag}><${Tag} c="var(--dv-color-label-preset-emerald)">${t('Wohnen', 'Housing')}</${Tag}><${Tag} c="var(--dv-color-label-preset-blue)">${t('Nebenkostenabrechnung der Hausverwaltung', 'Service charge statement of the property manager')}</${Tag}></div>`;
+  },
+  play: async ({ canvasElement }) => {
+    const column = canvasElement.querySelector('.c-l').getBoundingClientRect();
+    for (const tag of canvasElement.querySelectorAll('.tagc')) {
+      await expect(tag.scrollWidth).toBeLessThanOrEqual(tag.clientWidth);
+      await expect(tag.getBoundingClientRect().right).toBeLessThanOrEqual(column.right);
+    }
+  },
+};
 export const Removable = {
   parameters: { text: { de: ['Zum Entfernen'], en: ['Removable'] } },
   render: (_, context) => html`<${RemoveDemo} key=${context.globals.locale} t=${words(context)} />`,
