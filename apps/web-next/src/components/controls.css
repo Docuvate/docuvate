@@ -145,8 +145,15 @@
   padding: 0 var(--dv-space-xs);
   border: var(--dv-border-width-hairline) solid var(--dv-color-border);
   border-radius: var(--dv-radius-sm);
+  max-width: 100%;
   font-size: var(--dv-font-size-compact);
   white-space: nowrap;
+}
+/* A label longer than its place ends with an ellipsis instead of running into the next one. */
+.tagc > span:last-of-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tagc button {
   border: 0;

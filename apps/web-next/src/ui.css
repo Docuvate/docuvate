@@ -798,7 +798,7 @@ label.row {
   bottom: 12px;
 }
 .corner .msg {
-  right: 72px;
+  right: 92px;
   left: 24px;
   display: flex;
   justify-content: center;
@@ -852,37 +852,38 @@ label.row {
 .masc {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
   padding: 0;
   border: 0;
-  border-radius: var(--dv-radius-surface);
-  background: none;
+  border-radius: 50%;
+  background: var(--dv-color-accent-fill);
+  box-shadow: var(--dv-elevation-3);
 }
 .masc:hover,
 .masc[aria-expanded='true'] {
-  background: var(--dv-color-bg-overlay);
+  background: var(--dv-color-accent-fill-hover);
 }
 .masc img {
-  height: var(--dv-control-touch-target);
+  height: 48px;
 }
 .corner .hint {
-  right: 72px;
-  bottom: 16px;
+  right: 92px;
+  bottom: 24px;
   display: flex;
   align-items: center;
   gap: var(--dv-space-2xs);
   padding: var(--dv-space-2xs) var(--dv-space-2xs) var(--dv-space-2xs) var(--dv-space-sm);
   color: var(--dv-color-text-muted);
   width: max-content;
-  max-width: min(520px, calc(100vw - 88px));
+  max-width: min(520px, calc(100vw - 108px));
 }
 .corner .hint .lnk,
 .corner .hint .icon {
   flex: none;
 }
 .corner .talk {
-  bottom: 68px;
+  bottom: 88px;
   width: 360px;
   max-width: calc(100vw - 32px);
   padding: var(--dv-space-md);
@@ -930,7 +931,7 @@ label.row {
 .main .pad,
 .main .qa-r,
 .main .se > :last-child {
-  padding-bottom: var(--dv-space-3xl);
+  padding-bottom: calc(var(--dv-space-3xl) + var(--dv-space-lg));
 }
 .main .status {
   padding-right: calc(var(--dv-space-2xl) + var(--dv-space-sm));
@@ -940,6 +941,13 @@ label.row {
   bottom: 0;
   width: 36px;
   height: 30px;
+  border-radius: var(--dv-radius-surface);
+  background: none;
+  box-shadow: none;
+}
+.ed ~ .corner > .masc:hover,
+.ed ~ .corner > .masc[aria-expanded='true'] {
+  background: var(--dv-color-bg-overlay);
 }
 .ed ~ .corner > .masc img {
   height: 28px;
@@ -1755,7 +1763,7 @@ label.row {
 .li {
   display: grid;
   grid-template-columns:
-    18px minmax(180px, 1fr) minmax(0, 150px) 86px 104px minmax(120px, 210px)
+    18px minmax(180px, 1fr) minmax(0, 210px) 86px 104px minmax(120px, 150px)
     32px;
   gap: var(--dv-space-sm);
   align-items: center;
@@ -1804,10 +1812,12 @@ label.row {
 .li > a small {
   color: var(--dv-color-text-subtle);
 }
+/* Every label stays readable: what does not fit next to the others goes onto the next line. */
 .c-l {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--dv-space-2xs);
-  overflow: hidden;
+  min-width: 0;
 }
 .c-a {
   text-align: right;
