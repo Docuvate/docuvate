@@ -2924,6 +2924,9 @@ button.schc:hover {
   color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-compact);
 }
+.lb .from {
+  margin-top: var(--dv-space-2xs);
+}
 /* Grows with its text, so a long meaning is never cut off. */
 .lb-d textarea {
   display: block;

@@ -4,7 +4,7 @@
 import { Fragment, useState } from 'react';
 
 import { Btn, Dialog, Empty, Field, Head, Menu, Page } from '../components/kit.js';
-import { ListBar, NoHits, Tag } from '../components/parts.js';
+import { FromMarket, ListBar, NoHits, Tag } from '../components/parts.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { matches, plural } from '../lib/values.js';
@@ -57,7 +57,7 @@ export function LabelsScreen() {
   const card = (t) => {
     const s = schemaFor(t);
     return html`<div key=${t.id} class="box schc">
-      <span class="tc-h"><span class="tc-n"><${Tag} c=${colorOf(t)}>${t.name}</${Tag}></span>${menu(t)}</span>
+      <span class="tc-h"><span class="tc-n"><${Tag} c=${colorOf(t)}>${t.name}</${Tag}> ${t.catalog ? html`<${FromMarket} />` : null}</span>${menu(t)}</span>
       <span>${t.description || html`<span class="soft">Noch keine Bedeutung</span>`}</span>
       <span class="soft num"
         ><a href=${BASE + 'documents/label/' + t.id}>${plural(used(t), 'Dokument', 'Dokumente')}</a
@@ -69,7 +69,7 @@ export function LabelsScreen() {
     const s = schemaFor(t);
     return html`<tr key=${t.id}>
       <td>
-        <${Tag} c=${colorOf(t)}>${t.name}</${Tag}>
+        <${Tag} c=${colorOf(t)}>${t.name}</${Tag}>${t.catalog ? html`<div class="from"><${FromMarket} /></div>` : null}
       </td>
       <td class="lb-d">
         <textarea
@@ -94,7 +94,7 @@ export function LabelsScreen() {
       <td>${menu(t)}</td>
     </tr>`;
   };
-  return html`<${Page} crumbs=${[{ t: 'Labels' }]}><${Head} title="Labels" text="Labels ordnen Dokumente und können Schemas zuweisen. Die Beschreibung sagt Docuvate, wofür ein Label steht; danach lernt es aus Ihren Bestätigungen."><${Btn} icon="store" onClick=${() => nav('marketplace/labels')}>Label-Sets</${Btn}><${Btn} kind="primary" icon="plus" onClick=${() => setEdit({})}>Label</${Btn}></${Head}>
+  return html`<${Page} crumbs=${[{ t: 'Labels' }]}><${Head} title="Labels" text="Labels ordnen Dokumente und können Schemas zuweisen. Die Beschreibung sagt Docuvate, wofür ein Label steht; danach lernt es aus Ihren Bestätigungen."><${Btn} kind="primary" icon="plus" onClick=${() => setEdit({})}>Label</${Btn}></${Head}>
     ${
       labels.length
         ? html`<${ListBar}

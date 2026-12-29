@@ -13,7 +13,7 @@ import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
 import { ExtSection, useExtSections } from '../components/extSection.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, IconBtn, IconPick, Menu, Page, Switch } from '../components/kit.js';
-import { Bar, ListBar, NoHits, Note, Tag } from '../components/parts.js';
+import { Bar, FromMarket, ListBar, NoHits, Note, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { Topbar } from '../components/shell.js';
 import { confTone } from '../components/ui.js';
@@ -132,7 +132,7 @@ export function SchemaLibrary({ sub }) {
         ><span class="ic"><${Icon} n=${s.icon} s=${18} /></span
         ><span class="tc-n"
           ><a href=${BASE + 'schema/' + s.id}><b>${s.name}</b></a
-          ><small>${state(s)}</small></span
+          ><small>${state(s)} ${s.catalog ? html`<${FromMarket} />` : null}</small></span
         >${menu(s)}</span
       ><span>${s.desc}</span><span class="soft num">${figures(s)}</span>
     </div>`;
@@ -140,11 +140,12 @@ export function SchemaLibrary({ sub }) {
     html`<div key=${s.id} class="row">
       <span class="ic"><${Icon} n=${s.icon} s=${18} /></span>
       <a href=${BASE + 'schema/' + s.id}
-        ><b>${s.name}</b>${s.desc ? html`<small>${s.desc}</small>` : null}</a
+        ><b>${s.name} ${s.catalog ? html`<${FromMarket} />` : null}</b
+        >${s.desc ? html`<small>${s.desc}</small>` : null}</a
       >
       <small class="num more r">${state(s)}<br />${figures(s)}</small>${menu(s)}
     </div>`;
-  return html`<${Page} crumbs=${[{ t: 'Schemas' }]}><${Head} title="Schemas" text="Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft."><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${importFile} /></label><${Btn} icon="store" onClick=${() => nav('marketplace')}>Marktplatz</${Btn}><${Btn} kind="primary" icon="plus" onClick=${() => setNewOpen(true)}>Neues Schema</${Btn}></${Head}>
+  return html`<${Page} crumbs=${[{ t: 'Schemas' }]}><${Head} title="Schemas" text="Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft."><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${importFile} /></label><${Btn} kind="primary" icon="plus" onClick=${() => setNewOpen(true)}>Neues Schema</${Btn}></${Head}>
     ${S.schemas.length ? null : html`<${Empty} icon="blocks" title="Noch kein Schema"><p>Beginnen Sie mit einem fertigen Schema aus dem Marktplatz, etwa für Rechnungen oder Verträge.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace')}>Zum Marktplatz</${Btn}></${Empty}>`}
     ${
       S.schemas.length

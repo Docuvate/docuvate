@@ -3,7 +3,7 @@
 /* Building blocks that inform and sort: notice, message, tag, progress, search, filter, list bar, tabs, drop zone. */
 import { Fragment, useRef } from 'react';
 import { Icon, html } from '../lib/html.js';
-import { Btn, Dot, Empty, IconBtn, Seg } from './kit.js';
+import { Badge, Btn, Dot, Empty, IconBtn, Seg } from './kit.js';
 
 /** Something to know at this place. `tone`: warn or err; neutral without one. `acts`: buttons on the right. */
 export const Note = ({ tone, icon, acts, children, ...p }) =>
@@ -68,6 +68,10 @@ export const Filter = ({ items, value, set, label }) =>
   html`<div class="chips" role="group" aria-label=${label}>
     ${items.map(([id, name]) => html`<button type="button" key=${id} class="fchip" aria-pressed=${[].concat(value).includes(id)} onClick=${() => set(id)}>${name}</button>`)}
   </div>`;
+
+/** On a schema or label that was taken over from the marketplace. */
+export const FromMarket = () =>
+  html`<${Badge} title="Aus dem Marktplatz übernommen">Marktplatz</${Badge}>`;
 
 /** Above a list that shows as cards or as rows: search, filters as `children`, the view on the right. */
 export const ListBar = ({
