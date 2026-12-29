@@ -185,11 +185,11 @@ export function useWorkspace(workspace, onSignedOut) {
         showToast('Gespeichert.');
       });
     },
-    /** Remembers the view for this person. Shown at once; the server keeps it for other devices. */
-    keepDocumentsView(view) {
-      if (view === settings.documentsView) return undefined;
-      setSettings((s) => ({ ...s, documentsView: view }));
-      return guard(() => Api.patchSettings({ documentsView: view }));
+    /** Remembers a view for this person. Shown at once; the server keeps it for other devices. */
+    keepView(patch) {
+      if (Object.keys(patch).every((key) => patch[key] === settings[key])) return undefined;
+      setSettings((s) => ({ ...s, ...patch }));
+      return guard(() => Api.patchSettings(patch));
     },
     async copy(text, what = 'Text') {
       try {

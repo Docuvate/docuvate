@@ -5,6 +5,15 @@
 
 import { parseDateValue } from '@docuvate/contracts';
 
+/** Whether every word of a search stands somewhere in the texts. An empty search finds everything. */
+export function matches(q, ...texts) {
+  const text = texts.join(' ').toLowerCase();
+  return q
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
 const utc = (iso) => new Date(iso + 'T00:00:00Z');
 const isoOf = (d) => d.toISOString().slice(0, 10);
 /** Today where the person is, not in UTC. */

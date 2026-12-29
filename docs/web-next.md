@@ -22,7 +22,7 @@ automations and agents take over recurring work.
 | Aufgaben | one queue: questions of automations, results of agents, unreadable files, duplicates, unknown kinds, single values |
 | Automationen | list, page with parameters and history, builder with preview, ready-made ones; rules shared with the API (`@docuvate/contracts`, ADR 015) |
 | Agenten | the person's own programs over MCP, each with key, rights and scope (`docs/mcp.md`) |
-| Struktur | schemas, labels, connectors, marketplace (a rejected submission shows its reason and can be sent again) |
+| Struktur | schemas, labels and connectors, each with a search and as cards or list, connectors also by direction (kept per person: `labelsView`, `schemasView`, `connectorsView`, `connectorSides` in `/settings`); marketplace (a rejected submission shows its reason and can be sent again) |
 | Editor | unchanged ribbon and geometry tools; typed values are checked before they are saved |
 
 Code: `state/model.js` derives everything shown (pure, tested), `state/useWorkspace.js` holds the

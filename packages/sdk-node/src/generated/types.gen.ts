@@ -1641,6 +1641,10 @@ export type UpdateUserSettingsRequestDto = {
     themePreference?: 'light' | 'dark' | 'system';
     locale?: 'de' | 'en';
     documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
+    labelsView?: 'cards' | 'list';
+    schemasView?: 'cards' | 'list';
+    connectorsView?: 'cards' | 'list';
+    connectorSides?: Array<'source' | 'sink'>;
     setupSeen?: boolean;
 };
 
@@ -1661,6 +1665,10 @@ export type UserSettingsResponseDto = {
     themePreference?: 'system' | 'light' | 'dark';
     locale?: 'de' | 'en';
     documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
+    labelsView?: 'list' | 'cards';
+    schemasView?: 'list' | 'cards';
+    connectorsView?: 'list' | 'cards';
+    connectorSides?: Array<'source' | 'sink'>;
     setupSeen?: boolean;
 };
 

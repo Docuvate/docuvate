@@ -13,14 +13,14 @@ import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
 import { ExtSection, useExtSections } from '../components/extSection.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, IconBtn, IconPick, Menu, Page, Switch } from '../components/kit.js';
-import { Bar, Note, Tag } from '../components/parts.js';
+import { Bar, ListBar, NoHits, Note, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { Topbar } from '../components/shell.js';
 import { confTone } from '../components/ui.js';
 import { fmtDate, pct } from '../lib/format.js';
 import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
-import { plural } from '../lib/values.js';
+import { matches, plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { FIELD_TYPES, sf, typeOf } from '../state/fieldTypes.js';
 import { SCHEMAS, SCHEMA_ICONS } from '../state/workspace.js';
@@ -54,6 +54,9 @@ export function SchemaLibrary({ sub }) {
   const { S, A } = useApp();
   const [newOpen, setNewOpen] = useState(sub === 'new');
   const [catalog, setCatalog] = useState(null);
+  const [q, setQ] = useState('');
+  const list = S.schemas.filter((s) => matches(q, s.name, s.desc, ...s.fields.map((f) => f.name)));
+  const view = S.settings.schemasView ?? 'cards';
   useEffect(() => {
     if (newOpen && !catalog)
       loadMarketplace()
@@ -103,40 +106,66 @@ export function SchemaLibrary({ sub }) {
     close();
     return A.newSchema(...args);
   };
+  const state = (s) => (s.active ? `Version ${s.version} aktiv` : 'Entwurf, noch nicht aktiv');
+  const figures = (s) =>
+    `${plural(s.fields.length, 'Feld', 'Felder')} · ${plural(S.docs.filter((d) => d.schema === s.id).length, 'Dokument', 'Dokumente')}${s.quality == null ? '' : ` · ${pct(s.quality)} richtig gelesen`}`;
+  const menu = (s) =>
+    html`<${Menu}
+      label=${'Aktionen für ' + s.name}
+      items=${[
+        { t: 'Bearbeiten', icon: 'pencil', run: () => nav('schema/' + s.id) },
+        s.active && { t: 'Daten zeigen', icon: 'table-2', run: () => nav('data/' + s.id) },
+        {
+          t: 'Duplizieren',
+          icon: 'copy',
+          run: async () => {
+            const id = await A.newSchema(s.name, s.icon, s);
+            if (id) nav('schema/' + id);
+          },
+        },
+        { t: 'Löschen …', icon: 'trash-2', red: true, run: () => askDeleteSchema(S, A, s) },
+      ]}
+    />`;
+  const card = (s) =>
+    html`<div key=${s.id} class="box schc">
+      <span class="tc-h"
+        ><span class="ic"><${Icon} n=${s.icon} s=${18} /></span
+        ><span class="tc-n"
+          ><a href=${BASE + 'schema/' + s.id}><b>${s.name}</b></a
+          ><small>${state(s)}</small></span
+        >${menu(s)}</span
+      ><span>${s.desc}</span><span class="soft num">${figures(s)}</span>
+    </div>`;
+  const row = (s) =>
+    html`<div key=${s.id} class="row">
+      <span class="ic"><${Icon} n=${s.icon} s=${18} /></span>
+      <a href=${BASE + 'schema/' + s.id}
+        ><b>${s.name}</b>${s.desc ? html`<small>${s.desc}</small>` : null}</a
+      >
+      <small class="num more r">${state(s)}<br />${figures(s)}</small>${menu(s)}
+    </div>`;
   return html`<${Page} crumbs=${[{ t: 'Schemas' }]}><${Head} title="Schemas" text="Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft."><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${importFile} /></label><${Btn} icon="store" onClick=${() => nav('marketplace')}>Marktplatz</${Btn}><${Btn} kind="primary" icon="plus" onClick=${() => setNewOpen(true)}>Neues Schema</${Btn}></${Head}>
     ${S.schemas.length ? null : html`<${Empty} icon="blocks" title="Noch kein Schema"><p>Beginnen Sie mit einem fertigen Schema aus dem Marktplatz, etwa für Rechnungen oder Verträge.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace')}>Zum Marktplatz</${Btn}></${Empty}>`}
-    <div class="tgrid">${S.schemas.map((s) => {
-      const n = S.docs.filter((d) => d.schema === s.id).length;
-      return html`<div key=${s.id} class="box schc">
-        <span class="tc-h"
-          ><span class="ic"><${Icon} n=${s.icon} s=${18} /></span
-          ><span class="tc-n"
-            ><a href=${BASE + 'schema/' + s.id}><b>${s.name}</b></a
-            ><small
-              >${s.active ? `Version ${s.version} aktiv` : 'Entwurf, noch nicht aktiv'}</small
-            ></span
-          ><${Menu}
-            label=${'Aktionen für ' + s.name}
-            items=${[
-              { t: 'Bearbeiten', icon: 'pencil', run: () => nav('schema/' + s.id) },
-              s.active && { t: 'Daten zeigen', icon: 'table-2', run: () => nav('data/' + s.id) },
-              {
-                t: 'Duplizieren',
-                icon: 'copy',
-                run: async () => {
-                  const id = await A.newSchema(s.name, s.icon, s);
-                  if (id) nav('schema/' + id);
-                },
-              },
-              { t: 'Löschen …', icon: 'trash-2', red: true, run: () => askDeleteSchema(S, A, s) },
-            ]} /></span
-        ><span>${s.desc}</span
-        ><span class="soft num"
-          >${plural(s.fields.length, 'Feld', 'Felder')} ·
-          ${plural(n, 'Dokument', 'Dokumente')}${s.quality == null ? '' : ` · ${pct(s.quality)} richtig gelesen`}</span
-        >
-      </div>`;
-    })}</div>
+    ${
+      S.schemas.length
+        ? html`<${ListBar}
+            label="Schemas durchsuchen"
+            q=${q}
+            setQ=${setQ}
+            view=${view}
+            setView=${(v) => A.keepView({ schemasView: v })}
+          />`
+        : null
+    }
+    ${
+      S.schemas.length && !list.length
+        ? html`<${NoHits} text="Kein Schema passt zur Suche." reset=${() => setQ('')} />`
+        : view === 'cards'
+          ? html`<div class="tgrid">${list.map(card)}</div>`
+          : list.length
+            ? html`<div class="rows ents box0">${list.map(row)}</div>`
+            : null
+    }
     ${
       newOpen
         ? html`<${Dialog} title="Neues Schema" onClose=${close}><div class="picks">

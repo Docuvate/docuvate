@@ -1848,7 +1848,8 @@ label.row {
   text-decoration: underline;
 }
 th.r,
-td.r {
+td.r,
+.row > .r {
   text-align: right;
 }
 .ck {
@@ -2747,6 +2748,19 @@ body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
     .rows > .row > a {
       flex: 1 1 170px;
     }
+    .table .lb .lb-d {
+      min-width: 200px;
+    }
+    /* Symbol, name and menu in one line; what else a row holds stands below the name. */
+    .ents > .row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--dv-space-2xs) var(--dv-space-sm);
+    }
+    .ents > .row > .more {
+      grid-area: 2 / 2;
+      text-align: left;
+    }
     .tight > .row > a {
       flex-basis: 100px !important;
     }
@@ -2899,6 +2913,12 @@ button.schc:hover {
   gap: var(--dv-space-md);
   color: var(--dv-color-text-muted);
   font-size: var(--dv-font-size-compact);
+}
+/* Grows with its text, so a long meaning is never cut off. */
+.lb-d textarea {
+  display: block;
+  field-sizing: content;
+  resize: none;
 }
 .lb .lb-d {
   width: 100%;

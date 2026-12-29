@@ -4,18 +4,28 @@ import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 
 import type {
+  ListPreferences,
   UserPreferencesEntity,
   UserPreferencesRepository,
 } from '../../../shared/domain/ports.js';
 import { parseOptionalString, requireRecord } from '../../../shared/domain/row-parse.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
-import { type DocumentsView, isDocumentsView } from '../domain/ui-preferences.js';
+import {
+  CONNECTOR_SIDES,
+  type DocumentsView,
+  isDocumentsView,
+  isListView,
+} from '../domain/ui-preferences.js';
 
 function parseRequiredLabelIds(raw: unknown): string[] {
   if (Array.isArray(raw)) {
     return raw.filter((id): id is string => typeof id === 'string' && id.length > 0);
   }
   return [];
+}
+
+function parseConnectorSides(raw: unknown): ListPreferences['connectorSides'] {
+  return Array.isArray(raw) ? CONNECTOR_SIDES.filter((side) => raw.includes(side)) : null;
 }
 
 function mapRow(row: Record<string, unknown>): UserPreferencesEntity {
@@ -43,6 +53,10 @@ function mapRow(row: Record<string, unknown>): UserPreferencesEntity {
         : 'system',
     locale: row.locale === 'de' || row.locale === 'en' ? row.locale : null,
     documentsView: isDocumentsView(row.documents_view) ? row.documents_view : null,
+    labelsView: isListView(row.labels_view) ? row.labels_view : null,
+    schemasView: isListView(row.schemas_view) ? row.schemas_view : null,
+    connectorsView: isListView(row.connectors_view) ? row.connectors_view : null,
+    connectorSides: parseConnectorSides(row.connector_sides),
     setupSeen: row.setup_seen === true,
     updatedAt: new Date(String(row.updated_at)),
   };
@@ -59,6 +73,10 @@ const DEFAULTS: Omit<UserPreferencesEntity, 'userId'> = {
   themePreference: 'system',
   locale: null,
   documentsView: null,
+  labelsView: null,
+  schemasView: null,
+  connectorsView: null,
+  connectorSides: null,
   setupSeen: false,
   updatedAt: new Date(0),
 };
@@ -193,6 +211,27 @@ export class PgUserPreferencesRepository implements UserPreferencesRepository {
          documents_view = EXCLUDED.documents_view,
          updated_at = now()`,
       [userId, view]
+    );
+  }
+
+  async setListPreferences(userId: string, patch: Partial<ListPreferences>): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO user_preferences AS up
+         (user_id, labels_view, schemas_view, connectors_view, connector_sides)
+       VALUES ($1, $2, $3, $4, $5::text[])
+       ON CONFLICT (user_id) DO UPDATE SET
+         labels_view = COALESCE(EXCLUDED.labels_view, up.labels_view),
+         schemas_view = COALESCE(EXCLUDED.schemas_view, up.schemas_view),
+         connectors_view = COALESCE(EXCLUDED.connectors_view, up.connectors_view),
+         connector_sides = COALESCE(EXCLUDED.connector_sides, up.connector_sides),
+         updated_at = now()`,
+      [
+        userId,
+        patch.labelsView ?? null,
+        patch.schemasView ?? null,
+        patch.connectorsView ?? null,
+        patch.connectorSides ?? null,
+      ]
     );
   }
 

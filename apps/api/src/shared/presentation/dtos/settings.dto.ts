@@ -6,11 +6,23 @@ import type {
   UserSettingsDto,
 } from '@docuvate/contracts';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsIn, IsOptional, IsString, ValidateIf } from 'class-validator';
+import {
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  ValidateIf,
+} from 'class-validator';
 
 import {
+  CONNECTOR_SIDES,
+  type ConnectorSide,
   DOCUMENTS_VIEWS,
   type DocumentsView,
+  LIST_VIEWS,
+  type ListView,
   THEME_PREFERENCES,
   UI_LOCALES,
 } from '../../../modules/settings/domain/ui-preferences.js';
@@ -51,6 +63,24 @@ export class UpdateUserSettingsRequestDto implements UpdateUserSettingsRequest {
   documentsView?: DocumentsView;
 
   @IsOptional()
+  @IsIn(LIST_VIEWS)
+  labelsView?: ListView;
+
+  @IsOptional()
+  @IsIn(LIST_VIEWS)
+  schemasView?: ListView;
+
+  @IsOptional()
+  @IsIn(LIST_VIEWS)
+  connectorsView?: ListView;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(CONNECTOR_SIDES, { each: true })
+  connectorSides?: ConnectorSide[];
+
+  @IsOptional()
   @IsBoolean()
   setupSeen?: boolean;
 }
@@ -77,6 +107,10 @@ export class UserSettingsResponseDto implements UserSettingsDto {
   themePreference?: (typeof THEME_PREFERENCES)[number];
   locale?: (typeof UI_LOCALES)[number] | null;
   documentsView?: DocumentsView | null;
+  labelsView?: ListView | null;
+  schemasView?: ListView | null;
+  connectorsView?: ListView | null;
+  connectorSides?: ConnectorSide[] | null;
   setupSeen?: boolean;
 }
 

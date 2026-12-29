@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **Labels, schemas and connectors show as cards or as a list**, each with a search. Connectors can be narrowed down to incoming, outgoing or both. Docuvate remembers the choice for each person.
 - **Automations from the marketplace remember their template.** The copy belongs to the workspace; when the template has a newer version, its steps can be taken over and the values stay.
 - **Extensions can refuse deletions and add events, actions and templates for automations** ([docs](./docs/extensions.md)).
 - **E-invoices are read, not guessed.** Docuvate takes the data of ZUGFeRD (from version 2), Factur-X and XRechnung (CII and UBL) from the XML, fills the schema fields with it and shows it in the document under „Rechnungsdaten“. XRechnung files can be uploaded as `.xml` and get a page view. The original stays unchanged and can be downloaded from every open document.
@@ -14,6 +15,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Creating an access for a scanner (SFTP) shows its password again, and existing accesses are listed.
 - Automations now look at every document, not only the newest 500 that have not been handled yet.
 - Deleting a document removes every version of its files when the storage bucket keeps versions.
 - An automatic guess for vendor, date or amount no longer displaces the value a schema field already has.

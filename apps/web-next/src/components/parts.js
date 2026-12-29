@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* Building blocks that inform and sort: notice, message, tag, progress, search, filter, tabs, drop zone. */
+/* Building blocks that inform and sort: notice, message, tag, progress, search, filter, list bar, tabs, drop zone. */
 import { Fragment, useRef } from 'react';
 import { Icon, html } from '../lib/html.js';
-import { Btn, Dot, IconBtn } from './kit.js';
+import { Btn, Dot, Empty, IconBtn, Seg } from './kit.js';
 
 /** Something to know at this place. `tone`: warn or err; neutral without one. `acts`: buttons on the right. */
 export const Note = ({ tone, icon, acts, children, ...p }) =>
@@ -68,6 +68,35 @@ export const Filter = ({ items, value, set, label }) =>
   html`<div class="chips" role="group" aria-label=${label}>
     ${items.map(([id, name]) => html`<button type="button" key=${id} class="fchip" aria-pressed=${[].concat(value).includes(id)} onClick=${() => set(id)}>${name}</button>`)}
   </div>`;
+
+/** Above a list that shows as cards or as rows: search, filters as `children`, the view on the right. */
+export const ListBar = ({
+  label,
+  q,
+  setQ,
+  view,
+  setView,
+  viewLabel = 'Ansicht',
+  views = [
+    ['cards', 'Karten'],
+    ['list', 'Liste'],
+  ],
+  children,
+  ...p
+}) =>
+  html`<div class="bar-t">
+    <${Search} ...${p} label=${label} value=${q} set=${setQ} />${children}<span class="grow"></span
+    ><${Seg} label=${viewLabel} value=${view} set=${setView} items=${views} />
+  </div>`;
+
+/** Nothing fits search and filter; one step shows everything again. */
+export const NoHits = ({
+  title = 'Keine Treffer',
+  text,
+  reset,
+  resetLabel = 'Suche zurücksetzen',
+}) =>
+  html`<${Empty} icon="search" title=${title}><p>${text}</p><${Btn} onClick=${reset}>${resetLabel}</${Btn}></${Empty}>`;
 
 /** Parts of one page, each with its own address. `items`: `[id, name, href, count]`. */
 export const Tabs = ({ items, value, label }) =>

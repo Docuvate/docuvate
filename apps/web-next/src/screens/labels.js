@@ -4,10 +4,10 @@
 import { Fragment, useState } from 'react';
 
 import { Btn, Dialog, Empty, Field, Head, Menu, Page } from '../components/kit.js';
-import { Search, Tag } from '../components/parts.js';
+import { ListBar, NoHits, Tag } from '../components/parts.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
-import { plural } from '../lib/values.js';
+import { matches, plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 
 const COLORS = [
@@ -28,10 +28,8 @@ export function LabelsScreen() {
   const [edit, setEdit] = useState(null);
   const [q, setQ] = useState('');
   const labels = S.tags.filter((t) => !t.isInbox);
-  const needle = q.trim().toLowerCase();
-  const list = labels.filter(
-    (t) => !needle || `${t.name} ${t.description ?? ''}`.toLowerCase().includes(needle)
-  );
+  const list = labels.filter((t) => matches(q, t.name, t.description));
+  const view = S.settings.labelsView ?? 'list';
   const used = (t) => S.docs.filter((d) => d.labelIds.includes(t.id)).length;
   const askDelete = (t) => {
     const n = used(t);
@@ -46,56 +44,91 @@ export function LabelsScreen() {
   const saveMeaning = (t, v) => {
     if (v.trim() !== (t.description ?? '')) A.updateLabel(t.id, { description: v.trim() });
   };
+  const schemaFor = (t) => S.schemas.find((x) => x.assign.labelIds.includes(t.id));
+  const menu = (t) =>
+    html`<${Menu}
+      label=${'Aktionen für ' + t.name}
+      items=${[
+        { t: 'Bearbeiten', icon: 'pencil', run: () => setEdit(t) },
+        { t: 'Dokumente zeigen', icon: 'files', run: () => nav('documents/label/' + t.id) },
+        { t: 'Löschen …', icon: 'trash-2', red: true, run: () => askDelete(t) },
+      ]}
+    />`;
+  const card = (t) => {
+    const s = schemaFor(t);
+    return html`<div key=${t.id} class="box schc">
+      <span class="tc-h"><span class="tc-n"><${Tag} c=${colorOf(t)}>${t.name}</${Tag}></span>${menu(t)}</span>
+      <span>${t.description || html`<span class="soft">Noch keine Bedeutung</span>`}</span>
+      <span class="soft num"
+        ><a href=${BASE + 'documents/label/' + t.id}>${plural(used(t), 'Dokument', 'Dokumente')}</a
+        >${s ? html`<${Fragment}> · weist <a href=${`${BASE}schema/${s.id}/assign`}>${s.name}</a> zu</${Fragment}>` : null}</span
+      >
+    </div>`;
+  };
   const row = (t) => {
-    const s = S.schemas.find((x) => x.assign.labelIds.includes(t.id));
+    const s = schemaFor(t);
     return html`<tr key=${t.id}>
       <td>
         <${Tag} c=${colorOf(t)}>${t.name}</${Tag}>
       </td>
       <td class="lb-d">
-        <input
+        <textarea
+          rows="1"
           key=${t.description ?? ''}
           aria-label=${'Bedeutung von ' + t.name}
           placeholder="Wofür steht das Label? z. B. Rechnungen von Handwerkern"
-          maxlength="500"
+          maxLength="500"
           defaultValue=${t.description ?? ''}
           onBlur=${(e) => saveMeaning(t, e.target.value)}
-          onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()}
-        />
+          onKeyDown=${(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            e.target.blur();
+          }}
+        ></textarea>
       </td>
       <td class="r num"><a href=${BASE + 'documents/label/' + t.id}>${used(t)}</a></td>
       <td>
         ${s ? html`<a href=${`${BASE}schema/${s.id}/assign`}>${s.name}</a>` : html`<span class="soft">–</span>`}
       </td>
-      <td>
-        <${Menu}
-          label=${'Aktionen für ' + t.name}
-          items=${[
-            { t: 'Name und Farbe', icon: 'pencil', run: () => setEdit(t) },
-            { t: 'Dokumente zeigen', icon: 'files', run: () => nav('documents/label/' + t.id) },
-            { t: 'Löschen …', icon: 'trash-2', red: true, run: () => askDelete(t) },
-          ]}
-        />
-      </td>
+      <td>${menu(t)}</td>
     </tr>`;
   };
   return html`<${Page} crumbs=${[{ t: 'Labels' }]}><${Head} title="Labels" text="Labels ordnen Dokumente und können Schemas zuweisen. Die Beschreibung sagt Docuvate, wofür ein Label steht; danach lernt es aus Ihren Bestätigungen."><${Btn} icon="store" onClick=${() => nav('marketplace/labels')}>Label-Sets</${Btn}><${Btn} kind="primary" icon="plus" onClick=${() => setEdit({})}>Label</${Btn}></${Head}>
     ${
-      labels.length > 8
-        ? html`<div class="bar-t">
-            <${Search}
-              label="Labels durchsuchen"
-              placeholder="Labels durchsuchen"
-              value=${q}
-              set=${setQ}
-            />
-          </div>`
+      labels.length
+        ? html`<${ListBar}
+            label="Labels durchsuchen"
+            q=${q}
+            setQ=${setQ}
+            view=${view}
+            setView=${(v) => A.keepView({ labelsView: v })}
+          />`
         : null
     }
     ${
-      labels.length
-        ? html`<${Fragment}><div class="table box0" tabIndex="0" role="region" aria-label="Labels"><table class="lb"><thead><tr><th>Label</th><th>Bedeutung</th><th class="r">Dokumente</th><th>Weist Schema zu</th><th><span class="sr">Aktionen</span></th></tr></thead><tbody>${list.map(row)}</tbody></table></div>${list.length ? null : html`<p class="soft">Keine Treffer.</p>`}</${Fragment}>`
-        : html`<${Empty} icon="tags" title="Noch keine Labels"><p>Übernehmen Sie ein fertiges Label-Set oder legen Sie ein eigenes an.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace/labels')}>Label-Sets ansehen</${Btn}></${Empty}>`
+      !labels.length
+        ? html`<${Empty} icon="tags" title="Noch keine Labels"><p>Übernehmen Sie ein fertiges Label-Set oder legen Sie ein eigenes an.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace/labels')}>Label-Sets ansehen</${Btn}></${Empty}>`
+        : !list.length
+          ? html`<${NoHits} text="Kein Label passt zur Suche." reset=${() => setQ('')} />`
+          : view === 'cards'
+            ? html`<div class="tgrid">${list.map(card)}</div>`
+            : html`<div class="table box0" tabindex="0" role="region" aria-label="Labels">
+                <table class="lb">
+                  <thead>
+                    <tr>
+                      <th>Label</th>
+                      <th>Bedeutung</th>
+                      <th class="r">Dokumente</th>
+                      <th>Weist Schema zu</th>
+                      <th><span class="sr">Aktionen</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${list.map(row)}
+                  </tbody>
+                </table>
+              </div>`
     }
     ${edit ? html`<${LabelDialog} t=${edit} onClose=${() => setEdit(null)} />` : null}</${Page}>`;
 }

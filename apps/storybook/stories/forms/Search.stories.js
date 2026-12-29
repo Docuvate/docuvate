@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Filter, Search } from '@docuvate/web-next/src/components/parts.js';
+import { Filter, ListBar, NoHits, Search } from '@docuvate/web-next/src/components/parts.js';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 import { useState } from 'react';
 import { expect } from 'storybook/test';
@@ -59,6 +59,39 @@ function SeveralDemo({ t }) {
     ]}
   />`;
 }
+function ListBarDemo({ t }) {
+  const [q, setQ] = useState('');
+  const [view, setView] = useState('cards');
+  const found = names(t).filter(([, name]) => name.toLowerCase().includes(q.toLowerCase()));
+  const bar = html`<${ListBar}
+    label=${t('Dokumente durchsuchen', 'Search documents')}
+    placeholder=${t('Suchen', 'Search')}
+    q=${q}
+    setQ=${setQ}
+    view=${view}
+    setView=${setView}
+    viewLabel=${t('Ansicht', 'View')}
+    views=${[
+      ['cards', t('Karten', 'Cards')],
+      ['list', t('Liste', 'List')],
+    ]}
+  />`;
+  if (!found.length)
+    return html`<div>
+      ${bar}<${NoHits}
+        title=${t('Keine Treffer', 'Nothing found')}
+        text=${t('Kein Dokument passt zur Suche.', 'No document fits the search.')}
+        reset=${() => setQ('')}
+        resetLabel=${t('Suche zurücksetzen', 'Clear the search')}
+      />
+    </div>`;
+  return html`<div>
+    ${bar}
+    <div class=${view === 'cards' ? 'tgrid' : 'rows box0'}>
+      ${found.map(([, name]) => html`<div key=${name} class=${view === 'cards' ? 'box schc' : 'row'}><b>${name}</b></div>`)}
+    </div>
+  </div>`;
+}
 
 export const SearchAndFilter = {
   parameters: { text: { de: ['Liste durchsuchen'], en: ['Searching a list'] } },
@@ -78,5 +111,21 @@ export const Several = {
     const t = words({ globals });
     await userEvent.click(canvas.getByRole('button', { name: t('Auto', 'Car') }));
     await expect(canvas.getAllByRole('button', { pressed: true })).toHaveLength(2);
+  },
+};
+export const CardsOrList = {
+  parameters: { text: { de: ['Karten oder Liste'], en: ['Cards or list'] } },
+  render: (_, context) => html`<${ListBarDemo} t=${words(context)} />`,
+  play: async ({ canvas, userEvent, globals }) => {
+    const t = words({ globals });
+    await userEvent.click(canvas.getByRole('button', { name: t('Liste', 'List') }));
+    await expect(canvas.getByRole('button', { pressed: true })).toHaveTextContent(
+      t('Liste', 'List')
+    );
+    await userEvent.type(canvas.getByRole('searchbox'), 'xyz');
+    await userEvent.click(
+      canvas.getByRole('button', { name: t('Suche zurücksetzen', 'Clear the search') })
+    );
+    await expect(canvas.getByRole('searchbox')).toHaveValue('');
   },
 };

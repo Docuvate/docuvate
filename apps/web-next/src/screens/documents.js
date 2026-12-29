@@ -23,7 +23,7 @@ export const Views = ({ on, folder }) => {
       label="Ansicht"
       value=${on}
       set=${(v) => {
-        A.keepDocumentsView(v);
+        A.keepView({ documentsView: v });
         nav(to[v]);
       }}
       items=${[

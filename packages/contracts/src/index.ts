@@ -1026,6 +1026,10 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 export type UiLocale = 'de' | 'en';
 /** The views on the documents; the last one a person chose is kept for them. */
 export type DocumentsView = 'list' | 'folders' | 'data' | 'deadlines';
+/** How labels, schemas and connectors are shown; kept for each person. */
+export type ListView = 'cards' | 'list';
+/** A connector fetches documents (source), passes them on (sink), or both. */
+export type ConnectorSide = 'source' | 'sink';
 
 export interface UserSettingsDto {
   preferredExtractorEngine: ExtractorEngineId | string;
@@ -1039,6 +1043,11 @@ export interface UserSettingsDto {
   themePreference?: ThemePreference;
   locale?: UiLocale | null;
   documentsView?: DocumentsView | null;
+  labelsView?: ListView | null;
+  schemasView?: ListView | null;
+  connectorsView?: ListView | null;
+  /** The sides of the connectors this person wants to see; empty or null shows all. */
+  connectorSides?: ConnectorSide[] | null;
   /** Whether this person has finished or skipped the guided set-up. */
   setupSeen?: boolean;
 }
@@ -1052,6 +1061,10 @@ export interface UpdateUserSettingsRequest {
   themePreference?: ThemePreference;
   locale?: UiLocale | null;
   documentsView?: DocumentsView;
+  labelsView?: ListView;
+  schemasView?: ListView;
+  connectorsView?: ListView;
+  connectorSides?: ConnectorSide[];
   setupSeen?: boolean;
 }
 

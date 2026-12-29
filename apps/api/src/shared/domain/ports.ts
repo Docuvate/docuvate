@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type {
   BlockCorrectionOp,
+  ConnectorSide,
   CustomFieldType,
   DocumentListQuery,
   DocumentRegionBlockDto,
@@ -22,6 +23,7 @@ import type {
   LabelAutoAssignPreset,
   LabelSuggestionPreset,
   LayoutToken,
+  ListView,
   MatchingAlgorithm,
   TableCorrectionOp,
 } from '@docuvate/contracts';
@@ -287,7 +289,16 @@ export interface ExtractionPort {
   ): Promise<{ items: ExtractionCompareItem[]; engines: string[] }>;
 }
 
-export interface UserPreferencesEntity {
+/** What one person chose on the pages with labels, schemas and connectors; null until they do. */
+export interface ListPreferences {
+  labelsView: ListView | null;
+  schemasView: ListView | null;
+  connectorsView: ListView | null;
+  /** Shown sides; empty shows all. */
+  connectorSides: ConnectorSide[] | null;
+}
+
+export interface UserPreferencesEntity extends ListPreferences {
   userId: string;
   preferredExtractorEngine: string;
   useArenaWinnerAsDefault: boolean;
@@ -325,6 +336,8 @@ export interface UserPreferencesRepository {
     }
   ): Promise<UserPreferencesEntity>;
   setDocumentsView(userId: string, view: DocumentsView): Promise<void>;
+  /** Only the given ones change. */
+  setListPreferences(userId: string, patch: Partial<ListPreferences>): Promise<void>;
   setSetupSeen(userId: string, seen: boolean): Promise<void>;
   recordArenaRating(input: {
     userId: string;
