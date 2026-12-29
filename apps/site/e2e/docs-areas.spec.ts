@@ -102,7 +102,9 @@ test.describe('docs areas', () => {
       '/en#beta',
     ],
   ] as const) {
-    test(`${path} counts as documentation, is in one language and leads to the waitlist`, async ({ page }) => {
+    test(`${path} counts as documentation, is in one language and leads to the waitlist`, async ({
+      page,
+    }) => {
       await page.goto(path);
       await expect(page).toHaveTitle(title);
       await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText(menu);
