@@ -34,7 +34,13 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - **Felder** always shows every field of the schema (`allFields`), also optional ones without a value. A field without a value is armed by choosing it: the next word clicked or area drawn belongs to it, then the next empty field follows. Without an armed field a clicked word opens a card that asks for the field, likely ones first.
 - What a place reads comes from `GET /documents/:id/layout/tokens` and the box rules of `@docuvate/contracts`, the same the API stores the value with (`editor/marks.js`). A text that does not fit the type of the field is never saved without asking.
 - A drawn table is read at once; its inner lines can be dragged. The API re-reads the cells and keeps those edited by hand.
-- Each tab shows the markings it works on; **Start** and **Struktur** show all.
+- Each tab shows the markings it works on: the fields, on **Tabellen** the tables, on **Struktur** all of them with text blocks in the background.
+
+### One thing at a time
+
+- A document opens for reading, with the tools only after "Bearbeiten". The outline is closed until someone opens it.
+- Everything still open stands in one list, "Zu prüfen" (`editor/review.js` `openRows`, `screens/editor/Review.js`): suggestions of the model, unsure and missing values. After an answer the next row is up and its place is shown. There is no button to accept all suggestions, because some of them are wrong.
+- With the tools the pane on the right follows the tab: **Start** the document, **Felder** the open values, the others the chosen object.
 
 ### Open
 

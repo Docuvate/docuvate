@@ -12,6 +12,7 @@ import { StateBadge } from '../../components/ui.js';
 import { boxOf, dragBox, overlap } from '../../editor/geometry.js';
 import { allFields, misfit, nextEmpty, textIn } from '../../editor/marks.js';
 import { pageText } from '../../editor/objects.js';
+import { openRows } from '../../editor/review.js';
 import {
   dismissObject,
   loadRegions,
@@ -32,10 +33,10 @@ import { SCHEMAS } from '../../state/workspace.js';
 import { FieldList, LabelChips, LabelField, SchemaField } from './fields.js';
 import { Inspector } from './Inspector.js';
 import { InvoiceData } from './InvoiceData.js';
-import { MlSuggestions } from './MlSuggestions.js';
 import { Outline, Thumbs } from './Outline.js';
 import { FieldStrip, Group, RibbonBtn, RibbonSmall, TableTools } from './Ribbon.js';
 import { Resizer } from './Resizer.js';
+import { ReviewList, useSuggestions } from './Review.js';
 import { TableGrid } from './TableGrid.js';
 import { PageWait, useDocumentSource } from './documentSource.js';
 import { exportJson } from './exportJson.js';
@@ -52,8 +53,8 @@ const TABS = [
   ['tables', 'Tabellen'],
   ['structure', 'Struktur'],
 ];
-/* Each tab shows the markings it works on; the others show all. */
-const SHOWS = { fields: 'field', tables: 'table' };
+/* Each tab shows the markings it works on; only the structure is all of them. */
+const SHOWS = { home: 'field', fields: 'field', tables: 'table' };
 const placeOf = (o) => ({ ...boxOf(o), page: o.page });
 
 export function Editor({ docId, focusKey }) {
@@ -181,10 +182,10 @@ export function Editor({ docId, focusKey }) {
     o.manual ? o : { ...o, id: 'm-' + uid(), manual: true, regionId: undefined };
   const [keptTab, setTab] = usePersisted('ed.tab', 'fields');
   const tab = TABS.some(([id]) => id === keptTab) ? keptTab : 'home';
-  // Reading and confirming values needs no tools; the ribbon and structure view come with "Bearbeiten".
-  const [expert, setExpert] = usePersisted('ed.expert', false);
+  // Reading and confirming values needs no tools: every document opens without them.
+  const [expert, setExpert] = useState(false);
   const [ribbonOpen, setRibbonOpen] = usePersisted('ed.ribbon', true);
-  const [leftOpen, setLeftOpen] = usePersisted('ed.left', true);
+  const [leftOpen, setLeftOpen] = usePersisted('ed.outline', false);
   const [rightOpen, setRightOpen] = usePersisted('ed.right', true);
   // Beside both panes a narrow window has no room for the page, so one gives way to the other.
   const narrow = useNarrow(1100);
@@ -213,7 +214,7 @@ export function Editor({ docId, focusKey }) {
   const markRef = useRef(null);
   const reveal = useRef(false); // the chosen marking may lie outside the visible part of the page
   const [drag, setDrag] = useState(null); // { id, box, lines } while a marking or a line is moved
-  const [mlSource, setMlSource] = useState(null); // source box of a suggestion being reviewed
+  const [spot, setSpot] = useState(null); // { page, bbox } the place of the value being reviewed
   const [leftTab, setLeftTab] = useState('outline');
   const sheetRef = useRef(null);
   const viewerRef = useRef(null);
@@ -258,6 +259,35 @@ export function Editor({ docId, focusKey }) {
     reveal.current = false;
     viewerRef.current.querySelector('.ann.sel')?.scrollIntoView({ block: 'nearest' });
   }, [sel, pg]);
+  useEffect(() => {
+    viewerRef.current.querySelector('[data-spot]')?.scrollIntoView({ block: 'nearest' });
+  }, [spot]);
+  useEffect(() => setSpot(null), [sel, docId]);
+  /* ---- values to decide ---- */
+  const {
+    items: proposed,
+    labels,
+    decide,
+  } = useSuggestions(doc.id, doc.state, A.toast, () => A.reload(doc.id));
+  const rows = openRows(fields, proposed, (key) => labels[key] ?? key);
+  const openN = rows.length;
+  const showSpot = (row) => {
+    const o = row && !row.s && allObjs.find((x) => x.type === 'field' && x.key === row.f.key);
+    const at = row?.s ?? (o && { page: o.page, bbox: [o.x, o.y, o.x + o.w, o.y + o.h] });
+    if (at) setPg(at.page);
+    setSpot(at || null);
+  };
+  const answer = ({ f, s }, yes) =>
+    s ? decide(s, yes ? 'accept' : 'reject') : A.decide(doc.id, f.key, yes ? 'confirm' : 'absent');
+  const review = (some) =>
+    some.length
+      ? html`<${ReviewList}
+          rows=${some}
+          decide=${answer}
+          show=${showSpot}
+          open=${({ f }) => openField(f.key)}
+        />`
+      : null;
   /* ---- marking fields ---- */
   const stopTool = () => {
     setTool('select');
@@ -349,6 +379,7 @@ export function Editor({ docId, focusKey }) {
   const goTo = (n) => {
     setPg(n);
     setMark(null);
+    setSpot(null);
     if (!arm) setSel(null);
     setCell(null);
   };
@@ -580,15 +611,14 @@ export function Editor({ docId, focusKey }) {
     ...{ setManual, setSel, setCell, setDrag, setHist, setSaving },
   });
   function nextOpen() {
-    const at = openFields.findIndex((x) => x.key === field?.key);
-    const nx = openFields[(at + 1) % openN];
-    if (nx) openField(nx.key);
+    const open = rows.filter((x) => !x.f.foreign);
+    const at = open.findIndex((x) => x.f.key === field?.key);
+    const nx = open[(at + 1) % open.length];
+    if (nx) openField(nx.f.key);
     else A.toast('Keine offenen Werte mehr in diesem Dokument.');
   }
 
   /* ---- ribbon content ---- */
-  const openFields = doc.fields.filter(needsLook);
-  const openN = openFields.length;
   const tools = html`<${Group} cap="Werkzeug"><${RibbonBtn} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${stopTool} /><${RibbonBtn} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => {
     stopTool();
     setTool('pan');
@@ -632,7 +662,6 @@ export function Editor({ docId, focusKey }) {
       setLeftTab('outline');
     }} /></${Group}>`,
   };
-  const firstOpen = doc.dupOf ? null : openFields[0];
 
   /* ---- marking on the page ---- */
   // While the fields are open every word can be marked at once, without choosing a tool first.
@@ -641,6 +670,7 @@ export function Editor({ docId, focusKey }) {
   const readsWords = tool !== 'draw' || drawType === 'field';
   const markHere = marking && mark?.page === pg ? mark : null;
   const only = !expert || (tool === 'draw' && drawType === 'field') ? 'field' : SHOWS[tab];
+  const settled = doc.fields.filter((f) => !rows.some((x) => x.f.key === f.key));
   const shown = objs.filter((o) => !only || o.type === only || o.id === sel);
   function fit(kind) {
     const v = viewerRef.current;
@@ -667,12 +697,20 @@ export function Editor({ docId, focusKey }) {
       <a class="icon" href=${BASE + documentsPath(S.settings)} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
       <h2 title=${doc.title}>${doc.title}</h2><${StateBadge} state=${doc.state} />
       ${doc.state === 'published' && hist.past.length ? html`<${Badge} tone="warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</${Badge}>` : null}
-      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from} · <button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
+      <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from && doc.from !== '—' ? doc.from + ' · ' : ''}<button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
         setSel(null);
+        if (expert) setTab('home');
         setRightOpen(true);
       }}>${docSchema ? docSchema.name + ' v' + docSchema.version : 'kein Schema'}</button></span>
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
-        ${firstOpen ? html`<a class="btn sm" href=${`${BASE}tasks/${doc.id}/${firstOpen.key}`}><${Icon} n="list-checks" s=${14} />Werte prüfen</a>` : null}
+        ${
+          openN && !rightOpen
+            ? html`<${Btn} kind="sm" icon="list-checks" onClick=${() => {
+                setSel(null);
+                setRightOpen(true);
+              }}>Werte prüfen</${Btn}>`
+            : null
+        }
         ${doc.state === 'ready' && docSchema ? html`<${Btn} kind="sm primary" icon="send" onClick=${() => A.publish(doc.id)}>Veröffentlichen</${Btn}>` : null}
         ${eInvoice ? html`<${Btn} kind="sm" icon="receipt-text" aria-pressed=${rep === 'invoice'} title="Was in der XML-Datei der E-Rechnung steht" onClick=${() => setRep(rep === 'invoice' ? 'original' : 'invoice')}>Rechnungsdaten</${Btn}>` : null}
         <${Btn} kind="sm" icon=${expert ? 'check' : 'pencil-ruler'} aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
@@ -767,7 +805,6 @@ export function Editor({ docId, focusKey }) {
                   ${[
                     ['pages', 'Seiten'],
                     ['outline', 'Gliederung'],
-                    ['fields', 'Felder'],
                   ].map(
                     ([id, l]) =>
                       html`<button
@@ -789,36 +826,19 @@ export function Editor({ docId, focusKey }) {
                           onOpen=${goTo}
                         />`
                       : null
-                    : leftTab === 'fields'
-                      ? html`<div class="outline" style=${{ padding: 'var(--dv-space-xs)' }}>
-                          ${
-                            fields.length
-                              ? html`<${FieldList}
-                                  fields=${fields}
-                                  value=${field?.key}
-                                  pick=${(key) => {
-                                    setTab('fields');
-                                    openField(key);
-                                  }}
-                                />`
-                              : html`<div class="empty" style=${{ padding: 'var(--dv-space-lg)' }}>
-                                  <p>Keine Felder. Ordnen Sie zuerst ein Schema zu.</p>
-                                </div>`
-                          }
-                        </div>`
-                      : html`<${Outline}
-                          objs=${allObjs}
-                          count=${source.count}
-                          page=${pg}
-                          sel=${sel}
-                          onPage=${goTo}
-                          onPick=${(o) => {
-                            if (o.page !== pg) setPg(o.page);
-                            reveal.current = true;
-                            setSel(o.id);
-                            setCell(null);
-                          }}
-                        />`
+                    : html`<${Outline}
+                        objs=${allObjs}
+                        count=${source.count}
+                        page=${pg}
+                        sel=${sel}
+                        onPage=${goTo}
+                        onPick=${(o) => {
+                          if (o.page !== pg) setPg(o.page);
+                          reveal.current = true;
+                          setSel(o.id);
+                          setCell(null);
+                        }}
+                      />`
                 }
               </aside>
               <${Resizer} label="Struktur-Breite" width=${lw} set=${setLw} />`
@@ -868,11 +888,12 @@ export function Editor({ docId, focusKey }) {
                       const fl = o.type === 'field' ? fields.find((x) => x.key === o.key) : null;
                       const st = fl ? fl.st : o.proposal ? 'suggested' : 'ok';
                       const color = TYPE_COLOR[o.type];
+                      const quiet = o.type === 'text';
                       const b = drag?.id === o.id ? drag.box : o;
                       return html`<div
                         key=${o.id}
-                        class=${'ann' + (sel === o.id ? ' sel' : '') + (b.x > 0.6 ? ' end' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '')}
-                        style=${{ left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto', background: fl && fl.st === 'missing' ? 'repeating-linear-gradient(45deg,transparent 0 4px,var(--dv-color-danger-soft) 4px 8px)' : undefined }}
+                        class=${'ann' + (sel === o.id ? ' sel' : '') + (b.x > 0.6 ? ' end' : '') + (st === 'suggested' || (fl && needsLook(fl)) ? ' st-suggested' : '') + (quiet ? ' quiet' : '')}
+                        style=${{ left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', borderColor: color, color, pointerEvents: tool === 'draw' ? 'none' : 'auto' }}
                         onPointerDown=${(e) => startDrag(e, o, 'move')}
                         onMouseDown=${(e) => {
                           if (tool === 'select') {
@@ -911,7 +932,7 @@ export function Editor({ docId, focusKey }) {
                       </div>`;
                     })
                   }
-                  ${mlSource && mlSource.page === pg ? html`<div class="draw" data-ml-source style=${{ left: mlSource.bbox[0] * 100 + '%', top: mlSource.bbox[1] * 100 + '%', width: (mlSource.bbox[2] - mlSource.bbox[0]) * 100 + '%', height: (mlSource.bbox[3] - mlSource.bbox[1]) * 100 + '%', pointerEvents: 'none' }}></div>` : null}
+                  ${spot?.page === pg ? html`<div class="ann st-suggested" data-spot style=${{ color: TYPE_COLOR.field, left: spot.bbox[0] * 100 + '%', top: spot.bbox[1] * 100 + '%', width: (spot.bbox[2] - spot.bbox[0]) * 100 + '%', height: (spot.bbox[3] - spot.bbox[1]) * 100 + '%', pointerEvents: 'none' }}></div>` : null}
                 </div>`
         }
       </div>
@@ -935,26 +956,22 @@ export function Editor({ docId, focusKey }) {
           ? html`<${Resizer} label="Inspektor-Breite" width=${rw} set=${setRw} right />
               <aside class="pane r" style=${{ width: rw }} aria-label="Inspektor">
                 ${
-                  !selObj
-                    ? html`<${MlSuggestions}
-                        docId=${doc.id}
-                        docState=${doc.state}
-                        toast=${A.toast}
-                        fieldLabel=${(key) => doc.fields.find((x) => x.key === key || x.apiKey === 'global:' + key)?.label ?? SCHEMAS.find((x) => x.id === doc.schema)?.fields.find((x) => x.key === key)?.name ?? key}
-                        onShow=${(s) => {
-                          if (s) setPg(s.page);
-                          setMlSource(s);
-                        }}
-                        onAccepted=${() => A.reload(doc.id)}
-                      />`
-                    : null
-                }${!selObj && fields.length ? html`<${PaneSection} title="Werte"><div class="outline"><${FieldList} fields=${expert ? fields : doc.fields} pick=${openField} /></div></${PaneSection}>` : null}<${Inspector}
+                  !selObj && (!expert || tab === 'fields')
+                    ? html`${review(rows)}${expert ? !openN && html`<p class="pane-b muted">Alle Werte sind geprüft. Oben stehen alle Felder; klicken Sie eines an, um es zu ändern.</p>` : settled.length ? html`<${PaneSection} title="Werte"><div class="outline"><${FieldList} fields=${settled} pick=${openField} /></div></${PaneSection}>` : null}`
+                    : selObj
+                      ? review(rows.filter((x) => x.s && x.f.key === field?.key))
+                      : tab !== 'home' &&
+                        html`<p class="pane-b muted">
+                          Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.
+                        </p>`
+                }<${Inspector}
                   sections=${sections}
                   doc=${doc}
                   o=${selObj}
                   field=${field}
                   cell=${cell}
                   expert=${expert}
+                  about=${!expert || tab === 'home'}
                   onBack=${() => {
                     setSel(null);
                     setCell(null);

@@ -13,7 +13,7 @@ chosen for "as much structure per minute as possible".
 | Übersicht | VERIFIED | open decisions, stats, processing, recent | — |
 | Eingang | VERIFIED | decision rows, filters | — |
 | Dokumente | PARTIAL | edge-to-edge panes, stage tabs, one command row, title min width | columns Absender, Schema, Betrag, Seiten (needs schema values in list API) |
-| Dokument-Editor | PARTIAL | title row above tabs, flush panes, status bar, compact outline, inspector shows "Dokument" on Start and for documents without open work | (tabs Seite, Text and Bilder were dropped on purpose: their commands are in Start and Struktur); nav pane Seiten/Gliederung/Felder grouped by object type; inspector per selected object (field/table/cell/block); status bar page nav + Ganze Seite/Seitenbreite; Verlauf (undo/redo) group |
+| Dokument-Editor | PARTIAL | title row above tabs, flush panes, status bar, compact outline, inspector shows "Dokument" on Start and for documents without open work | (tabs Seite, Text and Bilder were dropped on purpose: their commands are in Start and Struktur); nav pane Seiten/Gliederung; inspector per selected object (field/table/cell/block); status bar page nav + Ganze Seite/Seitenbreite; Verlauf (undo/redo) group |
 | Prüfen | PARTIAL | queue, workbench rows, keyboard | prototype layout (queue left, document, decision panel) |
 | Duplikate | PARTIAL | groups, archive/dismiss | side-by-side compare as in prototype |
 | Datenansichten | PARTIAL | schema views, layers, publish, CSV, currency totals | grouping/aggregation UI as in prototype, revision compare |

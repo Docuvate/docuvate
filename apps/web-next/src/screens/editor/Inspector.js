@@ -30,6 +30,7 @@ export function Inspector({
   field,
   cell,
   expert,
+  about,
   onBack,
   onChange,
   onCell,
@@ -48,6 +49,7 @@ export function Inspector({
     setError(null);
   };
   const schema = SCHEMAS.find((x) => x.id === doc.schema);
+  if (!o && !about) return null;
   if (!o)
     return html`<${PaneSection} title="Dokument"><${Props} rows=${[
       [
@@ -99,8 +101,7 @@ export function Inspector({
           : html`<span class="muted">Erst mit einem Schema</span>`,
       ],
     ]} /></${PaneSection}>
-    ${sections.map((x) => html`<${PaneSection} key=${x.id + doc.id} title=${x.label}><${ExtSection} section=${x} about=${{ documentId: doc.id }} /></${PaneSection}>`)}
-    ${expert ? html`<p class="pane-b muted">Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.</p>` : null}`;
+    ${sections.map((x) => html`<${PaneSection} key=${x.id + doc.id} title=${x.label}><${ExtSection} section=${x} about=${{ documentId: doc.id }} /></${PaneSection}>`)}`;
   /* The chosen object: its own section first, with the way back, then the place in the document. */
   const main = (children) => html`<${PaneSection}
     title=${html`<${IconBtn} n="arrow-left" s=${14} label="Zurück zu allen Werten" title="Alle Werte" onClick=${onBack} /><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 'var(--dv-radius-xs)' }}></span>${TYPE_NAME[o.type]}`}
