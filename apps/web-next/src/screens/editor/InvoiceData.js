@@ -35,7 +35,9 @@ function Party({ title, party }) {
 }
 
 const List = ({ items }) =>
-  html`<ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul>`;
+  html`<ul>
+    ${items.map((x, i) => html`<li key=${i}>${x}</li>`)}
+  </ul>`;
 
 function Check({ invoice }) {
   const { format, errors, hints } = checkResult(invoice);
@@ -47,7 +49,10 @@ function Check({ invoice }) {
     ${
       incomplete
         ? null
-        : html`<p class="muted">${errors.length || hints.length ? '' : 'Pflichtangaben sind vorhanden, die Beträge passen zueinander. '}Ob Preise und Leistung stimmen, prüft Docuvate nicht.</p>`
+        : html`<p class="muted">
+            ${errors.length || hints.length ? '' : 'Pflichtangaben sind vorhanden, die Beträge passen zueinander. '}Ob
+            Preise und Leistung stimmen, prüft Docuvate nicht.
+          </p>`
     }
   </${Section}>`;
 }
