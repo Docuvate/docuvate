@@ -4,6 +4,7 @@
 // Descriptions say what documents with the label look like; the classifier uses them as meaning
 // until confirmed documents exist.
 
+import { EVERYDAY_LABEL_SETS } from './catalog-everyday-labels.js';
 import type { ExtractionSchemaIcon } from './extraction-schemas.js';
 
 export interface LabelCatalogLabel {
@@ -377,11 +378,11 @@ export const BUILTIN_LABEL_SETS: readonly LabelSetEntry[] = [
     id: 'fahrzeug',
     name: 'Fahrzeug',
     icon: 'car',
-    category: 'privat',
-    description: 'Alles zum Auto: Werkstatt, Versicherung, Steuer und Prüfungen.',
-    tags: ['Fahrzeug', 'Mobilität'],
+    category: 'fahrzeug',
+    description: 'Alles zum Auto: Kauf, Zulassung, Werkstatt, Versicherung, Steuer und Prüfungen.',
+    tags: ['Fahrzeug', 'Mobilität', 'Auto'],
     author: 'Docuvate',
-    version: 1,
+    version: 2,
     license: 'CC-BY-4.0',
     labels: [
       {
@@ -413,6 +414,33 @@ export const BUILTIN_LABEL_SETS: readonly LabelSetEntry[] = [
         name: 'Leasing und Finanzierung',
         color: '#475569',
         description: 'Leasingverträge, Finanzierungen und Raten für das Fahrzeug.',
+      },
+      {
+        name: 'Fahrzeugkauf',
+        color: '#475569',
+        description: 'Kaufverträge und Rechnungen über Kauf oder Verkauf eines Fahrzeugs.',
+      },
+      {
+        name: 'Zulassung',
+        color: '#475569',
+        description:
+          'Fahrzeugschein, Fahrzeugbrief, Anmeldung und Abmeldung bei der Zulassungsstelle.',
+      },
+      {
+        name: 'Unfall und Schaden',
+        color: '#475569',
+        description: 'Unfallberichte, Gutachten und Schreiben der Versicherung zu einem Schaden.',
+      },
+      {
+        name: 'Bußgeld',
+        color: '#475569',
+        description: 'Verwarnungen, Anhörungen und Bußgeldbescheide aus dem Straßenverkehr.',
+      },
+      {
+        name: 'Führerschein',
+        color: '#475569',
+        description:
+          'Führerscheine, Unterlagen der Fahrschule und Schreiben der Führerscheinstelle.',
       },
     ],
   },
@@ -654,4 +682,5 @@ export const BUILTIN_LABEL_SETS: readonly LabelSetEntry[] = [
       },
     ],
   },
+  ...EVERYDAY_LABEL_SETS,
 ];

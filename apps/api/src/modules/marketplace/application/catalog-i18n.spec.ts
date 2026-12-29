@@ -4,6 +4,7 @@ import {
   AUTOMATION_TEMPLATES,
   BUILTIN_LABEL_SETS,
   BUILTIN_SCHEMA_CATALOG,
+  fieldRoleFitsType,
   localizeAutomation,
   localizeCategory,
   localizeLabelSet,
@@ -14,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 /** Words that are the same in both languages. */
 const SAME = new Set([
-  ...['Bank', 'IBAN', 'Patient', 'Name', 'Position', 'Status', 'Investor', 'Partner'],
+  ...['Bank', 'IBAN', 'Patient', 'Person', 'Name', 'Position', 'Status', 'Investor', 'Partner'],
   ...['Gas', 'Internet', 'Streaming', 'kWh, m³ …'],
 ]);
 const german = (text: string) =>
@@ -76,5 +77,37 @@ describe('English texts of the shipped marketplace', () => {
     expect(localizeSchema(entry, 'de')).toBe(entry);
     const community = { ...entry, id: 'constructor', name: 'Hundesteuer' };
     expect(localizeSchema(community, 'en')).toBe(community);
+  });
+});
+
+describe('the shipped marketplace', () => {
+  it('is consistent', () => {
+    const categories = new Set(MARKETPLACE_CATEGORIES.map((c) => c.id));
+    const unique = (values: string[]) => {
+      expect(values.filter((v, i) => values.indexOf(v) !== i)).toEqual([]);
+    };
+    for (const list of [BUILTIN_SCHEMA_CATALOG, BUILTIN_LABEL_SETS]) {
+      unique(list.map((e) => e.id));
+      unique(list.map((e) => e.name));
+      for (const e of list) expect(categories, e.id).toContain(e.category);
+    }
+    for (const schema of BUILTIN_SCHEMA_CATALOG) {
+      unique(schema.fields.map((f) => `${schema.id}.${f.key}`));
+      unique(schema.fields.map((f) => `${schema.id}: ${f.label}`));
+      expect(
+        schema.fields.some((f) => f.required),
+        schema.id
+      ).toBe(true);
+      for (const f of schema.fields)
+        if (f.role) expect(fieldRoleFitsType(f.role, f.type), `${schema.id}.${f.key}`).toBe(true);
+    }
+  });
+
+  it('describes a label the same way in every set', () => {
+    const meaning = new Map<string, string>();
+    for (const label of BUILTIN_LABEL_SETS.flatMap((set) => set.labels)) {
+      expect(label.description, label.name).toBe(meaning.get(label.name) ?? label.description);
+      meaning.set(label.name, label.description);
+    }
   });
 });

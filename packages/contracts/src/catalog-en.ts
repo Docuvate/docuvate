@@ -3,6 +3,8 @@
 // English texts of the shipped marketplace entries, by entry id and field key or label name.
 // German is the source; `catalog-i18n.ts` puts the two together and names what is missing.
 
+import { EVERYDAY_LABEL_SETS_EN, EVERYDAY_SCHEMAS_EN } from './catalog-everyday-en.js';
+
 /** Name, description, examples. A missing text means that the German one has none either. */
 type FieldTexts = readonly [label: string, description?: string, examples?: string[]];
 
@@ -11,6 +13,11 @@ interface EntryTexts {
   description: string;
   tags?: string[];
 }
+
+export type SchemaTexts = EntryTexts & { fields: Record<string, FieldTexts> };
+export type LabelSetTexts = EntryTexts & {
+  labels: Record<string, readonly [name: string, description: string]>;
+};
 
 const ORDER: FieldTexts = [
   'Order or project',
@@ -32,10 +39,13 @@ export const CATEGORIES_EN: Record<string, string> = {
   vertraege: 'Contracts',
   energie: 'Energy',
   immobilien: 'Property',
+  familie: 'Family and children',
+  fahrzeug: 'Vehicle',
   logistik: 'Purchasing and logistics',
   personal: 'HR and applications',
   bau: 'Trades and construction',
   startup: 'Founding and start-ups',
+  soziales: 'Authorities and benefits',
   privat: 'Household and tax',
   // automations
   Fristen: 'Deadlines',
@@ -44,7 +54,8 @@ export const CATEGORIES_EN: Record<string, string> = {
   Daten: 'Data',
 };
 
-export const SCHEMAS_EN: Record<string, EntryTexts & { fields: Record<string, FieldTexts> }> = {
+export const SCHEMAS_EN: Record<string, SchemaTexts> = {
+  ...EVERYDAY_SCHEMAS_EN,
   eingangsrechnung: {
     name: 'Supplier invoice',
     description:
@@ -645,10 +656,8 @@ export const SCHEMAS_EN: Record<string, EntryTexts & { fields: Record<string, Fi
   },
 };
 
-export const LABEL_SETS_EN: Record<
-  string,
-  EntryTexts & { labels: Record<string, readonly [name: string, description: string]> }
-> = {
+export const LABEL_SETS_EN: Record<string, LabelSetTexts> = {
+  ...EVERYDAY_LABEL_SETS_EN,
   steuer: {
     name: 'Tax return',
     description: 'Documents for the German income tax return, sorted by the sections of the form.',
@@ -837,8 +846,9 @@ export const LABEL_SETS_EN: Record<
   },
   fahrzeug: {
     name: 'Vehicle',
-    description: 'Everything about the car: garage, insurance, tax and inspections.',
-    tags: ['Vehicle', 'Mobility'],
+    description:
+      'Everything about the car: purchase, registration, garage, insurance, tax and inspections.',
+    tags: ['Vehicle', 'Mobility', 'Car'],
     labels: {
       Werkstatt: ['Garage', 'Garage invoices for servicing, repairs and tyre changes.'],
       Tanken: ['Fuel', 'Fuel receipts and charging receipts.'],
@@ -851,6 +861,20 @@ export const LABEL_SETS_EN: Record<
       'Leasing und Finanzierung': [
         'Leasing and financing',
         'Lease agreements, financing and instalments for the vehicle.',
+      ],
+      Fahrzeugkauf: ['Vehicle purchase', 'Contracts and invoices for buying or selling a vehicle.'],
+      Zulassung: [
+        'Registration',
+        'Registration certificates and letters from the vehicle registration office.',
+      ],
+      'Unfall und Schaden': [
+        'Accident and damage',
+        'Accident reports, assessments and letters from the insurer about a claim.',
+      ],
+      Bußgeld: ['Traffic fine', 'Warnings, hearings and fines from road traffic.'],
+      Führerschein: [
+        'Driving licence',
+        'Driving licences, papers from the driving school and letters from the licensing office.',
       ],
     },
   },
