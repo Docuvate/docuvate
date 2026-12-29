@@ -74,8 +74,10 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - Fields: `recognized-fields/domain/e-invoice-field-value.ts` maps the usual field names to the invoice's
   terms. Confirmed and corrected values stay; fields the invoice does not state are recognized as before.
 - Editor: "Rechnungsdaten" (`screens/editor/InvoiceData.js`) next to original and recognized text.
-- Open: files embedded in the XML are only named, not stored; the data is not checked against the
-  EN 16931 business rules; PDFs stored before need a new analysis, also those with ZUGFeRD 1.0. The
+- Check: `documents/domain/e-invoice-check.ts` looks for required details and contradictory amounts and
+  tells MINIMUM, BASIC WL and ZUGFeRD 1.0 apart. It runs on reading, so nothing is stored.
+- Open: files embedded in the XML are only named, not stored; code lists and other formal rules of EN 16931
+  are not checked; findings show only under "Rechnungsdaten"; PDFs stored before need a new analysis, also those with ZUGFeRD 1.0. The
   website still says "from version 2" (`apps/site`); change it once the worker is rolled out.
 
 ## State (23.12.2026): editor and overview after the first feedback

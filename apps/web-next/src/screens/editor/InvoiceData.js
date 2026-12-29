@@ -4,7 +4,15 @@ import { useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
 import { Badge, Btn, Empty } from '../../components/kit.js';
-import { invoiceRows, lineCells, partyLines, paymentRows, sumRows } from '../../editor/eInvoice.js';
+import { Note } from '../../components/parts.js';
+import {
+  checkResult,
+  invoiceRows,
+  lineCells,
+  partyLines,
+  paymentRows,
+  sumRows,
+} from '../../editor/eInvoice.js';
 import { html } from '../../lib/html.js';
 
 const Rows = ({ rows }) =>
@@ -23,6 +31,24 @@ function Party({ title, party }) {
   return html`<${Section} title=${title}>
     <address><b>${name}</b>${address.map((line, i) => html`<span key=${i}>${line}</span>`)}</address>
     ${details.length ? html`<${Rows} rows=${details} />` : null}
+  </${Section}>`;
+}
+
+const List = ({ items }) =>
+  html`<ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul>`;
+
+function Check({ invoice }) {
+  const { format, errors, hints } = checkResult(invoice);
+  const incomplete = invoice.check.format === 'incomplete';
+  return html`<${Section} title="Prüfung">
+    ${format ? html`<${Note} tone="warn">${format}</${Note}>` : null}
+    ${errors.length ? html`<${Note} tone="err"><b>Pflichtangaben oder Beträge stimmen nicht</b><${List} items=${errors} /></${Note}>` : null}
+    ${hints.length ? html`<${Note}><b>Bitte ansehen</b><${List} items=${hints} /></${Note}>` : null}
+    ${
+      incomplete
+        ? null
+        : html`<p class="muted">${errors.length || hints.length ? '' : 'Pflichtangaben sind vorhanden, die Beträge passen zueinander. '}Ob Preise und Leistung stimmen, prüft Docuvate nicht.</p>`
+    }
   </${Section}>`;
 }
 
@@ -56,6 +82,7 @@ export function InvoiceData({ docId, docState }) {
       <${Badge}>${d.profile ?? 'E-Rechnung'}</${Badge}>
       <p class="muted">${d.container === 'pdf' ? 'Gelesen aus der XML-Datei, die in der PDF-Datei steckt.' : 'Gelesen aus der XML-Datei. Die Seitenansicht hat Docuvate daraus erstellt.'}</p>
     </header>
+    <${Check} invoice=${d} />
     <div class="cols">
       <${Party} title="Rechnungssteller" party=${d.seller} />
       <${Party} title="Rechnungsempfänger" party=${d.buyer} />

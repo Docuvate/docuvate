@@ -3,7 +3,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { invoiceRows, lineCells, paymentRows, sumRows } from '../src/editor/eInvoice.js';
+import {
+  checkResult,
+  invoiceRows,
+  lineCells,
+  paymentRows,
+  sumRows,
+} from '../src/editor/eInvoice.js';
 
 const plain = (x) => JSON.parse(JSON.stringify(x).replace(/\u00a0/g, ' '));
 const invoice = {
@@ -105,4 +111,31 @@ test('a line keeps small unit prices and its discount', () => {
 test('a currency that is no code does not break the page', () => {
   const [row] = sumRows({ ...invoice, adjustments: [], currency: 'Euro' });
   assert.deepEqual(row, ['Nettobetrag', '980,00 Euro', false]);
+});
+
+test('the check says what is wrong and what a person has to judge', () => {
+  const check = {
+    format: 'structured',
+    findings: [
+      { code: 'lineMismatch', severity: 'hint', subject: '2', stated: '80.00', expected: '67.22' },
+      {
+        code: 'taxMismatch',
+        severity: 'error',
+        subject: '19.00',
+        stated: '150.00',
+        expected: '152.00',
+      },
+      { code: 'missingIssueDate', severity: 'error', subject: null, stated: null, expected: null },
+    ],
+  };
+  assert.deepEqual(plain(checkResult({ ...invoice, profile: 'EN 16931', check })), {
+    format: null,
+    errors: [
+      'Umsatzsteuer 19 %: Sie müsste 152,00 € sein, angegeben sind 150,00 €.',
+      'Das Rechnungsdatum fehlt.',
+    ],
+    hints: ['Position 2: Menge mal Einzelpreis ergibt 67,22 €, berechnet sind 80,00 €.'],
+  });
+  const minimum = { ...invoice, profile: 'MINIMUM', check: { format: 'incomplete', findings: [] } };
+  assert.match(checkResult(minimum).format, /Profil MINIMUM gilt umsatzsteuerlich nicht/);
 });

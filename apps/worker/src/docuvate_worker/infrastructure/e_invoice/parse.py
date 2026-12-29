@@ -305,6 +305,9 @@ def _parse_cii(root: Element, container: Container) -> EInvoice | None:
         notes=_texts(document, "IncludedNote>Content"),
         seller=_cii_party(_one(agreement, "SellerTradeParty")),
         buyer=_cii_party(_one(agreement, "BuyerTradeParty")),
+        tax_representative_vat_id=_cii_party(
+            _one(agreement, "SellerTaxRepresentativeTradeParty")
+        ).vat_id,
         payee=_text(settlement, "PayeeTradeParty>Name"),
         payment=_cii_payment(settlement, issue_date),
         lines=[_cii_line(n) for n in _all(transaction, "IncludedSupplyChainTradeLineItem")],
@@ -440,6 +443,7 @@ def _parse_ubl(root: Element, container: Container) -> EInvoice | None:
         notes=_texts(root, "Note"),
         seller=_ubl_party(_one(root, "AccountingSupplierParty")),
         buyer=_ubl_party(_one(root, "AccountingCustomerParty")),
+        tax_representative_vat_id=_text(root, "TaxRepresentativeParty>PartyTaxScheme>CompanyID"),
         payee=_text(root, "PayeeParty>PartyName>Name"),
         payment=_ubl_payment(root, issue_date),
         lines=[

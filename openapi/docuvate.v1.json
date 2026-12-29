@@ -20284,6 +20284,92 @@
           "basis"
         ]
       },
+      "EInvoiceCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "enum": [
+              "structured",
+              "incomplete",
+              "outdated"
+            ],
+            "type": "string",
+            "description": "structured: has the data of a full invoice; incomplete: MINIMUM and BASIC WL have no lines; outdated: ZUGFeRD 1.0. The latter two are no e-invoices under German VAT law."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceFindingResponseDto"
+            }
+          }
+        },
+        "required": [
+          "format",
+          "findings"
+        ]
+      },
+      "EInvoiceFindingResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "missingSellerName",
+              "missingSellerAddress",
+              "missingSellerTaxId",
+              "missingBuyerName",
+              "missingBuyerAddress",
+              "missingVatIds",
+              "missingIssueDate",
+              "missingLines",
+              "missingLineName",
+              "missingTaxes",
+              "missingTaxRate",
+              "missingExemptionReason",
+              "missingDeliveryDate",
+              "lineMismatch",
+              "linesNetMismatch",
+              "netMismatch",
+              "taxBasisMismatch",
+              "taxMismatch",
+              "vatMismatch",
+              "grossMismatch",
+              "dueMismatch",
+              "invalidIban"
+            ],
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "hint"
+            ],
+            "type": "string",
+            "description": "error: missing or contradictory; hint: worth a look, but it can be right."
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true,
+            "description": "Number of the line, or VAT rate, the finding is about."
+          },
+          "stated": {
+            "type": "string",
+            "nullable": true,
+            "description": "Amount the invoice states."
+          },
+          "expected": {
+            "type": "string",
+            "nullable": true,
+            "description": "Amount the other amounts of the invoice add up to."
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "subject",
+          "stated",
+          "expected"
+        ]
+      },
       "EInvoiceLineResponseDto": {
         "type": "object",
         "properties": {
@@ -20556,6 +20642,11 @@
           "buyer": {
             "$ref": "#/components/schemas/EInvoicePartyResponseDto"
           },
+          "taxRepresentativeVatId": {
+            "type": "string",
+            "nullable": true,
+            "description": "VAT id of the representative of a foreign seller."
+          },
           "payee": {
             "type": "string",
             "nullable": true
@@ -20590,6 +20681,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "check": {
+            "description": "Required details and sums; not the full rule set of EN 16931.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EInvoiceCheckResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -20620,7 +20719,8 @@
           "adjustments",
           "taxes",
           "totals",
-          "attachments"
+          "attachments",
+          "check"
         ]
       },
       "EInvoiceTaxResponseDto": {

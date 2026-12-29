@@ -116,6 +116,8 @@ class EInvoice(_Model):
     notes: list[str] = Field(default_factory=list)
     seller: EInvoiceParty = Field(default_factory=EInvoiceParty)
     buyer: EInvoiceParty = Field(default_factory=EInvoiceParty)
+    # A foreign seller can owe the tax through a representative, whose VAT id then counts.
+    tax_representative_vat_id: str | None = None
     payee: str | None = None
     payment: EInvoicePayment = Field(default_factory=EInvoicePayment)
     lines: list[EInvoiceLine] = Field(default_factory=list)

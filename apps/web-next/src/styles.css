@@ -1621,6 +1621,14 @@ form.srow > :last-child .select {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.invoice .note {
+  align-items: start;
+  margin-bottom: var(--dv-space-xs);
+}
+.invoice .note ul {
+  margin: var(--dv-space-2xs) 0 0;
+  padding-left: var(--dv-space-md);
+}
 .invoice h4 {
   margin-bottom: var(--dv-space-xs);
 }
