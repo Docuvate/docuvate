@@ -12,7 +12,8 @@ from docuvate_worker.domain.extraction_geometry import (
 from docuvate_worker.domain.models import ExtractionBlock
 
 _DEFAULT_MIN_CHARS = 80
-_MAX_NATIVE_WORD_BLOCKS = 2_500
+# Pages past this many words keep their text, but as one block each instead of one per word.
+_MAX_NATIVE_WORD_BLOCKS = 50_000
 
 
 def pdf_native_min_chars() -> int:
@@ -48,7 +49,9 @@ def try_extract_pdf_native(content: bytes) -> tuple[str, list[ExtractionBlock]] 
                 if width <= 0 or height <= 0:
                     continue
 
-                words = page.extract_words() or []
+                words = (
+                    page.extract_words() if len(blocks) < _MAX_NATIVE_WORD_BLOCKS else []
+                ) or []
                 page_size = PageDimensions(width=width, height=height)
                 if not words and page_text:
                     fallback = extraction_block_from_normalized(
@@ -56,8 +59,8 @@ def try_extract_pdf_native(content: bytes) -> tuple[str, list[ExtractionBlock]] 
                         x=0.05,
                         y=0.05,
                         width=0.9,
-                        height=0.1,
-                        text=page_text[:500],
+                        height=0.9,
+                        text=page_text[:4000],
                         block_index=block_index,
                     )
                     if fallback is not None:
@@ -66,8 +69,6 @@ def try_extract_pdf_native(content: bytes) -> tuple[str, list[ExtractionBlock]] 
                     continue
 
                 for word in words:
-                    if block_index >= _MAX_NATIVE_WORD_BLOCKS:
-                        break
                     text = (word.get("text") or "").strip()
                     if not text:
                         continue
@@ -89,21 +90,6 @@ def try_extract_pdf_native(content: bytes) -> tuple[str, list[ExtractionBlock]] 
                         continue
                     blocks.append(block)
                     block_index += 1
-                if block_index >= _MAX_NATIVE_WORD_BLOCKS:
-                    if page_text:
-                        fallback = extraction_block_from_normalized(
-                            page=page_num,
-                            x=0.05,
-                            y=0.05,
-                            width=0.9,
-                            height=0.9,
-                            text=page_text[:4000],
-                            block_index=block_index,
-                        )
-                        if fallback is not None:
-                            blocks.append(fallback)
-                            block_index += 1
-                    break
     except Exception:
         return None
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { withoutAnswerLimit } from '../../../shared/infrastructure/worker/worker-fetch.js';
 import { ExtractionFailure } from '../domain/extraction-failure.js';
 import { HttpExtractionAdapter } from './http-extraction.adapter.js';
 import { WorkerExtractCapacityCoordinator } from './worker-extract-capacity.coordinator.js';
@@ -53,6 +54,8 @@ describe('HttpExtractionAdapter.extract', () => {
     expect(failure.retryable).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeDefined();
+    // Without it Node's fetch hangs up after 300 s, however long the worker may work.
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject(withoutAnswerLimit);
   });
 
   it('makes a single attempt on a worker deadline 503 and carries the typed code', async () => {
