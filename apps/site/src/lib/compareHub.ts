@@ -58,7 +58,7 @@ export const HUB_COMMERCIAL: HubTable = {
     de: 'Für Betriebe, die ein fertiges Produkt mit Anbieter suchen.',
     en: 'For firms that want a finished product from a vendor.',
   },
-  date: { de: 'Daten abgerufen am 29.12.2026', en: 'Data retrieved on 29 Dec 2026' },
+  date: { de: 'Daten abgerufen am 28. und 29.12.2026', en: 'Data retrieved on 28 and 29 Dec 2026' },
   columns: ['Docuvate', 'DocuWare', 'fileee', 'ecoDMS'],
   pages: [{ label: 'Docuvate und DocuWare', href: 'docuware' }],
   rows: [
@@ -75,8 +75,8 @@ export const HUB_COMMERCIAL: HubTable = {
       topic: { de: 'Preis', en: 'Price' },
       cells: [
         c('p', 'In der Closed Beta kostenlos, späterer Preis noch offen', 'Free during the closed beta, later price not yet set', 1),
-        c('u', 'Auf Anfrage. Hersteller nennt 30 bis über 125 US-$ je Nutzer und Monat', 'On request. The vendor lists 30 to over 125 USD per user and month', 7),
-        c('y', 'Premium ab 9,99 € netto im Monat bei Jahreszahlung, jede weitere Person 9,99 €', 'Premium from 9.99 EUR net per month billed yearly, each additional person 9.99 EUR', 11),
+        c('u', 'Hersteller nennt typisch 30 bis über 125 US-$ je Nutzer und Monat, Add-ons extra', 'The vendor lists typically 30 to over 125 USD per user and month, add-ons extra', 7),
+        c('y', 'Premium ab 9,99 € netto im Monat bei Jahreszahlung (14,99 € monatlich), weitere Mitglieder je 9,99 €', 'Premium from 9.99 EUR net per month billed yearly (14.99 EUR monthly), additional members 9.99 EUR each', 11),
         c('y', '125 € netto einmalig je gleichzeitiger Verbindung', '125 EUR net one-time per concurrent connection', 15),
       ],
     },
@@ -93,7 +93,7 @@ export const HUB_COMMERCIAL: HubTable = {
       topic: { de: 'Liest Betrag, Datum und Absender', en: 'Reads amount, date and sender' },
       cells: [
         c('y', 'Schlägt die Werte vor, Sie bestätigen', 'Suggests the values, you confirm them', 1),
-        c('y', 'Ja', 'Yes', 6),
+        c('p', 'Erkennung über das IDP-Zusatzpaket', 'Extraction via the IDP add-on', 6),
         c('y', 'Auch die IBAN', 'Also the IBAN', 12),
         c('u', 'Nicht belegt', 'Not verified', 14),
       ],
@@ -101,7 +101,7 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Liest E-Rechnungen', en: 'Reads e-invoices' },
       cells: [
-        c('y', 'XRechnung, ZUGFeRD ab Version 2', 'XRechnung, ZUGFeRD from version 2', 2),
+        c('y', 'XRechnung, ZUGFeRD ab Version 2, Factur-X', 'XRechnung, ZUGFeRD from version 2, Factur-X', 2),
         c('y', 'XRechnung, ZUGFeRD', 'XRechnung, ZUGFeRD', 9),
         c('u', 'Laut Website in Arbeit', 'Stated as in progress on the website', 13),
         c('y', 'XRechnung, ZUGFeRD', 'XRechnung, ZUGFeRD', 14),
@@ -172,8 +172,8 @@ export const HUB_OPEN_SOURCE: HubTable = {
     en: 'For anyone who wants to run the archive on their own server.',
   },
   date: {
-    de: 'Daten abgerufen am 09.10.2026, Docuvate-Spalte am 29.12.2026',
-    en: 'Data retrieved on 9 Oct 2026, Docuvate column on 29 Dec 2026',
+    de: 'Daten abgerufen am 29.12.2026 (Paperless-ngx: Stand 05.11.2026), Docuvate-Spalte am 29.12.2026',
+    en: 'Data retrieved on 29 Dec 2026 (Paperless-ngx: as of 5 Nov 2026), Docuvate column on 29 Dec 2026',
   },
   columns: ['Docuvate', 'Paperless-ngx', 'Papra', 'Mayan EDMS'],
   pages: [{ label: 'Docuvate und Paperless-ngx', href: 'paperless-ngx' }],
@@ -202,7 +202,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         c('y', 'Kostenlos, privat und im eigenen Betrieb', 'Free, private and internal use', 5),
         c('y', 'Kostenlos', 'Free', 16),
         c('y', 'Kostenlos', 'Free', 18),
-        c('y', 'Kostenlos, Support kostet extra', 'Free, support costs extra', 20),
+        c('y', 'Software kostenlos, Support-Pakete kostenpflichtig', 'Software free, support packages paid', 20),
       ],
     },
     {
@@ -210,8 +210,8 @@ export const HUB_OPEN_SOURCE: HubTable = {
       cells: [
         c('p', 'Closed Beta, auf Einladung', 'Closed beta, by invitation', 1),
         c('n', 'Nein', 'No', 16),
-        c('y', 'Ab 0 $, Plus 9 $ im Monat', 'From 0 USD, Plus 9 USD per month', 19),
-        c('u', 'Nicht belegt', 'Not verified', 20),
+        c('y', 'Kostenlos, Plus ab 7,50 $ im Monat bei Jahresabo', 'Free, Plus from 7.50 USD per month on an annual plan', 19),
+        c('n', 'Nein, nur selbst betreiben', 'No, self-hosting only', 20),
       ],
     },
     {
@@ -220,7 +220,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         c('y', 'Ohne Sprachmodell', 'Without a language model', 1),
         c('p', 'Eigene Felder, Werte von Hand', 'Custom fields, values entered by hand', 17),
         c('p', 'Eigene Felder, Erkennung nicht belegt', 'Custom fields, extraction not verified', 18),
-        c('p', 'Nur mit Sprachmodell', 'Only with a language model', 21),
+        c('p', 'Metadaten je Dokumenttyp, Extraktion mit Sprachmodell', 'Metadata per document type, extraction with a language model', 21),
       ],
     },
     {
@@ -247,7 +247,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
         c('p', 'Automationen, noch ohne Freigabe durch Personen', 'Automations, without approval by named people yet', 3),
         c('y', 'Auslöser und Aktionen', 'Triggers and actions', 17),
         c('p', 'Regeln für Tags', 'Rules for tags', 18),
-        c('y', 'Mit Stufen und Eskalation', 'With stages and escalation', 21),
+        c('y', 'Workflow-Engine mit Zuständen und Übergängen', 'Workflow engine with states and transitions', 21),
       ],
     },
     {
