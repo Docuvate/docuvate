@@ -115,6 +115,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
           <nav aria-labelledby="footer-product">
             <strong id="footer-product">{content.footer.product}</strong>
+            <Link to={localizePath('/funktionen')}>{content.nav.features}</Link>
             <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
             <Link to={comparisonsDetailPath(locale, 'docuware')}>{content.nav.compare}</Link>
             <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>

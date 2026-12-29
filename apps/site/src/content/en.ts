@@ -10,6 +10,7 @@ export const enContent: SiteContent = {
     sdks: 'SDKs',
     comparisons: 'Comparisons',
     marketplace: 'Marketplace',
+    features: 'Features',
     compare: 'Comparison',
     trust: 'Trust',
   },

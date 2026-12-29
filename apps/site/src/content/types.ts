@@ -201,6 +201,7 @@ export type SiteContent = {
     sdks: string;
     comparisons: string;
     marketplace: string;
+    features: string;
     compare: string;
     trust: string;
   };

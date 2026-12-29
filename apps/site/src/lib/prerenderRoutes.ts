@@ -44,6 +44,8 @@ export const prerenderRoutes = [
   '/en/license',
   '/prism',
   '/en/prism',
+  '/funktionen',
+  '/en/funktionen',
   '/vertrauen',
   '/en/vertrauen',
   '/marktplatz',

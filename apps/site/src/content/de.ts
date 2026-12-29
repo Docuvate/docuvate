@@ -10,6 +10,7 @@ export const deContent: SiteContent = {
     sdks: 'SDKs',
     comparisons: 'Vergleiche',
     marketplace: 'Marktplatz',
+    features: 'Funktionen',
     compare: 'Vergleich',
     trust: 'Vertrauen',
   },

@@ -41,16 +41,50 @@ test.describe('site header nav active state', () => {
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Documentation');
   });
 
-  test('the menu has one entry, the DocuWare comparison is in the footer', async ({ page }) => {
+  test('the menu has four entries, the DocuWare comparison is in the footer', async ({ page }) => {
     await initLocale(page, 'de');
     await page.goto('/docs/vergleiche/docuware');
-    await expect(page.locator('.site-nav a')).toHaveText(['Dokumentation']);
+    await expect(page.locator('.site-nav a')).toHaveText([
+      'Funktionen',
+      'Marktplatz',
+      'Self-Hosting',
+      'Dokumentation',
+    ]);
     await expect(page.locator('.site-footer a', { hasText: 'Vergleich' })).toHaveAttribute(
       'href',
       '/docs/vergleiche/docuware'
     );
     await expect(page.locator('.docs-sidebar')).toHaveCount(0);
   });
+
+  for (const [path, label, cta] of [
+    ['/funktionen', 'Funktionen', 'Auf die Warteliste'],
+    ['/en/funktionen', 'Features', 'Join the waitlist'],
+  ] as const) {
+    test(`${path} is marked in the menu and all its links and pictures work`, async ({ page }) => {
+      await initLocale(page, path.startsWith('/en') ? 'en' : 'de');
+      await page.goto(path);
+      await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText(label);
+      const main = page.locator('.features-page');
+      await expect(main.locator('.btn.primary').first()).toHaveText(cta);
+      const urls = await main.evaluate((el) => [
+        ...[...el.querySelectorAll('a')].map((a) => a.href),
+        ...[...el.querySelectorAll('img, source')].flatMap((i) =>
+          (i.getAttribute('srcset') ?? '').split(',').map((s) => {
+            return new URL(s.trim().split(' ')[0] ?? '', document.baseURI).href;
+          })
+        ),
+      ]);
+      for (const url of new Set(urls)) {
+        const { origin, pathname, hash: anchor } = new URL(url);
+        const hash = anchor.slice(1);
+        // The preview server only finds a prerendered page with a slash at the end.
+        const res = await page.request.get(origin + pathname + (hash ? '/' : ''));
+        expect(res.status(), url).toBe(200);
+        if (hash) expect(await res.text(), url).toContain(`id="${hash}"`);
+      }
+    });
+  }
 
   test('EN trust page marks nothing in the menu and is in the footer', async ({ page }) => {
     await initLocale(page, 'en');
@@ -59,10 +93,16 @@ test.describe('site header nav active state', () => {
     await expect(page.locator('.site-footer a', { hasText: 'Trust' })).toBeVisible();
   });
 
-  test('the marketplace is in the footer and marks nothing in the menu', async ({ page }) => {
-    await initLocale(page, 'de');
-    await page.goto('/marktplatz');
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(0);
-    await expect(page.locator('.site-footer a', { hasText: 'Marktplatz' })).toBeVisible();
-  });
+  for (const [path, label] of [
+    ['/marktplatz', 'Marktplatz'],
+    ['/schemas/eingangsrechnung', 'Marktplatz'],
+    ['/docs/self-hosting', 'Self-Hosting'],
+    ['/docs/konfiguration', 'Self-Hosting'],
+  ] as const) {
+    test(`${path} marks ${label} in the menu`, async ({ page }) => {
+      await initLocale(page, 'de');
+      await page.goto(path);
+      await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText(label);
+    });
+  }
 });

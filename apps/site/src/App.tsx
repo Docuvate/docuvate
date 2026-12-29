@@ -27,6 +27,7 @@ import {
   MarketplacePage,
   SchemaDetailPage,
 } from './pages/MarketplacePage';
+import { FeaturesPage } from './pages/FeaturesPage';
 import { TrustPage } from './pages/TrustPage';
 
 function SiteRoutes() {
@@ -70,6 +71,7 @@ function SiteRoutes() {
           <Route path="/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/schemas/:id" element={<SchemaDetailPage />} />
           <Route path="/prism" element={<PrismPage />} />
+          <Route path="/funktionen" element={<FeaturesPage />} />
           <Route path="/vertrauen" element={<TrustPage />} />
           <Route path="/impressum" element={<ImprintPage />} />
           <Route path="/datenschutz" element={<PrivacyPage />} />
@@ -106,6 +108,7 @@ function SiteRoutes() {
           <Route path="/en/labels/:id" element={<LabelSetDetailPage />} />
           <Route path="/en/schemas/:id" element={<SchemaDetailPage />} />
           <Route path="/en/prism" element={<PrismPage />} />
+          <Route path="/en/funktionen" element={<FeaturesPage />} />
           <Route path="/en/vertrauen" element={<TrustPage />} />
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />
