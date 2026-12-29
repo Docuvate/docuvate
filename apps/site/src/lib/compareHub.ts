@@ -119,7 +119,7 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Freigabe durch bestimmte Personen', en: 'Approval by named people' },
       cells: [
-        c('p', 'Fragt nach, Zuweisung an Personen nicht genannt', 'Asks, assignment to people not mentioned', 3),
+        c('n', 'Fragt nach, weist aber niemandem zu', 'Asks, but cannot assign anyone', 3),
         c('y', 'Mehrstufig, mit Vertretung', 'Multi-step, with deputies', 8),
         c('y', 'Als Aufgabe im Team', 'As a task in the team', 12),
         c('p', 'Mit einem Zusatzmodul', 'With an add-on module', 14),
@@ -128,7 +128,7 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Rechte je Bereich', en: 'Rights per area' },
       cells: [
-        c('u', 'Nicht belegt', 'Not verified', 5),
+        c('n', 'Nur die Rollen Administrator und Mitglied, keine Rechte je Bereich', 'Only the roles administrator and member, no rights per area', 5),
         c('y', 'Ja', 'Yes', 8),
         c('y', 'Je Space', 'Per space', 12),
         c('y', 'Zugriffsberechtigungen vergeben', 'Access rights can be assigned', 14),
@@ -137,7 +137,7 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Zusage zur GoBD', en: 'GoBD statement' },
       cells: [
-        c('u', 'Keine Zusage gefunden', 'No statement found', 1, 2),
+        c('n', 'Keine GoBD-Zusage. Das Original bleibt unverändert', 'No GoBD statement. The original stays unchanged', 2),
         c('y', 'Laut Hersteller', 'According to the vendor', 8),
         c('y', 'Laut Hersteller', 'According to the vendor', 11),
         c('y', 'GoBD- und DSGVO-konform laut Hersteller', 'GoBD and GDPR compliant according to the vendor', 14),
@@ -235,7 +235,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
     {
       topic: { de: 'Fragen an Dokumente stellen', en: 'Asking questions about documents' },
       cells: [
-        c('n', 'Nein', 'No', 5),
+        c('n', 'Nein in der Community Edition, Chat gehört zur kommerziellen Edition', 'No in the Community Edition, chat belongs to the commercial edition', 5),
         c('y', 'Optional, mit Sprachmodell', 'Optional, with a language model', 17),
         c('u', 'Nicht belegt', 'Not verified', 18),
         c('u', 'Nicht belegt', 'Not verified', 20),
@@ -253,7 +253,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
     {
       topic: { de: 'Rechte je Dokument', en: 'Rights per document' },
       cells: [
-        c('u', 'Nicht belegt', 'Not verified', 5),
+        c('n', 'Keine Rechte je Dokument, nur Rollen Administrator und Mitglied', 'No rights per document, only roles administrator and member', 5),
         c('y', 'Ja, je Objekt', 'Yes, per object', 17),
         c('u', 'Nicht belegt', 'Not verified', 18),
         c('u', 'Nicht belegt', 'Not verified', 20),
