@@ -11,7 +11,7 @@ import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { addMonths, daysBetween, plural, showDate, showMoney, today } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { cases, projects, terms, withPayment } from '../state/cases.js';
+import { cases, eventDate, projects, terms, withPayment } from '../state/cases.js';
 import { activeSchemas, amountOf, isRead, needsLook, sums } from '../state/model.js';
 
 const TERM = ['term_end', 'valid_until', 'notice_deadline'];
@@ -224,13 +224,6 @@ export function Timeline() {
 
   const lane = ({ s, docs }) => {
     const open = docs.filter((d) => d.fields.some(needsLook)).length;
-    const valueOf = (d, test) => {
-      const sf = s.fields.find(
-        (f) => test(f) && d.fields.some((x) => x.key === f.key && x.value !== null && !x.bad)
-      );
-      const f = sf && d.fields.find((x) => x.key === sf.key);
-      return f ? { date: f.value, name: f.label, unsure: needsLook(f) } : null;
-    };
     const head = html`<a class="tl-n" href=${BASE + 'data/' + s.id}
       ><b>${s.name}</b
       ><small
@@ -253,10 +246,7 @@ export function Timeline() {
     }
     const cells = months.map((m) => {
       const items = docs
-        .map((d) => {
-          const v = valueOf(d, (f) => EVENT.includes(f.role));
-          return { d, date: v?.date ?? d.date, unsure: !!v?.unsure };
-        })
+        .map((d) => ({ d, ...eventDate(s, d) }))
         .filter((x) => x.date.slice(0, 7) === m.slice(0, 7))
         .sort((a, b) => a.date.localeCompare(b.date));
       return {
