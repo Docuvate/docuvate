@@ -152,7 +152,7 @@ export const cloudGuidesDe: CloudGuides = {
           '**Belege statt Behauptungen:** Jeder Wert soll auf seine Stelle im Original zeigen. Wie weit wir damit sind, steht unter [Stand und Ausblick](/docs/ausblick#grenzen).',
           '**Sie haben das letzte Wort:** Was Sie korrigieren, geht vor. Unsichere Werte legt Docuvate Ihnen vor, statt sie einfach zu übernehmen.',
           '**Ehrliche Unsicherheit:** Lieber eine Lücke melden als falsch raten.',
-          '**Ihre Dokumente bleiben hier:** Docuvate Cloud liest sie auf Servern in Deutschland. Inhalte gehen nicht an externe KI-Dienste.',
+          '**Ihre Dokumente bleiben hier:** Docuvate Cloud speichert und liest sie auf Servern in Deutschland.',
           '**Kein Einschließen:** Ihre Daten laden Sie als CSV herunter. Docuvate gibt es außerdem zum [Selbstbetrieb](/docs/self-hosting).',
         ],
       },
@@ -553,7 +553,7 @@ export const cloudGuidesDe: CloudGuides = {
         paragraphs: [],
         bullets: [
           'Auf Servern in Deutschland. Dort liest Docuvate sie auch.',
-          'Inhalte gehen nicht an externe KI-Dienste, außer Sie verbinden selbst einen Assistenten.',
+          'Einen KI-Assistenten verbinden nur Sie selbst, und Sie bestimmen, was er sehen darf.',
           'Ihr Arbeitsbereich ist von allen anderen getrennt.',
           'Datenbank und Dateien werden jede Nacht gesichert, die Sicherungen 14 Tage aufbewahrt.',
         ],

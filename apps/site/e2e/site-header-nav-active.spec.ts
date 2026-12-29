@@ -20,11 +20,11 @@ test.describe('site header nav active state', () => {
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Dokumentation');
   });
 
-  test('DE API page highlights only Entwickler', async ({ page }) => {
+  test('DE API page counts as documentation', async ({ page }) => {
     await initLocale(page, 'de');
     await page.goto('/docs/api');
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Entwickler');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Dokumentation');
   });
 
   test('DE comparison detail is not in the menu and counts as documentation', async ({ page }) => {
@@ -34,17 +34,35 @@ test.describe('site header nav active state', () => {
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Dokumentation');
   });
 
-  test('EN SDKs page highlights only Developers', async ({ page }) => {
+  test('EN SDKs page counts as documentation', async ({ page }) => {
     await initLocale(page, 'en');
     await page.goto('/en/docs/sdks');
     await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Developers');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Documentation');
   });
 
-  test('DE schema detail highlights only Marktplatz', async ({ page }) => {
+  test('the menu has three entries and marks the DocuWare comparison', async ({ page }) => {
     await initLocale(page, 'de');
-    await page.goto('/schemas/eingangsrechnung');
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Marktplatz');
+    await page.goto('/docs/vergleiche/docuware');
+    await expect(page.locator('.site-nav a')).toHaveText([
+      'Vergleich',
+      'Vertrauen',
+      'Dokumentation',
+    ]);
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Vergleich');
+    await expect(page.locator('.docs-sidebar')).toHaveCount(0);
+  });
+
+  test('EN trust page highlights only Trust', async ({ page }) => {
+    await initLocale(page, 'en');
+    await page.goto('/en/vertrauen');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText('Trust');
+  });
+
+  test('the marketplace is in the footer and marks nothing in the menu', async ({ page }) => {
+    await initLocale(page, 'de');
+    await page.goto('/marktplatz');
+    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(0);
+    await expect(page.locator('.site-footer a', { hasText: 'Marktplatz' })).toBeVisible();
   });
 });

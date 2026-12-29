@@ -595,7 +595,7 @@ export const docsExtendedDe: DocsExtendedContent = {
     waitlistCta: 'Auf die Warteliste',
     waitlistHeading: 'Mit eigenen Rechnungen ausprobieren',
     waitlistBody:
-      'Docuvate Cloud ist in der Closed Beta und so lange kostenlos. Tragen Sie sich ein, wir laden nach und nach ein.',
+      'Docuvate Cloud ist in der Closed Beta. Tragen Sie sich ein, wir laden nach und nach ein.',
     testCtaHeading: 'Docuvate in 10 Minuten testen',
     testCtaBody: 'Starten Sie den Stack mit Docker Compose auf Ihrer Maschine.',
     correctionNote:

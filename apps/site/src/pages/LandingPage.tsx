@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import {
   ArrowRight,
+  BellRing,
   Braces,
   Check,
   CircleCheck,
   Cpu,
   FileSearch,
+  FileText,
   Inbox,
   ListChecks,
   LogIn,
@@ -24,11 +26,14 @@ import { AppShot } from '../components/AppShot';
 import { HeroDemo } from '../components/HeroDemo';
 import { WaitlistForm } from '../components/WaitlistForm';
 import { useLocale } from '../context/LocaleContext';
-import type { LandingIcon } from '../content/types';
+import type { LandingContent, LandingIcon } from '../content/types';
+import { comparisonsDetailPath } from '../lib/compareData';
 import '../styles/landing.css';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
 const APP_URL = 'https://app.docuvate.de/';
+
+type FlowExample = LandingContent['flow']['example'];
 
 const ICONS: Record<LandingIcon, LucideIcon> = {
   inbox: Inbox,
@@ -86,6 +91,55 @@ function Mascot({ className, eager = false }: { className: string; eager?: boole
         decoding="async"
       />
     </picture>
+  );
+}
+
+/** What the step looks like for one invoice; the text beside it says the same in words. */
+function StepExample({ step, example: x }: { step: number; example: FlowExample }) {
+  return (
+    <div className="lp-step-example" aria-hidden="true">
+      {step === 0 ? (
+        <p className="lp-step-row">
+          <FileText size={20} strokeWidth={1.8} />
+          <span>
+            <strong>{x.file}</strong>
+            <small>
+              <Mail size={13} /> {x.source}
+            </small>
+          </span>
+        </p>
+      ) : null}
+      {step === 1 ? (
+        <dl>
+          <div>
+            <dt>{x.amount[0]}</dt>
+            <dd>
+              {x.amount[1]} <Check size={14} strokeWidth={3} />
+            </dd>
+          </div>
+          <div className="is-open">
+            <dt>
+              {x.due[0]} <small>{x.ask}</small>
+            </dt>
+            <dd>{x.due[1]}</dd>
+          </div>
+        </dl>
+      ) : null}
+      {step === 2 ? (
+        <p className="lp-step-row">
+          <span className="lp-step-day">
+            <strong>{x.day}</strong>
+            {x.month}
+          </span>
+          <span>
+            <strong>{x.title}</strong>
+            <small>
+              <BellRing size={13} /> {x.remind}
+            </small>
+          </span>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -148,7 +202,7 @@ export function LandingPage() {
                 <span className="lp-step-num" aria-hidden="true">
                   {i + 1}
                 </span>
-                <CardIcon icon={s.icon} />
+                <StepExample step={i} example={l.flow.example} />
                 <h3>{s.title}</h3>
                 <p>{s.body}</p>
               </li>
@@ -164,6 +218,59 @@ export function LandingPage() {
             <p>{l.timeline.lead}</p>
           </header>
           <AppShot name="overview" height={566} text={l.timeline} />
+        </div>
+      </section>
+
+      <section className="lp-section lp-tint" aria-labelledby="integrations-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.integrations.kicker}</p>
+            <h2 id="integrations-heading">{l.integrations.heading}</h2>
+            <p>{l.integrations.lead}</p>
+          </header>
+          <ul className="lp-integrations">
+            {l.integrations.items.map((it) => (
+              <li key={it.id}>
+                <span className="lp-int-mark">
+                  <IntegrationMark id={it.id} />
+                </span>
+                <span>
+                  <strong>{it.name}</strong>
+                  <small>{it.description}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="lp-section lp-trades" aria-labelledby="trades-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.trades.kicker}</p>
+            <h2 id="trades-heading">{l.trades.heading}</h2>
+            <p>{l.trades.lead}</p>
+          </header>
+          <AppShot name="cases" height={503} phoneHeight={815} text={l.trades} />
+          <Link
+            className="lp-textlink lp-vision-link"
+            to={localizePath(locale === 'de' ? '/docs/vorgaenge' : '/docs/cases')}
+          >
+            {l.trades.cta}
+          </Link>
+        </div>
+      </section>
+
+      <section className="lp-section lp-tint" aria-labelledby="compare-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{l.compare.kicker}</p>
+            <h2 id="compare-heading">{l.compare.heading}</h2>
+            <p>{l.compare.lead}</p>
+          </header>
+          <Link className="btn lg" to={localizePath(comparisonsDetailPath(locale, 'docuware'))}>
+            {l.compare.cta}
+          </Link>
         </div>
       </section>
 
@@ -188,46 +295,6 @@ export function LandingPage() {
               ))}
             </ul>
           </div>
-        </div>
-      </section>
-
-      <section className="lp-section lp-trades" aria-labelledby="trades-heading">
-        <div className="lp-container">
-          <header className="lp-section-head">
-            <p className="lp-kicker">{l.trades.kicker}</p>
-            <h2 id="trades-heading">{l.trades.heading}</h2>
-            <p>{l.trades.lead}</p>
-          </header>
-          <AppShot name="cases" height={503} phoneHeight={815} text={l.trades} />
-          <Link
-            className="lp-textlink lp-vision-link"
-            to={localizePath(locale === 'de' ? '/docs/vorgaenge' : '/docs/cases')}
-          >
-            {l.trades.cta}
-          </Link>
-        </div>
-      </section>
-
-      <section className="lp-section lp-tint" aria-labelledby="integrations-heading">
-        <div className="lp-container">
-          <header className="lp-section-head">
-            <p className="lp-kicker">{l.integrations.kicker}</p>
-            <h2 id="integrations-heading">{l.integrations.heading}</h2>
-            <p>{l.integrations.lead}</p>
-          </header>
-          <ul className="lp-integrations">
-            {l.integrations.items.map((it) => (
-              <li key={it.id}>
-                <span className="lp-int-mark">
-                  <IntegrationMark id={it.id} />
-                </span>
-                <span>
-                  <strong>{it.name}</strong>
-                  <small>{it.description}</small>
-                </span>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -301,6 +368,9 @@ export function LandingPage() {
               </div>
             </article>
           </div>
+          <Link className="lp-textlink lp-vision-link" to={localizePath('/vertrauen')}>
+            {l.editions.trustCta}
+          </Link>
         </div>
       </section>
 

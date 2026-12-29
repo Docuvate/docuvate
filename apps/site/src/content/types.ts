@@ -60,7 +60,26 @@ export type LandingContent = {
     alt: string;
     cta: string;
   };
-  flow: { kicker: string; heading: string; lead: string; steps: LandingCard[] };
+  flow: {
+    kicker: string;
+    heading: string;
+    lead: string;
+    steps: { title: string; body: string }[];
+    /** One invoice, followed through the three steps. */
+    example: {
+      file: string;
+      source: string;
+      amount: [string, string];
+      due: [string, string];
+      ask: string;
+      day: string;
+      month: string;
+      title: string;
+      remind: string;
+    };
+  };
+  /** Short way to the comparison with DocuWare. */
+  compare: { kicker: string; heading: string; lead: string; cta: string };
   principles: {
     kicker: string;
     heading: string;
@@ -82,6 +101,7 @@ export type LandingContent = {
     heading: string;
     lead: string;
     beta: { title: string; tag: string; points: string[]; cta: string };
+    trustCta: string;
     community: { title: string; tag: string; points: string[]; cta: string; secondary: string };
   };
   faq: { heading: string; items: FaqItem[] };
@@ -178,11 +198,10 @@ export type SiteContent = {
     docs: string;
     api: string;
     sdks: string;
-    technical: string;
-    github: string;
     comparisons: string;
     marketplace: string;
-    editions: string;
+    compare: string;
+    trust: string;
   };
   footer: {
     tagline: string;

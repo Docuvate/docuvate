@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **The website is laid out around small firms.** The menu has three entries: comparison, trust and documentation. The home page shows one invoice in three steps and links to the comparison with DocuWare, which now has the full width, as does the overview of all comparisons.
 - **The website has a new page on Docuvate as an alternative to DocuWare for small firms**, in German and English, with a short comparison and what Docuvate cannot do yet. The Docuvate column of the other comparison pages is up to date again.
 - **Structuring by hand starts with the fields.** The ribbon always shows every field of the schema with its value. Choose a field and point at the place, or click a word and choose the field; Docuvate shows what it reads while you draw, warns when the text does not fit the field, and goes on to the next field without a value. Drawn tables get their rows and columns at once, and their lines can be moved with the mouse.
 - **Labels, schemas and connectors show as cards or as a list**, each with a search. Connectors can be narrowed down to incoming, outgoing or both. Docuvate remembers the choice for each person. Labels and schemas taken over from the marketplace are marked as such.

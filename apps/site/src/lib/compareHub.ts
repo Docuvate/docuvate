@@ -28,15 +28,30 @@ export const HUB_SOURCES: HubSource[] = [
   { label: 'Docuvate: Quellcode und Lizenz', url: 'https://github.com/Docuvate/docuvate' },
   { label: 'DocuWare: Cloud', url: 'https://start.docuware.com/de/docuware-cloud' },
   { label: 'DocuWare: Preise', url: 'https://start.docuware.com/faq/docuware-pricing' },
-  { label: 'DocuWare: Funktionen', url: 'https://start.docuware.com/en-gb/features-and-capabilities' },
-  { label: 'DocuWare: E-Rechnungen', url: 'https://start.docuware.com/blog/product-news/receive-and-process-e-invoices' },
-  { label: 'DocuWare: neue Oberfläche und App', url: 'https://start.docuware.com/de/blog/produkt/eine-neue-aera-im-dokumenten-management' },
+  {
+    label: 'DocuWare: Funktionen',
+    url: 'https://start.docuware.com/en-gb/features-and-capabilities',
+  },
+  {
+    label: 'DocuWare: E-Rechnungen',
+    url: 'https://start.docuware.com/blog/product-news/receive-and-process-e-invoices',
+  },
+  {
+    label: 'DocuWare: neue Oberfläche und App',
+    url: 'https://start.docuware.com/de/blog/produkt/eine-neue-aera-im-dokumenten-management',
+  },
   { label: 'fileee: Preise', url: 'https://en.fileee.com/business-pricing' },
   { label: 'fileee: Funktionen', url: 'https://en.fileee.com/features-business' },
   { label: 'fileee: E-Rechnung', url: 'https://en.fileee.com/digitalisierung/e-rechnung' },
   { label: 'ecoDMS: Archiv', url: 'https://www.ecodms.de/ecodms-archiv' },
-  { label: 'ecoDMS: Preisliste', url: 'https://www.ecodms.de/en/ecodms-archive/licensing-model-ecodms/official-price-list-of-the-ecodms-license-fee' },
-  { label: 'Paperless-ngx: Quellcode und Lizenz', url: 'https://github.com/paperless-ngx/paperless-ngx' },
+  {
+    label: 'ecoDMS: Preisliste',
+    url: 'https://www.ecodms.de/en/ecodms-archive/licensing-model-ecodms/official-price-list-of-the-ecodms-license-fee',
+  },
+  {
+    label: 'Paperless-ngx: Quellcode und Lizenz',
+    url: 'https://github.com/paperless-ngx/paperless-ngx',
+  },
   { label: 'Paperless-ngx: Dokumentation', url: 'https://docs.paperless-ngx.com/' },
   { label: 'Papra: Quellcode', url: 'https://github.com/papra-hq/papra' },
   { label: 'Papra: Preise', url: 'https://papra.app/pricing' },
@@ -65,8 +80,18 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Passt zu', en: 'Suited for' },
       cells: [
-        c(undefined, 'Kleine Betriebe, die Belege und Verträge im Griff haben wollen', 'Small firms that want to keep receipts and contracts under control', 1),
-        c(undefined, 'Vom kleinen Betrieb bis zum Konzern, mit festen Abläufen', 'From small firms to large companies with fixed workflows', 6),
+        c(
+          undefined,
+          'Kleine Betriebe, die Belege und Verträge im Griff haben wollen',
+          'Small firms that want to keep receipts and contracts under control',
+          1
+        ),
+        c(
+          undefined,
+          'Vom kleinen Betrieb bis zum Konzern, mit festen Abläufen',
+          'From small firms to large companies with fixed workflows',
+          6
+        ),
         c(undefined, 'Selbstständige und kleine Teams', 'Self-employed people and small teams', 11),
         c(undefined, 'Betriebe mit eigenem Server', 'Firms with their own server', 14),
       ],
@@ -74,19 +99,54 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Preis', en: 'Price' },
       cells: [
-        c('p', 'In der Closed Beta kostenlos, späterer Preis noch offen', 'Free during the closed beta, later price not yet set', 1),
-        c('u', 'Hersteller nennt typisch 30 bis über 125 US-$ je Nutzer und Monat, Add-ons extra', 'The vendor lists typically 30 to over 125 USD per user and month, add-ons extra', 7),
-        c('y', 'Premium ab 9,99 € netto im Monat bei Jahreszahlung (14,99 € monatlich), weitere Mitglieder je 9,99 €', 'Premium from 9.99 EUR net per month billed yearly (14.99 EUR monthly), additional members 9.99 EUR each', 11),
-        c('y', '125 € netto einmalig je gleichzeitiger Verbindung', '125 EUR net one-time per concurrent connection', 15),
+        c(
+          undefined,
+          'Closed Beta, Preis steht noch nicht fest',
+          'Closed beta, price not decided yet',
+          1
+        ),
+        c(
+          undefined,
+          'Hersteller nennt typisch 30 bis über 125 US-$ je Nutzer und Monat, Add-ons extra',
+          'The vendor lists typically 30 to over 125 USD per user and month, add-ons extra',
+          7
+        ),
+        c(
+          undefined,
+          'Premium ab 9,99 € netto im Monat bei Jahreszahlung (14,99 € monatlich), weitere Mitglieder je 9,99 €',
+          'Premium from 9.99 EUR net per month billed yearly (14.99 EUR monthly), additional members 9.99 EUR each',
+          11
+        ),
+        c(
+          undefined,
+          '125 € netto einmalig je gleichzeitiger Verbindung',
+          '125 EUR net one-time per concurrent connection',
+          15
+        ),
       ],
     },
     {
       topic: { de: 'Wo es läuft', en: 'Where it runs' },
       cells: [
-        c(undefined, 'Cloud in Deutschland oder eigener Server', 'Cloud in Germany or own server', 1),
+        c(
+          undefined,
+          'Cloud in Deutschland oder eigener Server',
+          'Cloud in Germany or own server',
+          1
+        ),
         c(undefined, 'Cloud oder eigener Server', 'Cloud or own server', 6),
-        c(undefined, 'Cloud, entwickelt und gehostet in Deutschland', 'Cloud, developed and hosted in Germany', 11),
-        c(undefined, 'Eigener Server, Hosting über Partner', 'Own server, hosting via partners', 14),
+        c(
+          undefined,
+          'Cloud, entwickelt und gehostet in Deutschland',
+          'Cloud, developed and hosted in Germany',
+          11
+        ),
+        c(
+          undefined,
+          'Eigener Server, Hosting über Partner',
+          'Own server, hosting via partners',
+          14
+        ),
       ],
     },
     {
@@ -101,7 +161,12 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Liest E-Rechnungen', en: 'Reads e-invoices' },
       cells: [
-        c('y', 'XRechnung, ZUGFeRD ab Version 2, Factur-X', 'XRechnung, ZUGFeRD from version 2, Factur-X', 2),
+        c(
+          'y',
+          'XRechnung, ZUGFeRD ab Version 2, Factur-X',
+          'XRechnung, ZUGFeRD from version 2, Factur-X',
+          2
+        ),
         c('y', 'XRechnung, ZUGFeRD', 'XRechnung, ZUGFeRD', 9),
         c('u', 'Laut Website in Arbeit', 'Stated as in progress on the website', 13),
         c('y', 'XRechnung, ZUGFeRD', 'XRechnung, ZUGFeRD', 14),
@@ -128,7 +193,12 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Rechte je Bereich', en: 'Rights per area' },
       cells: [
-        c('n', 'Nur die Rollen Administrator und Mitglied, keine Rechte je Bereich', 'Only the roles administrator and member, no rights per area', 5),
+        c(
+          'n',
+          'Nur die Rollen Administrator und Mitglied, keine Rechte je Bereich',
+          'Only the roles administrator and member, no rights per area',
+          5
+        ),
         c('y', 'Ja', 'Yes', 8),
         c('y', 'Je Space', 'Per space', 12),
         c('y', 'Zugriffsberechtigungen vergeben', 'Access rights can be assigned', 14),
@@ -137,10 +207,20 @@ export const HUB_COMMERCIAL: HubTable = {
     {
       topic: { de: 'Zusage zur GoBD', en: 'GoBD statement' },
       cells: [
-        c('n', 'Keine GoBD-Zusage. Das Original bleibt unverändert', 'No GoBD statement. The original stays unchanged', 2),
+        c(
+          'n',
+          'Keine GoBD-Zusage. Das Original bleibt unverändert',
+          'No GoBD statement. The original stays unchanged',
+          2
+        ),
         c('y', 'Laut Hersteller', 'According to the vendor', 8),
         c('y', 'Laut Hersteller', 'According to the vendor', 11),
-        c('y', 'GoBD- und DSGVO-konform laut Hersteller', 'GoBD and GDPR compliant according to the vendor', 14),
+        c(
+          'y',
+          'GoBD- und DSGVO-konform laut Hersteller',
+          'GoBD and GDPR compliant according to the vendor',
+          14
+        ),
       ],
     },
     {
@@ -181,28 +261,63 @@ export const HUB_OPEN_SOURCE: HubTable = {
     {
       topic: { de: 'Passt zu', en: 'Suited for' },
       cells: [
-        c(undefined, 'Kleine Betriebe, die Belege und Verträge im Griff haben wollen', 'Small firms that want to keep receipts and contracts under control', 1),
-        c(undefined, 'Haushalte und kleine Büros, die Papier digitalisieren', 'Households and small offices digitising paper', 16),
-        c(undefined, 'Familien und kleine Teams, die es einfach wollen', 'Families and small teams that want it simple', 18),
-        c(undefined, 'Organisationen mit festen Abläufen', 'Organisations with fixed workflows', 20),
+        c(
+          undefined,
+          'Kleine Betriebe, die Belege und Verträge im Griff haben wollen',
+          'Small firms that want to keep receipts and contracts under control',
+          1
+        ),
+        c(
+          undefined,
+          'Haushalte und kleine Büros, die Papier digitalisieren',
+          'Households and small offices digitising paper',
+          16
+        ),
+        c(
+          undefined,
+          'Familien und kleine Teams, die es einfach wollen',
+          'Families and small teams that want it simple',
+          18
+        ),
+        c(
+          undefined,
+          'Organisationen mit festen Abläufen',
+          'Organisations with fixed workflows',
+          20
+        ),
       ],
     },
     {
       topic: { de: 'Lizenz', en: 'Licence' },
       cells: [
-        c('p', 'Quellcode einsehbar, aber kein Open Source (Sustainable Use License)', 'Source visible, but not open source (Sustainable Use License)', 5),
-        c('y', 'Open Source, GPL-3.0', 'Open source, GPL-3.0', 16),
-        c('y', 'Open Source, AGPL-3.0', 'Open source, AGPL-3.0', 18),
-        c('u', 'Nicht belegt', 'Not verified', 20),
+        c(
+          undefined,
+          'Quellcode einsehbar, aber kein Open Source (Sustainable Use License)',
+          'Source visible, but not open source (Sustainable Use License)',
+          5
+        ),
+        c(undefined, 'Open Source, GPL-3.0', 'Open source, GPL-3.0', 16),
+        c(undefined, 'Open Source, AGPL-3.0', 'Open source, AGPL-3.0', 18),
+        c(undefined, 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
       topic: { de: 'Kosten auf eigenem Server', en: 'Cost on own server' },
       cells: [
-        c('y', 'Kostenlos, privat und im eigenen Betrieb', 'Free, private and internal use', 5),
-        c('y', 'Kostenlos', 'Free', 16),
-        c('y', 'Kostenlos', 'Free', 18),
-        c('y', 'Software kostenlos, Support-Pakete kostenpflichtig', 'Software free, support packages paid', 20),
+        c(
+          undefined,
+          'Kostenlos, privat und im eigenen Betrieb',
+          'Free, private and internal use',
+          5
+        ),
+        c(undefined, 'Kostenlos', 'Free', 16),
+        c(undefined, 'Kostenlos', 'Free', 18),
+        c(
+          undefined,
+          'Software kostenlos, Support-Pakete kostenpflichtig',
+          'Software free, support packages paid',
+          20
+        ),
       ],
     },
     {
@@ -210,15 +325,30 @@ export const HUB_OPEN_SOURCE: HubTable = {
       cells: [
         c('p', 'Closed Beta, auf Einladung', 'Closed beta, by invitation', 1),
         c('u', 'Nicht belegt', 'Not verified', 16),
-        c('y', 'Kostenlos, Plus ab 7,50 $ im Monat bei Jahresabo', 'Free, Plus from 7.50 USD per month on an annual plan', 19),
+        c(
+          'y',
+          'Kostenlos, Plus ab 7,50 $ im Monat bei Jahresabo',
+          'Free, Plus from 7.50 USD per month on an annual plan',
+          19
+        ),
         c('n', 'Nein, nur selbst betreiben', 'No, self-hosting only', 20),
       ],
     },
     {
       topic: { de: 'Liest Betrag, Datum und Absender', en: 'Reads amount, date and sender' },
       cells: [
-        c('y', 'Ohne Sprachmodell, Werte bestätigen Sie', 'Without a language model, you confirm the values', 1),
-        c('p', 'Eigene Felder, Werte von Hand oder per Vorlage', 'Custom fields, values by hand or via template', 17),
+        c(
+          'y',
+          'Ohne Sprachmodell, Werte bestätigen Sie',
+          'Without a language model, you confirm the values',
+          1
+        ),
+        c(
+          'p',
+          'Eigene Felder, Werte von Hand oder per Vorlage',
+          'Custom fields, values by hand or via template',
+          17
+        ),
         c('u', 'Nicht belegt', 'Not verified', 18),
         c('u', 'Nicht belegt', 'Not verified', 20),
       ],
@@ -228,14 +358,24 @@ export const HUB_OPEN_SOURCE: HubTable = {
       cells: [
         c('y', 'Ja, Vorschläge werden bestätigt', 'Yes, suggestions are confirmed by you', 1),
         c('y', 'Lernt aus dem Archiv', 'Learns from the archive', 17),
-        c('y', 'Nach Regeln, optional mit Sprachmodell', 'By rules, optionally with a language model', 18),
+        c(
+          'y',
+          'Nach Regeln, optional mit Sprachmodell',
+          'By rules, optionally with a language model',
+          18
+        ),
         c('u', 'Nicht belegt', 'Not verified', 20),
       ],
     },
     {
       topic: { de: 'Fragen an Dokumente stellen', en: 'Asking questions about documents' },
       cells: [
-        c('n', 'Nein in der Community Edition, Chat gehört zur kommerziellen Edition', 'No in the Community Edition, chat belongs to the commercial edition', 5),
+        c(
+          'n',
+          'Nein in der Community Edition, Chat gehört zur kommerziellen Edition',
+          'No in the Community Edition, chat belongs to the commercial edition',
+          5
+        ),
         c('y', 'Optional, mit Sprachmodell', 'Optional, with a language model', 17),
         c('u', 'Nicht belegt', 'Not verified', 18),
         c('u', 'Nicht belegt', 'Not verified', 20),
@@ -244,7 +384,12 @@ export const HUB_OPEN_SOURCE: HubTable = {
     {
       topic: { de: 'Eigene Abläufe', en: 'Custom workflows' },
       cells: [
-        c('p', 'Automationen, noch ohne Freigabe durch Personen', 'Automations, without approval by named people yet', 3),
+        c(
+          'p',
+          'Automationen, noch ohne Freigabe durch Personen',
+          'Automations, without approval by named people yet',
+          3
+        ),
         c('y', 'Auslöser und Aktionen', 'Triggers and actions', 17),
         c('p', 'Regeln für Tags', 'Rules for tags', 18),
         c('u', 'Nicht belegt', 'Not verified', 20),
@@ -253,7 +398,12 @@ export const HUB_OPEN_SOURCE: HubTable = {
     {
       topic: { de: 'Rechte je Dokument', en: 'Rights per document' },
       cells: [
-        c('n', 'Keine Rechte je Dokument, nur Rollen Administrator und Mitglied', 'No rights per document, only roles administrator and member', 5),
+        c(
+          'n',
+          'Keine Rechte je Dokument, nur Rollen Administrator und Mitglied',
+          'No rights per document, only roles administrator and member',
+          5
+        ),
         c('y', 'Ja, je Objekt', 'Yes, per object', 17),
         c('u', 'Nicht belegt', 'Not verified', 18),
         c('u', 'Nicht belegt', 'Not verified', 20),
@@ -263,7 +413,12 @@ export const HUB_OPEN_SOURCE: HubTable = {
       topic: { de: 'App fürs Handy', en: 'Phone app' },
       cells: [
         c('n', 'Läuft im Browser', 'Runs in the browser', 5),
-        c('p', 'Mobile Geräte werden unterstützt, keine eigene App', 'Mobile devices are supported, no own app', 17),
+        c(
+          'p',
+          'Mobile Geräte werden unterstützt, keine eigene App',
+          'Mobile devices are supported, no own app',
+          17
+        ),
         c('n', 'Noch nicht, geplant', 'Not yet, planned', 18),
         c('u', 'Nicht belegt', 'Not verified', 20),
       ],

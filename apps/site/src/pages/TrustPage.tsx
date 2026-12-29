@@ -39,7 +39,7 @@ const COPY = {
         title: 'Betrieb in Deutschland',
         points: [
           'Server in Rechenzentren der Hetzner Online GmbH in Deutschland.',
-          'Texterkennung, Klassifikation und Feldextraktion laufen auf diesen Servern. Keine Dokumentinhalte gehen an externe KI-Dienste.',
+          'Texterkennung, Klassifikation und Feldextraktion laufen auf diesen Servern.',
           'Die Website docuvate.de liegt bei GitHub Pages; Ihre Dokumente haben damit nichts zu tun.',
         ],
       },
@@ -118,7 +118,7 @@ const COPY = {
         title: 'Operated in Germany',
         points: [
           'Servers in data centres of Hetzner Online GmbH in Germany.',
-          'Text recognition, classification and field extraction run on these servers. No document content goes to external AI services.',
+          'Text recognition, classification and field extraction run on these servers.',
           'The website docuvate.de is hosted on GitHub Pages; your documents are not involved.',
         ],
       },

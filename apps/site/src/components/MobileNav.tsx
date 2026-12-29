@@ -5,9 +5,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
-import { resolvePrimaryNavKey, type PrimaryNavKey } from '../lib/sitePrimaryNav';
-
-const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
+import { primaryNavLinks, resolvePrimaryNavKey } from '../lib/sitePrimaryNav';
 
 type MobileNavProps = {
   onLanding?: boolean;
@@ -31,12 +29,7 @@ export function MobileNav({ onLanding = false, ctaTo, ctaLabel }: MobileNavProps
 
   const path = location.pathname.replace(/^\/en/, '') || '/';
   const activeNavKey = resolvePrimaryNavKey(path);
-  const links: { key: PrimaryNavKey | null; to: string; label: string }[] = [
-    { key: 'docs', to: '/docs', label: content.nav.docs },
-    { key: 'marketplace', to: '/marktplatz', label: content.nav.marketplace },
-    { key: null, to: '/#editions-heading', label: content.nav.editions },
-    { key: 'technical', to: '/docs/self-hosting', label: content.nav.technical },
-  ];
+  const links = primaryNavLinks(locale, content.nav);
 
   useEffect(() => {
     if (!open) {
@@ -95,22 +88,12 @@ export function MobileNav({ onLanding = false, ctaTo, ctaLabel }: MobileNavProps
                   <Link
                     key={link.to}
                     to={localizePath(link.to)}
-                    aria-current={
-                      link.key !== null && activeNavKey === link.key ? 'page' : undefined
-                    }
+                    aria-current={activeNavKey === link.key ? 'page' : undefined}
                     onClick={() => setOpen(false)}
                   >
                     {link.label}
                   </Link>
                 ))}
-                <a
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => setOpen(false)}
-                >
-                  {content.nav.github}
-                </a>
               </div>
               <Link
                 className="btn primary lg mobile-nav-cta"

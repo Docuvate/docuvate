@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Link } from 'react-router-dom';
 import { CompareCriteriaTable } from '../components/CompareCriteriaTable';
+import { CompareSalesPage } from '../components/CompareSalesPage';
 import { DocsPageLayout } from '../components/DocsPageLayout';
 import { DocsHeading } from '../components/DocsHeading';
 import { DocsPageHeader } from '../components/DocsPageHeader';
@@ -41,6 +42,8 @@ export function DocsCompareDetailPage({ slug }: DocsCompareDetailPageProps) {
     </Link>
   );
 
+  if (cloudFirst) return <CompareSalesPage page={page} cta={primaryCta} />;
+
   return (
     <DocsPageLayout>
       <DocsPageHeader title={page.title} lead={page.lead} />
@@ -49,11 +52,6 @@ export function DocsCompareDetailPage({ slug }: DocsCompareDetailPageProps) {
       </p>
       <div className="hero-actions docs-compare-actions">
         {primaryCta}
-        {cloudFirst && (
-          <Link className="btn lg" to={localizePath('/docs/self-hosting#quickstart')}>
-            {ui.selfHostCta}
-          </Link>
-        )}
         <Link className="btn lg" to={localizePath(comparisonsHubPath(locale))}>
           {ui.allLink}
         </Link>
@@ -118,9 +116,9 @@ export function DocsCompareDetailPage({ slug }: DocsCompareDetailPageProps) {
       <p>{ui.correctionNote}</p>
       <section className="docs-compare-cta-band" aria-labelledby="compare-cta-heading">
         <h2 id="compare-cta-heading" className="landing-section-title">
-          {cloudFirst ? ui.waitlistHeading : ui.testCtaHeading}
+          {ui.testCtaHeading}
         </h2>
-        <p>{cloudFirst ? ui.waitlistBody : ui.testCtaBody}</p>
+        <p>{ui.testCtaBody}</p>
         {primaryCta}
       </section>
     </DocsPageLayout>

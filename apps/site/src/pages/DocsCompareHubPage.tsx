@@ -3,8 +3,6 @@
 import { Link } from 'react-router-dom';
 import { CompareHubTable } from '../components/CompareHubTable';
 import { DocsHeading } from '../components/DocsHeading';
-import { DocsPageHeader } from '../components/DocsPageHeader';
-import { DocsPageLayout } from '../components/DocsPageLayout';
 import { useLocale } from '../context/LocaleContext';
 import { HUB_COMMERCIAL, HUB_OPEN_SOURCE } from '../lib/compareHub';
 import { comparisonsDetailPath, comparisonsHubPath } from '../lib/compareData';
@@ -19,8 +17,12 @@ export function DocsCompareHubPage() {
     : 'What Docuvate does, what others do better, and which software suits which purpose. Every cell names its source with the vendor. What we could not find is marked “Not verified”.';
 
   return (
-    <DocsPageLayout>
-      <DocsPageHeader title={title} lead={lead} />
+    <div className="site-container schemas-page">
+      <header className="schemas-hero">
+        <p className="schemas-kicker">{de ? 'Vergleich' : 'Comparison'}</p>
+        <h1>{title}</h1>
+        <p className="schemas-lead">{lead}</p>
+      </header>
       <DocsHeading as="h2" id="kommerziell">
         {HUB_COMMERCIAL.title[locale]}
       </DocsHeading>
@@ -51,6 +53,6 @@ export function DocsCompareHubPage() {
           {de ? 'Kriterien und Methodik' : 'Criteria and methodology'}
         </Link>
       </p>
-    </DocsPageLayout>
+    </div>
   );
 }

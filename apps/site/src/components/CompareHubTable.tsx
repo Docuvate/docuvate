@@ -49,7 +49,9 @@ export function CompareHubTable({ table, locale }: CompareHubTableProps) {
                         <strong>{LABEL[locale][cell.s]}</strong>
                       </span>
                     )}
-                    <span className="compare-hub-text">{cell[locale]}</span>
+                    {(!cell.s || cell[locale] !== LABEL[locale][cell.s]) && (
+                      <span className="compare-hub-text">{cell[locale]}</span>
+                    )}
                     {cell.src.map((n) => (
                       <sup key={n}>
                         <a href={`#compare-source-${n}`}>{n}</a>

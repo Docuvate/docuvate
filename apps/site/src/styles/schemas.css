@@ -222,6 +222,10 @@
   margin-top: var(--dv-space-lg);
 }
 
+.compare-pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+}
+
 .trust-card {
   padding: var(--dv-space-md);
   border: 1px solid var(--landing-card-border);
@@ -233,6 +237,11 @@
 .trust-card h2 {
   margin: var(--dv-space-sm) 0 var(--dv-space-xs);
   font-size: var(--dv-font-size-md);
+}
+
+.trust-card p {
+  margin: 0;
+  line-height: var(--dv-font-line-height-normal);
 }
 
 .trust-card ul {

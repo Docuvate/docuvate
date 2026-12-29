@@ -7,7 +7,7 @@ import { observeSiteHeaderHeight } from '../lib/siteHeaderHeight';
 import { isScalarApiHash } from '../lib/apiPageScroll';
 import { useLocale } from '../context/LocaleContext';
 import { switchLocalePath, type SiteLocale } from '../lib/routes';
-import { resolvePrimaryNavKey, type PrimaryNavKey } from '../lib/sitePrimaryNav';
+import { primaryNavLinks, resolvePrimaryNavKey } from '../lib/sitePrimaryNav';
 import { useDocuvateTheme } from '../lib/useDocuvateTheme';
 import { MobileNav } from './MobileNav';
 import { SiteLogo } from './SiteLogo';
@@ -63,16 +63,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const licensePath = locale === 'de' ? '/lizenz' : '/license';
   const activeNavKey = resolvePrimaryNavKey(path);
 
-  const navLink = (key: PrimaryNavKey, to: string, label: string) => {
-    const localized = localizePath(to);
-    const active = activeNavKey === key;
-    return (
-      <Link to={localized} aria-current={active ? 'page' : undefined}>
-        {label}
-      </Link>
-    );
-  };
-
   const betaPath = localizePath('/#beta');
   const headerCtaLabel = content.landing.hero.primaryCta;
   const headerCta = (
@@ -89,13 +79,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <SiteLogo />
           </Link>
           <nav className="site-nav" aria-label="Primary">
-            {navLink('docs', '/docs', content.nav.docs)}
-            {navLink('marketplace', '/marktplatz', content.nav.marketplace)}
-            <Link to={localizePath('/#editions-heading')}>{content.nav.editions}</Link>
-            {navLink('technical', '/docs/self-hosting', content.nav.technical)}
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer">
-              {content.nav.github}
-            </a>
+            {primaryNavLinks(locale, content.nav).map(({ key, to, label }) => (
+              <Link
+                key={key}
+                to={localizePath(to)}
+                aria-current={activeNavKey === key ? 'page' : undefined}
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
           <div className="site-header-actions">
             <ThemeToggle />
@@ -124,7 +116,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <strong id="footer-product">{content.footer.product}</strong>
             <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
             <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>
-            <Link to={localizePath('/vertrauen')}>{locale === 'de' ? 'Vertrauen' : 'Trust'}</Link>
+            <Link to={localizePath('/vertrauen')}>{content.nav.trust}</Link>
             <a href="/status/">Status</a>
             <a href="https://app.docuvate.de/">{locale === 'de' ? 'Anmelden' : 'Sign in'}</a>
           </nav>

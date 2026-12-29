@@ -14,7 +14,7 @@ DocuWare ist eine umfangreiche Plattform für Dokumente und Abläufe. Docuvate i
 
 | Thema | Docuvate | DocuWare |
 |---|---|---|
-| Preis | Community Edition für interne Nutzung kostenlos, ohne Gebühr pro Nutzer. Cloud in der Closed Beta kostenlos, spätere Preise stehen noch nicht fest [W1] | Pro Nutzer: Hersteller nennt 30 bis 125+ US-$ im Monat. Ein deutscher Partner nennt ab 215 € netto im Monat für 4 Nutzer, Einführung ab 2.990 € netto [X2] [X9] |
+| Preis | Community Edition für interne Nutzung kostenlos, ohne Gebühr pro Nutzer. Cloud in der Closed Beta, Preise stehen noch nicht fest [W1] | Pro Nutzer: Hersteller nennt 30 bis 125+ US-$ im Monat. Ein deutscher Partner nennt ab 215 € netto im Monat für 4 Nutzer, Einführung ab 2.990 € netto [X2] [X9] |
 | Einstieg | Cloud auf Einladung oder auf dem eigenen Server mit Docker Compose [W1] | Cloud-Pakete ab 4 Nutzern oder auf eigenen Servern [X1] [X2] |
 | Eingangsrechnungen | Liest ZUGFeRD (ab Version 2), Factur-X und XRechnung aus den eingebetteten Daten, PDFs und Scans per Erkennung. Stellt keine E-Rechnungen aus [W7] | Liest XRechnung, ZUGFeRD und Formate anderer Länder [X8] |
 | Freigaben | Automationen fragen nach, etwa ab einem Betrag, den Sie festlegen. Eine Freigabe bestimmten Personen zuweisen geht noch nicht [W5] | Mehrstufige Freigaben mit Vertretung und Fristen [X7] |
@@ -31,7 +31,7 @@ DocuWare ist eine umfangreiche Plattform für Dokumente und Abläufe. Docuvate i
 | K1 | Zielgruppe | Selbstständige, kleine Betriebe und Haushalte in der Cloud; Teams und Entwickler, die selbst hosten [W1] | Unternehmen vom kleinen Betrieb bis zum Konzern mit Dokumenten-Workflows, z. B. Rechnungseingang, Personalakten [X1] |
 | K2 | Lizenz | Community Edition: Sustainable Use License 1.0 (source-available/fair-code), kostenlos für privates und internes Self-Hosting. Cloud: eigenes kommerzielles Produkt auf dieser Basis [W1] [R1] | Proprietär [X1] |
 | K3 | Betrieb | Docuvate Cloud auf Servern in Deutschland (Closed Beta, auf Einladung) oder selbst betrieben mit Docker Compose oder Kubernetes [W1] [W2] [R1] | DocuWare Cloud (Microsoft Azure, Rechenzentren u. a. in der EU) oder On-Premises [X1] [X2] |
-| K4 | Kosten | Community Edition kostenlos. Cloud in der Closed Beta kostenlos; spätere Preise sind noch nicht veröffentlicht [W1] [R1] | Auf Anfrage; Hersteller nennt typisch 30 bis 125+ US-$ pro Nutzer und Monat. Cloud-Pakete ab 4 Nutzern. IDP, SAP und digitale Signatur als Add-on [X1] [X2] |
+| K4 | Kosten | Community Edition kostenlos. Cloud in der Closed Beta, Preise sind noch nicht veröffentlicht [W1] [R1] | Auf Anfrage; Hersteller nennt typisch 30 bis 125+ US-$ pro Nutzer und Monat. Cloud-Pakete ab 4 Nutzern. IDP, SAP und digitale Signatur als Add-on [X1] [X2] |
 | K5 | Reife & Pflege | Jung: Version 0.1.0, öffentliches Repo seit 08.10.2026, Cloud in der Closed Beta [R1] [W3] | Etabliertes Produkt; neue Oberfläche seit Oktober 2026 mit Version 7.15 (Cloud zuerst) [X5] |
 | K6 | OCR | ✅ PP-OCRv5 mobile (lateinische Schrift inkl. Deutsch) lokal; Text-Layer-PDFs ohne OCR; PaddleOCR, Tesseract oder Docling optional [R2] [R11] | ✅ OCR enthalten; IDP-Pakete mit Handschrifterkennung [X3] [X7] |
 | K7 | Dateiformate | ✅ PDF, Bilder, Office (Word, Excel, PowerPoint, OpenDocument), Text, E-Mail-Dateien (EML, MSG) und XRechnung als XML [R3] [R9] | ✅ Office und Dateien anderer Programme, E-Mails, E-Rechnungen; vollständige Liste nicht verifiziert [X7] [X8] |
@@ -46,7 +46,7 @@ DocuWare ist eine umfangreiche Plattform für Dokumente und Abläufe. Docuvate i
 | K16 | API & SDKs | ✅ REST-API mit OpenAPI, Service-Schlüssel mit Berechtigungen, MCP-Server. SDKs für Node/TypeScript und Flutter als Preview [W3] [R1] [R12] | ✅ REST-API mit OAuth [X6] |
 | K17 | Mehrbenutzer, Rechte, SSO/2FA | 🟡 Administrator und Mitglied, Einladungen; 2FA (TOTP) und Passkeys. Keine Rechte je Ordner oder Dokument. SSO: nicht verifiziert [R8] [R10] | ✅ Fein einstellbare Rechte für Ablegen, Ansehen, Bearbeiten, Exportieren und Löschen. SSO/2FA: nicht verifiziert [X7] |
 | K18 | Mobile | 🟡 Responsive Weboberfläche, keine App [W3] | ✅ Offizielle Mobile-App [X5] |
-| K19 | Datenfluss im Standard | ✅ Selbst betrieben: nein, OCR und Embeddings laufen lokal. In der Docuvate Cloud liegen die Dokumente auf unseren Servern in Deutschland und gehen nicht an externe KI-Dienste [W1] [R2] | 🟡 Cloud: Dokumente liegen beim Anbieter. On-Premises ist möglich; die neue Oberfläche mit Aura startet in der Cloud [X1] [X5] |
+| K19 | Datenfluss im Standard | ✅ Selbst betrieben: nein, OCR und Embeddings laufen lokal. In der Docuvate Cloud liegen die Dokumente auf unseren Servern in Deutschland [W1] [R2] | 🟡 Cloud: Dokumente liegen beim Anbieter. On-Premises ist möglich; die neue Oberfläche mit Aura startet in der Cloud [X1] [X5] |
 
 ## Wo DocuWare stärker ist
 
@@ -62,7 +62,7 @@ DocuWare ist eine umfangreiche Plattform für Dokumente und Abläufe. Docuvate i
 - Ausprobieren ohne Vertriebsgespräch: selbst installieren oder für die Cloud auf die Warteliste.
 - Nachfragen statt raten: Unklare Werte werden zur Aufgabe, und was Sie bestätigen oder korrigieren, bleibt, auch wenn ein Dokument neu gelesen wird.
 - Fristen aus Verträgen und Rechnungen, ohne vorher einen Workflow zu bauen, mit Kalender und Erinnerung.
-- Die Erkennung läuft auf Servern in Deutschland oder auf Ihrem eigenen, ohne fremde KI-Dienste und ohne Grafikkarte.
+- Die Erkennung läuft auf Servern in Deutschland oder auf Ihrem eigenen, ohne Grafikkarte.
 - Offen: Der Quellcode ist einsehbar, die Schnittstelle mit OpenAPI dokumentiert.
 
 ## Wann Sie was wählen sollten

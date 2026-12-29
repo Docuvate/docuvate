@@ -8,11 +8,10 @@ export const enContent: SiteContent = {
     docs: 'Documentation',
     api: 'API',
     sdks: 'SDKs',
-    technical: 'Developers',
-    github: 'GitHub',
     comparisons: 'Comparisons',
     marketplace: 'Marketplace',
-    editions: 'Editions',
+    compare: 'Comparison',
+    trust: 'Trust',
   },
   footer: {
     tagline: 'Contracts, invoices and deadlines in view.',
@@ -93,17 +92,17 @@ export const enContent: SiteContent = {
     meta: {
       title: 'Docuvate: contracts, invoices and deadlines in view',
       description:
-        'Document management that reads your contracts and invoices, asks when it is unsure and shows what is due when. Servers in Germany, free during the closed beta.',
+        'Document management that reads your contracts and invoices, asks when it is unsure and shows what is due when. Servers in Germany, currently in closed beta.',
     },
     hero: {
-      badge: 'Closed beta · free',
+      badge: 'Closed beta',
       titleLine1: 'Notice period?',
       titleAccent: 'Already found.',
       lead: 'Give Docuvate your contracts and invoices. It picks out what matters, asks when in doubt and shows you what is coming up and when.',
       primaryCta: 'Join the waitlist',
       secondaryCta: 'How it works',
       signIn: 'Already invited? Sign in',
-      facts: ['Servers in Germany', 'No outside AI services', 'You have the last word'],
+      facts: ['Servers in Germany', 'Separate from other customers', 'You have the last word'],
     },
     demo: {
       label: 'Try it yourself',
@@ -154,25 +153,39 @@ export const enContent: SiteContent = {
     },
     flow: {
       kicker: 'How it works',
-      heading: 'Upload, confirm, stay in the know',
-      lead: 'All you need is a browser. There is nothing to install.',
+      heading: 'Invoice in, quick check, deadline in view',
+      lead: 'One invoice as an example. All you need is a browser, there is nothing to install.',
       steps: [
         {
-          icon: 'inbox',
-          title: 'Upload',
-          body: 'Drop your files into the window or connect your mailbox. New invoices then arrive in Docuvate on their own.',
+          title: 'Arrives on its own',
+          body: 'Connect your mailbox or scanner, and new invoices land in Docuvate by themselves. Single files can be dropped into the window.',
         },
         {
-          icon: 'scan',
-          title: 'Confirm',
-          body: 'Docuvate picks out amounts, dates and deadlines. If something is unclear, it asks you, and it learns from your answers.',
+          title: 'Quick check',
+          body: 'Docuvate picks out the sender, amount and deadlines. If something is unclear, it asks you. What you correct stays.',
         },
         {
-          icon: 'check',
-          title: 'Stay in the know',
+          title: 'Deadline in view',
           body: 'Due dates and last days to cancel are in the calendar. If you like, you get an email beforehand.',
         },
       ],
+      example: {
+        file: 'Invoice 2026-0412.pdf',
+        source: 'From your mailbox',
+        amount: ['Amount', '€84.20'],
+        due: ['Due on', '8 January 2027'],
+        ask: 'Is this right?',
+        day: '8',
+        month: 'Jan',
+        title: 'Invoice 2026-0412',
+        remind: 'Reminder by email',
+      },
+    },
+    compare: {
+      kicker: 'For small firms',
+      heading: 'Is DocuWare too big for you?',
+      lead: 'Docuvate reads invoices and contracts and shows what is due when. It does not have approvals in several steps or DATEV yet. The comparison shows both sides.',
+      cta: 'See the comparison',
     },
     principles: {
       kicker: 'Why Docuvate',
@@ -270,6 +283,7 @@ export const enContent: SiteContent = {
       kicker: 'Cloud or your own server',
       heading: 'We take care of it. Or you run it yourself.',
       lead: 'In the cloud all you need is a browser. If you prefer to run everything yourself, take the Community Edition.',
+      trustCta: 'How we run and secure Docuvate Cloud',
       beta: {
         title: 'Docuvate Cloud',
         tag: 'Closed beta',
@@ -277,7 +291,6 @@ export const enContent: SiteContent = {
           'Nothing to install, nothing to maintain',
           'Updates and daily backups included',
           'Your documents are separate from everyone else’s',
-          'Free during the beta',
         ],
         cta: 'Join the waitlist',
       },
@@ -303,8 +316,7 @@ export const enContent: SiteContent = {
         },
         {
           question: 'Where are my documents kept?',
-          answer:
-            'On a server in Germany. Docuvate also reads them there. It sends nothing to outside AI services.',
+          answer: 'On a server in Germany. Your workspace is separate from everyone else’s.',
         },
         {
           question: 'What if Docuvate gets it wrong?',

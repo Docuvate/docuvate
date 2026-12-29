@@ -839,6 +839,100 @@
   color: var(--lp-line);
 }
 
+/* one invoice, followed through the steps */
+.lp-step-example {
+  display: grid;
+  align-content: center;
+  min-height: 6.5rem;
+  margin-right: var(--dv-space-2xl);
+  font-size: var(--dv-font-size-sm);
+}
+
+.lp-step .lp-step-row {
+  display: flex;
+  gap: var(--dv-space-sm);
+  align-items: center;
+  line-height: var(--dv-font-line-height-snug);
+  color: var(--landing-card-fg);
+}
+
+.lp-step-row > svg {
+  flex: none;
+  color: var(--lp-accent-text);
+}
+
+.lp-step-row strong {
+  display: block;
+}
+
+.lp-step-row small {
+  display: flex;
+  gap: var(--dv-space-2xs);
+  align-items: center;
+  margin-top: var(--dv-space-3xs);
+  font-size: var(--dv-font-size-xs);
+  color: var(--landing-card-fg-muted);
+}
+
+.lp-step-day {
+  flex: none;
+  min-width: 2.75rem;
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border-radius: var(--dv-radius-md);
+  background: var(--lp-accent-soft);
+  color: var(--lp-accent-text);
+  font-size: var(--dv-font-size-xs);
+  text-align: center;
+}
+
+.lp-step-day strong {
+  font-size: var(--dv-font-size-md);
+}
+
+.lp-step-example dl {
+  display: grid;
+  gap: var(--dv-space-2xs);
+  margin: 0;
+}
+
+.lp-step-example dl div {
+  display: flex;
+  gap: var(--dv-space-sm);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--dv-space-2xs) var(--dv-space-xs);
+  border: 1px solid var(--lp-line);
+  border-radius: var(--dv-radius-sm);
+}
+
+.lp-step-example dl .is-open {
+  border-color: var(--landing-vivid);
+  background: var(--lp-accent-soft);
+}
+
+.lp-step-example dt {
+  color: var(--landing-card-fg-muted);
+}
+
+.lp-step-example dt small {
+  display: block;
+  font-size: var(--dv-font-size-xs);
+  font-weight: var(--dv-font-weight-semibold);
+  color: var(--lp-accent-text);
+}
+
+.lp-step-example dd {
+  display: flex;
+  gap: var(--dv-space-2xs);
+  align-items: center;
+  margin: 0;
+  font-weight: var(--dv-font-weight-semibold);
+}
+
+.lp-step-example dd svg {
+  color: var(--lp-accent-text);
+}
+
 .lp-step h3,
 .lp-card h3 {
   margin: var(--dv-space-md) 0 var(--dv-space-xs);

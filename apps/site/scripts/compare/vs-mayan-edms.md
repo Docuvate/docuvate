@@ -19,7 +19,7 @@ Mayan EDMS ist ein umfangreiches Open-Source-DMS für Organisationen mit Prozess
 | K1 | Zielgruppe | Selbstständige, kleine Betriebe und Haushalte in der Cloud; Teams und Entwickler, die selbst hosten [W1] | Organisationen jeder Größe mit Bedarf an DMS-Prozessen (Behörden, Industrie, Forschung) [M1] |
 | K2 | Lizenz | Community Edition: Sustainable Use License 1.0 (source-available/fair-code), kostenlos für privates und internes Self-Hosting. Cloud: eigenes kommerzielles Produkt auf dieser Basis [W1] [R1] | GPL-2.0; Name/Logo als Marke geschützt [M3] |
 | K3 | Betrieb | Docuvate Cloud auf Servern in Deutschland (Closed Beta, auf Einladung) oder selbst betrieben mit Docker Compose oder Kubernetes [W1] [W2] [R1] | Self-hosted (Docker Compose, VM, Hardware, Cloud); kommerzieller Support durch Mayan EDMS LLC [M1] [M2] |
-| K4 | Kosten | Community Edition kostenlos. Cloud in der Closed Beta kostenlos; spätere Preise sind noch nicht veröffentlicht [W1] [R1] | Software kostenlos; Support-/Service-Pakete kostenpflichtig (Preise auf Anfrage/nicht verifiziert) [M1] |
+| K4 | Kosten | Community Edition kostenlos. Cloud in der Closed Beta, Preise sind noch nicht veröffentlicht [W1] [R1] | Software kostenlos; Support-/Service-Pakete kostenpflichtig (Preise auf Anfrage/nicht verifiziert) [M1] |
 | K5 | Reife & Pflege | Jung: Version 0.1.0, öffentliches Repo seit 08.10.2026, Cloud in der Closed Beta [R1] [W3] | Sehr reif (seit 2010); v4.12.2 vom 16.09.2026 [M1] [M4] |
 | K6 | OCR | ✅ PP-OCRv5 mobile (lateinische Schrift inkl. Deutsch) lokal; Text-Layer-PDFs ohne OCR; PaddleOCR, Tesseract oder Docling optional [R2] [R11] | ✅ Tesseract (austauschbares Backend), verteilbar auf mehrere Worker, sprachabhängig [M2] |
 | K7 | Dateiformate | ✅ PDF, Bilder, Office (Word, Excel, PowerPoint, OpenDocument), Text, E-Mail-Dateien (EML, MSG) und XRechnung als XML [R3] [R9] | ✅ PDF, Office-Text-Layer, Bilder; Archive optional entpacken; Datei-Metadaten (EXIF, GPS) [M2] |
@@ -34,7 +34,7 @@ Mayan EDMS ist ein umfangreiches Open-Source-DMS für Organisationen mit Prozess
 | K16 | API & SDKs | ✅ REST-API mit OpenAPI, Service-Schlüssel mit Berechtigungen, MCP-Server. SDKs für Node/TypeScript und Flutter als Preview [W3] [R1] [R12] | 🟡 Versionierte REST-API mit OpenAPI-Doku und Batch-Requests. Offizielle SDKs: nicht verifiziert [M2] |
 | K17 | Mehrbenutzer, Rechte, SSO/2FA | 🟡 Administrator und Mitglied, Einladungen; 2FA (TOTP) und Passkeys. Keine Rechte je Ordner oder Dokument. SSO: nicht verifiziert [R8] [R10] | ✅ RBAC mit Rechten pro Objekt und Vererbung, 2FA (TOTP); SSO/LDAP erweiterbar [M2] |
 | K18 | Mobile | 🟡 Responsive Weboberfläche, keine App [W3] | ❔ Offizielle App: nicht verifiziert [M2] |
-| K19 | Datenfluss im Standard | ✅ Selbst betrieben: nein, OCR und Embeddings laufen lokal. In der Docuvate Cloud liegen die Dokumente auf unseren Servern in Deutschland und gehen nicht an externe KI-Dienste [W1] [R2] | 🟡 Im Standard lokal; OpenAI-Integration sendet Inhalte an OpenAI (Ollama-Variante lokal) [M2] |
+| K19 | Datenfluss im Standard | ✅ Selbst betrieben: nein, OCR und Embeddings laufen lokal. In der Docuvate Cloud liegen die Dokumente auf unseren Servern in Deutschland [W1] [R2] | 🟡 Im Standard lokal; OpenAI-Integration sendet Inhalte an OpenAI (Ollama-Variante lokal) [M2] |
 
 ## Wo Mayan EDMS stärker ist
 
