@@ -3,7 +3,8 @@
 
 """Reads e-invoice XML in the two syntaxes of EN 16931: UN/CEFACT CII and OASIS UBL.
 
-ZUGFeRD, Factur-X, XRechnung and Peppol BIS all use one of them. The file comes from a stranger:
+ZUGFeRD, Factur-X, XRechnung and Peppol BIS all use one of them. ZUGFeRD 1.0 is older than the norm;
+its elements are renamed to their CII successors first. The file comes from a stranger:
 a DTD or entity is refused, and a value that is no number or date is left out.
 """
 
@@ -35,6 +36,7 @@ from docuvate_worker.infrastructure.e_invoice.codes import (
     UNITS,
     profile_name,
 )
+from docuvate_worker.infrastructure.e_invoice.zugferd1 import ZUGFERD_1_ROOT, as_cii
 
 Container = Literal["pdf", "xml"]
 
@@ -149,6 +151,11 @@ def _terms(
     return _SKONTO.sub("", joined).strip() or None, discounts
 
 
+def _account(number: str | None) -> str | None:
+    """Some programs write an IBAN in groups, as on paper."""
+    return "".join(number.split()) if number else None
+
+
 def _means(codes: list[str]) -> str | None:
     return PAYMENT_MEANS.get(codes[0], f"Code {codes[0]}") if codes else None
 
@@ -181,6 +188,21 @@ def _cii_is_charge(node: Element) -> bool:
     return _text(node, "ChargeIndicator>Indicator") == "true"
 
 
+def _cii_adjustments(settlement: Element | None) -> list[EInvoiceAdjustment]:
+    allowances = [
+        EInvoiceAdjustment(charge=_cii_is_charge(n), amount=amount, reason=_text(n, "Reason"))
+        for n in _all(settlement, "SpecifiedTradeAllowanceCharge")
+        if (amount := _number(n, "ActualAmount"))
+    ]
+    # Freight and the like have an element of their own in ZUGFeRD 1.0 and EXTENDED.
+    freight = [
+        EInvoiceAdjustment(charge=True, amount=amount, reason=_text(n, "Description"))
+        for n in _all(settlement, "SpecifiedLogisticsServiceCharge")
+        if (amount := _number(n, "AppliedAmount"))
+    ]
+    return allowances + freight
+
+
 def _cii_line(node: Element) -> EInvoiceLine:
     price = _one(node, "SpecifiedLineTradeAgreement>NetPriceProductTradePrice")
     quantity = _one(node, "SpecifiedLineTradeDelivery>BilledQuantity")
@@ -188,7 +210,12 @@ def _cii_line(node: Element) -> EInvoiceLine:
     return EInvoiceLine(
         id=_text(node, "AssociatedDocumentLineDocument>LineID"),
         name=_text(node, "SpecifiedTradeProduct>Name"),
-        description=_text(node, "SpecifiedTradeProduct>Description"),
+        # A line can be a remark only.
+        description=_text(
+            node,
+            "SpecifiedTradeProduct>Description",
+            "AssociatedDocumentLineDocument>IncludedNote>Content",
+        ),
         item_number=_text(node, "SpecifiedTradeProduct>SellerAssignedID"),
         quantity=_decimal(_own_text(quantity)),
         unit=_unit(quantity.get("unitCode") if quantity is not None else None),
@@ -227,7 +254,7 @@ def _cii_payment(settlement: Element | None, issue_date: str | None) -> EInvoice
     account = f"{means}>PayeePartyCreditorFinancialAccount"
     return EInvoicePayment(
         means=_means(_texts(settlement, f"{means}>TypeCode")),
-        iban=_text(settlement, f"{account}>IBANID", f"{account}>ProprietaryID"),
+        iban=_account(_text(settlement, f"{account}>IBANID", f"{account}>ProprietaryID")),
         bic=_text(settlement, f"{means}>PayeeSpecifiedCreditorFinancialInstitution>BICID"),
         account_name=_text(settlement, f"{account}>AccountName"),
         reference=_text(settlement, "PaymentReference"),
@@ -281,18 +308,14 @@ def _parse_cii(root: Element, container: Container) -> EInvoice | None:
         payee=_text(settlement, "PayeeTradeParty>Name"),
         payment=_cii_payment(settlement, issue_date),
         lines=[_cii_line(n) for n in _all(transaction, "IncludedSupplyChainTradeLineItem")],
-        adjustments=[
-            EInvoiceAdjustment(charge=_cii_is_charge(n), amount=amount, reason=_text(n, "Reason"))
-            for n in _all(settlement, "SpecifiedTradeAllowanceCharge")
-            if (amount := _number(n, "ActualAmount"))
-        ],
+        adjustments=_cii_adjustments(settlement),
         taxes=[
             EInvoiceTax(
                 category=_text(n, "CategoryCode"),
                 rate=_number(n, "RateApplicablePercent"),
                 basis=_number(n, "BasisAmount"),
                 amount=_number(n, "CalculatedAmount"),
-                exemption_reason=_text(n, "ExemptionReason"),
+                exemption_reason=_text(n, "ExemptionReason", "ExemptionReasonCode"),
             )
             for n in _all(settlement, "ApplicableTradeTax")
         ],
@@ -374,7 +397,7 @@ def _ubl_payment(root: Element, issue_date: str | None) -> EInvoicePayment:
     account = "PaymentMeans>PayeeFinancialAccount"
     return EInvoicePayment(
         means=_means(_texts(root, "PaymentMeans>PaymentMeansCode")),
-        iban=_text(root, f"{account}>ID"),
+        iban=_account(_text(root, f"{account}>ID")),
         bic=_text(root, f"{account}>FinancialInstitutionBranch>ID"),
         account_name=_text(root, f"{account}>Name"),
         reference=_text(root, "PaymentMeans>PaymentID"),
@@ -438,7 +461,9 @@ def _parse_ubl(root: Element, container: Container) -> EInvoice | None:
                 rate=_number(n, "TaxCategory>Percent"),
                 basis=_number(n, "TaxableAmount"),
                 amount=_number(n, "TaxAmount"),
-                exemption_reason=_text(n, "TaxCategory>TaxExemptionReason"),
+                exemption_reason=_text(
+                    n, "TaxCategory>TaxExemptionReason", "TaxCategory>TaxExemptionReasonCode"
+                ),
             )
             for n in _all(root, "TaxTotal>TaxSubtotal")
         ],
@@ -466,6 +491,8 @@ def parse_e_invoice(xml: bytes, container: Container) -> EInvoice | None:
         root = fromstring(xml, forbid_dtd=True)
     except (ParseError, DefusedXmlException, ValueError, LookupError):
         return None
+    if root.tag == ZUGFERD_1_ROOT:
+        return _parse_cii(as_cii(root), container)
     if root.tag == _CII_ROOT:
         return _parse_cii(root, container)
     if root.tag in {_UBL_INVOICE, _UBL_CREDIT_NOTE}:

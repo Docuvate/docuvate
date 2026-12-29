@@ -26,6 +26,7 @@ from docuvate_worker.presentation.extract_subprocess_runner import (
 FIXTURES = Path(__file__).parent / "fixtures" / "e_invoice"
 CII = (FIXTURES / "cii.xml").read_bytes()
 UBL = (FIXTURES / "ubl.xml").read_bytes()
+ZUGFERD_1 = (FIXTURES / "zugferd1.xml").read_bytes()
 
 needs_typst = pytest.mark.skipif(shutil.which("typst") is None, reason="typst CLI not installed")
 
@@ -84,6 +85,47 @@ def test_reads_ubl() -> None:
     assert invoice.taxes[0].exemption_reason == "Steuerschuldnerschaft des Leistungsempfängers"
     assert invoice.totals.gross == "1500.00"
     assert invoice.attachments == ["Stundenzettel.pdf"]
+
+
+def test_reads_zugferd_1() -> None:
+    invoice = read_embedded_e_invoice(pdf_with(("ZUGFeRD-invoice.xml", ZUGFERD_1)))
+    assert invoice is not None
+    assert (invoice.syntax, invoice.profile) == ("cii", "ZUGFeRD 1.0 COMFORT")
+    assert (invoice.number, invoice.issue_date, invoice.due_date) == (
+        "RK-2016-7",
+        "2016-03-01",
+        "2016-03-31",
+    )
+    assert invoice.delivery_date == "2016-02-26"
+    assert (invoice.order_reference, invoice.preceding_invoices) == ("B-99", ["RE-2016-3"])
+    assert (invoice.seller.name, invoice.seller.vat_id) == ("Holzhandel Muster GmbH", "DE123456789")
+    assert invoice.payment.iban == "DE02120300000000202051"
+    remark, line = invoice.lines
+    assert (remark.name, remark.description) == (None, "Lieferung wie besprochen.")
+    assert (line.name, line.quantity, line.unit) == ("Eichenbrett", "10.0000", "Stück")
+    assert (line.unit_price, line.net_amount, line.vat_rate) == ("10.0000", "100.00", "19.00")
+    assert [(a.charge, a.amount, a.reason) for a in invoice.adjustments] == [
+        (False, "5.00", "Rabatt"),
+        (True, "15.00", "Fracht"),
+    ]
+    assert [(t.rate, t.basis, t.amount) for t in invoice.taxes] == [("19.00", "110.00", "20.90")]
+    totals = invoice.totals
+    assert (totals.lines_net, totals.net, totals.gross) == ("100.00", "110.00", "130.90")
+
+
+@pytest.mark.parametrize(
+    ("guideline", "name"),
+    [
+        ("urn:ferd:CrossIndustryDocument:invoice:1p0:extended", "ZUGFeRD 1.0 EXTENDED"),
+        ("urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended", "EXTENDED"),
+        ("urn:factur-x.eu:1p0:minimum", "MINIMUM"),
+        ("urn:zugferd.de:2p0:basicwl", "BASIC WL"),
+    ],
+)
+def test_names_the_profile(guideline: str, name: str) -> None:
+    invoice = parse_e_invoice(CII.replace(b"urn:cen.eu:en16931:2017", guideline.encode()), "pdf")
+    assert invoice is not None
+    assert invoice.profile == name
 
 
 def test_reads_ubl_credit_note() -> None:
