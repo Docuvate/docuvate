@@ -65,6 +65,18 @@ export class UserPreferencesEntity {
   @Column('text', { name: 'documents_view', nullable: true })
   documentsView: string | null;
 
+  @Column('text', { name: 'labels_view', nullable: true })
+  labelsView: string | null;
+
+  @Column('text', { name: 'schemas_view', nullable: true })
+  schemasView: string | null;
+
+  @Column('text', { name: 'connectors_view', nullable: true })
+  connectorsView: string | null;
+
+  @Column('text', { name: 'connector_sides', array: true, nullable: true })
+  connectorSides: string[] | null;
+
   @Column('boolean', { name: 'setup_seen', default: false })
   setupSeen: boolean;
 

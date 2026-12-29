@@ -7,6 +7,7 @@ import {
   addMonths,
   currencyOf,
   freeName,
+  matches,
   monthGrid,
   parseDate,
   parseNumber,
@@ -92,4 +93,11 @@ test('a whole number counts only within its limits', () => {
   assert.equal(wholeNumber(' 10 ', 1, 99), 10);
   for (const text of ['', '0', '100', '1,5', '-3', 'zehn', null])
     assert.equal(wholeNumber(text, 1, 99), null);
+});
+
+test('a search finds an entry when all its words occur, in any order', () => {
+  assert.ok(matches('', 'Rechnung'));
+  assert.ok(matches('  strom RECHNUNG ', 'Rechnung', 'Strom und Gas'));
+  assert.ok(!matches('strom vertrag', 'Rechnung', 'Strom und Gas'));
+  assert.ok(!matches('undefined', 'Rechnung', undefined));
 });

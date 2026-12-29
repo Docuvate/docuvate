@@ -1290,20 +1290,6 @@ details.adv summary {
   display: grid;
   place-items: center;
 }
-.cat {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--dv-space-xs);
-}
-.cat .item {
-  display: grid;
-  align-content: start;
-  gap: var(--dv-space-xs);
-  padding: var(--dv-space-sm);
-  border: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
-  border-radius: var(--dv-radius-control);
-  background: var(--dv-color-bg-raised);
-}
 .st {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

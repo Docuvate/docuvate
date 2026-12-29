@@ -3,16 +3,16 @@
 /* Connector list. */
 import { Fragment, useEffect, useState } from 'react';
 
-import { Btn } from '../../components/kit.js';
-import { Note } from '../../components/parts.js';
+import { Btn, Head, InlineName, Menu, Page } from '../../components/kit.js';
+import { Filter, ListBar, NoHits, Note } from '../../components/parts.js';
 import { api } from '../../api/client.js';
-import { Topbar } from '../../components/shell.js';
 import { t } from '../../i18n.js';
 import { fmtDate } from '../../lib/format.js';
 import { Icon, html } from '../../lib/html.js';
+import { matches } from '../../lib/values.js';
 import { useApp } from '../../state/context.js';
 import { ConnectorSources, PaperlessImport, SCOPE_PLUGINS } from './imports.js';
-import { ConnectorSetup, GMAIL_PRESET, SftpInbox } from './setup.js';
+import { ConnectorSetup, GMAIL_PRESET, SftpInbox, sftpTitle, useSftpInbox } from './setup.js';
 
 /* ---------- connectors ---------- */
 const PLUGIN_ICON = {
@@ -34,7 +34,9 @@ const SIDES = [
 export const pluginName = (p) => t(p.labelKey) || p.id;
 
 export function Connectors() {
-  const { A } = useApp();
+  const { S, A } = useApp();
+  const inbox = useSftpInbox();
+  const [q, setQ] = useState('');
   const [data, setData] = useState(null);
   const [setup, setSetup] = useState(null);
   const [edit, setEdit] = useState(null);
@@ -56,6 +58,10 @@ export function Connectors() {
     if (q.get('oauth') === 'success') A.toast('Konto verbunden.');
     else if (q.get('oauth') === 'error') A.toast('Verbindung abgebrochen.');
   }, []);
+  const reset = () => {
+    setQ('');
+    A.keepView({ connectorSides: [] });
+  };
   const plugin = (id) => data?.plugins?.find((p) => p.id === id);
   async function rename(c, name) {
     try {
@@ -63,7 +69,7 @@ export function Connectors() {
         method: 'PATCH',
         body: { displayName: name },
       });
-      load();
+      await load();
     } catch (e) {
       A.toast('Nicht gespeichert: ' + e.message);
     }
@@ -78,77 +84,167 @@ export function Connectors() {
       A.toast('Nicht getrennt: ' + e.message);
     }
   }
-  const connection = (c, side) =>
-    html`<div key=${c.id} class="conn">
-                            <div class="ic"><${Icon} n=${PLUGIN_ICON[c.pluginId] ?? 'plug'} /></div>
-                            <div style=${{ flex: 1 }}>
-                              ${
-                                edit === side + c.id
-                                  ? html`<input
-                                      class="input"
-                                      autofocus
-                                      aria-label="Name"
-                                      defaultValue=${c.displayName}
-                                      onBlur=${(e) => {
-                                        if (
-                                          e.target.value.trim() &&
-                                          e.target.value !== c.displayName
-                                        )
-                                          rename(c, e.target.value.trim());
-                                        setEdit(null);
-                                      }}
-                                      onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()}
-                                    />`
-                                  : html`<div style=${{ fontWeight: 'var(--dv-font-weight-semibold)' }}>${c.displayName}</div>`
-                              }
-                              <div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>
-                                ${plugin(c.pluginId) ? pluginName(plugin(c.pluginId)) : c.pluginId}${c.enabled === false ? ' · pausiert' : ''}
-                                · seit
-                                ${fmtDate(c.createdAt.slice(0, 10))}${c.sync?.lastRunAt ? ' · zuletzt abgerufen ' + fmtDate(c.sync.lastRunAt.slice(0, 10)) : ''}
-                              </div>
-                              ${c.sync?.lastErrorKey ? html`<div class="error-t" role="status" style=${{ fontSize: 'var(--dv-font-size-xs)', marginTop: 'var(--dv-space-3xs)' }}>${t(c.sync.lastErrorKey) || c.sync.lastErrorKey}</div>` : null}
-                            </div>
-                            <span style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}
-                              >${SCOPE_PLUGINS.includes(c.pluginId) ? html`<${Btn} kind="sm" onClick=${() => setSources(c)}>Quellen</${Btn}>` : null}${c.pluginId === 'paperless' ? html`<${Btn} kind="sm" onClick=${() => setPaperless(c)}>Import</${Btn}>` : null}<${Btn} kind="sm" onClick=${() => setEdit(side + c.id)}>
-                                Umbenennen</${Btn}><${Btn} kind="sm danger" onClick=${() => A.ask(`„${c.displayName}“ trennen?`, 'Docuvate holt dort nichts mehr ab und gibt nichts mehr weiter. Importierte Dokumente bleiben.', () => remove(c), 'Trennen')}>
-                                Trennen
-                              </${Btn}></span
-                            >
-                          </div>`;
-  const available = (k) =>
-    html`<div key=${k.id} class="item">
-                      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
-                        <${Icon} n=${PLUGIN_ICON[k.id] ?? 'plug'} /><b>${pluginName(k)}</b
-                        >${k.capabilities.length > 1 ? html`<span class="muted" style=${{ marginLeft: 'auto', fontSize: 'var(--dv-font-size-xs)' }}>Eingang und Ausgang</span>` : null}
-                      </div>
-                      <div class="t2" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>${t(k.descriptionKey)}</div>
-                      <${Btn} kind="sm" style=${{ justifySelf: 'start' }} onClick=${() => (k.id === 'gmail' ? Promise.all([api('/connectors/plugins/imap'), api('/connectors/plugins/gmail')]).then(([imap, gmail]) => ({ ...imap, preset: GMAIL_PRESET, oauthAlternative: gmail })) : api('/connectors/plugins/' + k.id)).then((p) => setSetup(p)).catch((e) => A.toast(e.message))}>
-                        ${data.installs.some((c) => c.pluginId === k.id) && ['gmail', 'outlook', 'imap'].includes(k.id) ? 'Weiteres Konto verbinden' : 'Einrichten'}
-                      </${Btn}>
-                    </div>`;
-  return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Konnektoren' }]} /><div class="content"><div class="pad">
-    <div class="ph"><div><h1>Konnektoren</h1><p>Woher Dokumente kommen und wohin veröffentlichte Daten gehen.</p></div></div>
+  const connect = async (k) => {
+    try {
+      if (k.id !== 'gmail') return setSetup(await api('/connectors/plugins/' + k.id));
+      const [imap, gmail] = await Promise.all([
+        api('/connectors/plugins/imap'),
+        api('/connectors/plugins/gmail'),
+      ]);
+      setSetup({ ...imap, preset: GMAIL_PRESET, oauthAlternative: gmail });
+    } catch (e) {
+      A.toast(e.message);
+    }
+  };
+  const typeName = (c) => (plugin(c.pluginId) ? pluginName(plugin(c.pluginId)) : c.pluginId);
+  /** Name, facts and actions of a connection; card and row only place them differently. */
+  const connection = (c, side) => ({
+    key: c.id,
+    icon: PLUGIN_ICON[c.pluginId] ?? 'plug',
+    name:
+      edit === side + c.id
+        ? html`<${InlineName}
+            label="Name"
+            value=${c.displayName}
+            save=${async (name) => {
+              if (!name.trim()) return 'Bitte einen Namen eingeben.';
+              if (name.trim() !== c.displayName) await rename(c, name.trim());
+              return null;
+            }}
+            close=${() => setEdit(null)}
+          />`
+        : html`<b>${c.displayName}</b>`,
+    small: `${typeName(c)}${c.enabled === false ? ' · pausiert' : ''} · seit ${fmtDate(c.createdAt.slice(0, 10))}${c.sync?.lastRunAt ? ' · zuletzt abgerufen ' + fmtDate(c.sync.lastRunAt.slice(0, 10)) : ''}`,
+    text: c.sync?.lastErrorKey
+      ? html`<span class="error-t" role="status"
+          >${t(c.sync.lastErrorKey) || c.sync.lastErrorKey}</span
+        >`
+      : null,
+    action: SCOPE_PLUGINS.includes(c.pluginId)
+      ? html`<${Btn} onClick=${() => setSources(c)}>Quellen</${Btn}>`
+      : c.pluginId === 'paperless'
+        ? html`<${Btn} onClick=${() => setPaperless(c)}>Import</${Btn}>`
+        : null,
+    menu: html`<${Menu}
+      label=${'Aktionen für ' + c.displayName}
+      items=${[
+        { t: 'Umbenennen', icon: 'pencil', run: () => setEdit(side + c.id) },
+        {
+          t: 'Trennen …',
+          icon: 'unplug',
+          red: true,
+          run: () =>
+            A.ask(
+              `„${c.displayName}“ trennen?`,
+              'Docuvate holt dort nichts mehr ab und gibt nichts mehr weiter. Importierte Dokumente bleiben.',
+              () => remove(c),
+              'Trennen'
+            ),
+        },
+      ]}
+    />`,
+  });
+  const available = (k) => ({
+    key: k.id,
+    icon: PLUGIN_ICON[k.id] ?? 'plug',
+    name: html`<b>${pluginName(k)}</b>`,
+    small: k.capabilities.length > 1 ? 'Eingang und Ausgang' : null,
+    text: t(k.descriptionKey),
+    action: html`<${Btn} onClick=${() => connect(k)}>${
+      data.installs.some((c) => c.pluginId === k.id) && ['gmail', 'outlook', 'imap'].includes(k.id)
+        ? 'Weiteres Konto verbinden'
+        : 'Einrichten'
+    }</${Btn}>`,
+  });
+  const card = (x) =>
+    html`<div key=${x.key} class="box schc">
+      <span class="tc-h"
+        ><span class="ic"><${Icon} n=${x.icon} s=${18} /></span
+        ><span class="tc-n">${x.name}${x.small ? html`<small>${x.small}</small>` : null}</span
+        >${x.menu}</span
+      >${x.text ? html`<span>${x.text}</span>` : null}${x.action ? html`<div>${x.action}</div>` : null}
+    </div>`;
+  const row = (x) =>
+    html`<div key=${x.key} class="row">
+      <span class="ic"><${Icon} n=${x.icon} s=${18} /></span>
+      <div>
+        ${x.name}${x.small ? html`<small>${x.small}</small>` : null}${x.text ? html`<small>${x.text}</small>` : null}
+      </div>
+      ${x.action ? html`<span class="more">${x.action}</span>` : null}${x.menu}
+    </div>`;
+  const view = S.settings.connectorsView ?? 'cards';
+  const entries = (list) =>
+    view === 'cards'
+      ? html`<div class="tgrid">${list.map(card)}</div>`
+      : html`<div class="rows ents box0">${list.map(row)}</div>`;
+
+  const sides = S.settings.connectorSides ?? [];
+  const inboxNamed = matches(q, sftpTitle());
+  const accounts = inbox.accounts?.filter(
+    (a) => inboxNamed || matches(q, a.displayName, a.username)
+  );
+  const parts = (data?.plugins ? SIDES : [])
+    .filter(([side]) => !sides.length || sides.includes(side))
+    .map(([side, title, text]) => {
+      const all = data.plugins.filter((k) => k.capabilities.includes(side));
+      return {
+        side,
+        title,
+        text,
+        installs: data.installs.filter(
+          (c) => all.some((k) => k.id === c.pluginId) && matches(q, c.displayName, typeName(c))
+        ),
+        plugins: all.filter((k) => matches(q, pluginName(k), t(k.descriptionKey))),
+        inbox: side === 'source' && (inboxNamed || accounts?.length > 0),
+      };
+    })
+    .filter((p) => p.installs.length || p.plugins.length || p.inbox);
+  return html`<${Fragment}><${Page} crumbs=${[{ t: 'Konnektoren' }]}><${Head} title="Konnektoren" text="Woher Dokumente kommen und wohin veröffentlichte Daten gehen." />
     ${
       !data
-        ? html`<p class="muted">Wird geladen …</p>`
+        ? html`<p class="soft">Wird geladen …</p>`
         : data.error
           ? html`<${Note} tone="err">Konnektoren konnten nicht geladen werden: ${data.error}</${Note}>`
-          : SIDES.map(([side, title, text]) => {
-              const plugins = data.plugins.filter((k) => k.capabilities.includes(side));
-              const installs = data.installs.filter((c) =>
-                plugins.some((k) => k.id === c.pluginId)
-              );
-              return html`<section key=${side} class="cpart">
-                <h2>${title}</h2>
-                <p class="muted">${text}</p>
-                ${installs.length ? html`<div class="section-t">Meine Verbindungen</div><section class="panel">${installs.map((c) => connection(c, side))}</section>` : null}
-                ${side === 'source' ? html`<${SftpInbox} />` : null}
-                <div class="section-t">Verfügbar</div>
-                <div class="cat">${plugins.map(available)}</div>
-              </section>`;
-            })
+          : html`<${ListBar}
+              label="Konnektoren durchsuchen"
+              q=${q}
+              setQ=${setQ}
+              view=${view}
+              setView=${(v) => A.keepView({ connectorsView: v })}
+            ><${Filter}
+              label="Richtung"
+              value=${sides}
+              set=${(side) =>
+                A.keepView({
+                  connectorSides: sides.includes(side)
+                    ? sides.filter((x) => x !== side)
+                    : [...sides, side],
+                })}
+              items=${SIDES}
+            /></${ListBar}>`
     }
-  </div></div>
+    ${data?.plugins && !parts.length ? html`<${NoHits} text=${sides.length === 1 ? 'Kein Konnektor passt zu Suche und Filter.' : 'Kein Konnektor passt zur Suche.'} reset=${reset} resetLabel=${sides.length === 1 ? 'Suche und Filter zurücksetzen' : undefined} />` : null}
+    ${parts.map(
+      (p) =>
+        html`<section key=${p.side} class="cpart">
+          <h2>${p.title}</h2>
+          <p class="soft">${p.text}</p>
+          ${
+            p.installs.length
+              ? html`<${Fragment}><h3 class="section-t">Meine Verbindungen</h3>
+                  ${entries(p.installs.map((c) => connection(c, p.side)))}</${Fragment}>`
+              : null
+          }
+          ${p.inbox ? html`<${SftpInbox} server=${inbox.server} accounts=${accounts} any=${inbox.accounts?.length > 0} load=${inbox.load} />` : null}
+          ${
+            p.plugins.length
+              ? html`<${Fragment}><h3 class="section-t">Verfügbar</h3>
+                  ${entries(p.plugins.map(available))}</${Fragment}>`
+              : null
+          }
+        </section>`
+    )}
+  </${Page}>
   ${
     setup &&
     html`<${ConnectorSetup} key=${setup.id + (setup.preset ? ':preset' : '')} plugin=${setup} admin=${data?.admin} onClose=${() => setSetup(null)} onDone=${() => {

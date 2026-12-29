@@ -326,13 +326,10 @@ export function ConnectorSetup({ plugin: initial, admin, onDone, onClose }) {
     </form></${Dialog}>`;
 }
 
-export function SftpInbox() {
-  const { S, A } = useApp();
+/** The server scanners send to and their accesses, both null until loaded. */
+export function useSftpInbox() {
   const [server, setServer] = useState(null);
   const [accounts, setAccounts] = useState(null);
-  const [form, setForm] = useState(null);
-  const [created, setCreated] = useState(null);
-  const [events, setEvents] = useState({});
   const load = () => {
     api('/sftp-ingress/server')
       .then(setServer)
@@ -342,6 +339,17 @@ export function SftpInbox() {
       .catch(() => setAccounts([]));
   };
   useEffect(load, []);
+  return { server, accounts, load };
+}
+
+export const sftpTitle = () => t('sftpIngress.title') ?? 'Scanner-Eingang (SFTP)';
+
+/** `accounts`: the ones to show, `any`: whether there are any at all. */
+export function SftpInbox({ server, accounts, any, load }) {
+  const { S, A } = useApp();
+  const [form, setForm] = useState(null);
+  const [created, setCreated] = useState(null);
+  const [events, setEvents] = useState({});
   const available = server && server.host && server.host !== 'localhost';
   async function create(e) {
     e.preventDefault();
@@ -382,7 +390,7 @@ export function SftpInbox() {
     setEvents({ ...events, [a.id]: r.events ?? [] });
   };
   return html`<${Fragment}>
-    <div class="section-t">${t('sftpIngress.title') ?? 'Scanner-Eingang (SFTP)'}</div>
+    <div class="section-t">${sftpTitle()}</div>
     ${
       !server
         ? html`<p class="muted">Wird geladen …</p>`
@@ -401,12 +409,11 @@ export function SftpInbox() {
               </div>
               ${
                 created
-                  ? html`<${Note} tone="warn" icon="key-round">Zugang „${created.account.displayName}“: Benutzer
+                  ? html`<${Note} tone="warn" icon="key-round" acts=${html`<${IconBtn} n="x" label="Schließen" onClick=${() => setCreated(null)} />`}>Zugang „${created.account.displayName}“: Benutzer${' '}
                         <b class="num">${created.account.username}</b
                         >${created.passwordPlain ? html`, Passwort <b class="num">${created.passwordPlain}</b> <${Btn} kind="sm" onClick=${() => A.copy(created.passwordPlain, 'Passwort')}>Kopieren</${Btn}>` : null}.
-                        Das Passwort wird nur jetzt angezeigt.</span
-                      ><${IconBtn} n="x" label="Schließen" onClick=${() => setCreated(null)} />
-                    </div>`
+                        Das Passwort wird nur jetzt angezeigt.
+                      </${Note}>`
                   : null
               }
               ${
@@ -468,11 +475,11 @@ export function SftpInbox() {
                       <span style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}
                         ><${Btn} kind="sm" onClick=${() => showEvents(a)}>Verlauf</${Btn}><${Btn} kind="sm danger" onClick=${() => A.ask(`Zugang „${a.displayName}“ sperren?`, 'Der Scanner kann danach nichts mehr senden. Importierte Dokumente bleiben.', () => revoke(a), 'Sperren')}>
                           Sperren
-                        </${Btn}></${Note}>
+                        </${Btn}></span></div>
                     ${events[a.id] ? html`<div style=${{ padding: '0 var(--dv-space-sm) var(--dv-space-xs) calc(var(--dv-space-2xl) + var(--dv-space-2xs))', fontSize: 'var(--dv-font-size-xs)' }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}
                   </div>`
               )}
-              ${accounts && !accounts.length && !form ? html`<p class="muted" style=${{ padding: '0 var(--dv-space-sm) var(--dv-space-sm)' }}>Noch kein Zugang. Jeder Scanner bekommt einen eigenen.</p>` : null}
+              ${accounts && !any && !form ? html`<p class="muted" style=${{ padding: 'var(--dv-space-sm)' }}>Noch kein Zugang. Jeder Scanner bekommt einen eigenen.</p>` : null}
             </section>`
     }
   </${Fragment}>`;

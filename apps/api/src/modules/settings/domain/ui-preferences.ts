@@ -14,6 +14,18 @@ export function isDocumentsView(value: unknown): value is DocumentsView {
   return DOCUMENTS_VIEWS.some((item) => item === value);
 }
 
+/** How labels, schemas and connectors are shown. */
+export const LIST_VIEWS = ['cards', 'list'] as const;
+export type ListView = (typeof LIST_VIEWS)[number];
+
+export function isListView(value: unknown): value is ListView {
+  return LIST_VIEWS.some((item) => item === value);
+}
+
+/** Where a connector stands: it fetches documents (source), passes them on (sink), or both. */
+export const CONNECTOR_SIDES = ['source', 'sink'] as const;
+export type ConnectorSide = (typeof CONNECTOR_SIDES)[number];
+
 export function isThemePreference(value: string): value is ThemePreference {
   for (const item of THEME_PREFERENCES) {
     if (item === value) {
