@@ -22,6 +22,7 @@ import {
   parseStringArray,
   requireRecord,
 } from '../../../shared/domain/row-parse.js';
+import { currentVersionSql } from '../../../shared/infrastructure/database/current-version.sql.js';
 import { withTenantPgClient } from '../../../shared/infrastructure/database/tenant-pg.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { EnsureDocumentRepresentationUseCase } from '../../representation/application/ensure-document-representation.use-case.js';
@@ -96,10 +97,7 @@ export class PgLabelEmbeddingRepository implements LabelEmbeddingRepository {
        WHERE d.user_id = $1
          AND d.status = 'ready'
          AND length(trim(coalesce(d.extracted_text, ''))) >= 20
-         AND NOT EXISTS (
-           SELECT 1 FROM document_stack_members m
-           WHERE m.document_id = d.id AND m.role = 'version'
-         )`,
+         AND ${currentVersionSql('d')}`,
       [userId]
     );
     const countRow = requireRecord(result.rows[0]);
@@ -158,10 +156,7 @@ export class PgLabelEmbeddingRepository implements LabelEmbeddingRepository {
          LEFT JOIN tags t ON t.id = dt.tag_id
          WHERE d.user_id = $1
            AND d.status = 'ready'
-           AND NOT EXISTS (
-             SELECT 1 FROM document_stack_members m
-             WHERE m.document_id = d.id AND m.role = 'version'
-           )
+           AND ${currentVersionSql('d')}
          GROUP BY dr.document_id, dr.document_mean_scale, dr.document_mean_int8, d.title, d.filename, d.updated_at
          ${havingConfirmed}
          ORDER BY d.updated_at DESC`,

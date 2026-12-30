@@ -52,6 +52,7 @@ export class ImportFromConnectorUseCase {
       filename: blob.filename,
       mimeType: blob.mimeType,
       buffer: blob.buffer,
+      connected: true,
     });
   }
 }

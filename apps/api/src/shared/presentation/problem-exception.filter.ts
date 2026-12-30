@@ -75,8 +75,18 @@ function errorCodeI18nKeySafe(code: (typeof ERROR_CODES)[keyof typeof ERROR_CODE
   return `errors.codes.${code}`;
 }
 
+/** Refused by a rule in the database (row-level security or a trigger of an extension). */
+function refusedByDatabase(exception: unknown): ForbiddenError | null {
+  if (!isRecord(exception) || exception.code !== '42501') return null;
+  const message = typeof exception.message === 'string' ? exception.message : '';
+  if (/^[a-zA-Z]+(\.[a-zA-Z]+)+$/.test(message)) return new ForbiddenError(message);
+  // Anything else with this code is a missing privilege, which is a fault of the server.
+  return message.includes('row-level security policy') ? new ForbiddenError() : null;
+}
+
 /** Maps any thrown value to the RFC 9457 body the API returns. */
-export function problemForException(exception: unknown, requestId: string): ProblemDetails {
+export function problemForException(thrown: unknown, requestId: string): ProblemDetails {
+  const exception = refusedByDatabase(thrown) ?? thrown;
   if (exception instanceof DomainError) {
     const status = statusFromDomainError(exception);
     return {

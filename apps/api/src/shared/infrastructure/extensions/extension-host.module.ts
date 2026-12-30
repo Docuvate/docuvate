@@ -10,6 +10,7 @@ import {
   loadExtensionEntry,
   RESERVED_EXTENSION_EXPORTS,
 } from './extension-entry.js';
+import { IntakeExtensionHooks } from './intake-extension-hooks.js';
 
 type ExtensionModule = Type | DynamicModule;
 
@@ -28,8 +29,8 @@ type ExtensionModule = Type | DynamicModule;
  */
 @Global()
 @Module({
-  providers: [AutomationExtensionHooks, DeletionExtensionHooks],
-  exports: [AutomationExtensionHooks, DeletionExtensionHooks],
+  providers: [AutomationExtensionHooks, DeletionExtensionHooks, IntakeExtensionHooks],
+  exports: [AutomationExtensionHooks, DeletionExtensionHooks, IntakeExtensionHooks],
 })
 // Nest dynamic module host; static register() only.
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest @Module() host

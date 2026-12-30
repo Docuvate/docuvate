@@ -177,5 +177,5 @@ test('says why the official rules did not run', () => {
     });
   assert.equal(notChecked('outdatedFormat'), null);
   assert.equal(notChecked('tooLarge').tone, 'warn');
-  assert.match(officialResult({}).title, /erneut hoch/);
+  assert.match(officialResult({}).title, /später erneut/);
 });

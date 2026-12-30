@@ -13,6 +13,7 @@ import {
   PgSftpIngressEventRepository,
 } from '../../src/modules/sftp-ingress/infrastructure/pg-sftp-ingress.repository.js';
 import { PgTaxonomyRepository } from '../../src/modules/taxonomy/infrastructure/pg-taxonomy.repository.js';
+import { IntakeExtensionHooks } from '../../src/shared/infrastructure/extensions/intake-extension-hooks.js';
 import { closeIntegrationPool, getIntegrationPool } from './pg-pool.js';
 
 describe('SFTP ingress in a multi-tenant installation', () => {
@@ -60,7 +61,8 @@ describe('SFTP ingress in a multi-tenant installation', () => {
     expect(b.account.username).toMatch(/^office-[0-9a-f]{6}$/);
     expect(a.account.username).not.toBe(b.account.username);
 
-    const auth = new AuthenticateSftpIngressAccountUseCase(accounts);
+    const intake = new IntakeExtensionHooks();
+    const auth = new AuthenticateSftpIngressAccountUseCase(accounts, intake);
     const ok = await auth.execute({
       username: a.account.username,
       password: a.passwordPlain ?? '',
@@ -69,6 +71,14 @@ describe('SFTP ingress in a multi-tenant installation', () => {
     await expect(
       auth.execute({ username: a.account.username, password: b.passwordPlain ?? '' })
     ).rejects.toThrow();
+    // While its sources wait, a scanner is turned away instead of losing its scans.
+    intake.register({
+      paused: (userId) => Promise.resolve(userId === 'sftp-tenant-a' ? 'x.errors.full' : null),
+      reserve: () => Promise.resolve(() => Promise.resolve()),
+    });
+    await expect(
+      auth.execute({ username: a.account.username, password: a.passwordPlain ?? '' })
+    ).rejects.toThrow('x.errors.full');
     // A tenant only sees its own accounts.
     expect((await accounts.listForUser('sftp-tenant-b')).map((x) => x.id)).toEqual([b.account.id]);
   });

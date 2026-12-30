@@ -123,7 +123,7 @@ export function Settings({ sub, area = 'settings' }) {
     : [];
   const seg = (k) => (k === 'admin' ? 'users' : k.replace(/^ext:/, ''));
   const CATS = area === 'admin' ? ADMIN_CATS : SETTINGS_CATS;
-  // Old links such as /settings/waitlist lead to the administration area.
+  // Old links such as /settings/users lead to the administration area.
   useEffect(() => {
     if (
       area === 'settings' &&

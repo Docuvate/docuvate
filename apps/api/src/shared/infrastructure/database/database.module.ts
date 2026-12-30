@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import pg from 'pg';
 
 import { PgDocumentRepository } from '../../../modules/documents/infrastructure/pg-document.repository.js';
 import { PostgresSearchAdapter } from '../../../modules/documents/infrastructure/postgres-search.adapter.js';
@@ -37,6 +36,7 @@ import {
 import { UuidIdGenerator } from '../ids/uuid-id-generator.js';
 import { MinioObjectStorage } from '../storage/minio-object.storage.js';
 import { SystemClock } from '../time/system-clock.js';
+import { SessionPool } from './request-database-session.js';
 import { PG_POOL } from './tokens.js';
 import {
   buildTypeOrmOptions,
@@ -63,7 +63,7 @@ const typeOrmRootImports =
       useFactory: () => {
         const url = process.env['DATABASE_URL'];
         if (!url) throw new Error('DATABASE_URL is required');
-        return new pg.Pool({ connectionString: url });
+        return new SessionPool({ connectionString: url });
       },
     },
     { provide: CLOCK, useClass: SystemClock },

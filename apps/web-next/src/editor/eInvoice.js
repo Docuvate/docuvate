@@ -140,7 +140,7 @@ export function officialResult({ validation }) {
     return {
       tone: null,
       title:
-        'Diese Rechnung wurde gelesen, bevor Docuvate die amtlichen Regeln geprüft hat. Laden Sie die Datei erneut hoch, um sie zu prüfen.',
+        'Die Prüfung nach den amtlichen Regeln ist gerade nicht möglich. Öffnen Sie die Rechnungsdaten später erneut.',
       findings: [],
       ruleSets: [],
     };

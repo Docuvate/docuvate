@@ -32,7 +32,7 @@ import {
   weekStart,
 } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { activeSchemas, dates } from '../state/model.js';
+import { activeSchemas, dates, mayEdit } from '../state/model.js';
 import { DOCS_CRUMB, Views } from './documents.js';
 
 const DRAG = 'text/x-docuvate-date';
@@ -147,7 +147,7 @@ export function Deadlines() {
       type="button"
       key=${e.id}
       class=${`ev ${kindOf(e)}${e.sure ? '' : ' maybe'}`}
-      draggable="true"
+      draggable=${mayEdit(S, e.doc)}
       title=${`${e.name}: ${e.doc.title}`}
       onDragStart=${(x) => {
         x.dataTransfer.setData(DRAG, e.id);
@@ -248,8 +248,9 @@ export function Deadlines() {
 }
 
 function Entry({ e, onClose }) {
-  const { A } = useApp();
+  const { S, A } = useApp();
   const [date, setDate] = useState(e.date);
+  const editable = mayEdit(S, e.doc);
   const same = date === e.date;
   const save = () => {
     if (same) A.decide(e.doc.id, e.key, 'confirm');
@@ -259,7 +260,7 @@ function Entry({ e, onClose }) {
   return html`<${Dialog} drawer title=${e.name} onClose=${onClose} foot=${html`<${Btn} onClick=${() => {
     onClose();
     nav(`doc/${e.doc.id}/${e.key}`);
-  }}>Dokument öffnen</${Btn}><${Btn} kind="primary" disabled=${!date || (same && e.sure)} onClick=${save}>${same && !e.sure ? 'Stimmt so' : 'Datum speichern'}</${Btn}>`}>
+  }}>Dokument öffnen</${Btn}>${editable ? html`<${Btn} kind="primary" disabled=${!date || (same && e.sure)} onClick=${save}>${same && !e.sure ? 'Stimmt so' : 'Datum speichern'}</${Btn}>` : null}`}>
     <h3>${e.doc.title}</h3><p class="soft">${dueText(e.date)}${e.amount ? ' · ' + showMoney(e.amount.v, e.amount.cur) : ''}</p>${e.sure ? null : html`<${Note} icon="circle-alert">Docuvate ist sich bei diesem Datum nicht sicher.</${Note}>`}
-    <${Field} label="Datum"><${DateField} label="Datum" value=${date} set=${setDate} /></${Field}></${Dialog}>`;
+    <${Field} label="Datum"><${DateField} label="Datum" value=${date} set=${setDate} disabled=${!editable} /></${Field}></${Dialog}>`;
 }

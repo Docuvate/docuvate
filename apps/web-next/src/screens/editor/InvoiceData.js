@@ -83,6 +83,15 @@ function OfficialRules({ invoice }) {
         : null
     }
     ${ruleSets.length ? html`<p class="muted">Geprüft mit ${ruleSets.join(', ')}.</p>` : null}
+    ${
+      // FeRD asks applications that use its publication to say so.
+      ruleSets.some((name) => name.startsWith('ZUGFeRD'))
+        ? html`<p class="muted">
+            Beruht auf der ZUGFeRD-Veröffentlichung des FeRD. Wiedergabe mit Erlaubnis von CEN und
+            DIN.
+          </p>`
+        : null
+    }
   </${Section}>`;
 }
 

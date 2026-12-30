@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Tasks: one after the other, next to the document. */
+import { AUTOMATION_LIMITS } from '@docuvate/contracts';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { loadDocument } from '../api/workspace.js';
@@ -10,7 +11,15 @@ import { Select } from '../components/select.js';
 import { Topbar } from '../components/shell.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
-import { parseDate, readValue, showDate, showMoney, showNumber, plural } from '../lib/values.js';
+import {
+  fieldText,
+  parseDate,
+  plural,
+  readValue,
+  showDate,
+  showMoney,
+  showNumber,
+} from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { FIELD_TYPES } from '../state/fieldTypes.js';
 import { activeSchemas, isRead, schemaOf } from '../state/model.js';
@@ -94,6 +103,7 @@ export function Tasks({ docId, only }) {
     failed: FailedTask,
     automation: AutomationTask,
     agent: AgentTask,
+    extension: ExtensionTask,
   }[task.kind];
   return html`<${Fragment}><${Topbar} crumbs=${[{ t: 'Aufgaben' }]} /><div class="content ui qa-c"><div class="qa">
     <nav class="qa-l" aria-label="Aufgaben">${queue.map((t) => html`<button type="button" key=${t.id} aria-current=${t === task ? 'true' : undefined} onClick=${() => setCurrent(t.id)}><b>${t.short}</b><small>${t.sub}${skipped.includes(t.id) ? ' · übersprungen' : ''}</small></button>`)}</nav>
@@ -155,7 +165,14 @@ function ValueTask({ task, settle, busy }) {
               ><span>${f.label} (${FIELD_TYPES.find((t) => t.id === f.type)?.label ?? 'Text'})</span
               >${
                 f.type === 'date'
-                  ? html`<${DateField} label=${f.label} value=${parseDate(text)} error=${error} set=${(_, t) => edit(t)} autoFocus onKeyDown=${leave} />`
+                  ? html`<${DateField}
+                      label=${f.label}
+                      value=${parseDate(text)}
+                      error=${error}
+                      set=${(_, t) => edit(t)}
+                      autoFocus
+                      onKeyDown=${leave}
+                    />`
                   : html`<input
                         autofocus
                         aria-invalid=${!!error}
@@ -239,7 +256,8 @@ function Pair({ d }) {
         <figcaption>
           <b>${doc?.title ?? (m.title || m.filename)}</b
           ><small
-            >${i ? 'Neuer' : 'Schon da'} · importiert am ${showDate(m.createdAt.slice(0, 10))}</small
+            >${i ? 'Neuer' : 'Schon da'} · importiert am
+            ${showDate(m.createdAt.slice(0, 10))}</small
           >
         </figcaption>
         ${doc ? html`<${Evidence} doc=${doc} />` : null}
@@ -278,11 +296,52 @@ function AutomationTask({ task, settle, busy }) {
   };
   useKeydown((e) => {
     if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest('button,a,input,textarea,[role=combobox],[role=dialog],[role=menu]')) return;
+    if (e.target.closest('button,a,input,textarea,[role=combobox],[role=dialog],[role=menu]'))
+      return;
     e.preventDefault();
     reply(0);
   });
   return html`<${Fragment}><h1>${t.text}</h1><p class="soft">Fragt die Automation <a href=${BASE + 'automation/' + t.sourceId}>${t.sourceName}</a>.</p><div class="btns col">${t.answers.map((a, i) => html`<${Btn} key=${i} kind=${i ? '' : 'primary'} disabled=${busy} onClick=${() => reply(i)}>${a.label}${i ? null : html`<${Key} k="Enter" />`}</${Btn}>`)}</div></${Fragment}>`;
+}
+
+/* ---------- task of an extension ---------- */
+/** Without the Enter key: an approval should not happen in passing. */
+function ExtensionTask({ task, settle, busy }) {
+  const { A } = useApp();
+  const t = task.task;
+  const [asked, setAsked] = useState(null); // index of the answer that waits for its reason
+  const [note, setNote] = useState('');
+  const reply = (i) => settle(() => A.answerTask(t, i, note.trim() || undefined));
+  const values = (task.doc?.fields ?? []).filter((f) => fieldText(f));
+  return html`<${Fragment}><h1>${t.text}</h1>${t.result ? html`<p class="soft">${t.result}</p>` : null}
+    ${values.length ? html`<dl class="kv">${values.map((f) => html`<${Fragment} key=${f.key}><dt>${f.label}</dt><dd class="num">${fieldText(f)}</dd></${Fragment}>`)}</dl>` : null}
+    ${
+      asked === null
+        ? html`<div class="btns col">
+            ${t.answers.map((a, i) => html`<${Btn} key=${i} kind=${i ? '' : 'primary'} disabled=${busy} onClick=${() => (a.note ? setAsked(i) : reply(i))}>${a.label}${a.note ? ' …' : ''}</${Btn}>`)}
+          </div>`
+        : html`<form
+            onSubmit=${(e) => {
+              e.preventDefault();
+              reply(asked);
+            }}
+          >
+            <label class="field"
+              ><span>Grund</span
+              ><textarea
+                rows="3"
+                required
+                autofocus
+                maxlength=${AUTOMATION_LIMITS.textMax}
+                value=${note}
+                onChange=${(e) => setNote(e.target.value)}
+              ></textarea>
+            </label>
+            <div class="btns col">
+              <${Btn} kind="primary" type="submit" disabled=${busy || !note.trim()}>${t.answers[asked].label}</${Btn}><${Btn} onClick=${() => setAsked(null)}>Abbrechen</${Btn}>
+            </div>
+          </form>`
+    }</${Fragment}>`;
 }
 
 /* ---------- result of an agent ---------- */
@@ -292,7 +351,8 @@ function AgentTask({ task, settle, busy }) {
   const accept = () => settle(() => A.decideAgentJob(t, true));
   useKeydown((e) => {
     if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest('button,a,input,textarea,[role=combobox],[role=dialog],[role=menu]')) return;
+    if (e.target.closest('button,a,input,textarea,[role=combobox],[role=dialog],[role=menu]'))
+      return;
     e.preventDefault();
     accept();
   });

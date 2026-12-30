@@ -23,6 +23,7 @@ export function createDocumentRepositoryStub(
     saveExtraction: vi.fn(),
     saveExtractionImages: vi.fn(),
     findEInvoiceForUser: vi.fn(),
+    saveEInvoiceValidation: vi.fn(),
     findLayoutIrForUser: vi.fn(),
     updateForUser: vi.fn(),
     deleteForUser: vi.fn(),

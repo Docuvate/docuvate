@@ -29,6 +29,7 @@ import {
   recordFromUnknown,
   requireRecord,
 } from '../../../shared/domain/row-parse.js';
+import { currentVersionSql } from '../../../shared/infrastructure/database/current-version.sql.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import {
   buildAscIdTiebreakerKeyset,
@@ -603,19 +604,13 @@ export class PgWorkspaceRepository {
     const totalResult = await this.pool.query(
       `SELECT COUNT(*)::int AS c FROM documents d
        WHERE d.user_id = $1
-         AND NOT EXISTS (
-           SELECT 1 FROM document_stack_members sm
-           WHERE sm.document_id = d.id AND sm.role = 'version'
-         )`,
+         AND ${currentVersionSql('d')}`,
       [userId]
     );
     const statusResult = await this.pool.query(
       `SELECT status, COUNT(*)::int AS c FROM documents d
        WHERE d.user_id = $1
-         AND NOT EXISTS (
-           SELECT 1 FROM document_stack_members sm
-           WHERE sm.document_id = d.id AND sm.role = 'version'
-         )
+         AND ${currentVersionSql('d')}
        GROUP BY status`,
       [userId]
     );
@@ -631,10 +626,7 @@ export class PgWorkspaceRepository {
        FROM documents d
        WHERE d.user_id = $1
          AND d.status = 'ready'
-         AND NOT EXISTS (
-           SELECT 1 FROM document_stack_members sm
-           WHERE sm.document_id = d.id AND sm.role = 'version'
-         )
+         AND ${currentVersionSql('d')}
          AND NOT EXISTS (
            SELECT 1 FROM document_tags dtn
            JOIN tags nt ON nt.id = dtn.tag_id

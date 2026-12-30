@@ -73,7 +73,9 @@ The worker image downloads these at build time (`scripts/ci/install-einvoice-rul
 | -------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------- |
 | EN 16931 validation artefacts 1.3.16 and 1.3.17 (CEN/TC 434)               | EUPL-1.2                                               | Business rules of the norm |
 | XRechnung Schematron 2.6.0 (KoSIT)                                         | Apache-2.0                                             | German XRechnung rules     |
-| ZUGFeRD / Factur-X 2.5.2 and 2.6 schemas and Schematron (FeRD, FNFE-MPE)   | Published free of charge by AWV e.V. and FNFE          | ZUGFeRD profile rules      |
+| ZUGFeRD / Factur-X 2.5.2 and 2.6 schemas and Schematron (FeRD, FNFE-MPE)   | Apache-2.0 (FeRD rights of use)                        | ZUGFeRD profile rules      |
 | Peppol BIS Billing 3.0 rules 2026.11 (OpenPeppol)                          | Published by OpenPeppol; embeds the EUPL-1.2 CEN rules | Peppol rules               |
 | UBL 2.1 (OASIS), CII D16B (UN/CEFACT), XMLDSig (W3C), XAdES (ETSI) schemas | Terms of the respective publisher                      | XML schema                 |
 | SaxonC-HE (`saxonche`, Saxonica)                                           | MPL-2.0                                                | XSLT 3.0 processor         |
+
+FeRD states in its [rights of use](https://www.ferd-net.de/en/ueber-uns/ressourcen-1/veroeffentlichungen/disclaimer-and-rights-of-use-zugferd): "For the use of the ZUGFeRD Technical Artifacts (Schemata and Schematron) the Apache 2.0 license conditions apply." As it also asks of applications: Docuvate uses information from the ZUGFeRD publication; it is reproduced with the permission of CEN and DIN, the copyright owners.

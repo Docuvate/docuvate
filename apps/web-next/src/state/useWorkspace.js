@@ -15,6 +15,7 @@ import {
   loadWorkspace,
   mapSchema,
   markDuplicates,
+  rights as loadMyRights,
   toDraft,
 } from '../api/workspace.js';
 import { allFields } from '../editor/marks.js';
@@ -46,6 +47,7 @@ export function useWorkspace(workspace, onSignedOut) {
   const [docs, setDocs] = useState(workspace.docs);
   const [schemas, setSchemas] = useState(workspace.schemas);
   const [folders, setFolders] = useState(workspace.folders);
+  const [rights, setRights] = useState(workspace.rights);
   const [tags, setTags] = useState(workspace.tags);
   const [dupSets, setDupSets] = useState(workspace.dupSets);
   const [serverTasks, setServerTasks] = useState(workspace.serverTasks);
@@ -72,7 +74,11 @@ export function useWorkspace(workspace, onSignedOut) {
   }, [toast]);
   const [settings, setSettings] = useState(workspace.settings);
   const refreshTasks = async (locale = settings.locale) => setServerTasks(await loadTasks(locale));
-  const refreshFolders = async () => setFolders((await Api.listFolders()).items ?? []);
+  const refreshFolders = async () => {
+    const [list, mine] = await Promise.all([Api.listFolders(), loadMyRights()]);
+    setFolders(list.items ?? []);
+    setRights(mine);
+  };
   const refreshTags = async () => setTags((await Api.listTags()).items ?? []);
   /** After changes that touch many documents at once. */
   const refreshAll = async (isStale) => {
@@ -97,6 +103,7 @@ export function useWorkspace(workspace, onSignedOut) {
       ];
     });
     setFolders(w.folders);
+    setRights(w.rights);
     setTags(w.tags);
     setDupSets(w.dupSets);
     setServerTasks(w.serverTasks);
@@ -646,6 +653,7 @@ export function useWorkspace(workspace, onSignedOut) {
     docs,
     schemas,
     folders,
+    rights,
     tags,
     dupSets,
     serverTasks,
@@ -654,6 +662,6 @@ export function useWorkspace(workspace, onSignedOut) {
     agents,
     settings,
   };
-  S.open = useMemo(() => tasks(S), [docs, schemas, serverTasks]);
+  S.open = useMemo(() => tasks(S), [docs, schemas, serverTasks, rights]);
   return { S, A, toast, setToast, question, setQuestion, reload };
 }

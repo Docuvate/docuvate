@@ -199,6 +199,30 @@ describe('events and actions of an extension', () => {
     ).toThrow();
   });
 
+  it('can ask for more than one value, some of them optional', () => {
+    const people = [{ id: 'user:anna', name: 'Anna' }];
+    const fields = [
+      { key: 'who', name: 'Freigabe', required: true, options: people },
+      { key: 'deputy', name: 'Vertretung', required: false, options: people },
+    ];
+    const asking: AutomationReferences = {
+      ...refs,
+      extension: { events: [], actions: [{ id: 'x:ok', name: 'OK', valueType: null, fields }] },
+    };
+    const problem = (options?: Record<string, string>) =>
+      automationProblem(
+        parseAutomationDefinition({
+          ...EMPTY_AUTOMATION,
+          events: [{ id: 'read' }],
+          actions: [{ id: 'x:ok', options }],
+        }),
+        asking
+      );
+    expect(problem()).toBe('Dann: Bitte „Freigabe“ wählen.');
+    expect(problem({ who: 'user:anna' })).toBeNull();
+    expect(problem({ who: 'user:anna', deputy: 'user:gone' })).toContain('Vertretung');
+  });
+
   it('are the only reason to delete without asking, as the last step', () => {
     const remove = { id: 'delete', value: null } as const;
     const def = { ...EMPTY_AUTOMATION, events: [{ id: 'x:ended' as const }], actions: [remove] };

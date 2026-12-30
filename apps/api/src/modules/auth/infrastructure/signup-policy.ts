@@ -23,25 +23,15 @@ export async function hasAnyUser(pool: pg.Pool | pg.PoolClient): Promise<boolean
   return result.rows[0]?.exists;
 }
 
-/**
- * Closed beta (DOCUVATE_CLOSED_BETA=true): accounts only by invitation and DV_ALLOW_SIGNUP=true is
- * ignored. The first administrator of an empty instance may register only with the address in
- * DOCUVATE_BOOTSTRAP_ADMIN_EMAIL; without it nobody can self-register.
- */
-export function isClosedBeta(env: NodeJS.ProcessEnv = process.env): boolean {
-  const raw = env.DOCUVATE_CLOSED_BETA?.trim().toLowerCase();
-  return raw === 'true' || raw === '1' || raw === 'yes';
-}
-
 function bootstrapAdminEmail(env: NodeJS.ProcessEnv = process.env): string | undefined {
   const value = env.DOCUVATE_BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
   return value === '' ? undefined : value;
 }
 
 /**
- * Default: invite-only after the first user exists unless DV_ALLOW_SIGNUP=true.
- * Pass the sign-up email to enforce the closed-beta bootstrap address; without it the result says
- * whether the form can be offered at all.
+ * Default: invite-only after the first user exists unless DV_ALLOW_SIGNUP=true. With
+ * DOCUVATE_BOOTSTRAP_ADMIN_EMAIL set, only that address can create the first account, which
+ * becomes the administrator. Without an email the result says whether the form can be offered.
  */
 export async function isSignupPermitted(
   pool: pg.Pool | pg.PoolClient,
@@ -51,12 +41,9 @@ export async function isSignupPermitted(
   if (mode === 'closed') {
     return false;
   }
-  if (!isClosedBeta()) {
-    return mode === 'open' || !(await hasAnyUser(pool));
+  if (await hasAnyUser(pool)) {
+    return mode === 'open';
   }
   const bootstrap = bootstrapAdminEmail();
-  if (!bootstrap || (email !== undefined && email.trim().toLowerCase() !== bootstrap)) {
-    return false;
-  }
-  return !(await hasAnyUser(pool));
+  return !bootstrap || email === undefined || email.trim().toLowerCase() === bootstrap;
 }

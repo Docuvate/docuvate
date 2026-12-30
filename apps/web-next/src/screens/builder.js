@@ -5,6 +5,7 @@
 import {
   AUTOMATION_LIMITS,
   AUTOMATION_OPERATORS_BY_TYPE,
+  automationActionFields,
   automationActionValueType,
   automationOperatorNeedsValue,
   automationPlaceholders,
@@ -174,11 +175,23 @@ function Action({ x, def, set, answer, label }) {
           value: null,
           payload: id === 'send' ? 'file' : undefined,
           order: id === 'agent' ? '' : undefined,
+          options: undefined,
           ...(answer ? { field: null } : {}),
         })}
       options=${actionsOf(S.references, def, answer)}
     />
     ${type ? html`<${Value} key=${x.id + JSON.stringify(x.value)} type=${type} value=${x.value} def=${def} label=${label + ': Ziel'} set=${(value) => set({ value })} />` : null}
+    ${automationActionFields(x.id, S.references).map(
+      (f) =>
+        html`<${Select}
+          key=${f.key}
+          aria-label=${`${label}: ${f.name}`}
+          value=${x.options?.[f.key] ?? ''}
+          placeholder=${f.name + ' …'}
+          set=${(v) => set({ options: { ...x.options, [f.key]: v } })}
+          options=${[!f.required && { id: '', name: 'keine' }, ...f.options].filter(Boolean).map((o) => [o.id, `${f.name}: ${o.name}`])}
+        />`
+    )}
     ${x.id === 'agent' ? html`<input class="ord" aria-label=${label + ': Auftrag'} maxlength=${AUTOMATION_LIMITS.textMax} placeholder="Auftrag, z. B. Prüfe „{Dokument}“ auf Auffälligkeiten." value=${x.order ?? ''} onChange=${(e) => set({ order: e.target.value })} />` : null}
     ${
       x.id === 'send'

@@ -37,6 +37,7 @@ export {
   type AutomationExtensionAction,
   type AutomationExtensionEvent,
   AutomationExtensionHooks,
+  type AutomationExtensionTasks,
 } from '../shared/infrastructure/extensions/automation-extension-hooks.js';
 
 // Hooks that run before documents or schemas are deleted and may refuse it
@@ -45,6 +46,13 @@ export {
   DeletionExtensionHooks,
   type DeletionTarget,
 } from '../shared/infrastructure/extensions/deletion-extension-hooks.js';
+
+// Hooks that run before a document is added and may refuse it or let connected sources wait
+export {
+  type DocumentIntake,
+  type IntakeExtension,
+  IntakeExtensionHooks,
+} from '../shared/infrastructure/extensions/intake-extension-hooks.js';
 
 // Invitations: create one and send its mail (an extension attaches its own data to the id)
 export { deliverUserInvitation } from '../modules/admin/application/send-user-invitation.js';
@@ -65,6 +73,10 @@ export {
 
 // Domain ports: injection tokens and their interfaces
 export * from '../shared/domain/ports.js';
+export {
+  type DatabaseSession,
+  runWithDatabaseSession,
+} from '../shared/infrastructure/database/request-database-session.js';
 export { withTenantPgClient } from '../shared/infrastructure/database/tenant-pg.js';
 export { PG_POOL } from '../shared/infrastructure/database/tokens.js';
 export { objectStorageBucket } from '../shared/infrastructure/storage/minio-object.storage.js';

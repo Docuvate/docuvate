@@ -7,7 +7,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from docuvate_worker.domain.e_invoice import EInvoice
+from docuvate_worker.domain.e_invoice import EInvoice, EInvoiceValidation
 from docuvate_worker.domain.label_automation_policy import (
     LabelAutoAssignPreset,
     LabelSuggestionPreset,
@@ -24,6 +24,15 @@ class ExtractRequest(BaseModel):
         default=None, validation_alias="embeddingDensityState"
     )
     build_exact_fact_index: bool = Field(default=False, validation_alias="buildExactFactIndex")
+
+
+class EInvoiceValidateRequest(BaseModel):
+    mime_type: str
+    content_base64: str
+
+
+class EInvoiceValidateResponse(BaseModel):
+    validation: EInvoiceValidation | None
 
 
 class CompareRequest(BaseModel):

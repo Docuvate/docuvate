@@ -13,7 +13,16 @@ import { nav } from '../lib/router.js';
 import { plural, showDate, showMoney, showNumber, fieldText } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { STAGES } from '../state/fieldTypes.js';
-import { amountOf, docStatus, folderPath, folderTree, schemaOf, within } from '../state/model.js';
+import {
+  amountOf,
+  docStatus,
+  folderPath,
+  folderTree,
+  mayEdit,
+  schemaOf,
+  targets,
+  within,
+} from '../state/model.js';
 import { DOCS_CRUMB, Views, docIcon, docMenu } from './documents.js';
 
 const STATUS = [
@@ -148,17 +157,23 @@ export function Library({ scope, id }) {
   ).length;
   const labels = S.tags.filter((t) => !t.isInbox);
   const done = () => setSel([]);
+  const editable = S.docs.every((d) => !picked.includes(d.id) || mayEdit(S, d));
 
   const batch = () => html`<b class="num">${picked.length} ausgewählt</b>
-    <${Menu} label="Verschieben nach" align="left" width=${260} tcls="btn" trigger=${html`<${Fragment}><${Icon} n="folder" />Verschieben</${Fragment}>`} items=${[
-      { t: 'Kein Ordner', run: () => A.moveDocs(picked, null).then(done) },
-      ...folderTree(S).map((f) => ({
-        t: folderPath(S, f.id),
-        run: () => A.moveDocs(picked, f.id).then(done),
-      })),
-    ]} />
+    ${
+      editable
+        ? html`<${Menu} label="Verschieben nach" align="left" width=${260} tcls="btn" trigger=${html`<${Fragment}><${Icon} n="folder" />Verschieben</${Fragment}>`} items=${[
+            { t: 'Kein Ordner', run: () => A.moveDocs(picked, null).then(done) },
+            ...targets(S).map((f) => ({
+              t: folderPath(S, f.id),
+              run: () => A.moveDocs(picked, f.id).then(done),
+            })),
+          ]} />
     ${labels.length ? html`<${Menu} label="Label vergeben" align="left" tcls="btn" trigger=${html`<${Fragment}><${Icon} n="tag" />Label</${Fragment}>`} items=${labels.map((t) => ({ t: t.name, dot: t.color || 'var(--dv-color-text-subtle)', run: () => A.addLabelTo(picked, t) }))} />` : null}
-    <${Btn} icon="refresh-cw" onClick=${() => A.retryMany(picked).then(done)}>Neu lesen</${Btn}><${Btn} icon="download" onClick=${() => csv(S.docs.filter((d) => picked.includes(d.id)))}>CSV</${Btn}><${Btn} icon="trash-2" kind="danger" onClick=${() => A.askDeleteDocs(picked, done)}>Löschen</${Btn}><${Btn} kind="ghost" onClick=${done}>Auswahl aufheben</${Btn}>`;
+    <${Btn} icon="refresh-cw" onClick=${() => A.retryMany(picked).then(done)}>Neu lesen</${Btn}>`
+        : html`<span class="soft">Mindestens ein Dokument können Sie nur ansehen.</span>`
+    }
+    <${Btn} icon="download" onClick=${() => csv(S.docs.filter((d) => picked.includes(d.id)))}>CSV</${Btn}>${editable ? html`<${Btn} icon="trash-2" kind="danger" onClick=${() => A.askDeleteDocs(picked, done)}>Löschen</${Btn}>` : null}<${Btn} kind="ghost" onClick=${done}>Auswahl aufheben</${Btn}>`;
 
   const filters = () => html`<${Search} label=${`In „${name}“ suchen`} value=${q} set=${setQ} />
     ${narrow ? html`<${Btn} icon="list-filter" aria-expanded=${filterOpen} onClick=${() => setFilterOpen(!filterOpen)}>Filter${set ? ` (${set})` : ''}</${Btn}>` : null}

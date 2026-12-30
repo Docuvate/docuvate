@@ -11,6 +11,7 @@ import {
   OBJECT_STORAGE,
   TAXONOMY_REPOSITORY,
 } from '../../../../../shared/domain/ports.js';
+import { IntakeExtensionHooks } from '../../../../../shared/infrastructure/extensions/intake-extension-hooks.js';
 import { RunDocumentPostOcrPipelineUseCase } from '../../../../document-pipeline/application/run-document-post-ocr-pipeline.use-case.js';
 import { QueueExtractionUseCase } from '../../../../documents/application/queue-extraction.use-case.js';
 import { ScheduleDuplicateDetectionUseCase } from '../../../../duplicates/application/schedule-duplicate-detection.use-case.js';
@@ -138,8 +139,10 @@ async function setup() {
           RunDocumentPostOcrPipelineUseCase,
           SyncDocumentSearchIndexUseCase,
           ScheduleDuplicateDetectionUseCase,
+          IntakeExtensionHooks,
         ],
       },
+      IntakeExtensionHooks,
       { provide: PaperlessImportRepository, useValue: imports },
       { provide: DOCUMENT_REPOSITORY, useValue: documents },
       {
@@ -157,7 +160,8 @@ async function setup() {
     ],
   }).compile();
   const executor = module.get(PaperlessImportExecutor);
-  return { executor, documents, storage, addRunError, completeRun, useCase };
+  const intake = module.get(IntakeExtensionHooks);
+  return { executor, documents, storage, addRunError, completeRun, useCase, intake };
 }
 
 describe('PaperlessImportExecutor', () => {
@@ -196,5 +200,23 @@ describe('PaperlessImportExecutor', () => {
     paperless.documents = [invoice, { ...invoice, id: 8 }];
     await executor.runImportJob(run, {});
     expect(documents.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops at the first new document while an extension lets connected sources wait', async () => {
+    const { executor, documents, intake, addRunError, completeRun } = await setup();
+    let paused: string | null = null;
+    intake.register({
+      paused: () => Promise.resolve(paused),
+      reserve: () => {
+        paused = 'x.errors.full';
+        return Promise.resolve(() => Promise.resolve());
+      },
+    });
+    paperless.documents = [invoice, { ...invoice, id: 8 }, { ...invoice, id: 9 }];
+    await expect(executor.runImportJob(run, {})).rejects.toThrow('x.errors.full');
+    expect(documents.create).toHaveBeenCalledTimes(1);
+    expect(paperless.downloads).toBe(2); // original and archived PDF of the first
+    expect(addRunError).not.toHaveBeenCalled();
+    expect(completeRun).not.toHaveBeenCalled();
   });
 });

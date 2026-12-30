@@ -89,6 +89,7 @@ const FORWARD_SQL_ORDER = [
   'user-preferences-list-views-up.sql',
   'document-e-invoices-up.sql',
   'automations-catalog-up.sql',
+  'automations-run-as-up.sql',
 ];
 
 function loadForwardMigrationSql(): string {

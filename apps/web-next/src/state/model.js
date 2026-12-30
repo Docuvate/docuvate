@@ -110,22 +110,41 @@ export function within(S, id) {
   return ids;
 }
 
+/* ---------- what this person may do ---------- */
+const [EDIT, MANAGE] = [2, 3];
+/** Without `S.rights` everyone works with everything (see extensions.js). */
+const levelIn = (S, id) => (S.rights ? (S.rights.folders[id]?.level ?? 0) : MANAGE);
+/** Change what is in a folder; the top level (null) is open to everyone. */
+export const mayFill = (S, id) => id === null || levelIn(S, id) >= EDIT;
+/** Rename, move and delete a folder. */
+export const mayManage = (S, id) => levelIn(S, id) >= MANAGE;
+/** Change a document. One in no folder is only seen by people who may change it. */
+export const mayEdit = (S, d) =>
+  d.folder === 'all' || (S.rights?.documents[d.id] ?? 0) >= EDIT || mayFill(S, d.folder);
+/** Folders a document can be put into. */
+export const targets = (S) => folderTree(S).filter((f) => mayFill(S, f.id));
+
 /* ---------- tasks ---------- */
 /**
  * Everything a person has to decide, most urgent first: automations and agents, unreadable files,
  * duplicates, unknown kinds of document, then single values (those with a near date first).
+ * Documents this person can only see ask nothing.
  */
 export function tasks(S) {
-  const out = S.serverTasks.map((t) => ({
-    id: t.id,
-    kind: t.kind,
-    doc: S.docs.find((d) => d.id === t.documentId) ?? null,
-    short: t.kind === 'agent' ? `Ergebnis von ${t.sourceName}` : t.sourceName,
-    sub: t.documentTitle ?? t.text,
-    task: t,
-  }));
+  const out = S.serverTasks
+    .map((t) => ({
+      id: t.id,
+      kind: t.kind,
+      doc: S.docs.find((d) => d.id === t.documentId) ?? null,
+      short: t.kind === 'agent' ? `Ergebnis von ${t.sourceName}` : t.sourceName,
+      sub: t.documentTitle ?? t.text,
+      task: t,
+    }))
+    // A task of an extension, such as an approval, may be for someone who only sees the document.
+    .filter((t) => !t.doc || t.kind === 'extension' || mayEdit(S, t.doc));
   const values = [];
   for (const d of S.docs) {
+    if (!mayEdit(S, d)) continue;
     const add = (kind, short, extra) =>
       out.push({ id: `${d.id}~${kind}`, kind, doc: d, short, sub: d.title, ...extra });
     if (d.state === 'failed') add('failed', 'Konnte nicht gelesen werden');
