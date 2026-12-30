@@ -39,6 +39,8 @@ export function signUpErrorText(error, status) {
     case 'USER_ALREADY_EXISTS':
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
       return 'Für diese E-Mail-Adresse gibt es schon ein Konto.';
+    case 'TERMS_NOT_ACCEPTED':
+      return 'Bitte stimmen Sie den Bedingungen zu.';
     case 'INVALID_EMAIL':
       return 'Diese E-Mail-Adresse ist ungültig.';
     case 'AUTH_PASSWORD_POLICY_VIOLATION':

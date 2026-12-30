@@ -57,21 +57,44 @@ function AuthCard({ title, lead, children, onSubmit }) {
   </main>`;
 }
 
-/** The password rules of this installation; the default until they are loaded. */
+/**
+ * The password rules of this installation. `policy` is null until they are loaded; without them
+ * no password can be set, so `failed` tells the form to say so.
+ */
 function usePasswordPolicy() {
-  const [policy, setPolicy] = useState({ minLength: 12 });
+  const [state, setState] = useState({ policy: null, failed: false });
   useEffect(() => {
     fetch('/api/v1/auth/password-policy')
-      .then((r) => r.json())
-      .then((p) => p.minLength && setPolicy(p))
-      .catch(() => {});
+      .then(async (r) => {
+        const policy = r.ok ? await r.json() : null;
+        setState(policy?.minLength ? { policy, failed: false } : { policy: null, failed: true });
+      })
+      .catch(() => setState({ policy: null, failed: true }));
   }, []);
-  return policy;
+  return state;
+}
+
+const policyMissing = html`<p class="err" role="alert">Die Passwortregeln konnten nicht geladen werden. Bitte laden Sie die Seite neu.</p>`;
+
+/** Agreement to the terms and privacy policy of this installation, where it has any. */
+function Consent({ status, checked, onChange }) {
+  const links = [
+    [status?.termsUrl, 'den AGB'],
+    [status?.privacyUrl, 'der Datenschutzerklärung'],
+  ].filter(([url]) => url);
+  if (!links.length) return null;
+  return html`<label class="si-c"><input type="checkbox" required checked=${checked} onChange=${(e) => onChange(e.target.checked)} />
+    <span>Ich stimme ${links.map(
+      ([url, text], i) => html`<span key=${url}>${i ? ' und ' : ''}<a href=${url} target="_blank" rel="noopener">${text}</a></span>`
+    )} zu.</span></label>`;
 }
 
 /** Creates an account: the first one of a new installation, or any while registration is open. */
-function SignUp({ first, onCreated, onSignIn }) {
-  const policy = usePasswordPolicy();
+function SignUp({ status, onCreated, onSignIn }) {
+  const first = status.firstAccount;
+  const { policy, failed: policyFailed } = usePasswordPolicy();
+  const [accepted, setAccepted] = useState(false);
+  const [sent, setSent] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -87,8 +110,15 @@ function SignUp({ first, onCreated, onSignIn }) {
     }
     setBusy(true);
     try {
-      const failed = await signUp({ name: name.trim(), email: email.trim(), password });
+      const failed = await signUp({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        acceptTerms: accepted,
+        callbackURL: location.origin + BASE,
+      });
       if (failed) setError(signUpErrorText(failed, await getSignUpStatus()));
+      else if (status.emailVerification) setSent(true);
       else await onCreated();
     } catch {
       setError(signUpErrorText({}, null));
@@ -96,14 +126,21 @@ function SignUp({ first, onCreated, onSignIn }) {
       setBusy(false);
     }
   }
+  if (sent)
+    return html`<${AuthCard} title="Bitte E-Mail bestätigen">
+      <p>Wir haben einen Link an ${email.trim()} geschickt. Mit einem Klick darauf ist Ihr Konto fertig. Der Link gilt eine Stunde.</p>
+      <${Btn} kind="ghost" onClick=${onSignIn}>Zur Anmeldung</${Btn}>
+    </${AuthCard}>`;
   return html`<${AuthCard} title=${first ? 'Willkommen bei Docuvate' : 'Konto anlegen'} lead=${first ? 'Legen Sie das erste Konto an. Damit verwalten Sie Docuvate und laden weitere Personen ein.' : null} onSubmit=${submit}>
       <div class="si-f"><label for="su-name">Name</label><input id="su-name" class="input" autocomplete="name" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>
       <div class="si-f"><label for="su-email">E-Mail</label><input id="su-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
-      <div class="si-f"><label for="su-1">Passwort</label><input id="su-1" class="input" type="password" autocomplete="new-password" minLength=${policy.minLength} aria-describedby="su-rules" required value=${password} onInput=${(e) => setPassword(e.target.value)} />
-        <span id="su-rules" class="soft">${passwordRules(policy)}</span></div>
+      <div class="si-f"><label for="su-1">Passwort</label><input id="su-1" class="input" type="password" autocomplete="new-password" minLength=${policy?.minLength} aria-describedby="su-rules" required value=${password} onInput=${(e) => setPassword(e.target.value)} />
+        <span id="su-rules" class="soft">${policy ? passwordRules(policy) : null}</span></div>
       <div class="si-f"><label for="su-2">Passwort wiederholen</label><input id="su-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
+      <${Consent} status=${status} checked=${accepted} onChange=${setAccepted} />
+      ${policyFailed ? policyMissing : null}
       ${error && html`<p class="err" role="alert">${error}</p>`}
-      <${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird angelegt …' : 'Konto anlegen'}</${Btn}>
+      <${Btn} kind="primary" type="submit" disabled=${busy || !policy}>${busy ? 'Wird angelegt …' : 'Konto anlegen'}</${Btn}>
       <${Btn} kind="ghost" onClick=${onSignIn}>Zur Anmeldung</${Btn}>
     </${AuthCard}>`;
 }
@@ -183,7 +220,7 @@ export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', 
   const err = error && html`<p class="err" role="alert">${error}</p>`;
   if (mode === null) return html`<div class="boot">Docuvate wird geladen …</div>`;
   if (mode === 'register')
-    return html`<${SignUp} first=${signUpStatus.firstAccount} onCreated=${finish} onSignIn=${() => {
+    return html`<${SignUp} status=${signUpStatus} onCreated=${finish} onSignIn=${() => {
       setMode('password');
       setError(null);
     }} />`;
@@ -246,6 +283,11 @@ export function Invite() {
   const [repeat, setRepeat] = useState('');
   const [state, setState] = useState(token ? 'form' : 'invalid');
   const [error, setError] = useState(null);
+  const [accepted, setAccepted] = useState(false);
+  const [status, setStatus] = useState(null);
+  useEffect(() => {
+    getSignUpStatus().then(setStatus);
+  }, []);
   async function submit(e) {
     e.preventDefault();
     setError(null);
@@ -257,7 +299,7 @@ export function Invite() {
       method: 'POST',
       credentials: 'include',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token, password }),
+      body: JSON.stringify({ token, password, acceptTerms: accepted }),
     });
     if (res.ok) {
       setState('done');
@@ -268,7 +310,9 @@ export function Invite() {
     setError(
       String(key).includes('invitationInvalid')
         ? 'Die Einladung ist abgelaufen oder wurde schon verwendet.'
-        : String(key).toLowerCase().includes('password')
+        : String(key).includes('termsNotAccepted')
+          ? 'Bitte stimmen Sie den Bedingungen zu.'
+          : String(key).toLowerCase().includes('password')
           ? 'Das Passwort erfüllt die Richtlinie nicht.'
           : 'Das Konto konnte nicht eingerichtet werden.'
     );
@@ -281,6 +325,7 @@ export function Invite() {
           ? html`<p>Ihr Konto ist eingerichtet. Melden Sie sich jetzt an.</p>`
           : html`<div class="si-f"><label for="inv-1">Passwort</label><input id="inv-1" class="input" type="password" autocomplete="new-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
       <div class="si-f"><label for="inv-2">Wiederholen</label><input id="inv-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
+      <${Consent} status=${status} checked=${accepted} onChange=${setAccepted} />
       ${error && html`<p class="err" role="alert">${error}</p>`}
       <${Btn} kind="primary" type="submit">Konto einrichten</${Btn}>`
     }
@@ -295,7 +340,7 @@ export function ResetPassword() {
   const [repeat, setRepeat] = useState('');
   const [state, setState] = useState(token ? 'form' : 'invalid');
   const [error, setError] = useState(null);
-  const policy = usePasswordPolicy();
+  const { policy, failed: policyFailed } = usePasswordPolicy();
   useEffect(() => {
     if (!token) return;
     fetch('/api/v1/auth/password-reset/verify?' + new URLSearchParams({ token }))
@@ -327,11 +372,12 @@ export function ResetPassword() {
         ? html`<p>Dieser Link ist ungültig oder abgelaufen.</p>`
         : state === 'done'
           ? html`<p>Ihr Passwort ist geändert. Sie können sich jetzt anmelden.</p>`
-          : html`<div class="si-f"><label for="rp-1">Neues Passwort</label><input id="rp-1" class="input" type="password" autocomplete="new-password" minLength=${policy.minLength} required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
+          : html`<div class="si-f"><label for="rp-1">Neues Passwort</label><input id="rp-1" class="input" type="password" autocomplete="new-password" minLength=${policy?.minLength} required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
       <div class="si-f"><label for="rp-2">Wiederholen</label><input id="rp-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
-      <p class="soft">${passwordRules(policy)}</p>
+      ${policy ? html`<p class="soft">${passwordRules(policy)}</p>` : null}
+      ${policyFailed ? policyMissing : null}
       ${error && html`<p class="err" role="alert">${error}</p>`}
-      <${Btn} kind="primary" type="submit">Passwort speichern</${Btn}>`
+      <${Btn} kind="primary" type="submit" disabled=${!policy}>Passwort speichern</${Btn}>`
     }
     <a class="btn ghost" href=${BASE} onClick=${() => nav('', { replace: true })}>Zur Anmeldung</a>
   </${AuthCard}>`;

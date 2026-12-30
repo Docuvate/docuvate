@@ -125,3 +125,9 @@ Open the web app after the first start: as long as there is no account, it shows
 By default, email/password signup is allowed only until the **first** user account exists. After that, new accounts require an **administrator invitation**. Set **`DV_ALLOW_SIGNUP=true`** to keep open self-registration, or **`DV_ALLOW_SIGNUP=false`** to disable self-registration entirely. CI compose-smoke sets `DV_ALLOW_SIGNUP=true` so tests can register a second user.
 
 If the instance is reachable from the internet before you have signed up, set **`DOCUVATE_BOOTSTRAP_ADMIN_EMAIL`**: only that address can then create the first account, which becomes the administrator. New SSO accounts follow the same rules.
+
+With **`DV_REQUIRE_EMAIL_VERIFICATION=true`** a new account has to confirm its address by mail before it can sign in (outgoing mail required, the first account included). A password reset also confirms the address. **`DOCUVATE_TERMS_URL`** and **`DOCUVATE_PRIVACY_URL`** add a required checkbox to sign-up and invitation; the agreement is kept in the audit log.
+
+## Own data and leaving
+
+`POST /v1/account/export` returns a ZIP of everything stored about the signed-in person (`daten.json` and, for the owner of the workspace, the original files). `POST /v1/account/delete` removes the account with all it owns; the only active administrator cannot leave. Both need the password (`{"password": "…"}`), or the address for accounts without one, and work only with a browser session.

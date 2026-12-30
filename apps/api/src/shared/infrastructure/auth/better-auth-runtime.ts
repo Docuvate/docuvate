@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { passkey } from '@better-auth/passkey';
 import { APIError, betterAuth } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import pg from 'pg';
 
@@ -13,11 +14,21 @@ import { createBetterAuthPasswordPolicyBeforeHook } from '../../../modules/auth/
 import { buildGenericOAuthPlugin } from '../../../modules/auth/infrastructure/build-generic-oauth-config.js';
 import { assignInstallationRoleAfterSignUp } from '../../../modules/auth/infrastructure/instance-user-bootstrap.js';
 import {
+  existingAccountMail,
+  sendAccountMail,
+  verificationMail,
+} from '../../../modules/auth/infrastructure/mail/account-mails.js';
+import {
   createEmailChangeMailer,
   isEmailChangeMailAvailable,
 } from '../../../modules/auth/infrastructure/mail/email-change-mailer.factory.js';
 import { createPasswordResetMailer } from '../../../modules/auth/infrastructure/mail/password-reset-mailer.factory.js';
 import { PgInstallationOidcProviderRepository } from '../../../modules/auth/infrastructure/pg-installation-oidc-provider.repository.js';
+import { recordConsent } from '../../../modules/auth/infrastructure/record-consent.js';
+import {
+  requiresConsent,
+  requiresEmailVerification,
+} from '../../../modules/auth/infrastructure/registration-settings.js';
 import {
   isSignupPermitted,
   SIGNUP_DISABLED_ERROR_CODE,
@@ -67,17 +78,42 @@ async function buildAuthInstance() {
   const oidcRows = await oidcRepo.listAll();
   const genericOauth = buildGenericOAuthPlugin(oidcRows);
   const emailChangeEnabled = isEmailChangeMailAvailable();
+  const verifyEmail = requiresEmailVerification();
+  const passwordPolicy = createBetterAuthPasswordPolicyBeforeHook(pool);
 
   return betterAuth({
     database: pool,
     hooks: {
-      before: createBetterAuthPasswordPolicyBeforeHook(pool),
+      before: createAuthMiddleware(async (ctx) => {
+        const body: unknown = ctx.body;
+        const accepted =
+          typeof body === 'object' && body !== null && 'acceptTerms' in body && body.acceptTerms;
+        if (ctx.path === '/sign-up/email' && requiresConsent() && accepted !== true) {
+          const refused = APIError.from('BAD_REQUEST', {
+            code: 'TERMS_NOT_ACCEPTED',
+            message: 'The terms must be accepted',
+          });
+          if (refused instanceof Error) throw refused;
+        }
+        await passwordPolicy(ctx);
+      }),
     },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: AUTH_MIN_PASSWORD_LENGTH,
       maxPasswordLength: AUTH_MAX_PASSWORD_LENGTH,
       revokeSessionsOnPasswordReset: true,
+      requireEmailVerification: verifyEmail,
+      // Whoever resets a password proved access to the mailbox. This also gives an address back to
+      // its owner when someone else registered with it and could never confirm it.
+      onPasswordReset: async ({ user }) => {
+        await pool.query(`UPDATE "user" SET "emailVerified" = true WHERE id = $1`, [user.id]);
+      },
+      // The sign-up answers the same for a taken address, so the owner learns about it by mail.
+      onExistingUserSignUp: ({ user }) => {
+        sendAccountMail(existingAccountMail(user.email, webOrigin));
+        return Promise.resolve();
+      },
       sendResetPassword: ({ user, url }) => {
         void passwordResetMailer.sendPasswordReset({
           to: user.email,
@@ -100,12 +136,12 @@ async function buildAuthInstance() {
       },
     },
     emailVerification: {
-      sendVerificationEmail: async ({ user, url }) => {
-        await emailChangeMailer.sendPasswordReset({
-          to: user.email,
-          subject: 'Bestätigen Sie Ihre neue E-Mail bei Docuvate',
-          resetUrl: url,
-        });
+      sendOnSignUp: verifyEmail,
+      sendOnSignIn: verifyEmail,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: ({ user, url }) => {
+        sendAccountMail(verificationMail(user.email, url));
+        return Promise.resolve();
       },
     },
     trustedOrigins: [webOrigin, ...(separateAdminOrigin ? [separateAdminOrigin] : [])],
@@ -138,8 +174,9 @@ async function buildAuthInstance() {
               return false;
             }
           },
-          after: async (user) => {
+          after: async (user, context) => {
             await assignInstallationRoleAfterSignUp(pool, user.id);
+            if (context?.path === '/sign-up/email') await recordConsent(pool, user.id);
           },
         },
       },

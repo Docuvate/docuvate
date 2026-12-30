@@ -12,6 +12,11 @@ import { ApiDocuvatePublicRoute } from '../../../shared/presentation/swagger/ope
 import { GetAuthSignInOptionsUseCase } from '../application/get-auth-sign-in-options.use-case.js';
 import { GetPasswordPolicyUseCase } from '../application/get-password-policy.use-case.js';
 import { VerifyPasswordResetTokenUseCase } from '../application/verify-password-reset-token.use-case.js';
+import {
+  type LegalLinks,
+  legalLinks,
+  requiresEmailVerification,
+} from '../infrastructure/registration-settings.js';
 import { hasAnyUser, isSignupPermitted } from '../infrastructure/signup-policy.js';
 import {
   VerifyPasswordResetTokenQueryDto,
@@ -65,11 +70,13 @@ export class AuthPasswordResetPublicController {
   }
 }
 
-interface SignUpStatusResponse {
+interface SignUpStatusResponse extends LegalLinks {
   /** Whether the sign-up form can create an account right now. */
   selfRegistration: boolean;
   /** Whether that would be the first account, which becomes the administrator. */
   firstAccount: boolean;
+  /** Whether a new account has to confirm its address by mail. */
+  emailVerification: boolean;
 }
 
 /** Browser-only: lets the sign-in and sign-up pages hide registration when it is closed. */
@@ -84,6 +91,11 @@ export class AuthSignUpStatusPublicController {
     const selfRegistration = await isSignupPermitted(this.pool);
     // While registration is closed, do not tell strangers that nobody has claimed this instance.
     const firstAccount = selfRegistration && !(await hasAnyUser(this.pool));
-    return { selfRegistration, firstAccount };
+    return {
+      selfRegistration,
+      firstAccount,
+      emailVerification: requiresEmailVerification(),
+      ...legalLinks(),
+    };
   }
 }

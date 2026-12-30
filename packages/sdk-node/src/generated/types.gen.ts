@@ -39,6 +39,10 @@ export type AcceptLabelRecommendationResponseDto = {
 export type AcceptUserInvitationRequestDto = {
     token: string;
     password: string;
+    /**
+     * Required where the installation has terms or a privacy policy.
+     */
+    acceptTerms?: boolean;
 };
 
 export type ActivateExtractionSchemaVersionRequestDto = {
@@ -237,6 +241,11 @@ export type ConfirmDocumentFieldResponseDto = {
 
 export type ConfirmLabelRecommendationBlocklistPatternRequestDto = {
     pattern: string;
+};
+
+export type ConfirmOwnerDto = {
+    password?: string;
+    email?: string;
 };
 
 export type CreateAccessTokenRequestDto = {
@@ -1819,6 +1828,48 @@ export type RevokeAccessTokenResponses = {
 };
 
 export type RevokeAccessTokenResponse = RevokeAccessTokenResponses[keyof RevokeAccessTokenResponses];
+
+export type DeleteOwnAccountData = {
+    body: ConfirmOwnerDto;
+    path?: never;
+    query?: never;
+    url: '/account/delete';
+};
+
+export type DeleteOwnAccountErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type DeleteOwnAccountError = DeleteOwnAccountErrors[keyof DeleteOwnAccountErrors];
+
+export type DeleteOwnAccountResponses = {
+    204: void;
+};
+
+export type DeleteOwnAccountResponse = DeleteOwnAccountResponses[keyof DeleteOwnAccountResponses];
+
+export type ExportOwnDataData = {
+    body: ConfirmOwnerDto;
+    path?: never;
+    query?: never;
+    url: '/account/export';
+};
+
+export type ExportOwnDataErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ExportOwnDataError = ExportOwnDataErrors[keyof ExportOwnDataErrors];
+
+export type ExportOwnDataResponses = {
+    200: unknown;
+};
 
 export type GetAdminAccessData = {
     body?: never;

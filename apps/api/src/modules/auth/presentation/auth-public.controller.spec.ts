@@ -18,6 +18,11 @@ describe('sign-up status', () => {
   ])('DV_ALLOW_SIGNUP=$allow, users=$users', async ({ allow, users, expected }) => {
     vi.stubEnv('DV_ALLOW_SIGNUP', allow);
     const pool = stubPgPool({ query: vi.fn().mockResolvedValue({ rows: [{ exists: users }] }) });
-    await expect(new AuthSignUpStatusPublicController(pool).status()).resolves.toEqual(expected);
+    await expect(new AuthSignUpStatusPublicController(pool).status()).resolves.toEqual({
+      ...expected,
+      emailVerification: false,
+      termsUrl: null,
+      privacyUrl: null,
+    });
   });
 });
