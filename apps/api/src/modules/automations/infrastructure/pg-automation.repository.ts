@@ -17,6 +17,8 @@ export interface AutomationRecord {
   id: string;
   userId: string;
   createdBy: string;
+  /** The person whose rights it has: whoever last changed what it does or switched it on. */
+  runsAs: string;
   name: string;
   icon: string;
   enabled: boolean;
@@ -34,6 +36,7 @@ interface Row {
   id: string;
   user_id: string;
   created_by: string;
+  runs_as: string;
   name: string;
   icon: string;
   enabled: boolean;
@@ -50,6 +53,7 @@ const toRecord = (r: Row): AutomationRecord => ({
   id: r.id,
   userId: r.user_id,
   createdBy: r.created_by,
+  runsAs: r.runs_as,
   name: r.name,
   icon: r.icon,
   enabled: r.enabled,
@@ -107,8 +111,8 @@ export class PgAutomationRepository {
     catalog?: AutomationOrigin;
   }): Promise<string> {
     const r = await this.pool.query<{ id: string }>(
-      `INSERT INTO automations (user_id, created_by, name, icon, definition, catalog_id, catalog_version)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7) RETURNING id`,
+      `INSERT INTO automations (user_id, created_by, runs_as, name, icon, definition, catalog_id, catalog_version)
+       VALUES ($1, $2, $2, $3, $4, $5::jsonb, $6, $7) RETURNING id`,
       [
         input.userId,
         input.createdBy,
@@ -131,6 +135,7 @@ export class PgAutomationRepository {
       enabled?: boolean;
       definition?: AutomationDefinition;
       catalog?: AutomationOrigin;
+      runsAs?: string;
     }
   ): Promise<void> {
     await this.pool.query(
@@ -138,6 +143,7 @@ export class PgAutomationRepository {
               enabled = COALESCE($5, enabled), definition = COALESCE($6::jsonb, definition),
               catalog_id = COALESCE($7, catalog_id),
               catalog_version = COALESCE($8, catalog_version),
+              runs_as = COALESCE($9, runs_as),
               updated_at = now()
         WHERE user_id = $1 AND id = $2::uuid`,
       [
@@ -149,6 +155,7 @@ export class PgAutomationRepository {
         patch.definition ? JSON.stringify(patch.definition) : null,
         patch.catalog?.id ?? null,
         patch.catalog?.version ?? null,
+        patch.runsAs ?? null,
       ]
     );
   }

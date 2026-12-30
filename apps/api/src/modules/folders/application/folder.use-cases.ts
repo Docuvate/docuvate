@@ -11,6 +11,7 @@ import {
   ID_GENERATOR,
   type IdGenerator,
 } from '../../../shared/domain/ports.js';
+import { DeletionExtensionHooks } from '../../../shared/infrastructure/extensions/deletion-extension-hooks.js';
 import { wouldCreateFolderCycle } from '../domain/folder-cycle.js';
 
 @Injectable()
@@ -83,9 +84,13 @@ export class UpdateFolderUseCase {
 
 @Injectable()
 export class DeleteFolderUseCase {
-  constructor(@Inject(FOLDER_REPOSITORY) private readonly folders: FolderRepository) {}
+  constructor(
+    @Inject(FOLDER_REPOSITORY) private readonly folders: FolderRepository,
+    private readonly deletionHooks: DeletionExtensionHooks
+  ) {}
 
   async execute(id: string, userId: string) {
+    await this.deletionHooks.beforeDeletion({ kind: 'folder', userId, folderId: id });
     await this.folders.delete(id, userId);
   }
 }

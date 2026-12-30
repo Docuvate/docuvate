@@ -14,6 +14,7 @@ import {
   parseString,
   requireRecord,
 } from '../../../shared/domain/row-parse.js';
+import { currentVersionSql } from '../../../shared/infrastructure/database/current-version.sql.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 
 function isUniqueViolation(err: unknown): boolean {
@@ -40,22 +41,22 @@ export class PgFolderRepository implements FolderRepository {
       `SELECT f.*, COUNT(d.id)::int AS document_count
        FROM folders f
        LEFT JOIN documents d ON d.folder_id = f.id AND d.user_id = f.user_id
-         AND NOT EXISTS (
-           SELECT 1 FROM document_stack_members sm
-           WHERE sm.document_id = d.id AND sm.role = 'version'
-         )
+         AND ${currentVersionSql('d')}
        WHERE f.user_id = $1
        GROUP BY f.id
        ORDER BY f.name ASC`,
       [userId]
     );
-    return result.rows.map((raw) => {
+    const items = result.rows.map((raw) => {
       const row = requireRecord(raw);
       return {
         ...mapRow(row),
         documentCount: parseNumber(row.document_count, 0),
       };
     });
+    // A folder whose parent this person may not see stands at the top for them.
+    const ids = new Set(items.map((f) => f.id));
+    return items.map((f) => (f.parentId && !ids.has(f.parentId) ? { ...f, parentId: null } : f));
   }
 
   async findByIdForUser(id: string, userId: string): Promise<FolderEntity | null> {

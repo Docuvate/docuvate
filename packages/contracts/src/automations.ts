@@ -94,6 +94,8 @@ export interface AutomationAction {
   payload?: 'file' | 'csv';
   /** `agent`: what the agent is asked to do. */
   order?: string;
+  /** Of an extension: the chosen option id per field of the action. */
+  options?: Record<string, string>;
 }
 export interface AutomationAnswer extends Omit<AutomationAction, 'id'> {
   id: AutomationAnswerActionId;
@@ -178,6 +180,14 @@ export interface AutomationDocumentFacts {
   extensionDates?: Record<string, string>;
 }
 
+/** Something to choose for an action of an extension, such as a person. */
+export interface AutomationActionField {
+  key: string;
+  name: string;
+  required: boolean;
+  options: { id: string; name: string }[];
+}
+
 /** Names of everything a value can point to; a missing id means it was deleted. */
 export interface AutomationReferences {
   schemas: { id: string; name: string; fields: { key: string; label: string; type: string }[] }[];
@@ -188,7 +198,12 @@ export interface AutomationReferences {
   /** What an extension adds; absent without one. */
   extension?: {
     events: { id: AutomationExtensionId; name: string }[];
-    actions: { id: AutomationExtensionId; name: string; valueType: AutomationValueType | null }[];
+    actions: {
+      id: AutomationExtensionId;
+      name: string;
+      valueType: AutomationValueType | null;
+      fields?: AutomationActionField[];
+    }[];
   };
 }
 
@@ -402,6 +417,12 @@ export const automationActionValueType = (
     ? (refs.extension?.actions.find((a) => a.id === id)?.valueType ?? undefined)
     : ACTION_VALUE[id];
 
+/** What else has to be chosen for an action of an extension. */
+export const automationActionFields = (
+  id: AutomationAnswerActionId,
+  refs: Pick<AutomationReferences, 'extension'>
+): AutomationActionField[] => refs.extension?.actions.find((a) => a.id === id)?.fields ?? [];
+
 /** Deleting without asking needs a reason in time: every event has to be a date of an extension. */
 export const automationMayDelete = (def: Pick<AutomationDefinition, 'events'>): boolean =>
   def.events.length > 0 && def.events.every((e) => isAutomationExtensionId(e.id));
@@ -478,6 +499,14 @@ export function automationProblem(
     const type = automationActionValueType(x.id, refs);
     const b = type ? bad(type, x.value, where) : null;
     if (b) return b;
+    for (const f of automationActionFields(x.id, refs)) {
+      const chosen = x.options?.[f.key];
+      if (!chosen) {
+        if (f.required) return `${where}: Bitte „${f.name}“ wählen.`;
+      } else if (!f.options.some((o) => o.id === chosen)) {
+        return `${where}: „${f.name}“ zeigt auf etwas, das es nicht mehr gibt.`;
+      }
+    }
     if (x.id === 'agent') {
       const agent = refs.agents.find((a) => a.id === automationValueOf(def, x.value));
       if (!agent?.enabled) return `${where}: Der Agent ist ausgeschaltet.`;
@@ -563,19 +592,21 @@ export interface AutomationRunDto {
   steps: string[];
   createdAt: string;
 }
-/** Something a person has to decide: a question of an automation or the result of an agent. */
+/** Something a person has to decide: a question of an automation, the result of an agent, or a task of
+ * an extension. */
 export interface OpenTaskDto {
   id: string;
-  kind: 'automation' | 'agent';
+  kind: 'automation' | 'agent' | 'extension';
   sourceId: string;
   sourceName: string;
   documentId: string | null;
   documentTitle: string | null;
   /** The question, or what the agent was asked to do. */
   text: string;
-  /** Agent: its result. */
+  /** Agent: its result. Extension: what the person should know, such as who asks. */
   result: string | null;
-  answers: { label: string; action: AutomationAnswerActionId }[];
+  /** `note`: the answer needs a reason in the person's own words. */
+  answers: { label: string; action: AutomationAnswerActionId; note?: boolean }[];
   createdAt: string;
 }
 

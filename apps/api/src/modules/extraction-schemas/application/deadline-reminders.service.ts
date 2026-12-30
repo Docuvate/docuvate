@@ -138,9 +138,13 @@ export class DeadlineRemindersService implements OnModuleInit, OnModuleDestroy {
     today: string,
     mailer: TransactionalMailer
   ): Promise<boolean> {
-    const tenantId = await this.people.tenantOf(person.userId);
-    if (!tenantId) return false;
-    const { items } = await this.deadlines.list(tenantId, today, addDays(today, LOOKAHEAD_DAYS));
+    const items = await this.people.runAs(
+      person.userId,
+      { writes: false },
+      async (tenantId) =>
+        (await this.deadlines.list(tenantId, today, addDays(today, LOOKAHEAD_DAYS))).items
+    );
+    if (!items) return false;
     const due = remindersDue(items, today);
     const claimed = await this.reminders.claim(
       person.userId,

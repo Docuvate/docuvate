@@ -39,6 +39,7 @@ import { runWithTenant } from '../../../shared/infrastructure/tenant-context.js'
 import { ListConnectorSinksUseCase } from '../../connectors/application/connector.use-cases.js';
 import { localDayAndHour } from '../../extraction-schemas/application/deadline-reminders.service.js';
 import { DocumentFactsService } from '../../extraction-schemas/application/document-facts.service.js';
+import { PersonScopeResolver } from '../../extraction-schemas/application/person-scope.js';
 import { activeDefinition } from '../../extraction-schemas/domain/extraction-schema.js';
 import { PgExtractionSchemaRepository } from '../../extraction-schemas/infrastructure/pg-extraction-schema.repository.js';
 import { parseAutomationDefinition } from '../domain/automation-definition.js';
@@ -78,7 +79,8 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
     private readonly sinks: ListConnectorSinksUseCase,
     @Inject(FOLDER_REPOSITORY) private readonly folders: FolderRepository,
     @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository,
-    private readonly extension: AutomationExtensionHooks
+    private readonly extension: AutomationExtensionHooks,
+    private readonly people: PersonScopeResolver
   ) {}
 
   onModuleInit(): void {
@@ -128,11 +130,14 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
         ? {
             extension: {
               events: this.extension.events.map((e) => ({ id: e.id, name: e.name })),
-              actions: this.extension.actions.map((a) => ({
-                id: a.id,
-                name: a.name,
-                valueType: a.valueType,
-              })),
+              actions: await Promise.all(
+                this.extension.actions.map(async (a) => ({
+                  id: a.id,
+                  name: a.name,
+                  valueType: a.valueType,
+                  ...(a.fields ? { fields: await a.fields(userId) } : {}),
+                }))
+              ),
             },
           }
         : {}),
@@ -165,10 +170,17 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
       definition: parseAutomationDefinition(body.definition ?? EMPTY_AUTOMATION),
       catalog: this.origin(body.catalog),
     });
-    return body.enabled ? this.update(userId, id, { enabled: true }) : this.get(userId, id);
+    return body.enabled
+      ? this.update(userId, actorId, id, { enabled: true })
+      : this.get(userId, id);
   }
 
-  async update(userId: string, id: string, body: SaveAutomationRequest): Promise<AutomationDto> {
+  async update(
+    userId: string,
+    actorId: string,
+    id: string,
+    body: SaveAutomationRequest
+  ): Promise<AutomationDto> {
     const before = await this.require(userId, id);
     const definition =
       body.definition === undefined ? undefined : parseAutomationDefinition(body.definition);
@@ -187,6 +199,8 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
       enabled: body.enabled,
       definition,
       catalog: this.origin(body.catalog),
+      // Otherwise editing a colleague's automation would borrow the colleague's rights.
+      runsAs: definition || (enabled && !before.enabled) ? actorId : undefined,
     });
     this.seen.delete(userId);
     return this.get(userId, id);
@@ -206,17 +220,18 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
     const automation = await this.require(userId, id);
     if (!automation.enabled) throw new ValidationError('Bitte die Automation erst einschalten');
     await this.automations.reopen(id);
-    return { started: await this.process(userId, [automation], new Date()) };
+    return { started: await this.processAsAuthors(userId, [automation], new Date()) };
   }
 
   /* ---------- tasks for a person ---------- */
 
-  async tasks(userId: string, locale: string): Promise<OpenTaskDto[]> {
-    const [waiting, reviews] = await Promise.all([
+  async tasks(userId: string, actorId: string, locale: string): Promise<OpenTaskDto[]> {
+    const [waiting, reviews, ...others] = await Promise.all([
       this.automations.runs(userId, { waiting: true }, 200),
       this.agents.reviews(userId),
+      ...this.extension.tasks.map((t) => t.list(userId, actorId, locale)),
     ]);
-    const out: OpenTaskDto[] = [];
+    const out: OpenTaskDto[] = others.flat();
     if (waiting.length > 0) {
       const [records, refs] = await Promise.all([
         this.automations.list(userId),
@@ -274,9 +289,24 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
     return out;
   }
 
-  async answer(userId: string, runId: string, index: number): Promise<void> {
+  async answer(
+    userId: string,
+    actorId: string,
+    runId: string,
+    index: number,
+    note: string | null
+  ): Promise<void> {
     const run = (await this.automations.runs(userId, { runId })).at(0);
-    if (!run) throw new NotFoundError('Aufgabe');
+    if (!run) {
+      for (const tasks of this.extension.tasks) {
+        const input = { userId, actorId, taskId: runId, answer: index, note };
+        if (await tasks.answer(input)) {
+          this.seen.delete(userId);
+          return;
+        }
+      }
+      throw new NotFoundError('Aufgabe');
+    }
     const automation = await this.require(userId, run.automationId);
     const document = await this.facts.one(userId, run.documentId);
     if (!document) throw new NotFoundError('Document');
@@ -325,7 +355,7 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
               ...automations.map((a) => a.id + a.updatedAt),
             ].join('|');
             if (this.seen.get(owner) === state) return;
-            await this.process(owner, automations, now);
+            await this.processAsAuthors(owner, automations, now);
             this.seen.set(owner, state);
           });
         } catch (error: unknown) {
@@ -337,6 +367,26 @@ export class AutomationsService implements OnModuleInit, OnModuleDestroy {
     } finally {
       this.busy = false;
     }
+  }
+
+  /**
+   * Every automation reaches only what the person behind it may see and change. Someone who left the
+   * workspace has no rights there any more: their automations wait until a colleague takes them over.
+   */
+  private async processAsAuthors(
+    owner: string,
+    automations: readonly AutomationRecord[],
+    now: Date
+  ): Promise<number> {
+    let started = 0;
+    for (const person of new Set(automations.map((a) => a.runsAs))) {
+      const theirs = automations.filter((a) => a.runsAs === person);
+      started +=
+        (await this.people.runAs(person, { writes: true }, async (scopeId) =>
+          scopeId === owner ? this.process(owner, theirs, now) : 0
+        )) ?? 0;
+    }
+    return started;
   }
 
   private async process(

@@ -3,12 +3,16 @@
 import { Injectable } from '@nestjs/common';
 import type pg from 'pg';
 
+import type { DatabaseSession } from '../database/request-database-session.js';
+
 /** The data a request works on, when it differs from the signed-in person's own. */
 export interface SessionScope {
   /** Owner key of the data: documents, folders, connectors and so on belong to it. */
   scopeId: string;
   /** Free-form role of the person within that scope; the core never interprets it. */
   role: string;
+  /** Set when the database itself limits what this person reaches within the scope. */
+  database?: DatabaseSession;
 }
 
 export interface SessionScopeResolver {

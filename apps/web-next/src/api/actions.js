@@ -12,7 +12,10 @@ export async function uploadFile(file, folderId) {
 }
 
 export function confirmField(docId, apiKey, value) {
-  return api(`/documents/${docId}/field-confirmations`, { method: 'POST', body: { fieldKey: apiKey, value: String(value ?? '') } });
+  return api(`/documents/${docId}/field-confirmations`, {
+    method: 'POST',
+    body: { fieldKey: apiKey, value: String(value ?? '') },
+  });
 }
 
 /**
@@ -40,7 +43,10 @@ export function requeue(docId) {
 }
 
 export function publishRows(schemaId, documentIds) {
-  return api(`/extraction-schemas/${schemaId}/data/publish`, { method: 'POST', body: { documentIds } });
+  return api(`/extraction-schemas/${schemaId}/data/publish`, {
+    method: 'POST',
+    body: { documentIds },
+  });
 }
 
 export function addLabel(docId, tagId) {
@@ -52,11 +58,17 @@ export function removeLabel(docId, tagId) {
 }
 
 export function moveDocuments(documentIds, folderId) {
-  return api('/documents/move', { method: 'POST', body: { documentIds, folderId: folderId === 'all' ? null : folderId } });
+  return api('/documents/move', {
+    method: 'POST',
+    body: { documentIds, folderId: folderId === 'all' ? null : folderId },
+  });
 }
 
 export function createFolder(name, parentId) {
-  return api('/folders', { method: 'POST', body: { name, parentId: parentId && parentId !== 'all' ? parentId : null } });
+  return api('/folders', {
+    method: 'POST',
+    body: { name, parentId: parentId && parentId !== 'all' ? parentId : null },
+  });
 }
 
 export const listFolders = () => api('/folders');
@@ -84,8 +96,8 @@ export const patchAutomation = (id, body) => api(`/automations/${id}`, { method:
 export const deleteAutomation = (id) => api(`/automations/${id}`, { method: 'DELETE' });
 export const automationRuns = (id) => api(`/automations/${id}/runs`);
 export const runAutomation = (id) => api(`/automations/${id}/run`, { method: 'POST' });
-export const answerTask = (id, answer) =>
-  api(`/automations/tasks/${id}/answer`, { method: 'POST', body: { answer } });
+export const answerTask = (id, answer, note) =>
+  api(`/automations/tasks/${id}/answer`, { method: 'POST', body: { answer, note } });
 export const getAgents = () => api('/agents');
 export const createAgent = (name) => api('/agents', { method: 'POST', body: { name } });
 export const patchAgent = (id, body) => api(`/agents/${id}`, { method: 'PATCH', body });
@@ -96,7 +108,9 @@ export const decideAgentJob = (id, accept) =>
   api(`/agents/jobs/${id}/decision`, { method: 'POST', body: { accept } });
 
 export function decideDuplicateSet(setId, action) {
-  return api(`/duplicate-sets/${setId}/${action === 'archive' ? 'archive' : 'dismiss'}`, { method: 'POST' });
+  return api(`/duplicate-sets/${setId}/${action === 'archive' ? 'archive' : 'dismiss'}`, {
+    method: 'POST',
+  });
 }
 
 export function createLabel(name) {
@@ -129,7 +143,10 @@ export function getMarketplace() {
 }
 
 export function adoptLabelSet(id, labels) {
-  return api(`/marketplace/label-sets/${encodeURIComponent(id)}/adopt`, { method: 'POST', body: labels ? { labels } : {} });
+  return api(`/marketplace/label-sets/${encodeURIComponent(id)}/adopt`, {
+    method: 'POST',
+    body: labels ? { labels } : {},
+  });
 }
 
 export function submitToMarketplace(body) {

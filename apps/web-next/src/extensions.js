@@ -5,7 +5,11 @@
  *   settingsSections: [{ id, label, icon, scope: 'all' | 'admin', mount(container, ctx) -> cleanup }]
  *     available?(ctx) -> Promise<boolean>: leave the section out while its feature is not set up
  *   documentSections?, schemaSections?: the same without `scope`, in the properties of a document and
- *     as tabs of a schema; their ctx also has `documentId` or `schemaId`
+ *     as tabs of a schema; their ctx also has `documentId` or `schemaId`, for a document in `available` too
+ *   folderSections?: the same with an `icon`, each as an entry in the menu of a folder that opens a
+ *     dialog; their ctx also has `folderId` and `close()`
+ *   rights?: (ctx) => Promise<{ folders: { id: { level, restricted } }, documents: { id: level } } | null>:
+ *     what this person may do, 1 see, 2 edit, 3 manage; null: everything (see state/model.js)
  *   beforeDelete?: (documentIds, ctx) => Promise<string | null>: why they cannot be deleted right now
  *   refused?: (error, ctx) => void: the API answered 402, `error.key` says why
  *   connectorNotice?: (ctx) => Promise<{ text, action, open(), locked } | null>: shown on the page of the
@@ -15,7 +19,7 @@
  *   errorTexts?: { key: text } for the error keys of its API
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
  *     `close()` to go on to the app and `signOut()`
- * `ctx` is { api, toast, user, errorText }; sections also get `ask` and the app's fields
+ * `ctx` is { api, toast, user, errorText }; sections also get `ask`, `refresh()` for the open tasks and the app's fields
  * as elements: `select(props)`, `number(props)` and `toggle(props)` (props as in components/select.js,
  * components/numberField.js and `Switch` in components/kit.js). Sections draw into their own container, so an extension needs no
  * access to this app's React. */
@@ -50,6 +54,15 @@ export async function loadVersions(ctx, extension = loadWebExtension()) {
 export async function deletionNotice(documentIds, ctx, extension = loadWebExtension()) {
   try {
     return (await (await extension)?.beforeDelete?.(documentIds, ctx)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** What this person may do, or null for everything. The API decides; the app only offers less. */
+export async function loadRights(ctx, extension = loadWebExtension()) {
+  try {
+    return (await (await extension)?.rights?.(ctx)) ?? null;
   } catch {
     return null;
   }

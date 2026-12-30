@@ -100,6 +100,12 @@ class AnswerTaskRequestDto {
   @IsInt()
   @Min(0)
   answer!: number;
+
+  /** The reason, for answers that need one. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(AUTOMATION_LIMITS.textMax)
+  note?: string;
 }
 
 class TasksQueryDto {
@@ -198,7 +204,7 @@ export class AutomationsController {
     summary: 'Open questions of automations and agent results waiting for approval',
   })
   tasks(@Session() session: AuthSession, @Query() query: TasksQueryDto): Promise<OpenTaskDto[]> {
-    return this.automations.tasks(session.user.id, query.locale ?? 'de');
+    return this.automations.tasks(session.user.id, actorIdOf(session), query.locale ?? 'de');
   }
 
   @Post('tasks/:runId/answer')
@@ -210,7 +216,13 @@ export class AutomationsController {
     @Body() body: AnswerTaskRequestDto
   ): Promise<void> {
     assertInteractive(session);
-    return this.automations.answer(session.user.id, runId, body.answer);
+    return this.automations.answer(
+      session.user.id,
+      actorIdOf(session),
+      runId,
+      body.answer,
+      body.note ?? null
+    );
   }
 
   @Patch(':id')
@@ -225,7 +237,7 @@ export class AutomationsController {
     @Body() body: SaveAutomationRequestDto
   ): Promise<AutomationDto> {
     assertInteractive(session);
-    return this.automations.update(session.user.id, id, body);
+    return this.automations.update(session.user.id, actorIdOf(session), id, body);
   }
 
   @Delete(':id')

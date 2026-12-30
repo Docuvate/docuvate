@@ -19,6 +19,7 @@ import {
   type UserPreferencesRepository,
 } from '../../../shared/domain/ports.js';
 import { assertTagNameNotNearDuplicate } from '../../../shared/domain/tag-name-uniqueness.js';
+import { runWithDatabaseSession } from '../../../shared/infrastructure/database/request-database-session.js';
 import type { AssignDocumentTag } from '../domain/assign-document-tag.port.js';
 import type { CeLabelPropagationSeedPort } from '../domain/ce-label-propagation.port.js';
 import { cosineSimilarity } from '../domain/cosine.js';
@@ -173,7 +174,9 @@ export class AcceptLabelRecommendationUseCase {
       await this.labelEmbeddings.dismissRecommendation(userId, id);
       await this.labelEmbeddings.dismissRecommendation(userId, `new:${normalizeLabelKey(name)}`);
       if (docIds.length > 0) {
-        await this.ceLabelPropagation.propagateAfterLabelSeed(userId, tag.id, docIds);
+        await runWithDatabaseSession(null, () =>
+          this.ceLabelPropagation.propagateAfterLabelSeed(userId, tag.id, docIds)
+        );
       }
       return { tagId: tag.id, action: 'created' as const };
     }
@@ -228,7 +231,9 @@ export class AcceptLabelRecommendationUseCase {
     if (seedDocumentIds.length === 0) {
       return;
     }
-    await this.ceLabelPropagation.propagateAfterLabelSeed(userId, tagId, seedDocumentIds);
+    await runWithDatabaseSession(null, () =>
+      this.ceLabelPropagation.propagateAfterLabelSeed(userId, tagId, seedDocumentIds)
+    );
   }
 
   private async learnFromAssignAccept(

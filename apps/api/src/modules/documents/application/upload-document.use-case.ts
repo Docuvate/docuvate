@@ -158,6 +158,11 @@ export class UploadDocumentUseCase {
       updatedAt: now,
     };
 
-    return this.documents.create(doc);
+    try {
+      return await this.documents.create(doc);
+    } catch (error: unknown) {
+      await this.storage.deleteObject(storageKey);
+      throw error;
+    }
   }
 }

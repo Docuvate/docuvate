@@ -2188,6 +2188,9 @@ td.r,
   margin: var(--dv-space-xs) 0;
   overflow-wrap: anywhere;
 }
+.qa-r .kv {
+  margin-top: var(--dv-space-sm);
+}
 .qa-r .btn {
   min-height: var(--dv-control-height);
 }

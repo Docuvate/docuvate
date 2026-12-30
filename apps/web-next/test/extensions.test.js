@@ -8,6 +8,7 @@ import {
   availableSections,
   connectorNotice,
   deletionNotice,
+  loadRights,
   loadVersions,
 } from '../src/extensions.js';
 import { addTexts, errorText } from '../src/i18n.js';
@@ -63,6 +64,18 @@ test('an extension can say why documents cannot be deleted; its failure does not
     },
   };
   assert.equal(await deletionNotice(['a'], {}, broken), null);
+});
+
+test('rights come from the extension; without an answer nothing is held back', async () => {
+  const mine = { folders: {}, documents: {} };
+  assert.equal(await loadRights({}, { rights: async () => mine }), mine);
+  assert.equal(await loadRights({}, null), null);
+  const broken = {
+    rights: async () => {
+      throw new Error('offline');
+    },
+  };
+  assert.equal(await loadRights({}, broken), null);
 });
 
 test('an extension can say something about connecting; its failure does not block', async () => {
