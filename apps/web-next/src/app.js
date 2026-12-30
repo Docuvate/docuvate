@@ -82,11 +82,12 @@ export function Root() {
     setSession(null);
     setWs(null);
   };
-  return html`<${StartPage} user=${session.user} onSignedOut=${signedOut}><${FirstStart} settings=${ws.settings} reload=${load}><${App} session=${session} workspace=${ws} onSignedOut=${signedOut} /></${FirstStart}></${StartPage}>`;
+  return html`<${StartPage} user=${session.user} onSignedOut=${signedOut}><${FirstStart} workspace=${ws} reload=${load}><${App} session=${session} workspace=${ws} onSignedOut=${signedOut} /></${FirstStart}></${StartPage}>`;
 }
 
 /** The guided set-up in front of the app, once for each person. */
-function FirstStart({ settings, reload, children }) {
+function FirstStart({ workspace, reload, children }) {
+  const { settings } = workspace;
   const [open, setOpen] = useState(!settings.setupSeen);
   if (!open) return children;
   const leave = async (changed) => {
@@ -94,7 +95,7 @@ function FirstStart({ settings, reload, children }) {
     await Promise.allSettled([patchSettings({ setupSeen: true }), changed && reload()]);
     setOpen(false);
   };
-  return html`<${Front} themePreference=${settings.themePreference}><${Setup} onLeave=${leave} /></${Front}>`;
+  return html`<${Front} themePreference=${settings.themePreference}><${Setup} workspace=${workspace} onLeave=${leave} /></${Front}>`;
 }
 
 /** The list leaves out some documents (or is older than the link): ask the server before giving up. */
@@ -227,7 +228,7 @@ function App({ session, workspace, onSignedOut }) {
   else screen = html`<${NotFound} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}<${Help} toast=${w.toast} onCloseToast=${() => w.setToast(null)} /></main></div>
     ${palette ? html`<${Palette} />` : null}${importOpen ? html`<${ImportDrawer} />` : null}<${WindowDrop} />
-    ${setup ? html`<${SetupDialog} offer=${setup.offer} onLeave=${leaveSetup} />` : null}
+    ${setup ? html`<${SetupDialog} offer=${setup.offer} workspace=${w.S} onLeave=${leaveSetup} />` : null}
     ${w.question ? html`<${Ask} o=${w.question} onClose=${() => w.setQuestion(null)} />` : null}
   </${Ctx.Provider}>`;
 }

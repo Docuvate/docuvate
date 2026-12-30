@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* What the guided set-up proposes and says, apart from how it is drawn. */
-import { showDate } from '../lib/values.js';
+import { plural, showDate } from '../lib/values.js';
+import { isRead } from './model.js';
 
 const plan = (more) => ({
   labelSet: null,
@@ -44,7 +45,9 @@ export function withKinds(plan, ids, own, nameOf) {
 export function chosen(plan, set, nameOf) {
   const on = (kind, id) => !plan.off.has(`${kind}:${id}`);
   const all = ownLabels(plan.schemas, nameOf);
-  const schemas = all.filter((s) => on('schema', s.id));
+  const schemas = all
+    .filter((s) => on('schema', s.id))
+    .map((s) => ({ ...s, documentIds: s.documentIds.filter((id) => on('doc', id)) }));
   const needed = new Set(schemas.map((s) => s.label));
   const offered = [
     ...(set?.labels.map((l) => l.name) ?? []),
@@ -79,9 +82,33 @@ export const isNewKind = (name, market, own) =>
 export const list = (items) =>
   items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} und ${items.at(-1)}`;
 
-/** One sentence about new kinds of documents. */
-export function offerText(schemas, nameOf) {
+/** Marketplace ids of the schemas the workspace has. */
+export const adopted = (schemas) => new Set(schemas.map((s) => s.catalog?.id).filter(Boolean));
+
+/** Whether a plan only gives documents to schemas the workspace has, and creates nothing. */
+export const onlySorts = (plan, have) =>
+  plan.schemas.length > 0 &&
+  plan.schemas.every((s) => have.has(s.id) && s.documentIds.length) &&
+  !plan.labelSet &&
+  !plan.labels.length &&
+  !plan.folders.length;
+
+/** Read documents nobody has given a label yet, newest first. */
+export const unsorted = (docs) =>
+  docs.filter((d) => isRead(d) && d.inbox && !d.labelIds.length && !d.dupOf);
+
+/** What is left of an offer without what was declined: new kinds by id, others by document. */
+export const stillOpen = (schemas, have, declined) =>
+  schemas
+    .filter((s) => have.has(s.id) || !declined.includes(s.id))
+    .map((s) => ({ ...s, documentIds: s.documentIds.filter((id) => !declined.includes(id)) }))
+    .filter((s) => s.documentIds.length);
+
+/** One sentence about the documents of an offer. */
+export function offerText(schemas, nameOf, have) {
   const n = schemas.reduce((sum, s) => sum + s.documentIds.length, 0);
+  if (schemas.some((s) => have.has(s.id)))
+    return `${plural(n, 'Dokument', 'Dokumente')} im Posteingang ${n === 1 ? 'kann' : 'können'} zugeordnet werden.`;
   return schemas.length === 1
     ? `${n} Dokumente sehen nach „${nameOf(schemas[0].id)}“ aus.`
     : `${n} Dokumente passen zu ${schemas.length} neuen Dokumentarten.`;

@@ -3,7 +3,7 @@
 /* Creates what a person agreed to in the guided set-up, and takes it back. */
 import { freeName } from '../lib/values.js';
 import { catalogFrom, catalogRef, loadMarketplace } from '../screens/marketplace.js';
-import { labelsOf, offerText } from '../state/setup.js';
+import { labelsOf, offerText, stillOpen } from '../state/setup.js';
 import { SCHEMA_ICONS } from '../state/workspace.js';
 import * as Api from './actions.js';
 import { api } from './client.js';
@@ -65,7 +65,9 @@ export async function applySetup(choice, set, market, made) {
     const known = schemas.items.find((s) => s.catalog?.id === id);
     const tagId = labels[choice.labels.indexOf(label)].id;
     if (known) {
-      await assign(documentIds, known.draft.labelIds[0] ?? tagId);
+      // Documents are read by the active version, so its label counts, not the one of a draft.
+      const active = known.versions.find((v) => v.version === known.activeVersion)?.definition;
+      await assign(documentIds, (active ?? known.draft).labelIds[0] ?? tagId);
       continue;
     }
     const entry = market.schemas.find((x) => x.id === id);
@@ -87,20 +89,22 @@ export async function applySetup(choice, set, market, made) {
 const declinedKey = (userId) => `dv.setup.declined.${userId}`;
 const declined = (userId) => JSON.parse(localStorage.getItem(declinedKey(userId)) ?? '[]');
 
-/** New kinds of documents the archive has no schema for yet, or null. */
-export async function loadOffer(userId) {
+/** Documents in the inbox that fit a schema of the workspace or a new kind, or null. */
+export async function loadOffer(userId, have) {
   const { proposal } = await api('/setup/offer');
-  const no = declined(userId);
-  const schemas = proposal?.schemas.filter((s) => !no.includes(s.id)) ?? [];
+  const schemas = stillOpen(proposal?.schemas ?? [], have, declined(userId));
   if (!schemas.length) return null;
   const market = await loadMarketplace();
   const nameOf = (id) => market.schemas.find((x) => x.id === id)?.name ?? id;
-  return { text: offerText(schemas, nameOf), proposal: { ...proposal, schemas } };
+  return { text: offerText(schemas, nameOf, have), proposal: { ...proposal, schemas } };
 }
 
-/** Not offered again in this browser. */
-export const declineOffer = (userId, { proposal }) =>
+/** Not offered again in this browser: new kinds at all, others only for these documents. */
+export const declineOffer = (userId, { proposal }, have) =>
   localStorage.setItem(
     declinedKey(userId),
-    JSON.stringify([...declined(userId), ...proposal.schemas.map((s) => s.id)])
+    JSON.stringify([
+      ...declined(userId),
+      ...proposal.schemas.flatMap((s) => (have.has(s.id) ? s.documentIds : [s.id])),
+    ])
   );

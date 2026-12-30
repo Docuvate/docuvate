@@ -101,8 +101,31 @@ export const KINDS: Readonly<Partial<Record<string, Kind>>> = {
   maengelanzeige: kind('Mängelanzeige', 'Handwerk und Bau', { bau: 'Mangel' }),
 };
 
-/** What fits the recognized documents: `found` holds the schema of each document, or null. */
-export function propose(found: ReadonlyMap<string, string | null>): SetupProposalDto {
+/** Schemas the tenant has, by their marketplace id, with the label that leads to them, or null. */
+type AdoptedKinds = ReadonlyMap<string, string | null>;
+
+/** `schemas`: oldest first. A label leads to one schema only, so a second one with it has none. */
+export function adoptedKinds(
+  schemas: readonly { id: string; label: string | null }[]
+): AdoptedKinds {
+  const taken = new Set<string>();
+  const adopted = new Map<string, string | null>();
+  for (const { id, label } of schemas) {
+    const own = label !== null && !taken.has(label) ? label : null;
+    if (own !== null) taken.add(own);
+    adopted.set(id, adopted.get(id) ?? own);
+  }
+  return adopted;
+}
+
+/**
+ * What fits the recognized documents: `found` holds the schema of each document, or null. Adopted
+ * schemas keep their label. New kinds bring a folder along, and the first ones a label set.
+ */
+export function propose(
+  found: ReadonlyMap<string, string | null>,
+  adopted: AdoptedKinds = new Map()
+): SetupProposalDto {
   const kinds = new Map<string, { id: string; kind: Kind; documentIds: string[] }>();
   const unknown: string[] = [];
   for (const [documentId, id] of found) {
@@ -116,19 +139,23 @@ export function propose(found: ReadonlyMap<string, string | null>): SetupProposa
     kinds.set(id, entry);
   }
   const recognized = [...kinds.values()];
+  const added = recognized.filter((r) => !adopted.has(r.id));
   const covered = (set: LabelSet): number =>
     recognized.reduce((sum, r) => sum + (r.kind.labels[set] ? r.documentIds.length : 0), 0);
-  const labelSet = LABEL_SETS.reduce<LabelSet | null>(
-    (best, set) => (covered(set) > (best ? covered(best) : 0) ? set : best),
-    null
-  );
+  // Whoever has schemas has labels as well: a whole set for one more kind would be too much.
+  const labelSet = adopted.size
+    ? null
+    : LABEL_SETS.reduce<LabelSet | null>(
+        (best, set) => (covered(set) > (best ? covered(best) : 0) ? set : best),
+        null
+      );
   return {
     labelSet,
-    folders: [...new Set(recognized.map((r) => r.kind.folder))],
+    folders: [...new Set(added.map((r) => r.kind.folder))],
     schemas: recognized
       .map(({ id, documentIds, kind: k }) => ({
         id,
-        label: (labelSet && k.labels[labelSet]) ?? k.name,
+        label: adopted.get(id) ?? (labelSet && k.labels[labelSet]) ?? k.name,
         documentIds,
       }))
       .sort((a, b) => b.documentIds.length - a.documentIds.length),
@@ -139,16 +166,22 @@ export function propose(found: ReadonlyMap<string, string | null>): SetupProposa
 /** One document may be a mistake; from this many on, a new kind is worth an offer. */
 const OFFER_FROM = 2;
 
-/** The documents of kinds that have no schema yet and came in more than once. */
-export function newKinds(
+/**
+ * The documents to offer: in the inbox and of a kind that has a schema with a label, or of a new
+ * kind that came in more than once.
+ */
+export function worthOffering(
   found: ReadonlyMap<string, string | null>,
-  known: ReadonlySet<string>
+  adopted: AdoptedKinds,
+  inbox: ReadonlySet<string>
 ): Map<string, string | null> {
   const times = new Map<string | null, number>();
   for (const id of found.values()) times.set(id, (times.get(id) ?? 0) + 1);
   return new Map(
-    [...found].filter(
-      ([, id]) => id !== null && !known.has(id) && (times.get(id) ?? 0) >= OFFER_FROM
-    )
+    [...found].filter(([documentId, id]) => {
+      if (id === null) return false;
+      if (adopted.has(id)) return !!adopted.get(id) && inbox.has(documentId);
+      return (times.get(id) ?? 0) >= OFFER_FROM;
+    })
   );
 }
