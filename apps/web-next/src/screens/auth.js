@@ -29,10 +29,13 @@ function Picture() {
     <div class="si-sheet">
       <i class="t"></i>
       ${READ.map(
-        ([size, value, label], i) => html`<div class="si-row" key=${label}>
-          <i></i><i class="s"></i>
-          <span class=${'si-hit ' + size} style=${{ '--i': i }}><b>${value}</b><em>${label}</em></span>
-        </div>`
+        ([size, value, label], i) =>
+          html`<div class="si-row" key=${label}>
+            <i></i><i class="s"></i>
+            <span class=${'si-hit ' + size} style=${{ '--i': i }}
+              ><b>${value}</b><em>${label}</em></span
+            >
+          </div>`
       )}
       <i></i><i class="m"></i><i class="s"></i>
     </div>
@@ -46,7 +49,8 @@ function AuthCard({ title, lead, children, onSubmit }) {
     <section class="si-form">
       <div class="si-brand"><img src=${BASE + 'favicon.svg'} alt="" />Docuvate</div>
       <form onSubmit=${onSubmit} aria-label=${title}>
-        <h1>${title}</h1>${lead ? html`<p class="soft">${lead}</p>` : null}${children}
+        <h1>${title}</h1>
+        ${lead ? html`<p class="soft">${lead}</p>` : null}${children}
       </form>
     </section>
     <${Picture} />
@@ -104,10 +108,16 @@ function SignUp({ first, onCreated, onSignIn }) {
     </${AuthCard}>`;
 }
 
-export function SignIn({ onSignedIn }) {
-  const [mode, setMode] = useState(null); // null (loading) | password | code | forgot | sent | register
+/**
+ * `passkeys`: off where the app runs at another address than the one passkeys belong to.
+ * `registration`: whether accounts can be created here; the administration only signs in.
+ */
+export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', passkeys = true, registration = false }) {
+  // null (loading) | password | code | forgot | sent | register
+  const [mode, setMode] = useState(registration ? null : 'password');
   const [signUpStatus, setSignUpStatus] = useState(null);
   useEffect(() => {
+    if (!registration) return;
     getSignUpStatus().then((status) => {
       setSignUpStatus(status);
       setMode(startMode(status));
@@ -192,7 +202,10 @@ export function SignIn({ onSignedIn }) {
     return html`<${AuthCard} title="Passwort zurücksetzen" onSubmit=${forgot}>
       ${
         mode === 'sent'
-          ? html`<p>Wenn ein Konto zu dieser Adresse existiert, ist eine E-Mail mit einem Link unterwegs. Der Link gilt eine Stunde.</p>`
+          ? html`<p>
+              Wenn ein Konto zu dieser Adresse existiert, ist eine E-Mail mit einem Link unterwegs.
+              Der Link gilt eine Stunde.
+            </p>`
           : html`<div class="si-f"><label for="forgot-email">E-Mail</label><input id="forgot-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>${err}
         <${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird gesendet …' : 'Link senden'}</${Btn}>`
       }
@@ -201,7 +214,7 @@ export function SignIn({ onSignedIn }) {
         setError(null);
       }}>Zur Anmeldung</${Btn}>
     </${AuthCard}>`;
-  return html`<${AuthCard} title="Willkommen zurück" lead="Melden Sie sich bei Docuvate an." onSubmit=${submitPassword}>
+  return html`<${AuthCard} title="Willkommen zurück" lead=${lead} onSubmit=${submitPassword}>
       <div class="si-f"><label for="signin-email">E-Mail</label><input id="signin-email" class="input" type="email" autocomplete="username webauthn" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
       <div class="si-f"><label for="signin-password">Passwort</label><input id="signin-password" class="input" type="password" autocomplete="current-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} />
         <button type="button" class="lnk" onClick=${() => {
@@ -210,8 +223,12 @@ export function SignIn({ onSignedIn }) {
         }}>Passwort vergessen?</button></div>
       ${err}
       <${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird angemeldet …' : 'Anmelden'}</${Btn}>
-      <div class="si-or">oder</div>
-      <${Btn} icon="fingerprint" disabled=${busy} onClick=${passkey}>Mit Passkey anmelden</${Btn}>
+      ${
+        passkeys
+          ? html`<div class="si-or">oder</div>
+              <${Btn} icon="fingerprint" disabled=${busy} onClick=${passkey}>Mit Passkey anmelden</${Btn}>`
+          : null
+      }
       ${
         signUpStatus?.selfRegistration &&
         html`<${Btn} kind="ghost" onClick=${() => {

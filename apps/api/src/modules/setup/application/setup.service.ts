@@ -11,7 +11,7 @@ import {
 } from '../../../shared/domain/ports.js';
 import { findNearDuplicateTag } from '../../../shared/domain/tag-name-uniqueness.js';
 import { recognize } from '../domain/kinds.js';
-import { newKinds, propose } from '../domain/proposal.js';
+import { adoptedKinds, propose, worthOffering } from '../domain/proposal.js';
 import { PgSetupRepository } from '../infrastructure/pg-setup.repository.js';
 
 @Injectable()
@@ -24,16 +24,23 @@ export class SetupService {
 
   async proposals(tenantId: string, documentIds: string[]): Promise<SetupProposalDto> {
     // The embedding repository does not check the owner, so only own documents may reach it.
-    return propose(await this.recognizeAll(await this.documents.ownReady(tenantId, documentIds)));
+    const ids = await this.documents.ownReady(tenantId, documentIds);
+    const adopted = adoptedKinds(await this.documents.adoptedSchemas(tenantId));
+    return propose(await this.recognizeAll(ids), adopted);
   }
 
-  /** Only documents nobody has labelled yet count, and only kinds the archive has no schema for. */
+  /**
+   * Documents nobody has labelled yet: those that fit a schema the tenant has, which happens when
+   * they came in before it, and new kinds.
+   */
   async offer(tenantId: string): Promise<SetupProposalDto | null> {
-    const ids = await this.documents.newestWithoutLabel(tenantId);
-    if (!ids.length) return null;
-    const known = await this.documents.adoptedSchemas(tenantId);
-    const found = newKinds(await this.recognizeAll(ids), known);
-    return found.size ? propose(found) : null;
+    const documents = await this.documents.newestWithoutLabel(tenantId);
+    if (!documents.length) return null;
+    const adopted = adoptedKinds(await this.documents.adoptedSchemas(tenantId));
+    const inbox = new Set(documents.filter((d) => d.inInbox).map((d) => d.id));
+    const recognized = await this.recognizeAll(documents.map((d) => d.id));
+    const found = worthOffering(recognized, adopted, inbox);
+    return found.size ? propose(found, adopted) : null;
   }
 
   /** One label per wanted name: an existing one, also in another spelling, or a new one. */

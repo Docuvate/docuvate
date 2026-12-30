@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Session gate, frame and screen switch. */
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { api, onUnauthorized } from './api/client.js';
 import { patchSettings } from './api/actions.js';
@@ -12,7 +12,6 @@ import { Ask, Btn } from './components/kit.js';
 import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.js';
 import { Front, StartPage } from './components/startPage.js';
 import { NotFound } from './components/ui.js';
-import { reportError } from './error-reporting.js';
 import { loadWebExtension } from './extensions.js';
 import { BASE, html } from './lib/html.js';
 import { nav, useRoute } from './lib/router.js';
@@ -71,7 +70,7 @@ export function Root() {
   if (first === 'reset-password') return html`<${ResetPassword} />`;
   if (first === 'invite') return html`<${Invite} />`;
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
-  if (!session) return html`<${SignIn} onSignedIn=${setSession} />`;
+  if (!session) return html`<${SignIn} onSignedIn=${setSession} registration=${true} />`;
   if (loadError)
     return html`<div class="boot">
       Arbeitsbereich konnte nicht geladen werden: ${loadError}
@@ -82,11 +81,12 @@ export function Root() {
     setSession(null);
     setWs(null);
   };
-  return html`<${StartPage} user=${session.user} onSignedOut=${signedOut}><${FirstStart} settings=${ws.settings} reload=${load}><${App} session=${session} workspace=${ws} onSignedOut=${signedOut} /></${FirstStart}></${StartPage}>`;
+  return html`<${StartPage} user=${session.user} onSignedOut=${signedOut}><${FirstStart} workspace=${ws} reload=${load}><${App} session=${session} workspace=${ws} onSignedOut=${signedOut} /></${FirstStart}></${StartPage}>`;
 }
 
 /** The guided set-up in front of the app, once for each person. */
-function FirstStart({ settings, reload, children }) {
+function FirstStart({ workspace, reload, children }) {
+  const { settings } = workspace;
   const [open, setOpen] = useState(!settings.setupSeen);
   if (!open) return children;
   const leave = async (changed) => {
@@ -94,7 +94,7 @@ function FirstStart({ settings, reload, children }) {
     await Promise.allSettled([patchSettings({ setupSeen: true }), changed && reload()]);
     setOpen(false);
   };
-  return html`<${Front} themePreference=${settings.themePreference}><${Setup} onLeave=${leave} /></${Front}>`;
+  return html`<${Front} themePreference=${settings.themePreference}><${Setup} workspace=${workspace} onLeave=${leave} /></${Front}>`;
 }
 
 /** The list leaves out some documents (or is older than the link): ask the server before giving up. */
@@ -227,31 +227,7 @@ function App({ session, workspace, onSignedOut }) {
   else screen = html`<${NotFound} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}<${Help} toast=${w.toast} onCloseToast=${() => w.setToast(null)} /></main></div>
     ${palette ? html`<${Palette} />` : null}${importOpen ? html`<${ImportDrawer} />` : null}<${WindowDrop} />
-    ${setup ? html`<${SetupDialog} offer=${setup.offer} onLeave=${leaveSetup} />` : null}
+    ${setup ? html`<${SetupDialog} offer=${setup.offer} workspace=${w.S} onLeave=${leaveSetup} />` : null}
     ${w.question ? html`<${Ask} o=${w.question} onClose=${() => w.setQuestion(null)} />` : null}
   </${Ctx.Provider}>`;
-}
-
-/* A render error must not leave a blank page: report it, keep the user's place, offer a reload. */
-export class CrashBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { error: null };
-  }
-  static getDerivedStateFromError(error) {
-    return { error };
-  }
-  componentDidCatch(error) {
-    reportError(error);
-  }
-  render() {
-    if (!this.state.error) return this.props.children;
-    return html`<div class="empty" style=${{ marginTop: '18vh' }}>
-      <h3>Hier ist etwas schiefgelaufen</h3>
-      <p>Der Fehler wurde gemeldet. Ihre gespeicherten Daten sind nicht betroffen.</p>
-      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', justifyContent: 'center' }}>
-        <${Btn} kind="primary" onClick=${() => location.reload()}>Neu laden</${Btn}><a class="btn" href=${BASE}>Zur Startseite</a>
-      </div>
-    </div>`;
-  }
 }

@@ -112,7 +112,11 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - The guided set-up with the mascot (`screens/setup.js`, rules in `state/setup.js`, API module `setup`)
   opens once per person in front of the app (`user_preferences.setup_seen`), later from the mascot and
   the search. It reads documents, proposes schemas, labels and folders, and can be undone on its last
-  page. `GET /setup/offer` lets the mascot offer kinds of documents the archive has no schema for yet.
+  page. Documents that are in the inbox already can be used instead of new ones.
+  `GET /setup/offer` lets the mascot offer documents without a label: those in the inbox that fit an
+  adopted schema (they came in before it), and new kinds that came in at least twice. Nothing is
+  assigned before the person agrees, and each document can be left out. Own schemas that do not come
+  from the marketplace are not recognized; those documents stay under "Aufgaben".
   The kinds are recognized by a small linear model on the stored document vectors
   (`setup/domain/kinds.model.json`); it fits only the encoder it was trained with.
   Open: its recognition was measured on synthetic pages only.

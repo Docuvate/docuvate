@@ -37,7 +37,10 @@ describe('SetupService', () => {
   it("never reads another person's document", async () => {
     const ownReady = vi.fn().mockResolvedValue(['mine']);
     const getDocumentEmbedding = vi.fn().mockResolvedValue(null);
-    const setup = await service({ documents: { ownReady }, embeddings: { getDocumentEmbedding } });
+    const setup = await service({
+      documents: { ownReady, adoptedSchemas: () => Promise.resolve([]) },
+      embeddings: { getDocumentEmbedding },
+    });
     const plan = await setup.proposals('me', ['mine', 'theirs']);
     expect(ownReady).toHaveBeenCalledWith('me', ['mine', 'theirs']);
     expect(getDocumentEmbedding.mock.calls).toEqual([['mine']]);

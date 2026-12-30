@@ -14,6 +14,7 @@ import { nav } from '../lib/router.js';
 import { useFileDrop } from '../lib/useFileDrop.js';
 import { plural } from '../lib/values.js';
 import {
+  adopted,
   areaPlan,
   chosen,
   emptyPlan,
@@ -23,8 +24,10 @@ import {
   list,
   longDate,
   nextPayment,
+  onlySorts,
   proposedPlan,
   title,
+  unsorted,
   withKinds,
 } from '../state/setup.js';
 import { STARTERS } from '../state/starters.js';
@@ -123,7 +126,7 @@ function Choose({ plan, market, nameOf, next, back, skip }) {
 }
 
 /** Short at first; every detail and every choice is one click away. */
-function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
+function Proposal({ plan, set, docs, entryOf, nameOf, sorts, choose, accept, back }) {
   const [off, setOff] = useState(plan.off);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState(null);
@@ -134,17 +137,16 @@ function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
   const now = { ...plan, off };
   const choice = chosen(now, set, nameOf);
   const flip = (key) => (on) => setOff(flipped(off, key, !on));
-  const extras = [
-    choice.folders.length && plural(choice.folders.length, 'Ordner', 'Ordner'),
-    choice.labels.length && plural(choice.labels.length, 'Label', 'Labels'),
-  ].filter(Boolean);
+  // Sorting creates nothing, so there is nothing to list.
+  const extras = sorts
+    ? []
+    : [
+        choice.folders.length && plural(choice.folders.length, 'Ordner', 'Ordner'),
+        choice.labels.length && plural(choice.labels.length, 'Label', 'Labels'),
+      ].filter(Boolean);
   const unknown = plan.unknown?.length ?? 0;
-  const namesOf = (s) => {
-    const names = docs
-      .filter((d) => s.documentIds.includes(d.id))
-      .map((d) => `„${title(d.filename)}“`);
-    return names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} weiteren`] : names;
-  };
+  const docsOf = (s) => docs.filter((d) => s.documentIds.includes(d.id));
+  const assigns = choice.schemas.some((s) => s.documentIds.length);
   const captures = (id) => {
     const names = highlights(entryOf(id)).map((x) => `„${x}“`);
     return `Erfasst unter anderem ${list(names)}.`;
@@ -159,9 +161,11 @@ function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
   };
   return html`<${Mascot} small />
     <${Say} head="Mein Vorschlag für Sie">${
-      choice.schemas.some((s) => s.documentIds.length)
-        ? 'Wenn Sie zustimmen, lege ich alles an und ordne die erkannten Dokumente zu. Sie können es später ändern.'
-        : 'Angelegt wird erst etwas, wenn Sie zustimmen. Sie können alles später ändern.'
+      sorts
+        ? 'Diese Dokumente passen zu Ihren Dokumentarten. Wenn Sie zustimmen, ordne ich sie zu. Sie können es später ändern.'
+        : assigns
+          ? 'Wenn Sie zustimmen, lege ich alles an und ordne die erkannten Dokumente zu. Sie können es später ändern.'
+          : 'Angelegt wird erst etwas, wenn Sie zustimmen. Sie können alles später ändern.'
     }</${Say}>
     ${
       open
@@ -176,19 +180,25 @@ function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
                         type="checkbox"
                         checked=${!off.has('schema:' + s.id)}
                         onChange=${(e) => flip('schema:' + s.id)(e.target.checked)}
-                      /><span
-                        ><b>${nameOf(s.id)}</b
-                        ><small
-                          >${s.documentIds.length ? `Erkannt in ${list(namesOf(s))}. ` : ''}${captures(s.id)}</small
-                        ></span
-                      ></label
+                      /><span><b>${nameOf(s.id)}</b><small>${captures(s.id)}</small></span></label
                     >
+                    ${
+                      s.documentIds.length
+                        ? html`<div
+                            class="gs-chips"
+                            role="group"
+                            aria-label=${`Dokumente für ${nameOf(s.id)}`}
+                          >
+                            ${docsOf(s).map((d) => html`<${Chip} key=${d.id} name=${title(d.filename)} on=${!off.has('schema:' + s.id) && !off.has('doc:' + d.id)} set=${flip('doc:' + d.id)} disabled=${off.has('schema:' + s.id)} />`)}
+                          </div>`
+                        : null
+                    }
                   </li>`
               )}</ul>
               <${Btn} onClick=${() => choose(now)}>Weitere Dokumentarten auswählen</${Btn}>
             </div>
             ${
-              choice.allLabels.length
+              choice.allLabels.length && !sorts
                 ? html`<div class="gs-plan">
                     <h2>Labels</h2>
                     <small
@@ -220,14 +230,14 @@ function Proposal({ plan, set, docs, entryOf, nameOf, choose, accept, back }) {
     }
     ${unknown ? html`<p class="gs-why">${plural(unknown, 'Dokument', 'Dokumente')} konnte ich keiner Art sicher zuordnen. ${unknown === 1 ? 'Es bleibt' : 'Sie bleiben'} im Posteingang.</p>` : null}
     <div class="gs-acts">
-      <${Btn} kind="primary big" disabled=${state?.busy || !(choice.schemas.length + choice.labels.length + choice.folders.length)} onClick=${go}>${state?.busy ? 'Wird eingerichtet …' : state?.error ? 'Erneut versuchen' : 'Einrichtung übernehmen'}</${Btn}>
+      <${Btn} kind="primary big" disabled=${state?.busy || !(sorts ? assigns : choice.schemas.length + choice.labels.length + choice.folders.length)} onClick=${go}>${state?.busy ? (sorts ? 'Wird zugeordnet …' : 'Wird eingerichtet …') : state?.error ? 'Erneut versuchen' : sorts ? 'Dokumente zuordnen' : 'Einrichtung übernehmen'}</${Btn}>
       <${Problem}>${state?.error}</${Problem}>
       ${open ? null : html`<${Btn} kind="ghost" onClick=${() => setOpen(true)}>Details ansehen und anpassen</${Btn}>`}
       ${back && html`<${Btn} kind="ghost" onClick=${back}>Zurück</${Btn}>`}
     </div>`;
 }
 
-function Finish({ docs, entries, leave, undo }) {
+function Finish({ docs, entries, sorts, leave, undo }) {
   const [next, setNext] = useState(null);
   const [state, setState] = useState(null);
   // The first use: a payment the documents already tell about. It shows as soon as it is read.
@@ -257,7 +267,7 @@ function Finish({ docs, entries, leave, undo }) {
     }
   };
   return html`<${Mascot} pose="unreachable" />
-    <${Say} head="Ihr Docuvate ist eingerichtet">Ich melde mich, wenn Sie eine Angabe prüfen sollten.</${Say}>
+    <${Say} head=${sorts ? 'Ihre Dokumente sind zugeordnet' : 'Ihr Docuvate ist eingerichtet'}>Ich melde mich, wenn Sie eine Angabe prüfen sollten.</${Say}>
     <div class="gs-cards">
       ${
         next
@@ -275,15 +285,15 @@ function Finish({ docs, entries, leave, undo }) {
     <div class="gs-acts">
       <${Btn} kind="primary big" onClick=${() => leave('overview')}>Zur Übersicht</${Btn}>
       <${Problem}>${state?.error}</${Problem}>
-      <${Btn} kind="ghost" disabled=${state?.busy} onClick=${back}>Einrichtung rückgängig machen</${Btn}>
+      <${Btn} kind="ghost" disabled=${state?.busy} onClick=${back}>${sorts ? 'Zuordnung' : 'Einrichtung'} rückgängig machen</${Btn}>
     </div>`;
 }
 
 /**
  * `onLeave(changed)` ends it; `changed` says whether the workspace has to be loaded again. With an
- * `offer` (a proposal of the API) it begins there.
+ * `offer` (a proposal of the API) it begins there. `workspace`: the documents and schemas there are.
  */
-export function Setup({ offer, onLeave, leaveRef }) {
+export function Setup({ offer, workspace, onLeave, leaveRef }) {
   const [scene, setScene] = useState(offer ? null : { at: 'hello' });
   const [docs, setDocs] = useState([]);
   const [market, setMarket] = useState(null);
@@ -292,6 +302,9 @@ export function Setup({ offer, onLeave, leaveRef }) {
   // What the running steps share; none of it is drawn.
   const run = useRef({ alive: true, changed: false, hurry: false, made: record() }).current;
   const step = STEP_OF[scene?.at] ?? 0;
+  // As they were when it opened: what it creates itself does not change what it says.
+  const [have] = useState(() => adopted(workspace.schemas));
+  const [waiting] = useState(() => unsorted(workspace.docs));
 
   const leave = (path) => {
     if (path) nav(path);
@@ -338,8 +351,11 @@ export function Setup({ offer, onLeave, leaveRef }) {
       await wait(POLL_MS);
       put(await fresh(now));
     }
-    if (!run.alive) return;
-    const documentIds = now
+    if (run.alive) await suggest(now);
+  };
+  /** The proposal for documents that have been read. */
+  const suggest = async (found) => {
+    const documentIds = found
       .filter((d) => !isOpen(d) && d.status !== 'failed')
       .slice(0, MAX_PROPOSAL)
       .map((d) => d.id);
@@ -350,6 +366,14 @@ export function Setup({ offer, onLeave, leaveRef }) {
       // Without a proposal one question is enough to go on.
     }
     ask();
+  };
+  /** Documents that came in before there was a set-up. */
+  const sortWaiting = async () => {
+    setScene({ at: 'hello', busy: true });
+    const found = await fresh(waiting.slice(0, MAX_PROPOSAL).map((d) => d.api));
+    if (!run.alive) return;
+    setDocs(found);
+    await suggest(found);
   };
 
   useEffect(() => {
@@ -384,8 +408,12 @@ export function Setup({ offer, onLeave, leaveRef }) {
   const draw = {
     hello: () =>
       html`<${Mascot} />
-        <${Say} head="Willkommen bei Docuvate">Wählen Sie einige Dokumente aus. Ich lese sie und schlage Ihnen eine passende Einrichtung vor.</${Say}>
-        <div class="gs-acts"><${Btn} kind="primary big" onClick=${() => file.current.click()}>Dokumente auswählen</${Btn}><${Problem}>${scene.error}</${Problem}></div>
+        <${Say} head="Willkommen bei Docuvate">${
+          waiting.length
+            ? `Im Posteingang ${waiting.length === 1 ? 'liegt' : 'liegen'} ${plural(waiting.length, 'Dokument', 'Dokumente')} ohne Label. Ich schlage Ihnen dafür eine passende Einrichtung vor.`
+            : 'Wählen Sie einige Dokumente aus. Ich lese sie und schlage Ihnen eine passende Einrichtung vor.'
+        }</${Say}>
+        <div class="gs-acts">${waiting.length ? html`<${Btn} kind="primary big" disabled=${scene.busy} onClick=${sortWaiting}>Vorschlag ansehen</${Btn}>` : null}<${Btn} kind=${waiting.length ? 'ghost' : 'primary big'} disabled=${scene.busy} onClick=${() => file.current.click()}>${waiting.length ? 'Andere Dokumente auswählen' : 'Dokumente auswählen'}</${Btn}><${Problem}>${scene.error}</${Problem}></div>
         <div class="gs-else">Ohne Dokumente beginnen. Wofür nutzen Sie Docuvate?${areas(() => hello())}</div>`,
     reading: () => {
       const done = docs.filter((d) => !isOpen(d)).length;
@@ -419,6 +447,7 @@ export function Setup({ offer, onLeave, leaveRef }) {
         docs=${docs}
         entryOf=${entryOf}
         nameOf=${nameOf}
+        sorts=${onlySorts(plan, have)}
         back=${scene.back}
         choose=${(now) => choose(now, () => propose(now, scene.back))}
         accept=${async (choice, now) => {
@@ -426,6 +455,7 @@ export function Setup({ offer, onLeave, leaveRef }) {
           await applySetup(choice, set, market, run.made);
           setScene({
             at: 'finish',
+            sorts: onlySorts(plan, have),
             entries: choice.schemas.map((s) => entryOf(s.id)),
             again: () => propose(now, scene.back),
           });
@@ -436,6 +466,7 @@ export function Setup({ offer, onLeave, leaveRef }) {
       html`<${Finish}
         docs=${docs}
         entries=${scene.entries}
+        sorts=${scene.sorts}
         leave=${leave}
         undo=${async () => {
           await undoSetup(run.made);
@@ -468,7 +499,7 @@ export function Setup({ offer, onLeave, leaveRef }) {
 }
 
 /** The same set-up at any time, over the app. */
-export function SetupDialog({ offer, onLeave }) {
+export function SetupDialog({ offer, workspace, onLeave }) {
   const dialog = useRef(null);
   const leave = useRef(null);
   useEffect(() => {
@@ -485,6 +516,7 @@ export function SetupDialog({ offer, onLeave }) {
   >
     <${Setup}
       offer=${offer}
+      workspace=${workspace}
       onLeave=${(changed) => {
         // Closing gives the focus back to where it was.
         dialog.current.close();

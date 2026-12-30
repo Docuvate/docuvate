@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **The administration can run at an address of its own** (`DOCUVATE_ADMIN_ORIGIN`, [docs](./docs/extensions.md)). Without the setting it stays part of the app.
 - **The website is laid out around small firms.** A new page shows the features, with pictures from the app and a list of what is still missing. The menu has four entries: features, marketplace, self-hosting and documentation. The home page shows one invoice in three steps and links to the comparison with DocuWare. The sidebar of the documentation lists all comparisons.
 - **The website has a new page on Docuvate as an alternative to DocuWare for small firms**, in German and English, with a short comparison and what Docuvate cannot do yet. The Docuvate column of the other comparison pages is up to date again.
 - **Structuring by hand starts with the fields.** The ribbon always shows every field of the schema with its value. Choose a field and point at the place, or click a word and choose the field; Docuvate shows what it reads while you draw, warns when the text does not fit the field, and goes on to the next field without a value. Drawn tables get their rows and columns at once, and their lines can be moved with the mouse.
@@ -22,6 +23,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **Documents that came in before the set-up get sorted, too.** They stayed in the inbox without label and fields. The set-up now offers to use them, and on the overview Docuvate suggests a kind for every document in the inbox that fits a schema from the marketplace. All of them are confirmed together, and single ones can be left out. The offer for new kinds of documents also shows up when the database user is no superuser; until now it stayed empty there.
 - **An accepted value stays in its field.** Accepting or confirming a value could show „fehlt“ right after, when the document already had a field with a similar meaning under another name, for example a second invoice number or sender. Docuvate now keeps every field on its own. Values lost this way have to be entered once more.
 - Moving a line of a table by hand now moves the words into the right cells; cells edited by hand stay as they are.
 - Undoing the marking of a field gives back the value it had before.

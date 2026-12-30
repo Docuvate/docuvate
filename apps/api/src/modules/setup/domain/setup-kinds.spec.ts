@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { recognize } from './kinds.js';
 import model from './kinds.model.json';
-import { KINDS, newKinds, propose } from './proposal.js';
+import { adoptedKinds, KINDS, propose, worthOffering } from './proposal.js';
 
 describe('recognize', () => {
   it('uses the encoder of the worker', () => {
@@ -94,7 +94,47 @@ describe('propose', () => {
       ['f', null],
       ['g', null],
     ]);
-    expect([...newKinds(found, new Set(['vertrag'])).keys()]).toEqual(['a', 'b']);
-    expect(newKinds(new Map(), new Set()).size).toBe(0);
+    const offered = worthOffering(found, new Map([['vertrag', null]]), new Set(found.keys()));
+    expect([...offered.keys()]).toEqual(['a', 'b']);
+    expect(worthOffering(new Map(), new Map(), new Set()).size).toBe(0);
+  });
+
+  it('offers every document in the inbox that fits a schema with a label', () => {
+    const found = new Map([
+      ['a', 'eingangsrechnung'],
+      ['filed without a label', 'eingangsrechnung'],
+      ['b', 'lebenslauf'],
+    ]);
+    const adopted = new Map([['eingangsrechnung', 'Rechnung']]);
+    expect([...worthOffering(found, adopted, new Set(['a', 'b'])).keys()]).toEqual(['a']);
+  });
+
+  it('keeps the label of an adopted schema and adds nothing around it', () => {
+    const adopted = new Map([['eingangsrechnung', 'Meine Rechnungen']]);
+    expect(propose(new Map([['a', 'eingangsrechnung']]), adopted)).toEqual({
+      labelSet: null,
+      folders: [],
+      schemas: [{ id: 'eingangsrechnung', label: 'Meine Rechnungen', documentIds: ['a'] }],
+      unknown: [],
+    });
+  });
+
+  it('brings no label set for one more kind, whose label must not lead to another schema', () => {
+    const adopted = new Map([['eingangsrechnung', 'Rechnung']]);
+    const plan = propose(new Map([['a', 'handwerkerrechnung']]), adopted);
+    expect(plan.labelSet).toBeNull();
+    expect(plan.schemas[0]?.label).toBe('Handwerkerrechnung');
+  });
+
+  it('takes the first schema for a label and the first label for a schema', () => {
+    const adopted = adoptedKinds([
+      { id: 'a', label: null },
+      { id: 'a', label: 'X' },
+      { id: 'b', label: 'X' },
+    ]);
+    expect([...adopted]).toEqual([
+      ['a', 'X'],
+      ['b', null],
+    ]);
   });
 });

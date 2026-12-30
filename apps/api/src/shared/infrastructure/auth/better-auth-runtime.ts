@@ -24,6 +24,7 @@ import {
 } from '../../../modules/auth/infrastructure/signup-policy.js';
 import { syncEnvOidcProviders } from '../../../modules/auth/infrastructure/sync-env-oidc-providers.js';
 import { recordAuditEvent } from '../audit/audit-log.js';
+import { adminOrigin } from './admin-origin.js';
 import { assertBetterAuthSecretForRuntime } from './better-auth-secret.js';
 
 const pool = new pg.Pool({
@@ -36,6 +37,7 @@ const passwordResetMailer = createPasswordResetMailer();
 const emailChangeMailer = createEmailChangeMailer();
 
 const webOrigin = process.env['WEB_ORIGIN'] ?? 'http://localhost:5173';
+const separateAdminOrigin = adminOrigin();
 
 function passkeyRpId(): string {
   try {
@@ -106,7 +108,7 @@ async function buildAuthInstance() {
         });
       },
     },
-    trustedOrigins: [webOrigin],
+    trustedOrigins: [webOrigin, ...(separateAdminOrigin ? [separateAdminOrigin] : [])],
     baseURL: process.env['BETTER_AUTH_URL'] ?? 'http://localhost:3001',
     secret: authSecret,
     plugins: [
