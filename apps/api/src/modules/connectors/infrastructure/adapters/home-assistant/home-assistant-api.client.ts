@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { ConnectorConfigurationInput } from '../../../domain/connector.types.js';
 import { readConnectorConfigString } from '../shared/connector-config-string.js';
-import { joinUrl, trimTrailingSlash } from '../shared/connector-http.js';
-import { guardedConnectorFetch } from '../shared/connector-network-guard.js';
+import { guardedConnectorFetch, joinUrl, trimTrailingSlash } from '../shared/connector-http.js';
 
 function resolveHomeAssistantBaseUrl(credentials: ConnectorConfigurationInput): string {
   return trimTrailingSlash(readConnectorConfigString(credentials, 'base_url'));

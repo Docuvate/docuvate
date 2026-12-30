@@ -22,6 +22,7 @@ export class AdminGuard implements CanActivate {
       this.recordDenied(context);
       throw new ForbiddenError();
     }
+    req.instanceWide = true;
     return true;
   }
 

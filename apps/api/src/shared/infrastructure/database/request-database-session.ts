@@ -5,12 +5,12 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
 
 /**
- * How the database sees the person a unit of work runs for: a database role, for which an extension
- * has row-level security policies, and settings those policies read. The core has no such rules
- * itself; an extension returns this with the scope of a person (docs/extensions.md).
+ * How the database sees the person a unit of work runs for: settings that row-level security reads
+ * and, from an extension, a database role with policies of its own (docs/extensions.md). The core
+ * itself sets `app.tenant_id` only, see `tenantSession`.
  */
 export interface DatabaseSession {
-  role: string;
+  role?: string;
   settings: Readonly<Record<string, string>>;
 }
 
@@ -25,10 +25,15 @@ function currentDatabaseSession(): DatabaseSession | null {
   return storage.getStore() ?? null;
 }
 
+/** Rows of other tenants do not exist for these queries (migration TenantRowSecurity). */
+export function tenantSession(tenantId: string): DatabaseSession {
+  return { settings: { 'app.tenant_id': tenantId } };
+}
+
 /** Key for caches in memory: what one person may read must not be served to another. */
 export function databaseSessionCacheKey(ownerId: string): string {
   const session = currentDatabaseSession();
-  return session ? `${ownerId} ${session.role} ${JSON.stringify(session.settings)}` : ownerId;
+  return session?.role ? `${ownerId} ${session.role} ${JSON.stringify(session.settings)}` : ownerId;
 }
 
 type Release = pg.PoolClient['release'];
@@ -43,11 +48,13 @@ const noRelease: Release = () => undefined;
 async function enter(client: pg.PoolClient, session: DatabaseSession): Promise<void> {
   const release = client.release.bind(client);
   const names = Object.keys(session.settings);
+  const wanted = Object.entries(session.settings);
+  if (session.role) wanted.push(['role', session.role]);
   try {
     // set_config, because SET takes no parameters. The role comes last: it may not change the rest.
     await client.query(
-      `SELECT ${[...names, 'role'].map((_, i) => `set_config($${String(2 * i + 1)}, $${String(2 * i + 2)}, false)`).join(', ')}`,
-      [...names.flatMap((name) => [name, session.settings[name]]), 'role', session.role]
+      `SELECT ${wanted.map((_, i) => `set_config($${String(2 * i + 1)}, $${String(2 * i + 2)}, false)`).join(', ')}`,
+      wanted.flat()
     );
   } catch (error: unknown) {
     release(true);
@@ -63,8 +70,9 @@ async function enter(client: pg.PoolClient, session: DatabaseSession): Promise<v
     client
       .query(
         [
-          'ROLLBACK',
-          'RESET ROLE',
+          // Only inside a transaction: elsewhere PostgreSQL writes a warning to its log.
+          ...(client.getTransactionStatus() === 'I' ? [] : ['ROLLBACK']),
+          ...(session.role ? ['RESET ROLE'] : []),
           ...names.map((name) => `RESET ${pg.escapeIdentifier(name)}`),
         ].join('; ')
       )
