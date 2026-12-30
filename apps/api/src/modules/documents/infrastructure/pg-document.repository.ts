@@ -4,6 +4,7 @@ import {
   dedupeExtractedFields,
   type DocumentListQuery,
   type EInvoiceDto,
+  type EInvoiceValidationDto,
   type ExtractionResult,
 } from '@docuvate/contracts';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -589,6 +590,20 @@ export class PgDocumentRepository implements DocumentRepository {
       [id, userId]
     );
     return result.rows.at(0)?.invoice ?? null;
+  }
+
+  async saveEInvoiceValidation(
+    id: string,
+    userId: string,
+    validation: EInvoiceValidationDto
+  ): Promise<void> {
+    await this.pool.query(
+      `UPDATE document_e_invoices ei
+       SET invoice = jsonb_set(ei.invoice, '{validation}', $3::jsonb)
+       FROM documents d
+       WHERE d.id = ei.document_id AND ei.document_id = $1 AND d.user_id = $2`,
+      [id, userId, JSON.stringify(validation)]
+    );
   }
 
   async findLayoutIrForUser(id: string, userId: string): Promise<Record<string, unknown> | null> {

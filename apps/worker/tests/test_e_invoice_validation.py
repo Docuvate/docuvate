@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from docuvate_worker.application.validate_e_invoice import validate_stored_e_invoice
 from docuvate_worker.domain.e_invoice import EInvoice, EInvoiceValidation
 from docuvate_worker.infrastructure.e_invoice.parse import parse_e_invoice
 from docuvate_worker.infrastructure.e_invoice.rule_sets import rule_sets
@@ -139,3 +140,15 @@ def test_every_shipped_rule_set_runs(xml: bytes, guideline: str, container: str)
     old = invoice.guideline or ""
     checked = _check(xml.replace(f">{old}<".encode(), f">{guideline}<".encode()), container)
     assert checked.status in ("valid", "invalid"), checked
+
+
+@needs_rules
+def test_checks_a_stored_file() -> None:
+    result = validate_stored_e_invoice(CII, "application/xml")
+    assert result is not None
+    assert result.status == "valid"
+
+
+def test_a_stored_file_without_an_invoice_has_no_result() -> None:
+    assert validate_stored_e_invoice(b"<note/>", "text/xml") is None
+    assert validate_stored_e_invoice(b"hello", "text/plain") is None

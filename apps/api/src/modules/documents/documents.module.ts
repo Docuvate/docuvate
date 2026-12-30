@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Module } from '@nestjs/common';
 
-import { JOB_OUTBOX_RELAY } from '../../shared/domain/ports.js';
+import { E_INVOICE_VALIDATION_PORT, JOB_OUTBOX_RELAY } from '../../shared/domain/ports.js';
 import { DocumentPipelineModule } from '../document-pipeline/document-pipeline.module.js';
 import { DocumentRegionsModule } from '../document-regions/document-regions.module.js';
 import { DuplicatesModule } from '../duplicates/duplicates.module.js';
@@ -51,6 +51,7 @@ import { UploadDocumentUseCase } from './application/upload-document.use-case.js
 import { DOCUMENT_EXTRACTION_ENQUEUE } from './domain/document-extraction-enqueue.token.js';
 import { FailedDocumentExtractionReconcileService } from './infrastructure/failed-document-extraction-reconcile.service.js';
 import { HeuristicFieldSuggestionsBackfillService } from './infrastructure/heuristic-field-suggestions-backfill.service.js';
+import { HttpEInvoiceValidationAdapter } from './infrastructure/http-e-invoice-validation.adapter.js';
 import { OrphanDocumentExtractionReconcileService } from './infrastructure/orphan-document-extraction-reconcile.service.js';
 import { PgDocumentReviewQueueRepository } from './infrastructure/pg-document-review-queue.repository.js';
 import { PgInstallationUserCountReader } from './infrastructure/pg-installation-user-count.reader.js';
@@ -96,6 +97,7 @@ import { ReviewQueueController } from './presentation/review-queue.controller.js
     GetDocumentContentUseCase,
     GetDocumentPreviewUseCase,
     GetDocumentEInvoiceUseCase,
+    { provide: E_INVOICE_VALIDATION_PORT, useClass: HttpEInvoiceValidationAdapter },
     GetDocumentExtractionImageThumbnailUseCase,
     QueueExtractionUseCase,
     RunExtractionUseCase,
