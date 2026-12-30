@@ -7,6 +7,9 @@
  *   documentSections?, schemaSections?: the same without `scope`, in the properties of a document and
  *     as tabs of a schema; their ctx also has `documentId` or `schemaId`
  *   beforeDelete?: (documentIds, ctx) => Promise<string | null>: why they cannot be deleted right now
+ *   refused?: (error, ctx) => void: the API answered 402, `error.key` says why
+ *   connectorNotice?: (ctx) => Promise<{ text, action, open(), locked } | null>: shown on the page of the
+ *     connectors with a button `action` that runs `open`; when `locked`, so does connecting something new
  *   versions?: (ctx) => Promise<[{ label, version, revision }]>: its lines under „Version“ in the settings
  *   workspaceLabel?: (ctx) => Promise<string | null>
  *   errorTexts?: { key: text } for the error keys of its API
@@ -47,6 +50,15 @@ export async function loadVersions(ctx, extension = loadWebExtension()) {
 export async function deletionNotice(documentIds, ctx, extension = loadWebExtension()) {
   try {
     return (await (await extension)?.beforeDelete?.(documentIds, ctx)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** What an extension has to say about connecting something, or null. The API decides; this only says it early. */
+export async function connectorNotice(ctx, extension = loadWebExtension()) {
+  try {
+    return (await (await extension)?.connectorNotice?.(ctx)) || null;
   } catch {
     return null;
   }

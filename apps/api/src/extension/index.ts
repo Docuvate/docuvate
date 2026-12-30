@@ -46,6 +46,13 @@ export {
   type DeletionTarget,
 } from '../shared/infrastructure/extensions/deletion-extension-hooks.js';
 
+// Hooks that run before a document is added and may refuse it or let connected sources wait
+export {
+  type DocumentIntake,
+  type IntakeExtension,
+  IntakeExtensionHooks,
+} from '../shared/infrastructure/extensions/intake-extension-hooks.js';
+
 // Invitations: create one and send its mail (an extension attaches its own data to the id)
 export { deliverUserInvitation } from '../modules/admin/application/send-user-invitation.js';
 export {

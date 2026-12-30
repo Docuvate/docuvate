@@ -10,6 +10,7 @@ import {
 import type pg from 'pg';
 
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
+import { IntakeExtensionHooks } from '../../../shared/infrastructure/extensions/intake-extension-hooks.js';
 import { runWithTenant } from '../../../shared/infrastructure/tenant-context.js';
 import { UploadDocumentUseCase } from '../../documents/application/upload-document.use-case.js';
 import { ResolveFeatureFlagsUseCase } from '../../feature-flags/application/resolve-feature-flags.use-case.js';
@@ -46,7 +47,8 @@ export class MailSyncService implements OnApplicationBootstrap, OnModuleDestroy 
     private readonly runtime: ConnectorRuntimeResolver,
     private readonly uploadDocument: UploadDocumentUseCase,
     private readonly resolveFeatureFlags: ResolveFeatureFlagsUseCase,
-    private readonly state: PgConnectorSyncStateRepository
+    private readonly state: PgConnectorSyncStateRepository,
+    private readonly intake: IntakeExtensionHooks
   ) {}
 
   onApplicationBootstrap(): void {
@@ -100,6 +102,11 @@ export class MailSyncService implements OnApplicationBootstrap, OnModuleDestroy 
     if (previous?.lastRunAt && Date.now() - previous.lastRunAt.getTime() < pollMs) return;
     const source = resolved.ports.source;
     if (!source) return;
+    const waiting = await this.intake.paused(row.user_id);
+    if (waiting) {
+      await this.state.saveFailure(row.id, waiting);
+      return;
+    }
 
     const lock = advisoryKey(row.id);
     const locked = await this.pool.query<{ locked: boolean }>(
@@ -127,6 +134,7 @@ export class MailSyncService implements OnApplicationBootstrap, OnModuleDestroy 
         const processed = new Set(previous?.processedRefs ?? []);
         let cursor: string | null = null;
         let failures = 0;
+        let paused: string | null = null;
         for (const item of items) {
           if (item.cursor) cursor = item.cursor;
           if (item.cursorOnly || processed.has(item.ref)) continue;
@@ -145,9 +153,12 @@ export class MailSyncService implements OnApplicationBootstrap, OnModuleDestroy 
               buffer: blob.buffer,
               folderId,
               tagIds: labelIds.length > 0 ? labelIds : undefined,
+              connected: true,
             });
             processed.add(item.ref);
           } catch (err) {
+            paused = await this.intake.paused(row.user_id);
+            if (paused) break;
             failures += 1;
             this.logger.warn(
               `Mail attachment import failed for ${row.id}: ${describeFailure(err)}`
@@ -155,9 +166,10 @@ export class MailSyncService implements OnApplicationBootstrap, OnModuleDestroy 
           }
         }
         await this.state.saveProgress(row.id, {
-          cursor,
+          // The next run begins at the same place, so that nothing is left out.
+          cursor: paused ? null : cursor,
           processedRefs: [...processed],
-          errorKey: failures > 0 ? 'connectors.mail.importFailed' : null,
+          errorKey: paused ?? (failures > 0 ? 'connectors.mail.importFailed' : null),
         });
       });
     } finally {

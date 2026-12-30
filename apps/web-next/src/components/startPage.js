@@ -4,7 +4,7 @@
  * app shows as soon as that is known, so nobody sees the app for a moment before the page. */
 import { useEffect, useRef, useState } from 'react';
 
-import { api } from '../api/client.js';
+import { api, onRefused } from '../api/client.js';
 import { signOut } from '../api/session.js';
 import { loadWebExtension } from '../extensions.js';
 import { addTexts, errorText } from '../i18n.js';
@@ -44,6 +44,15 @@ export function StartPage({ user, onSignedOut, children }) {
       clearTimeout(timer);
     };
   }, [user.id]);
+  useEffect(
+    () =>
+      onRefused((error) => {
+        loadWebExtension()
+          .then((m) => m?.refused?.(error, { api, user, errorText }))
+          .catch(() => {});
+      }),
+    [user.id]
+  );
   useEffect(() => {
     if (!mount || !box.current) return undefined;
     return mount(box.current, {

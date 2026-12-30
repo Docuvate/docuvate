@@ -5,6 +5,7 @@ import { Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
 
 import { isRecord, parseString } from '../../../../../shared/domain/row-parse.js';
+import { IntakePausedError } from '../../../../../shared/infrastructure/extensions/intake-extension-hooks.js';
 import { ConnectorRuntimeResolver } from '../../../application/connector-runtime.resolver.js';
 import { PaperlessImportExecutor } from './paperless-import.executor.js';
 import { PaperlessImportRepository } from './paperless-import.repository.js';
@@ -66,7 +67,7 @@ export class PaperlessImportQueueService implements OnModuleInit, OnModuleDestro
             runId,
             run.installationId,
             'failed',
-            PAPERLESS_IMPORT_MESSAGE_KEYS.runFailed
+            err instanceof IntakePausedError ? err.message : PAPERLESS_IMPORT_MESSAGE_KEYS.runFailed
           );
         }
       },
