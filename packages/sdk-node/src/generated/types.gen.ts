@@ -688,6 +688,34 @@ export type EInvoiceCashDiscountResponseDto = {
     basis: string;
 };
 
+export type EInvoiceCheckResponseDto = {
+    /**
+     * structured: has the data of a full invoice; incomplete: MINIMUM and BASIC WL have no lines; outdated: ZUGFeRD 1.0. The latter two are no e-invoices under German VAT law.
+     */
+    format: 'structured' | 'incomplete' | 'outdated';
+    findings: Array<EInvoiceFindingResponseDto>;
+};
+
+export type EInvoiceFindingResponseDto = {
+    code: 'missingSellerName' | 'missingSellerAddress' | 'missingSellerTaxId' | 'missingBuyerName' | 'missingBuyerAddress' | 'missingVatIds' | 'missingIssueDate' | 'missingLines' | 'missingLineName' | 'missingTaxes' | 'missingTaxRate' | 'missingExemptionReason' | 'missingDeliveryDate' | 'lineMismatch' | 'linesNetMismatch' | 'netMismatch' | 'taxBasisMismatch' | 'taxMismatch' | 'vatMismatch' | 'grossMismatch' | 'dueMismatch' | 'invalidIban';
+    /**
+     * error: missing or contradictory; hint: worth a look, but it can be right.
+     */
+    severity: 'error' | 'hint';
+    /**
+     * Number of the line, or VAT rate, the finding is about.
+     */
+    subject: string;
+    /**
+     * Amount the invoice states.
+     */
+    stated: string;
+    /**
+     * Amount the other amounts of the invoice add up to.
+     */
+    expected: string;
+};
+
 export type EInvoiceLineResponseDto = {
     id: string;
     name: string;
@@ -758,6 +786,10 @@ export type EInvoiceResponseDto = {
     notes: Array<string>;
     seller: EInvoicePartyResponseDto;
     buyer: EInvoicePartyResponseDto;
+    /**
+     * VAT id of the representative of a foreign seller.
+     */
+    taxRepresentativeVatId?: string;
     payee: string;
     payment: EInvoicePaymentResponseDto;
     lines: Array<EInvoiceLineResponseDto>;
@@ -768,6 +800,27 @@ export type EInvoiceResponseDto = {
      * Names of files embedded in the XML.
      */
     attachments: Array<string>;
+    /**
+     * Official XML schema and Schematron rules, applied when the invoice was read.
+     */
+    validation?: EInvoiceValidationResponseDto;
+    /**
+     * Required details, sums and IBAN, checked on read; in addition to the official rules.
+     */
+    check: EInvoiceCheckResponseDto;
+};
+
+export type EInvoiceRuleFindingResponseDto = {
+    /**
+     * Rule id, or XSD for the XML schema.
+     */
+    rule: string;
+    severity: 'error' | 'warning';
+    /**
+     * Wording of the publisher of the rule.
+     */
+    message: string;
+    location: string;
 };
 
 export type EInvoiceTaxResponseDto = {
@@ -786,6 +839,21 @@ export type EInvoiceTotalsResponseDto = {
     prepaid: string;
     rounding: string;
     due: string;
+};
+
+export type EInvoiceValidationResponseDto = {
+    status: 'valid' | 'invalid' | 'notChecked';
+    reason: 'outdatedFormat' | 'unsupportedProfile' | 'tooLarge' | 'failed';
+    /**
+     * Applied rule sets with their versions.
+     */
+    ruleSets: Array<string>;
+    errors: number;
+    warnings: number;
+    /**
+     * The first findings only; the counts are complete.
+     */
+    findings: Array<EInvoiceRuleFindingResponseDto>;
 };
 
 export type EncoderReindexProgressDto = {

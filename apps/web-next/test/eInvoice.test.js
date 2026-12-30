@@ -3,7 +3,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { invoiceRows, lineCells, paymentRows, sumRows } from '../src/editor/eInvoice.js';
+import {
+  checkResult,
+  invoiceRows,
+  lineCells,
+  officialResult,
+  paymentRows,
+  sumRows,
+} from '../src/editor/eInvoice.js';
 
 const plain = (x) => JSON.parse(JSON.stringify(x).replace(/\u00a0/g, ' '));
 const invoice = {
@@ -105,4 +112,70 @@ test('a line keeps small unit prices and its discount', () => {
 test('a currency that is no code does not break the page', () => {
   const [row] = sumRows({ ...invoice, adjustments: [], currency: 'Euro' });
   assert.deepEqual(row, ['Nettobetrag', '980,00 Euro', false]);
+});
+
+test('the check says what is wrong and what a person has to judge', () => {
+  const check = {
+    format: 'structured',
+    findings: [
+      { code: 'lineMismatch', severity: 'hint', subject: '2', stated: '80.00', expected: '67.22' },
+      {
+        code: 'taxMismatch',
+        severity: 'error',
+        subject: '19.00',
+        stated: '150.00',
+        expected: '152.00',
+      },
+      { code: 'missingIssueDate', severity: 'error', subject: null, stated: null, expected: null },
+    ],
+  };
+  assert.deepEqual(plain(checkResult({ ...invoice, profile: 'EN 16931', check })), {
+    format: null,
+    errors: [
+      'Umsatzsteuer 19 %: Sie müsste 152,00 € sein, angegeben sind 150,00 €.',
+      'Das Rechnungsdatum fehlt.',
+    ],
+    hints: ['Position 2: Menge mal Einzelpreis ergibt 67,22 €, berechnet sind 80,00 €.'],
+  });
+  const minimum = { ...invoice, profile: 'MINIMUM', check: { format: 'incomplete', findings: [] } };
+  assert.match(checkResult(minimum).format, /Profil MINIMUM gilt umsatzsteuerlich nicht/);
+});
+
+test('the official rules are summed up and listed', () => {
+  const result = officialResult({
+    validation: {
+      status: 'invalid',
+      reason: null,
+      ruleSets: ['XML-Schema', 'EN 16931 1.3.17'],
+      errors: 1,
+      warnings: 1,
+      findings: [
+        { rule: 'BR-CO-15', severity: 'error', message: 'Totals differ.', location: 'Invoice' },
+      ],
+    },
+  });
+  assert.equal(result.tone, 'err');
+  assert.equal(
+    result.title,
+    'Die Rechnung verstößt gegen 1 amtliche Prüfregel. 1 Hinweis der Prüfregeln.'
+  );
+  assert.equal(result.findings[0].head, 'Fehler BR-CO-15');
+  assert.equal(result.more, 1);
+});
+
+test('says why the official rules did not run', () => {
+  const notChecked = (reason) =>
+    officialResult({
+      validation: {
+        status: 'notChecked',
+        reason,
+        ruleSets: [],
+        errors: 0,
+        warnings: 0,
+        findings: [],
+      },
+    });
+  assert.equal(notChecked('outdatedFormat'), null);
+  assert.equal(notChecked('tooLarge').tone, 'warn');
+  assert.match(officialResult({}).title, /erneut hoch/);
 });
