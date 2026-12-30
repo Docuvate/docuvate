@@ -49,7 +49,7 @@ const FIELD_HELP = {
 };
 
 /* Google/Microsoft client credentials, entered by an administrator when the server has none (or to replace them). */
-function OAuthAppForm({ plugin, onSaved }) {
+export function OAuthAppForm({ plugin, onSaved }) {
   const { A } = useApp();
   const provider = plugin.id;
   const [v, setV] = useState({ clientId: '', clientSecret: '' });

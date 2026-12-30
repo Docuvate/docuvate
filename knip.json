@@ -19,6 +19,9 @@
         "test/**/*.ts"
       ]
     },
+    "apps/web-next": {
+      "entry": ["src/administration.js", "test/*.js"]
+    },
     "packages/contracts": {
       "project": [
         "src/**/*.ts"

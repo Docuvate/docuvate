@@ -14,11 +14,9 @@ import { utcOffset } from '../../lib/format.js';
 import { BASE, Icon, html } from '../../lib/html.js';
 import { nav } from '../../lib/router.js';
 import { useApp } from '../../state/context.js';
-import { MarketReview } from '../marketplace.js';
 import { AccountSecurity } from './account.js';
-import { AuditLog, Members } from './admin.js';
+import { ADMIN_PAGES, AdminPage } from './adminPages.js';
 import { ApiAccess } from './apiAccess.js';
-import { MlPipelineAdmin } from './mlPipeline.js';
 
 /* Personal access tokens for the REST API and the MCP endpoint (AI assistants). */
 /** Reminders and due days follow this zone, not the one of the server. */
@@ -112,23 +110,20 @@ export function Settings({ sub, area = 'settings' }) {
   ];
   const ADMIN_CATS = admin
     ? [
-        ['admin', 'Benutzer der Instanz', 'users'],
-        ['marketplace-review', 'Marktplatz-Einreichungen', 'store'],
-        ['audit', 'Protokoll', 'scroll-text'],
-        ['ml-pipeline', 'ML-Pipeline', 'cpu'],
+        ...ADMIN_PAGES,
         ...exts
           .filter((x) => x.scope === 'admin')
           .map((x) => ['ext:' + x.id, x.label, x.icon || 'puzzle']),
       ]
     : [];
-  const seg = (k) => (k === 'admin' ? 'users' : k.replace(/^ext:/, ''));
+  const seg = (k) => k.replace(/^ext:/, '');
   const CATS = area === 'admin' ? ADMIN_CATS : SETTINGS_CATS;
   // Old links such as /settings/users lead to the administration area.
   useEffect(() => {
     if (
       area === 'settings' &&
       sub &&
-      ADMIN_CATS.some((c) => seg(c[0]) === sub || (sub === 'admin' && c[0] === 'admin'))
+      (sub === 'admin' ? ADMIN_CATS.length : ADMIN_CATS.some((c) => seg(c[0]) === sub))
     )
       nav('admin/' + (sub === 'admin' ? 'users' : sub), { replace: true });
   }, [area, sub, ADMIN_CATS.length]);
@@ -170,14 +165,12 @@ export function Settings({ sub, area = 'settings' }) {
       account: html`<${Row} n="Name" d="" scope="me"><span>${S.user?.name ?? '—'}</span></${Row}><${Row} n="E-Mail" d="" scope="me"><span>${S.user?.email ?? '—'}</span></${Row}>
       <${AccountSecurity} />`,
       api: html`<${ApiAccess} />`,
-      admin: html`<${Members} users=${admin} reload=${loadAdmin} />`,
-      'marketplace-review': html`<${MarketReview} />`,
-      audit: html`<${AuditLog} users=${admin} />`,
-      'ml-pipeline': html`<${MlPipelineAdmin} toast=${A.toast} />`,
     }[cat] ??
     (cat.startsWith('ext:') && exts.find((x) => 'ext:' + x.id === cat)
       ? html`<${ExtSection} key=${cat} section=${exts.find((x) => 'ext:' + x.id === cat)} />`
-      : null);
+      : ADMIN_PAGES.some(([id]) => id === cat)
+        ? html`<${AdminPage} id=${cat} users=${admin} reload=${loadAdmin} />`
+        : null);
   const areaTitle = area === 'admin' ? 'Administration' : 'Einstellungen';
   if (area === 'admin' && !admin)
     return html`<${Fragment}><${Topbar} crumbs=${[{ t: areaTitle }]} /><div class="content"><div class="pad"><p class="muted">${admin === null ? 'Wird geladen …' : 'Nur für die Administration dieses Servers.'}</p></div></div></${Fragment}>`;

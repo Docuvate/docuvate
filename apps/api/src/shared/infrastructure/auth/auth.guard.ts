@@ -12,10 +12,12 @@ import { Reflector } from '@nestjs/core';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyRequest } from 'fastify';
 
+import { INSTANCE_ROLE_MEMBER } from '../../../modules/auth/domain/instance-role.constants.js';
 import { InstallationMembershipService } from '../../../modules/auth/infrastructure/installation-membership.service.js';
 import type { AuthorizationSubject } from '../../domain/authorization.js';
 import { buildUserAuthorizationSubject } from '../../domain/user-authorization-subject.js';
 import type { DatabaseSession } from '../database/request-database-session.js';
+import { mayAdministerAt } from './admin-origin.js';
 import { AuthExtensionHooks, type SessionScope } from './auth-extension-hooks.js';
 import { getAuth } from './better-auth.config.js';
 import { isInProcessCall } from './in-process-call.js';
@@ -182,7 +184,9 @@ export class AuthGuard implements CanActivate {
     req.authSubject = buildUserAuthorizationSubject({
       id: session.user.id,
       dataOwnerId: req.authSession.user.id,
-      installationRole: this.installationMembership.instanceRoleFor(membership),
+      installationRole: mayAdministerAt(req.headers.host)
+        ? this.installationMembership.instanceRoleFor(membership)
+        : INSTANCE_ROLE_MEMBER,
     });
     return true;
   }
