@@ -67,7 +67,7 @@ export const Large = {
       de: ['Groß', 'Für den einen Schritt, zu dem eine Seite der Website einlädt.'],
       en: ['Large', 'For the one step a page of the website invites to.'],
     },
-    samples: { de: { label: 'Auf die Warteliste' }, en: { label: 'Join the waitlist' } },
+    samples: { de: { label: 'Jetzt starten' }, en: { label: 'Get started' } },
   },
 };
 export const Danger = {
