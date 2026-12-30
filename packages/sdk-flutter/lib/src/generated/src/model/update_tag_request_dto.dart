@@ -15,7 +15,6 @@ part 'update_tag_request_dto.g.dart';
 /// * [name] 
 /// * [color] 
 /// * [isInbox] 
-/// * [description] 
 /// * [matchingAlgorithm] 
 /// * [match] 
 @BuiltValue()
@@ -28,9 +27,6 @@ abstract class UpdateTagRequestDto implements Built<UpdateTagRequestDto, UpdateT
 
   @BuiltValueField(wireName: r'isInbox')
   bool? get isInbox;
-
-  @BuiltValueField(wireName: r'description')
-  String? get description;
 
   @BuiltValueField(wireName: r'matchingAlgorithm')
   UpdateTagRequestDtoMatchingAlgorithmEnum? get matchingAlgorithm;
@@ -81,13 +77,6 @@ class _$UpdateTagRequestDtoSerializer implements PrimitiveSerializer<UpdateTagRe
       yield serializers.serialize(
         object.isInbox,
         specifiedType: const FullType(bool),
-      );
-    }
-    if (object.description != null) {
-      yield r'description';
-      yield serializers.serialize(
-        object.description,
-        specifiedType: const FullType(String),
       );
     }
     if (object.matchingAlgorithm != null) {
@@ -147,13 +136,6 @@ class _$UpdateTagRequestDtoSerializer implements PrimitiveSerializer<UpdateTagRe
             specifiedType: const FullType(bool),
           ) as bool;
           result.isInbox = valueDes;
-          break;
-        case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.description = valueDes;
           break;
         case r'matchingAlgorithm':
           final valueDes = serializers.deserialize(

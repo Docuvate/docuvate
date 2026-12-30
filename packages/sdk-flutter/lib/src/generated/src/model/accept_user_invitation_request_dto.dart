@@ -13,7 +13,6 @@ part 'accept_user_invitation_request_dto.g.dart';
 /// Properties:
 /// * [token] 
 /// * [password] 
-/// * [acceptTerms] - Required where the installation has terms or a privacy policy.
 @BuiltValue()
 abstract class AcceptUserInvitationRequestDto implements Built<AcceptUserInvitationRequestDto, AcceptUserInvitationRequestDtoBuilder> {
   @BuiltValueField(wireName: r'token')
@@ -21,10 +20,6 @@ abstract class AcceptUserInvitationRequestDto implements Built<AcceptUserInvitat
 
   @BuiltValueField(wireName: r'password')
   String get password;
-
-  /// Required where the installation has terms or a privacy policy.
-  @BuiltValueField(wireName: r'acceptTerms')
-  bool? get acceptTerms;
 
   AcceptUserInvitationRequestDto._();
 
@@ -59,13 +54,6 @@ class _$AcceptUserInvitationRequestDtoSerializer implements PrimitiveSerializer<
       object.password,
       specifiedType: const FullType(String),
     );
-    if (object.acceptTerms != null) {
-      yield r'acceptTerms';
-      yield serializers.serialize(
-        object.acceptTerms,
-        specifiedType: const FullType(bool),
-      );
-    }
   }
 
   @override
@@ -102,13 +90,6 @@ class _$AcceptUserInvitationRequestDtoSerializer implements PrimitiveSerializer<
             specifiedType: const FullType(String),
           ) as String;
           result.password = valueDes;
-          break;
-        case r'acceptTerms':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.acceptTerms = valueDes;
           break;
         default:
           unhandled.add(key);

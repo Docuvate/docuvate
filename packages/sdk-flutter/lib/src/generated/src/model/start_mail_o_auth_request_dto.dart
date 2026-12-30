@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,7 +13,6 @@ part 'start_mail_o_auth_request_dto.g.dart';
 /// Properties:
 /// * [displayName] 
 /// * [accountHint] 
-/// * [settings] 
 @BuiltValue()
 abstract class StartMailOAuthRequestDto implements Built<StartMailOAuthRequestDto, StartMailOAuthRequestDtoBuilder> {
   @BuiltValueField(wireName: r'displayName')
@@ -22,9 +20,6 @@ abstract class StartMailOAuthRequestDto implements Built<StartMailOAuthRequestDt
 
   @BuiltValueField(wireName: r'accountHint')
   String? get accountHint;
-
-  @BuiltValueField(wireName: r'settings')
-  BuiltMap<String, String>? get settings;
 
   StartMailOAuthRequestDto._();
 
@@ -59,13 +54,6 @@ class _$StartMailOAuthRequestDtoSerializer implements PrimitiveSerializer<StartM
       yield serializers.serialize(
         object.accountHint,
         specifiedType: const FullType(String),
-      );
-    }
-    if (object.settings != null) {
-      yield r'settings';
-      yield serializers.serialize(
-        object.settings,
-        specifiedType: const FullType(BuiltMap, [FullType(String), FullType(String)]),
       );
     }
   }
@@ -104,13 +92,6 @@ class _$StartMailOAuthRequestDtoSerializer implements PrimitiveSerializer<StartM
             specifiedType: const FullType(String),
           ) as String;
           result.accountHint = valueDes;
-          break;
-        case r'settings':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltMap, [FullType(String), FullType(String)]),
-          ) as BuiltMap<String, String>;
-          result.settings.replace(valueDes);
           break;
         default:
           unhandled.add(key);

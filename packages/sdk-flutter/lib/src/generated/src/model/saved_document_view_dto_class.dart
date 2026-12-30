@@ -92,7 +92,7 @@ abstract class SavedDocumentViewDtoClass implements Built<SavedDocumentViewDtoCl
 
   @BuiltValueField(wireName: r'status')
   SavedDocumentViewDtoClassStatusEnum? get status;
-  // enum statusEnum {  ready,  uploaded,  queued,  extracting,  failed,  };
+  // enum statusEnum {  uploaded,  queued,  extracting,  ready,  failed,  };
 
   @BuiltValueField(wireName: r'inbox')
   bool? get inbox;
@@ -576,14 +576,14 @@ class SavedDocumentViewDtoClassListScopeEnum extends EnumClass {
 
 class SavedDocumentViewDtoClassStatusEnum extends EnumClass {
 
-  @BuiltValueEnumConst(wireName: r'ready')
-  static const SavedDocumentViewDtoClassStatusEnum ready = _$savedDocumentViewDtoClassStatusEnum_ready;
   @BuiltValueEnumConst(wireName: r'uploaded')
   static const SavedDocumentViewDtoClassStatusEnum uploaded = _$savedDocumentViewDtoClassStatusEnum_uploaded;
   @BuiltValueEnumConst(wireName: r'queued')
   static const SavedDocumentViewDtoClassStatusEnum queued = _$savedDocumentViewDtoClassStatusEnum_queued;
   @BuiltValueEnumConst(wireName: r'extracting')
   static const SavedDocumentViewDtoClassStatusEnum extracting = _$savedDocumentViewDtoClassStatusEnum_extracting;
+  @BuiltValueEnumConst(wireName: r'ready')
+  static const SavedDocumentViewDtoClassStatusEnum ready = _$savedDocumentViewDtoClassStatusEnum_ready;
   @BuiltValueEnumConst(wireName: r'failed')
   static const SavedDocumentViewDtoClassStatusEnum failed = _$savedDocumentViewDtoClassStatusEnum_failed;
 

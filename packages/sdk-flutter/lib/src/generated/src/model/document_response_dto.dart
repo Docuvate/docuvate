@@ -25,7 +25,6 @@ part 'document_response_dto.g.dart';
 /// * [createdAt] 
 /// * [updatedAt] 
 /// * [layoutIrAvailable] - True when persisted layout IR exists (list convenience).
-/// * [eInvoiceAvailable] - True for an e-invoice (fetch its data via GET /documents/:id/e-invoice).
 /// * [extraction] 
 @BuiltValue()
 abstract class DocumentResponseDto implements Built<DocumentResponseDto, DocumentResponseDtoBuilder> {
@@ -64,10 +63,6 @@ abstract class DocumentResponseDto implements Built<DocumentResponseDto, Documen
   /// True when persisted layout IR exists (list convenience).
   @BuiltValueField(wireName: r'layoutIrAvailable')
   bool? get layoutIrAvailable;
-
-  /// True for an e-invoice (fetch its data via GET /documents/:id/e-invoice).
-  @BuiltValueField(wireName: r'eInvoiceAvailable')
-  bool? get eInvoiceAvailable;
 
   @BuiltValueField(wireName: r'extraction')
   DocumentExtractionSummaryDto? get extraction;
@@ -151,13 +146,6 @@ class _$DocumentResponseDtoSerializer implements PrimitiveSerializer<DocumentRes
       yield r'layoutIrAvailable';
       yield serializers.serialize(
         object.layoutIrAvailable,
-        specifiedType: const FullType(bool),
-      );
-    }
-    if (object.eInvoiceAvailable != null) {
-      yield r'eInvoiceAvailable';
-      yield serializers.serialize(
-        object.eInvoiceAvailable,
         specifiedType: const FullType(bool),
       );
     }
@@ -267,13 +255,6 @@ class _$DocumentResponseDtoSerializer implements PrimitiveSerializer<DocumentRes
             specifiedType: const FullType(bool),
           ) as bool;
           result.layoutIrAvailable = valueDes;
-          break;
-        case r'eInvoiceAvailable':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.eInvoiceAvailable = valueDes;
           break;
         case r'extraction':
           final valueDes = serializers.deserialize(

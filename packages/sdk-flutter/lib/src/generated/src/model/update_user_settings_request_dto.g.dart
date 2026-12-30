@@ -1,0 +1,337 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'update_user_settings_request_dto.dart';
+
+// **************************************************************************
+// BuiltValueGenerator
+// **************************************************************************
+
+const UpdateUserSettingsRequestDtoThemePreferenceEnum
+    _$updateUserSettingsRequestDtoThemePreferenceEnum_light =
+    const UpdateUserSettingsRequestDtoThemePreferenceEnum._('light');
+const UpdateUserSettingsRequestDtoThemePreferenceEnum
+    _$updateUserSettingsRequestDtoThemePreferenceEnum_dark =
+    const UpdateUserSettingsRequestDtoThemePreferenceEnum._('dark');
+const UpdateUserSettingsRequestDtoThemePreferenceEnum
+    _$updateUserSettingsRequestDtoThemePreferenceEnum_system =
+    const UpdateUserSettingsRequestDtoThemePreferenceEnum._('system');
+
+UpdateUserSettingsRequestDtoThemePreferenceEnum
+    _$updateUserSettingsRequestDtoThemePreferenceEnumValueOf(String name) {
+  switch (name) {
+    case 'light':
+      return _$updateUserSettingsRequestDtoThemePreferenceEnum_light;
+    case 'dark':
+      return _$updateUserSettingsRequestDtoThemePreferenceEnum_dark;
+    case 'system':
+      return _$updateUserSettingsRequestDtoThemePreferenceEnum_system;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<UpdateUserSettingsRequestDtoThemePreferenceEnum>
+    _$updateUserSettingsRequestDtoThemePreferenceEnumValues = BuiltSet<
+        UpdateUserSettingsRequestDtoThemePreferenceEnum>(const <UpdateUserSettingsRequestDtoThemePreferenceEnum>[
+  _$updateUserSettingsRequestDtoThemePreferenceEnum_light,
+  _$updateUserSettingsRequestDtoThemePreferenceEnum_dark,
+  _$updateUserSettingsRequestDtoThemePreferenceEnum_system,
+]);
+
+const UpdateUserSettingsRequestDtoLocaleEnum
+    _$updateUserSettingsRequestDtoLocaleEnum_de =
+    const UpdateUserSettingsRequestDtoLocaleEnum._('de');
+const UpdateUserSettingsRequestDtoLocaleEnum
+    _$updateUserSettingsRequestDtoLocaleEnum_en =
+    const UpdateUserSettingsRequestDtoLocaleEnum._('en');
+
+UpdateUserSettingsRequestDtoLocaleEnum
+    _$updateUserSettingsRequestDtoLocaleEnumValueOf(String name) {
+  switch (name) {
+    case 'de':
+      return _$updateUserSettingsRequestDtoLocaleEnum_de;
+    case 'en':
+      return _$updateUserSettingsRequestDtoLocaleEnum_en;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<UpdateUserSettingsRequestDtoLocaleEnum>
+    _$updateUserSettingsRequestDtoLocaleEnumValues = BuiltSet<
+        UpdateUserSettingsRequestDtoLocaleEnum>(const <UpdateUserSettingsRequestDtoLocaleEnum>[
+  _$updateUserSettingsRequestDtoLocaleEnum_de,
+  _$updateUserSettingsRequestDtoLocaleEnum_en,
+]);
+
+Serializer<UpdateUserSettingsRequestDtoThemePreferenceEnum>
+    _$updateUserSettingsRequestDtoThemePreferenceEnumSerializer =
+    _$UpdateUserSettingsRequestDtoThemePreferenceEnumSerializer();
+Serializer<UpdateUserSettingsRequestDtoLocaleEnum>
+    _$updateUserSettingsRequestDtoLocaleEnumSerializer =
+    _$UpdateUserSettingsRequestDtoLocaleEnumSerializer();
+
+class _$UpdateUserSettingsRequestDtoThemePreferenceEnumSerializer
+    implements
+        PrimitiveSerializer<UpdateUserSettingsRequestDtoThemePreferenceEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'light': 'light',
+    'dark': 'dark',
+    'system': 'system',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'light': 'light',
+    'dark': 'dark',
+    'system': 'system',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[
+    UpdateUserSettingsRequestDtoThemePreferenceEnum
+  ];
+  @override
+  final String wireName = 'UpdateUserSettingsRequestDtoThemePreferenceEnum';
+
+  @override
+  Object serialize(Serializers serializers,
+          UpdateUserSettingsRequestDtoThemePreferenceEnum object,
+          {FullType specifiedType = FullType.unspecified}) =>
+      _toWire[object.name] ?? object.name;
+
+  @override
+  UpdateUserSettingsRequestDtoThemePreferenceEnum deserialize(
+          Serializers serializers, Object serialized,
+          {FullType specifiedType = FullType.unspecified}) =>
+      UpdateUserSettingsRequestDtoThemePreferenceEnum.valueOf(
+          _fromWire[serialized] ?? (serialized is String ? serialized : ''));
+}
+
+class _$UpdateUserSettingsRequestDtoLocaleEnumSerializer
+    implements PrimitiveSerializer<UpdateUserSettingsRequestDtoLocaleEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'de': 'de',
+    'en': 'en',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'de': 'de',
+    'en': 'en',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[
+    UpdateUserSettingsRequestDtoLocaleEnum
+  ];
+  @override
+  final String wireName = 'UpdateUserSettingsRequestDtoLocaleEnum';
+
+  @override
+  Object serialize(Serializers serializers,
+          UpdateUserSettingsRequestDtoLocaleEnum object,
+          {FullType specifiedType = FullType.unspecified}) =>
+      _toWire[object.name] ?? object.name;
+
+  @override
+  UpdateUserSettingsRequestDtoLocaleEnum deserialize(
+          Serializers serializers, Object serialized,
+          {FullType specifiedType = FullType.unspecified}) =>
+      UpdateUserSettingsRequestDtoLocaleEnum.valueOf(
+          _fromWire[serialized] ?? (serialized is String ? serialized : ''));
+}
+
+class _$UpdateUserSettingsRequestDto extends UpdateUserSettingsRequestDto {
+  @override
+  final String? preferredExtractorEngine;
+  @override
+  final bool? useArenaWinnerAsDefault;
+  @override
+  final bool? fieldExtractionConfidenceGateEnabled;
+  @override
+  final BuiltList<String>? fieldExtractionRequiredLabelIds;
+  @override
+  final bool? advancedFeaturesEnabled;
+  @override
+  final UpdateUserSettingsRequestDtoThemePreferenceEnum? themePreference;
+  @override
+  final UpdateUserSettingsRequestDtoLocaleEnum? locale;
+
+  factory _$UpdateUserSettingsRequestDto(
+          [void Function(UpdateUserSettingsRequestDtoBuilder)? updates]) =>
+      (UpdateUserSettingsRequestDtoBuilder()..update(updates))._build();
+
+  _$UpdateUserSettingsRequestDto._(
+      {this.preferredExtractorEngine,
+      this.useArenaWinnerAsDefault,
+      this.fieldExtractionConfidenceGateEnabled,
+      this.fieldExtractionRequiredLabelIds,
+      this.advancedFeaturesEnabled,
+      this.themePreference,
+      this.locale})
+      : super._();
+  @override
+  UpdateUserSettingsRequestDto rebuild(
+          void Function(UpdateUserSettingsRequestDtoBuilder) updates) =>
+      (toBuilder()..update(updates)).build();
+
+  @override
+  UpdateUserSettingsRequestDtoBuilder toBuilder() =>
+      UpdateUserSettingsRequestDtoBuilder()..replace(this);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(other, this)) return true;
+    return other is UpdateUserSettingsRequestDto &&
+        preferredExtractorEngine == other.preferredExtractorEngine &&
+        useArenaWinnerAsDefault == other.useArenaWinnerAsDefault &&
+        fieldExtractionConfidenceGateEnabled ==
+            other.fieldExtractionConfidenceGateEnabled &&
+        fieldExtractionRequiredLabelIds ==
+            other.fieldExtractionRequiredLabelIds &&
+        advancedFeaturesEnabled == other.advancedFeaturesEnabled &&
+        themePreference == other.themePreference &&
+        locale == other.locale;
+  }
+
+  @override
+  int get hashCode {
+    var _$hash = 0;
+    _$hash = $jc(_$hash, preferredExtractorEngine.hashCode);
+    _$hash = $jc(_$hash, useArenaWinnerAsDefault.hashCode);
+    _$hash = $jc(_$hash, fieldExtractionConfidenceGateEnabled.hashCode);
+    _$hash = $jc(_$hash, fieldExtractionRequiredLabelIds.hashCode);
+    _$hash = $jc(_$hash, advancedFeaturesEnabled.hashCode);
+    _$hash = $jc(_$hash, themePreference.hashCode);
+    _$hash = $jc(_$hash, locale.hashCode);
+    _$hash = $jf(_$hash);
+    return _$hash;
+  }
+
+  @override
+  String toString() {
+    return (newBuiltValueToStringHelper(r'UpdateUserSettingsRequestDto')
+          ..add('preferredExtractorEngine', preferredExtractorEngine)
+          ..add('useArenaWinnerAsDefault', useArenaWinnerAsDefault)
+          ..add('fieldExtractionConfidenceGateEnabled',
+              fieldExtractionConfidenceGateEnabled)
+          ..add('fieldExtractionRequiredLabelIds',
+              fieldExtractionRequiredLabelIds)
+          ..add('advancedFeaturesEnabled', advancedFeaturesEnabled)
+          ..add('themePreference', themePreference)
+          ..add('locale', locale))
+        .toString();
+  }
+}
+
+class UpdateUserSettingsRequestDtoBuilder
+    implements
+        Builder<UpdateUserSettingsRequestDto,
+            UpdateUserSettingsRequestDtoBuilder> {
+  _$UpdateUserSettingsRequestDto? _$v;
+
+  String? _preferredExtractorEngine;
+  String? get preferredExtractorEngine => _$this._preferredExtractorEngine;
+  set preferredExtractorEngine(String? preferredExtractorEngine) =>
+      _$this._preferredExtractorEngine = preferredExtractorEngine;
+
+  bool? _useArenaWinnerAsDefault;
+  bool? get useArenaWinnerAsDefault => _$this._useArenaWinnerAsDefault;
+  set useArenaWinnerAsDefault(bool? useArenaWinnerAsDefault) =>
+      _$this._useArenaWinnerAsDefault = useArenaWinnerAsDefault;
+
+  bool? _fieldExtractionConfidenceGateEnabled;
+  bool? get fieldExtractionConfidenceGateEnabled =>
+      _$this._fieldExtractionConfidenceGateEnabled;
+  set fieldExtractionConfidenceGateEnabled(
+          bool? fieldExtractionConfidenceGateEnabled) =>
+      _$this._fieldExtractionConfidenceGateEnabled =
+          fieldExtractionConfidenceGateEnabled;
+
+  ListBuilder<String>? _fieldExtractionRequiredLabelIds;
+  ListBuilder<String> get fieldExtractionRequiredLabelIds =>
+      _$this._fieldExtractionRequiredLabelIds ??= ListBuilder<String>();
+  set fieldExtractionRequiredLabelIds(
+          ListBuilder<String>? fieldExtractionRequiredLabelIds) =>
+      _$this._fieldExtractionRequiredLabelIds = fieldExtractionRequiredLabelIds;
+
+  bool? _advancedFeaturesEnabled;
+  bool? get advancedFeaturesEnabled => _$this._advancedFeaturesEnabled;
+  set advancedFeaturesEnabled(bool? advancedFeaturesEnabled) =>
+      _$this._advancedFeaturesEnabled = advancedFeaturesEnabled;
+
+  UpdateUserSettingsRequestDtoThemePreferenceEnum? _themePreference;
+  UpdateUserSettingsRequestDtoThemePreferenceEnum? get themePreference =>
+      _$this._themePreference;
+  set themePreference(
+          UpdateUserSettingsRequestDtoThemePreferenceEnum? themePreference) =>
+      _$this._themePreference = themePreference;
+
+  UpdateUserSettingsRequestDtoLocaleEnum? _locale;
+  UpdateUserSettingsRequestDtoLocaleEnum? get locale => _$this._locale;
+  set locale(UpdateUserSettingsRequestDtoLocaleEnum? locale) =>
+      _$this._locale = locale;
+
+  UpdateUserSettingsRequestDtoBuilder() {
+    UpdateUserSettingsRequestDto._defaults(this);
+  }
+
+  UpdateUserSettingsRequestDtoBuilder get _$this {
+    final $v = _$v;
+    if ($v != null) {
+      _preferredExtractorEngine = $v.preferredExtractorEngine;
+      _useArenaWinnerAsDefault = $v.useArenaWinnerAsDefault;
+      _fieldExtractionConfidenceGateEnabled =
+          $v.fieldExtractionConfidenceGateEnabled;
+      _fieldExtractionRequiredLabelIds =
+          $v.fieldExtractionRequiredLabelIds?.toBuilder();
+      _advancedFeaturesEnabled = $v.advancedFeaturesEnabled;
+      _themePreference = $v.themePreference;
+      _locale = $v.locale;
+      _$v = null;
+    }
+    return this;
+  }
+
+  @override
+  void replace(UpdateUserSettingsRequestDto other) {
+    _$v = other as _$UpdateUserSettingsRequestDto;
+  }
+
+  @override
+  void update(void Function(UpdateUserSettingsRequestDtoBuilder)? updates) {
+    if (updates != null) updates(this);
+  }
+
+  @override
+  UpdateUserSettingsRequestDto build() => _build();
+
+  _$UpdateUserSettingsRequestDto _build() {
+    _$UpdateUserSettingsRequestDto _$result;
+    try {
+      _$result = _$v ??
+          _$UpdateUserSettingsRequestDto._(
+            preferredExtractorEngine: preferredExtractorEngine,
+            useArenaWinnerAsDefault: useArenaWinnerAsDefault,
+            fieldExtractionConfidenceGateEnabled:
+                fieldExtractionConfidenceGateEnabled,
+            fieldExtractionRequiredLabelIds:
+                _fieldExtractionRequiredLabelIds?.build(),
+            advancedFeaturesEnabled: advancedFeaturesEnabled,
+            themePreference: themePreference,
+            locale: locale,
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'fieldExtractionRequiredLabelIds';
+        _fieldExtractionRequiredLabelIds?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'UpdateUserSettingsRequestDto', _$failedField, e.toString());
+      }
+      rethrow;
+    }
+    replace(_$result);
+    return _$result;
+  }
+}
+
+// ignore_for_file: deprecated_member_use_from_same_package,type=lint
