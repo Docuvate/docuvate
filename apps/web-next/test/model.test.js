@@ -8,13 +8,17 @@ import { automationProblem, AUTOMATION_TEMPLATES } from '@docuvate/contracts';
 import { describeCondition, matching } from '../src/state/automationText.js';
 import {
   amountOf,
+  can,
+  canOpen,
   dates,
   docStatus,
   documentsPath,
   folderPath,
+  mayAddFolder,
   mayEdit,
   mayFill,
   mayManage,
+  maySetUp,
   needsLook,
   sums,
   targets,
@@ -207,4 +211,24 @@ test('rights decide what is offered, and what is only seen asks nothing', () => 
   );
   assert.ok(mayFill(S, null) && !mayFill(S, 'see') && !mayFill(S, 'unknown'));
   assert.ok(mayManage(S, 'manage') && !mayManage(S, 'edit'));
+});
+
+test('a list of rights says what somebody may do at all, levels where', () => {
+  const d = doc('d1', [], { folder: 'f1' });
+  const folders = [{ id: 'f1', name: 'A' }];
+  const levels = { folders: { f1: { level: 3 } }, documents: {} };
+  const with_ = (may, top) => ({ folders, rights: { ...levels, may, top } });
+  const all = with_(null);
+  assert.ok(can(all, 'labels.edit') && canOpen(all, 'agents') && maySetUp(all));
+  const reader = with_(['documents.read', 'folders.read'], 1);
+  assert.ok(!mayEdit(reader, d) && !mayManage(reader, 'f1') && !mayAddFolder(reader, 'f1'));
+  assert.ok(canOpen(reader, 'overview') && !canOpen(reader, 'marketplace') && !maySetUp(reader));
+  const editor = with_(
+    ['documents.edit', 'folders.create', 'folders.edit', 'labels.create'],
+    false
+  );
+  assert.ok(mayEdit(editor, d) && !mayEdit(editor, d, 'documents.delete'));
+  assert.ok(mayManage(editor, 'f1') && !mayManage(editor, 'f1', 'folders.delete'));
+  assert.ok(mayAddFolder(editor, 'f1') && !mayAddFolder(editor, null));
+  assert.ok(canOpen(editor, 'marketplace') && !canOpen(editor, 'labels'));
 });

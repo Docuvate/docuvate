@@ -35,6 +35,7 @@ import { Settings } from './screens/settings/Settings.js';
 import { Setup, SetupDialog } from './screens/setup.js';
 import { Tasks } from './screens/tasks.js';
 import { Ctx, useApp } from './state/context.js';
+import { can, canOpen, maySetUp } from './state/model.js';
 import { useWorkspace } from './state/useWorkspace.js';
 import { applyWorkspace } from './state/workspace.js';
 
@@ -83,7 +84,7 @@ function Workspace({ user, onSignedOut, onRenamed }) {
 /** The guided set-up in front of the app, once for each person. */
 function FirstStart({ workspace, reload, children }) {
   const { settings } = workspace;
-  const [open, setOpen] = useState(!settings.setupSeen);
+  const [open, setOpen] = useState(!settings.setupSeen && maySetUp(workspace));
   if (!open) return children;
   const leave = async (changed) => {
     // Failing to remember it, or to load the changes yet, must not keep anyone out.
@@ -110,6 +111,8 @@ function LinkedDocument({ id }) {
   />`;
 }
 
+/** The page in the menu that a screen belongs to. */
+const PAGE_OF = { automation: 'automations', agent: 'agents', schema: 'schemas' };
 /** Addresses of screens that have moved; bookmarks and old mails keep working. */
 const MOVED = { inbox: 'tasks', review: 'tasks', duplicates: 'tasks' };
 
@@ -184,7 +187,8 @@ function App({ user, workspace, onSignedOut, onRenamed }) {
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&
-        !['doc', 'tasks'].includes(r0)
+        !['doc', 'tasks'].includes(r0) &&
+        can(w.S, 'documents.create')
       )
         setImportOpen(true);
     }
@@ -196,7 +200,13 @@ function App({ user, workspace, onSignedOut, onRenamed }) {
     if (changed) w.A.refreshAll().catch((e) => w.A.toast(e.message));
   };
   let screen;
-  if (r0 === 'overview') screen = html`<${Overview} />`;
+  if (!canOpen(w.S, PAGE_OF[r0] ?? r0))
+    screen = html`<${NotFound}
+      crumbs=${[{ t: 'Kein Zugriff' }]}
+      title="Kein Zugriff"
+      text="Dafür fehlt Ihnen das Recht."
+    />`;
+  else if (r0 === 'overview') screen = html`<${Overview} />`;
   else if (r0 === 'doc' && w.S.docs.find((d) => d.id === r1))
     screen = html`<${Editor} key=${r1} docId=${r1} focusKey=${r2} />`;
   else if (r0 === 'doc') screen = html`<${LinkedDocument} key=${r1} id=${r1} />`;

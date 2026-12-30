@@ -9,6 +9,7 @@ import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { matches, plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
+import { can } from '../state/model.js';
 
 const COLORS = [
   '#b45309',
@@ -25,6 +26,7 @@ const colorOf = (t) => t.color || 'var(--dv-color-text-subtle)';
 
 export function LabelsScreen() {
   const { S, A } = useApp();
+  const may = can(S, 'labels.edit');
   const [edit, setEdit] = useState(null);
   const [q, setQ] = useState('');
   const labels = S.tags.filter((t) => !t.isInbox);
@@ -49,9 +51,14 @@ export function LabelsScreen() {
     html`<${Menu}
       label=${'Aktionen für ' + t.name}
       items=${[
-        { t: 'Bearbeiten', icon: 'pencil', run: () => setEdit(t) },
+        may && { t: 'Bearbeiten', icon: 'pencil', run: () => setEdit(t) },
         { t: 'Dokumente zeigen', icon: 'files', run: () => nav('documents/label/' + t.id) },
-        { t: 'Löschen …', icon: 'trash-2', red: true, run: () => askDelete(t) },
+        can(S, 'labels.delete') && {
+          t: 'Löschen …',
+          icon: 'trash-2',
+          red: true,
+          run: () => askDelete(t),
+        },
       ]}
     />`;
   const card = (t) => {
@@ -74,6 +81,7 @@ export function LabelsScreen() {
       <td class="lb-d">
         <textarea
           rows="1"
+          readonly=${!may}
           key=${t.description ?? ''}
           aria-label=${'Bedeutung von ' + t.name}
           placeholder="Wofür steht das Label? z. B. Rechnungen von Handwerkern"
@@ -94,7 +102,7 @@ export function LabelsScreen() {
       <td>${menu(t)}</td>
     </tr>`;
   };
-  return html`<${Page} crumbs=${[{ t: 'Labels' }]}><${Head} title="Labels" text="Labels ordnen Dokumente und können Schemas zuweisen. Die Beschreibung sagt Docuvate, wofür ein Label steht; danach lernt es aus Ihren Bestätigungen."><${Btn} kind="primary" icon="plus" onClick=${() => setEdit({})}>Label</${Btn}></${Head}>
+  return html`<${Page} crumbs=${[{ t: 'Labels' }]}><${Head} title="Labels" text="Labels ordnen Dokumente und können Schemas zuweisen. Die Beschreibung sagt Docuvate, wofür ein Label steht; danach lernt es aus Ihren Bestätigungen.">${can(S, 'labels.create') ? html`<${Btn} kind="primary" icon="plus" onClick=${() => setEdit({})}>Label</${Btn}>` : null}</${Head}>
     ${
       labels.length
         ? html`<${ListBar}
@@ -108,7 +116,7 @@ export function LabelsScreen() {
     }
     ${
       !labels.length
-        ? html`<${Empty} icon="tags" title="Noch keine Labels"><p>Übernehmen Sie ein fertiges Label-Set oder legen Sie ein eigenes an.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace/labels')}>Label-Sets ansehen</${Btn}></${Empty}>`
+        ? html`<${Empty} icon="tags" title="Noch keine Labels">${can(S, 'labels.create') ? html`<p>Übernehmen Sie ein fertiges Label-Set oder legen Sie ein eigenes an.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace/labels')}>Label-Sets ansehen</${Btn}>` : null}</${Empty}>`
         : !list.length
           ? html`<${NoHits} text="Kein Label passt zur Suche." reset=${() => setQ('')} />`
           : view === 'cards'

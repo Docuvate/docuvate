@@ -1988,3 +1988,11 @@ a.btn {
   background: var(--dv-color-bg);
   color: var(--dv-color-text);
 }
+/* Groups what somebody may only look at: disabled as a whole, without a box of its own. */
+fieldset.plain {
+  display: contents;
+}
+fieldset.rows {
+  margin: 0;
+  min-width: 0;
+}

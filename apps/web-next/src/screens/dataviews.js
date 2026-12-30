@@ -14,7 +14,7 @@ import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { currencyOf, plural, showMoney, showNumber } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { activeSchemas, mayEdit } from '../state/model.js';
+import { activeSchemas, can, mayEdit } from '../state/model.js';
 import { DOCS_CRUMB, Views } from './documents.js';
 
 const isAmount = (c) => c.fieldType === 'currency' || c.fieldType === 'number';
@@ -63,7 +63,7 @@ export function DataViews({ sub }) {
   }, [schema?.id, layer]);
   const crumbs = [DOCS_CRUMB, { t: 'Daten' }];
   if (!schema)
-    return html`<${Page} crumbs=${crumbs}><${Head} title="Daten"><${Views} on="data" /></${Head}><${Empty} icon="table-2" title="Noch kein Schema"><p>Ein Schema legt fest, welche Angaben als Tabelle erscheinen.</p><${Btn} kind="primary" onClick=${() => nav('marketplace')}>Marktplatz öffnen</${Btn}></${Empty}></${Page}>`;
+    return html`<${Page} crumbs=${crumbs}><${Head} title="Daten"><${Views} on="data" /></${Head}><${Empty} icon="table-2" title="Noch kein Schema"><p>Ein Schema legt fest, welche Angaben als Tabelle erscheinen.</p>${can(S, 'schemas.create') ? html`<${Btn} kind="primary" onClick=${() => nav('marketplace')}>Marktplatz öffnen</${Btn}>` : null}</${Empty}></${Page}>`;
 
   const columns = data?.columns ?? [];
   const rows = (data?.rows ?? []).filter(
@@ -77,7 +77,7 @@ export function DataViews({ sub }) {
   const docOf = (r) => S.docs.find((d) => d.id === r.documentId);
   const editable = (r) => !docOf(r) || mayEdit(S, docOf(r));
   const titleOf = (r) => docOf(r)?.title ?? r.title;
-  const own = rows.filter((r) => editable(r));
+  const own = rows.filter((r) => !docOf(r) || mayEdit(S, docOf(r), 'documents.publish'));
   const picked = sel.filter((id) => rows.some((r) => r.documentId === id));
   const current = layer === 'current';
   const csv = () =>
@@ -173,7 +173,7 @@ export function DataViews({ sub }) {
       ]} />
       <${Select} aria-label="Gruppieren" value=${group} set=${setGroup} options=${[['', 'Nicht gruppiert'], ...columns.filter((c) => c.fieldType === 'text').map((c) => [c.key, 'Nach ' + c.label])]} />
       ${current ? html`<span class="lab"><${Switch} on=${sure} set=${setSure} label="Nur bestätigte" />Nur bestätigte</span>` : null}<span class="grow"></span>
-      ${current ? html`<${Btn} icon="send" disabled=${!own.length} onClick=${publish}>${picked.length ? `${picked.length} veröffentlichen` : 'Alle veröffentlichen'}</${Btn}>` : null}<${Btn} icon="download" disabled=${!rows.length} onClick=${csv}>CSV</${Btn}></div>
+      ${current && can(S, 'documents.publish') ? html`<${Btn} icon="send" disabled=${!own.length} onClick=${publish}>${picked.length ? `${picked.length} veröffentlichen` : 'Alle veröffentlichen'}</${Btn}>` : null}${can(S, 'documents.export') ? html`<${Btn} icon="download" disabled=${!rows.length} onClick=${csv}>CSV</${Btn}>` : null}</div>
     ${data?.truncated ? html`<${Note}>Es werden nur die neuesten ${data.rows.length} Dokumente gezeigt und summiert.</${Note}>` : null}
     ${
       !data

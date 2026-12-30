@@ -15,9 +15,10 @@ import { html } from '../../lib/html.js';
 import { SPANS, endOf, lastDay } from '../../lib/validity.js';
 import { addDays, showDate, today } from '../../lib/values.js';
 import { useApp } from '../../state/context.js';
+import { can } from '../../state/model.js';
 
 export function ApiAccess() {
-  const { A } = useApp();
+  const { S, A } = useApp();
   const [items, setItems] = useState(null);
   const [form, setForm] = useState(null);
   const [created, setCreated] = useState(null);
@@ -85,7 +86,7 @@ export function ApiAccess() {
         <${CodeBlock} code=${jsonCfg(created.token)} name="JSON" /></${Note}>`
         : null
     }
-    <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Zugriffsschlüssel${form ? null : html`<${Btn} kind="sm" icon="plus" style=${{ marginLeft: 'auto' }} onClick=${() => setForm({ name: '', scope: 'read', days: '90', date: addDays(today(), 90) })}>Schlüssel anlegen</${Btn}>`}</div>
+    <div class="section-t" style=${{ display: 'flex', alignItems: 'center' }}>Zugriffsschlüssel${form || !can(S, 'keys.create') ? null : html`<${Btn} kind="sm" icon="plus" style=${{ marginLeft: 'auto' }} onClick=${() => setForm({ name: '', scope: 'read', days: '90', date: addDays(today(), 90) })}>Schlüssel anlegen</${Btn}>`}</div>
     ${
       form
         ? html`<form class="panel" style=${{ padding: 'var(--dv-space-sm)', display: 'grid', gap: 'var(--dv-space-xs)', marginBottom: 'var(--dv-space-sm)' }} onSubmit=${create}>
@@ -121,9 +122,13 @@ export function ApiAccess() {
                       ${tk.lastUsedAt ? 'zuletzt benutzt ' + new Date(tk.lastUsedAt).toLocaleString('de-DE') : 'noch nicht benutzt'}
                     </div>
                   </div>
-                  <${Btn} kind="sm danger" onClick=${() => A.ask(`Schlüssel „${tk.name}“ widerrufen?`, 'Programme, die ihn benutzen, haben sofort keinen Zugriff mehr.', () => revoke(tk), 'Widerrufen')}>
+                  ${
+                    can(S, 'keys.delete')
+                      ? html`<${Btn} kind="sm danger" onClick=${() => A.ask(`Schlüssel „${tk.name}“ widerrufen?`, 'Programme, die ihn benutzen, haben sofort keinen Zugriff mehr.', () => revoke(tk), 'Widerrufen')}>
                     Widerrufen
-                  </${Btn}>
+                  </${Btn}>`
+                      : null
+                  }
                 </div>`
             )
     }

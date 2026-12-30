@@ -191,6 +191,8 @@ export function Menu({
       i = els.indexOf(document.activeElement);
     els[(i + (e.key === 'ArrowDown' ? 1 : -1) + els.length) % els.length]?.focus();
   };
+  // Nothing somebody may do: no dots that open an empty list.
+  if (!all.length && !children && !trigger) return null;
   const cls = box ? ` open ${box.up ? 'up' : ''}` : '';
   return html`<${Fragment}>
     <button type="button" ref=${btn} class=${(trigger ? 'trig ' : 'icon ') + tcls + cls} data-open=${box ? 'true' : undefined} aria-haspopup="menu" aria-expanded=${!!box} aria-label=${label} title=${trigger ? undefined : label} onClick=${(
@@ -383,7 +385,12 @@ export function InlineName({ label, value = '', save, close, pad = 0 }) {
             close();
           }
         }}
-      /><${IconBtn} n="check" s=${16} label="Speichern" type="submit" /><${IconBtn} n="x" s=${16} label="Abbrechen" onClick=${close} />
+      /><${IconBtn} n="check" s=${16} label="Speichern" type="submit" /><${IconBtn}
+        n="x"
+        s=${16}
+        label="Abbrechen"
+        onClick=${close}
+      />
     </div>
     ${err && html`<small class="err" role="alert">${err}</small>`}
   </form>`;

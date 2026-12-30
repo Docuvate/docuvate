@@ -9,7 +9,7 @@ import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { dueText, plural, showDate, showMoney, today } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { dates, folderPath, isRead, schemaOf, sums } from '../state/model.js';
+import { can, dates, folderPath, isRead, maySetUp, schemaOf, sums } from '../state/model.js';
 import { STARTERS } from '../state/starters.js';
 import { taskPath } from './tasks.js';
 import { Timeline, moneyText } from './timeline.js';
@@ -19,7 +19,7 @@ const CRUMBS = [{ t: 'Übersicht' }];
 export function Overview() {
   const { S } = useApp();
   // Without a schema nothing can be read from a document, so the set-up stays until there is one.
-  if (!S.docs.length || !S.schemas.length) return html`<${Welcome} />`;
+  if ((!S.docs.length || !S.schemas.length) && maySetUp(S)) return html`<${Welcome} />`;
   const now = today();
   const next = dates(S)
     .filter((x) => x.date >= now)
@@ -141,6 +141,6 @@ function Welcome() {
             </div>
             <a href=${BASE + 'marketplace'}>Lieber einzeln aus dem Marktplatz wählen</a>`
     }</li>
-    <li><b>Dokumente importieren</b><p>PDF, Fotos, Scans oder Office-Dateien. Mehrere auf einmal sind kein Problem.</p><${Btn} kind=${ready ? 'primary' : ''} icon="upload" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}></li>
+    <li><b>Dokumente importieren</b><p>PDF, Fotos, Scans oder Office-Dateien. Mehrere auf einmal sind kein Problem.</p>${can(S, 'documents.create') ? html`<${Btn} kind=${ready ? 'primary' : ''} icon="upload" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}>` : null}</li>
     <li><b>Aufgaben erledigen</b><p>Was Docuvate nicht sicher weiß, wird eine Aufgabe. Alles andere müssen Sie nicht ansehen. Danach können Automationen und Agenten übernehmen.</p></li></ol></${Page}>`;
 }

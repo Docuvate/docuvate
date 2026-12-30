@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* The guided tour: a short one for an empty archive, the full one once a document has been read. */
-import { isRead } from './model.js';
+import { can, canOpen, isRead, maySetUp } from './model.js';
 
 /**
  * `at`: the places a step points to; the first visible one wins (on phones that is the menu).
@@ -46,6 +46,7 @@ const TOUR = [
     at: ['import', 'menu'],
     done: more('docs'),
     first: true,
+    needs: 'import',
     t: 'Neue Dokumente kommen über „Importieren“',
     b: 'Klicken Sie darauf oder ziehen Sie Dateien einfach ins Fenster. Docuvate liest sie im Hintergrund, Sie können weiterarbeiten.',
   },
@@ -106,12 +107,15 @@ const anyRead = (S) => S.docs.some(isRead);
 
 export function tourSteps(S) {
   const has = {
-    setup: !S.schemas.length,
+    setup: !S.schemas.length && maySetUp(S),
+    import: can(S, 'documents.create'),
     data: S.docs.some((d) => isRead(d) && d.schema),
     tasks: S.open.length > 0,
   };
   const all = anyRead(S);
-  return TOUR.filter((s) => (all || s.first) && (!s.needs || has[s.needs]));
+  return TOUR.filter(
+    (s) => (all || s.first) && canOpen(S, s.section ?? s.to) && (!s.needs || has[s.needs])
+  );
 }
 
 /** `hint`: true = no tour yet, 'more' = short tour done, false = done or dismissed. */
