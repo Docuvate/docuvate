@@ -21,7 +21,9 @@ from docuvate_worker.infrastructure.layout.layout_ir_limits import (
     MAX_LAYOUT_BLOCKS,
     MAX_LAYOUT_ELEMENTS,
     MAX_LAYOUT_PAGES,
+    MAX_LAYOUT_TABLES,
 )
+from docuvate_worker.infrastructure.layout.read_tables import tables_from_blocks
 
 _logger = logging.getLogger(__name__)
 
@@ -103,6 +105,7 @@ def layout_ir_from_extraction_blocks(
     pages_set = sorted({b.page for b in blocks})
     pages: list[LayoutIrPage] = []
     total_blocks = 0
+    total_tables = 0
     truncated = False
 
     for page_num in pages_set:
@@ -151,9 +154,14 @@ def layout_ir_from_extraction_blocks(
                     width_pt=page_width,
                     height_pt=page_height,
                     blocks=tuple(ir_blocks),
-                    tables=(),
+                    tables=tuple(
+                        tables_from_blocks(page_blocks_raw, page_num, page_width, page_height)[
+                            : MAX_LAYOUT_TABLES - total_tables
+                        ]
+                    ),
                 )
             )
+            total_tables += len(pages[-1].tables)
         if truncated:
             break
 
