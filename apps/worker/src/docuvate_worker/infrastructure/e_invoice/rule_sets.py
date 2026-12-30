@@ -8,7 +8,8 @@ Paths are relative to the directory `scripts/ci/install-einvoice-rules.py` fills
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Literal
 
 from docuvate_worker.domain.e_invoice import EInvoice
 
@@ -25,11 +26,45 @@ _FACTUR_X_PROFILES = {
 }
 
 
+Severity = Literal["error", "warning"]
+
+# KoSIT's validator configuration for XRechnung (2026-08-31, scenarios.xml) rates some rules
+# differently than their Schematron does. "information" there is a warning here.
+_CODE_LISTS = ("BR-CL-10", "BR-CL-11", "BR-CL-21", "BR-CL-24", "BR-CL-25", "BR-CL-26")
+_CII_XRECHNUNG: dict[str, Severity] = {
+    "CII-SR-452": "error",
+    "CII-SR-453": "error",
+    "CII-SR-454": "error",
+    "CII-SR-465": "error",
+    "CII-SR-466": "error",
+    "CII-SR-475": "warning",
+    "CII-SR-476": "warning",
+}
+
+
+def _xrechnung_levels(guideline: str, syntax: str, *, credit_note: bool) -> dict[str, Severity]:
+    levels: dict[str, Severity] = {"BR-CL-21": "warning", "BR-CL-23": "warning"}
+    cvd = "urn:xeinkauf.de:kosit:xrechnung:cvd" in guideline
+    if syntax == "cii":
+        levels.update(_CII_XRECHNUNG)
+    elif cvd or not credit_note:
+        levels["UBL-CR-646"] = "error"
+    if cvd:
+        levels["BR-CL-13"] = "warning"
+    elif "urn:xeinkauf.de:kosit:extension:" in guideline:
+        levels.update(dict.fromkeys(_CODE_LISTS, "warning"))
+        if syntax == "ubl":
+            levels.update(dict.fromkeys(("BR-CO-16", "UBL-CR-470", "UBL-CR-646"), "warning"))
+    return levels
+
+
 @dataclass(frozen=True)
 class RuleSets:
     schema: str
     # (name shown to the reader, XSLT compiled from Schematron)
     schematron: tuple[tuple[str, str], ...]
+    # Rules whose severity differs from what their Schematron says.
+    levels: dict[str, Severity] = field(default_factory=dict[str, Severity])
 
 
 def _norm_schema(invoice: EInvoice, credit_note: bool) -> str:
@@ -71,7 +106,11 @@ def rule_sets(invoice: EInvoice, *, credit_note: bool) -> RuleSets | None:
     if "xrechnung_3.0" in guideline:
         xrechnung = f"schematron/xrechnung/XRechnung-{syntax.upper()}-validation.xslt"
         # KoSIT releases XRechnung together with one version of the CEN rules.
-        return RuleSets(schema, (_cen(syntax, "1.3.16"), ("XRechnung 3.0 (2.6.0)", xrechnung)))
+        return RuleSets(
+            schema,
+            (_cen(syntax, "1.3.16"), ("XRechnung 3.0 (2.6.0)", xrechnung)),
+            _xrechnung_levels(guideline, syntax, credit_note=credit_note),
+        )
     if _PEPPOL in guideline and syntax == "ubl":
         return RuleSets(
             schema,

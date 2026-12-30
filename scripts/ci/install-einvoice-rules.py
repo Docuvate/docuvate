@@ -7,7 +7,12 @@ They are not part of this repository: they come from Maven Central, where the ph
 publishes the schemas and the compiled Schematron of CEN, KoSIT, FeRD and OpenPeppol. Every
 archive is pinned by its SHA-256. Licences: THIRD_PARTY_NOTICES.md.
 
-Usage: install-einvoice-rules.py <target directory>
+Usage: install-einvoice-rules.py <target directory> [download cache]
+       install-einvoice-rules.py --check-updates
+
+Updating the rules: `--check-updates` (run nightly) names newer releases. Raise the version here,
+run the installer (a checksum mismatch prints the new checksum), adjust the version patterns and
+`rule_sets.py`, and run the worker's e-invoice tests.
 """
 
 from __future__ import annotations
@@ -109,7 +114,8 @@ def fetch(path: str, sha256: str, cache: Path | None) -> bytes:
                 raise
             time.sleep(10 * 2**attempt)
     if hashlib.sha256(data).hexdigest() != sha256:
-        raise SystemExit(f"checksum mismatch: {path}")
+        actual = hashlib.sha256(data).hexdigest()
+        raise SystemExit(f"checksum mismatch: {path}\nexpected {sha256}\nactual   {actual}")
     if cached:
         write(cached, data)
     return data
@@ -149,6 +155,20 @@ def link_imports(common: Path) -> None:
         (common / name).write_text(text, encoding="utf-8")
 
 
+def newer_releases() -> list[str]:
+    """The pinned archives for which Maven Central has a later release."""
+    newer: list[str] = []
+    for path, _, _ in ARCHIVES:
+        artifact, pinned = path.rsplit("/", 2)[0], path.rsplit("/", 2)[1]
+        with urllib.request.urlopen(f"{MAVEN}/{artifact}/maven-metadata.xml", timeout=60) as answer:
+            found = re.search(r"<release>([^<]+)</release>", answer.read().decode())
+        if found is None:
+            raise SystemExit(f"no release listed: {artifact}")
+        if found.group(1) != pinned:
+            newer.append(f"{artifact}: {pinned} -> {found.group(1)}")
+    return newer
+
+
 def install(target: Path, cache: Path | None = None) -> None:
     shutil.rmtree(target, ignore_errors=True)
     for path, sha256, members in ARCHIVES:
@@ -170,6 +190,10 @@ def install(target: Path, cache: Path | None = None) -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--check-updates"]:
+        if newer := newer_releases():
+            raise SystemExit("Newer e-invoice rules:\n" + "\n".join(newer))
+        raise SystemExit(0)
     if len(sys.argv) not in (2, 3):
         raise SystemExit(__doc__)
     install(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None)

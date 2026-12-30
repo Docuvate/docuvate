@@ -18,6 +18,7 @@ from docuvate_worker.application.embedding_density import (
 )
 from docuvate_worker.application.retrain import run_retrain_stub
 from docuvate_worker.application.smart_duplicates_service import find_smart_duplicate_candidates
+from docuvate_worker.application.validate_e_invoice import validate_stored_e_invoice
 from docuvate_worker.domain.cpu_pipeline.contracts import TacoStageData
 from docuvate_worker.domain.embedding_density.schemas import EmbeddingDensityStatePayload
 from docuvate_worker.domain.exact_fact_index.build import build_exact_fact_index
@@ -93,6 +94,8 @@ from docuvate_worker.presentation.schemas import (
     CompareRequest,
     CompareResponse,
     DocumentRepresentationModel,
+    EInvoiceValidateRequest,
+    EInvoiceValidateResponse,
     EmbeddingDensityCalibrateRequest,
     EmbeddingDensityCalibrateResponse,
     EmbeddingDensityClassifyRequest,
@@ -326,6 +329,16 @@ async def extract(
         ],
         e_invoice=result.e_invoice,
     )
+
+
+@router.post("/e-invoice/validate", response_model=EInvoiceValidateResponse)
+def validate_e_invoice_route(
+    body: EInvoiceValidateRequest,
+    x_worker_secret: str | None = Header(default=None, alias="X-Worker-Secret"),
+) -> EInvoiceValidateResponse:
+    _require_worker_secret(x_worker_secret)
+    content = _decode_content(body.content_base64)
+    return EInvoiceValidateResponse(validation=validate_stored_e_invoice(content, body.mime_type))
 
 
 @router.post("/facts/build-from-text", response_model=BuildFactsFromTextResponse)

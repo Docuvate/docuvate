@@ -84,6 +84,11 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
   XRechnung follows the KoSIT release (with its CEN version), ZUGFeRD 2.6 applies to invoices dated from
   04.01.2027, Peppol publishes twice a year. Not validated: ZUGFeRD 1.0, unknown extensions, and invoices
   over 15 MB of XML or 5,000 lines.
+  Invoices stored without a result are checked when their data is first opened. Severities follow the
+  `customLevel` entries of KoSIT's validator configuration (`rule_sets.py`); compared on 30.12.2026 with
+  KoSIT Validator 1.6.3 and configuration 2026-08-31, both gave the same verdict and the same error rules
+  on 216 XRechnung files (KoSIT's test suite, public samples and broken variants of them). Repeat the
+  comparison when the XRechnung rules are updated.
 - Open: files embedded in the XML are only named, not stored; findings show only under "Rechnungsdaten"; PDFs stored before need a new analysis, also those with ZUGFeRD 1.0. The
   website still says "from version 2" (`apps/site`); change it once the worker is rolled out.
 
