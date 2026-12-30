@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Session gate, frame and screen switch. */
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { api, onUnauthorized } from './api/client.js';
 import { patchSettings } from './api/actions.js';
@@ -12,7 +12,6 @@ import { Ask, Btn } from './components/kit.js';
 import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.js';
 import { Front, StartPage } from './components/startPage.js';
 import { NotFound } from './components/ui.js';
-import { reportError } from './error-reporting.js';
 import { loadWebExtension } from './extensions.js';
 import { BASE, html } from './lib/html.js';
 import { nav, useRoute } from './lib/router.js';
@@ -230,28 +229,4 @@ function App({ session, workspace, onSignedOut }) {
     ${setup ? html`<${SetupDialog} offer=${setup.offer} onLeave=${leaveSetup} />` : null}
     ${w.question ? html`<${Ask} o=${w.question} onClose=${() => w.setQuestion(null)} />` : null}
   </${Ctx.Provider}>`;
-}
-
-/* A render error must not leave a blank page: report it, keep the user's place, offer a reload. */
-export class CrashBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { error: null };
-  }
-  static getDerivedStateFromError(error) {
-    return { error };
-  }
-  componentDidCatch(error) {
-    reportError(error);
-  }
-  render() {
-    if (!this.state.error) return this.props.children;
-    return html`<div class="empty" style=${{ marginTop: '18vh' }}>
-      <h3>Hier ist etwas schiefgelaufen</h3>
-      <p>Der Fehler wurde gemeldet. Ihre gespeicherten Daten sind nicht betroffen.</p>
-      <div style=${{ display: 'flex', gap: 'var(--dv-space-xs)', justifyContent: 'center' }}>
-        <${Btn} kind="primary" onClick=${() => location.reload()}>Neu laden</${Btn}><a class="btn" href=${BASE}>Zur Startseite</a>
-      </div>
-    </div>`;
-  }
 }

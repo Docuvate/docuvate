@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **The administration can run at an address of its own** (`DOCUVATE_ADMIN_ORIGIN`, [docs](./docs/extensions.md)). Without the setting it stays part of the app.
 - **The website is laid out around small firms.** A new page shows the features, with pictures from the app and a list of what is still missing. The menu has four entries: features, marketplace, self-hosting and documentation. The home page shows one invoice in three steps and links to the comparison with DocuWare. The sidebar of the documentation lists all comparisons.
 - **The website has a new page on Docuvate as an alternative to DocuWare for small firms**, in German and English, with a short comparison and what Docuvate cannot do yet. The Docuvate column of the other comparison pages is up to date again.
 - **Structuring by hand starts with the fields.** The ribbon always shows every field of the schema with its value. Choose a field and point at the place, or click a word and choose the field; Docuvate shows what it reads while you draw, warns when the text does not fit the field, and goes on to the next field without a value. Drawn tables get their rows and columns at once, and their lines can be moved with the mouse.

@@ -151,6 +151,19 @@ documents cannot be deleted; the app shows it instead of asking. The API still d
 3 manage, or `null` for everything. The app then hides what would be refused, asks nothing about
 documents that are only seen, and marks restricted folders. The API still decides.
 
+### Administration at its own address
+
+`DOCUVATE_ADMIN_ORIGIN=https://admin.example.com` (API) moves the rights of administrators to that address.
+There a deployment serves an app of its own that passes `/api` on to the same API and keeps the `Host`
+header. At the address of the app administrators then count as members: the area disappears and its API
+routes answer 403. Sign-in, cookies and content policy of the two are separate. Passkeys belong to the
+address of the app and do not work at the other one; a password with a second factor does.
+Without the variable nothing changes, and the administration stays part of the app.
+
+Such an app imports what it needs from `apps/web-next/src/administration.js` and the style sheets from
+`apps/web-next/src/styles.js`; `ADMIN_PAGES` lists the pages of the core. Sections with `scope: 'admin'`
+are the ones an extension adds.
+
 ## Database migrations
 
 Classes in the `migrations` export run after the core migrations, in array order, whenever

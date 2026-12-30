@@ -110,7 +110,8 @@ Each row names where to look.
   administrators can read it.
 - **Administrator routes.** All of them carry `AdminGuard`, which also refuses access tokens; a contract
   test (`admin-route-allowlist.spec.ts`) fails when a route under `/admin` lacks the guard or the list of
-  guarded routes changes without review.
+  guarded routes changes without review. With `DOCUVATE_ADMIN_ORIGIN` these rights hold only at a separate
+  address (`docs/extensions.md`), so a session at the address of the app cannot administer anything.
 - **Cookie attributes.** Not overridden in code, so better-auth's defaults apply (HttpOnly, SameSite=Lax,
   Secure when `BETTER_AUTH_URL` is https). **Unverified in the browser**: the live attributes should be
   checked once with the developer tools.
