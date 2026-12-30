@@ -165,6 +165,10 @@ jobs:
         run: |
           bash scripts/ci/install-typst.sh
           sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils fonts-dejavu-core fonts-noto-cjk
+      - name: Install official e-invoice rules
+        run: |
+          python3 scripts/ci/install-einvoice-rules.py "$RUNNER_TEMP/e-invoice-rules"
+          echo "DOCUVATE_E_INVOICE_RULES=$RUNNER_TEMP/e-invoice-rules" >> "$GITHUB_ENV"
       - name: Worker lint and unit tests
         working-directory: apps/worker
         run: bash scripts/ci/worker-ci.sh

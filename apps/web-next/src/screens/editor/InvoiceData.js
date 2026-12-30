@@ -9,6 +9,7 @@ import {
   checkResult,
   invoiceRows,
   lineCells,
+  officialResult,
   partyLines,
   paymentRows,
   sumRows,
@@ -57,6 +58,34 @@ function Check({ invoice }) {
   </${Section}>`;
 }
 
+function OfficialRules({ invoice }) {
+  const result = officialResult(invoice);
+  if (!result) return null;
+  const { tone, title, findings, more, ruleSets } = result;
+  return html`<${Section} title="Amtliche Prüfregeln">
+    <${Note} tone=${tone === 'ok' ? undefined : tone} icon=${tone === 'ok' ? 'check' : undefined}>${title}</${Note}>
+    ${
+      findings.length
+        ? html`<details class="rules" open=${findings.length <= 3}>
+            <summary>Verstöße und Hinweise ansehen</summary>
+            <ul>
+              ${findings.map(
+                (f, i) =>
+                  html`<li key=${i}>
+                    <b>${f.head}</b>
+                    <span lang="en">${f.message}</span>
+                    ${f.location ? html`<small class="muted">${f.location}</small>` : null}
+                  </li>`
+              )}
+            </ul>
+            ${more > 0 ? html`<p class="muted">${more} weitere sind nicht aufgeführt.</p>` : null}
+          </details>`
+        : null
+    }
+    ${ruleSets.length ? html`<p class="muted">Geprüft mit ${ruleSets.join(', ')}.</p>` : null}
+  </${Section}>`;
+}
+
 /** What the XML of a ZUGFeRD or XRechnung file says, in place of the document's page. */
 export function InvoiceData({ docId, docState }) {
   const [invoice, setInvoice] = useState(null);
@@ -88,6 +117,7 @@ export function InvoiceData({ docId, docState }) {
       <p class="muted">${d.container === 'pdf' ? 'Gelesen aus der XML-Datei, die in der PDF-Datei steckt.' : 'Gelesen aus der XML-Datei. Die Seitenansicht hat Docuvate daraus erstellt.'}</p>
     </header>
     <${Check} invoice=${d} />
+    <${OfficialRules} invoice=${d} />
     <div class="cols">
       <${Party} title="Rechnungssteller" party=${d.seller} />
       <${Party} title="Rechnungsempfänger" party=${d.buyer} />

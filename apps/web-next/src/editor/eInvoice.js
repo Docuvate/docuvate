@@ -125,6 +125,48 @@ export function checkResult({ check, profile, currency }) {
   };
 }
 
+const NOT_CHECKED = {
+  unsupportedProfile:
+    'Für das Profil dieser Rechnung gibt es keine amtlichen Prüfregeln, die Docuvate kennt.',
+  tooLarge: 'Die Rechnung ist für die Prüfung nach den amtlichen Regeln zu groß.',
+  failed: 'Die Prüfung nach den amtlichen Regeln ist fehlgeschlagen.',
+};
+
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** The official rules; null where the page already says why none apply (ZUGFeRD 1.0). */
+export function officialResult({ validation }) {
+  if (!validation)
+    return {
+      tone: null,
+      title:
+        'Diese Rechnung wurde gelesen, bevor Docuvate die amtlichen Regeln geprüft hat. Laden Sie die Datei erneut hoch, um sie zu prüfen.',
+      findings: [],
+      ruleSets: [],
+    };
+  const { status, reason, errors, warnings, findings, ruleSets } = validation;
+  if (status === 'notChecked')
+    return reason === 'outdatedFormat'
+      ? null
+      : { tone: 'warn', title: NOT_CHECKED[reason] ?? NOT_CHECKED.failed, findings: [], ruleSets };
+  const hints = warnings ? ` ${count(warnings, 'Hinweis', 'Hinweise')} der Prüfregeln.` : '';
+  return {
+    tone: status === 'valid' ? 'ok' : 'err',
+    title:
+      (status === 'valid'
+        ? 'Die Rechnung erfüllt die amtlichen Prüfregeln.'
+        : `Die Rechnung verstößt gegen ${count(errors, 'amtliche Prüfregel', 'amtliche Prüfregeln')}.`) +
+      hints,
+    findings: findings.map((f) => ({
+      head: `${f.severity === 'error' ? 'Fehler' : 'Hinweis'} ${f.rule ?? ''}`.trim(),
+      message: f.message,
+      location: f.location,
+    })),
+    more: errors + warnings - findings.length,
+    ruleSets,
+  };
+}
+
 /** From the lines to the amount due; the third entry marks the totals that stand out. */
 export function sumRows(d) {
   const t = d.totals;

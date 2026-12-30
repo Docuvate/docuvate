@@ -1,4 +1,4 @@
-# Third-party notices (ML models and runtimes)
+# Third-party notices (ML models, runtimes and rule sets)
 
 Docuvate Community Edition (SUL-1.0) bundles or downloads the third-party components below. Full license texts for SPDX-identified licenses are available from the [SPDX License List](https://spdx.org/licenses/).
 
@@ -54,13 +54,26 @@ Copyright Google and contributors. Language data is provided by the host or cont
 
 ## Runtimes used to execute models
 
-| Component | License | Role |
-| --- | --- | --- |
-| ONNX Runtime (via fastembed) | MIT | ONNX embedding and reranker inference |
-| sentence-transformers / PyTorch CPU | Apache-2.0 | Embedding fallback backend |
-| PaddlePaddle | Apache-2.0 | PaddleOCR inference |
-| llama.cpp (via Ollama) | MIT | Local LLM inference |
+| Component                           | License    | Role                                  |
+| ----------------------------------- | ---------- | ------------------------------------- |
+| ONNX Runtime (via fastembed)        | MIT        | ONNX embedding and reranker inference |
+| sentence-transformers / PyTorch CPU | Apache-2.0 | Embedding fallback backend            |
+| PaddlePaddle                        | Apache-2.0 | PaddleOCR inference                   |
+| llama.cpp (via Ollama)              | MIT        | Local LLM inference                   |
 
 ## Training-data policy
 
 Community Edition release images do not ship inference weights trained on FUNSD, XFUND, DocVQA, or DocILE for default product paths. The optional Donut DocVQA checkpoint is documented separately and requires the GPU `[donut]` worker extra.
+
+## E-invoice validation
+
+The worker image downloads these at build time (`scripts/ci/install-einvoice-rules.py`, from the [phive](https://github.com/phax/phive-rules) and ph-commons artifacts on Maven Central). The files are used unchanged, except that the installer adds the file names to four imports of the UBL schema. Their licence and notice files are in `/opt/e-invoice-rules/licences` of the image.
+
+| Component                                                                  | License                                                | Role                       |
+| -------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------- |
+| EN 16931 validation artefacts 1.3.16 and 1.3.17 (CEN/TC 434)               | EUPL-1.2                                               | Business rules of the norm |
+| XRechnung Schematron 2.6.0 (KoSIT)                                         | Apache-2.0                                             | German XRechnung rules     |
+| ZUGFeRD / Factur-X 2.5.2 and 2.6 schemas and Schematron (FeRD, FNFE-MPE)   | Published free of charge by AWV e.V. and FNFE          | ZUGFeRD profile rules      |
+| Peppol BIS Billing 3.0 rules 2026.11 (OpenPeppol)                          | Published by OpenPeppol; embeds the EUPL-1.2 CEN rules | Peppol rules               |
+| UBL 2.1 (OASIS), CII D16B (UN/CEFACT), XMLDSig (W3C), XAdES (ETSI) schemas | Terms of the respective publisher                      | XML schema                 |
+| SaxonC-HE (`saxonche`, Saxonica)                                           | MPL-2.0                                                | XSLT 3.0 processor         |

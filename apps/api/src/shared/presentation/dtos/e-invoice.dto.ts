@@ -3,16 +3,20 @@
 import {
   type CheckedEInvoiceDto,
   E_INVOICE_FINDING_CODES,
+  E_INVOICE_NOT_CHECKED_REASONS,
   type EInvoiceAdjustmentDto,
   type EInvoiceCashDiscountDto,
   type EInvoiceCheckDto,
   type EInvoiceFindingCode,
   type EInvoiceFindingDto,
   type EInvoiceLineDto,
+  type EInvoiceNotCheckedReason,
   type EInvoicePartyDto,
   type EInvoicePaymentDto,
+  type EInvoiceRuleFindingDto,
   type EInvoiceTaxDto,
   type EInvoiceTotalsDto,
+  type EInvoiceValidationDto,
 } from '@docuvate/contracts';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -231,6 +235,43 @@ class EInvoiceCheckResponseDto implements EInvoiceCheckDto {
   findings!: EInvoiceFindingResponseDto[];
 }
 
+class EInvoiceRuleFindingResponseDto implements EInvoiceRuleFindingDto {
+  @ApiProperty({ type: String, nullable: true, description: 'Rule id, or XSD for the XML schema.' })
+  rule!: string | null;
+
+  @ApiProperty({ enum: ['error', 'warning'] })
+  severity!: 'error' | 'warning';
+
+  @ApiProperty({ description: 'Wording of the publisher of the rule.' })
+  message!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  location!: string | null;
+}
+
+class EInvoiceValidationResponseDto implements EInvoiceValidationDto {
+  @ApiProperty({ enum: ['valid', 'invalid', 'notChecked'] })
+  status!: 'valid' | 'invalid' | 'notChecked';
+
+  @ApiProperty({ type: String, enum: E_INVOICE_NOT_CHECKED_REASONS, nullable: true })
+  reason!: EInvoiceNotCheckedReason | null;
+
+  @ApiProperty({ type: [String], description: 'Applied rule sets with their versions.' })
+  ruleSets!: string[];
+
+  @ApiProperty()
+  errors!: number;
+
+  @ApiProperty()
+  warnings!: number;
+
+  @ApiProperty({
+    type: [EInvoiceRuleFindingResponseDto],
+    description: 'The first findings only; the counts are complete.',
+  })
+  findings!: EInvoiceRuleFindingResponseDto[];
+}
+
 export class EInvoiceResponseDto implements CheckedEInvoiceDto {
   @ApiProperty({ enum: ['cii', 'ubl'] })
   syntax!: 'cii' | 'ubl';
@@ -326,9 +367,16 @@ export class EInvoiceResponseDto implements CheckedEInvoiceDto {
   @ApiProperty({ type: [String], description: 'Names of files embedded in the XML.' })
   attachments!: string[];
 
+  @ApiPropertyOptional({
+    type: EInvoiceValidationResponseDto,
+    nullable: true,
+    description: 'Official XML schema and Schematron rules, applied when the invoice was read.',
+  })
+  validation?: EInvoiceValidationResponseDto | null;
+
   @ApiProperty({
     type: EInvoiceCheckResponseDto,
-    description: 'Required details and sums; not the full rule set of EN 16931.',
+    description: 'Required details, sums and IBAN, checked on read; in addition to the official rules.',
   })
   check!: EInvoiceCheckResponseDto;
 }

@@ -801,9 +801,26 @@ export type EInvoiceResponseDto = {
      */
     attachments: Array<string>;
     /**
-     * Required details and sums; not the full rule set of EN 16931.
+     * Official XML schema and Schematron rules, applied when the invoice was read.
+     */
+    validation?: EInvoiceValidationResponseDto;
+    /**
+     * Required details, sums and IBAN, checked on read; in addition to the official rules.
      */
     check: EInvoiceCheckResponseDto;
+};
+
+export type EInvoiceRuleFindingResponseDto = {
+    /**
+     * Rule id, or XSD for the XML schema.
+     */
+    rule: string;
+    severity: 'error' | 'warning';
+    /**
+     * Wording of the publisher of the rule.
+     */
+    message: string;
+    location: string;
 };
 
 export type EInvoiceTaxResponseDto = {
@@ -822,6 +839,21 @@ export type EInvoiceTotalsResponseDto = {
     prepaid: string;
     rounding: string;
     due: string;
+};
+
+export type EInvoiceValidationResponseDto = {
+    status: 'valid' | 'invalid' | 'notChecked';
+    reason: 'outdatedFormat' | 'unsupportedProfile' | 'tooLarge' | 'failed';
+    /**
+     * Applied rule sets with their versions.
+     */
+    ruleSets: Array<string>;
+    errors: number;
+    warnings: number;
+    /**
+     * The first findings only; the counts are complete.
+     */
+    findings: Array<EInvoiceRuleFindingResponseDto>;
 };
 
 export type EncoderReindexProgressDto = {

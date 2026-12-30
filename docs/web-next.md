@@ -76,8 +76,15 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - Editor: "Rechnungsdaten" (`screens/editor/InvoiceData.js`) next to original and recognized text.
 - Check: `documents/domain/e-invoice-check.ts` looks for required details and contradictory amounts and
   tells MINIMUM, BASIC WL and ZUGFeRD 1.0 apart. It runs on reading, so nothing is stored.
-- Open: files embedded in the XML are only named, not stored; code lists and other formal rules of EN 16931
-  are not checked; findings show only under "Rechnungsdaten"; PDFs stored before need a new analysis, also those with ZUGFeRD 1.0. The
+- Official rules: `infrastructure/e_invoice/validate.py` runs the XML schema and the compiled Schematron of
+  the guideline the invoice names (`rule_sets.py`) in a child process (SaxonC-HE), when the file is read; the
+  result is stored with the invoice. The rule files are not in the repository:
+  `scripts/ci/install-einvoice-rules.py` fetches them, pinned by checksum (image build and CI; locally set
+  `DOCUVATE_E_INVOICE_RULES`). Updating rules means new versions and checksums there and in `rule_sets.py`:
+  XRechnung follows the KoSIT release (with its CEN version), ZUGFeRD 2.6 applies to invoices dated from
+  04.01.2027, Peppol publishes twice a year. Not validated: ZUGFeRD 1.0, unknown extensions, and invoices
+  over 15 MB of XML or 5,000 lines.
+- Open: files embedded in the XML are only named, not stored; findings show only under "Rechnungsdaten"; PDFs stored before need a new analysis, also those with ZUGFeRD 1.0. The
   website still says "from version 2" (`apps/site`); change it once the worker is rolled out.
 
 ## State (23.12.2026): editor and overview after the first feedback

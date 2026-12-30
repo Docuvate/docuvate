@@ -20682,8 +20682,18 @@
               "type": "string"
             }
           },
+          "validation": {
+            "nullable": true,
+            "description": "Official XML schema and Schematron rules, applied when the invoice was read.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EInvoiceValidationResponseDto"
+              }
+            ]
+          },
           "check": {
-            "description": "Required details and sums; not the full rule set of EN 16931.",
+            "description": "Required details, sums and IBAN, checked on read; in addition to the official rules.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/EInvoiceCheckResponseDto"
@@ -20721,6 +20731,37 @@
           "totals",
           "attachments",
           "check"
+        ]
+      },
+      "EInvoiceRuleFindingResponseDto": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "nullable": true,
+            "description": "Rule id, or XSD for the XML schema."
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Wording of the publisher of the rule."
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "rule",
+          "severity",
+          "message",
+          "location"
         ]
       },
       "EInvoiceTaxResponseDto": {
@@ -20795,6 +20836,57 @@
           "prepaid",
           "rounding",
           "due"
+        ]
+      },
+      "EInvoiceValidationResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "valid",
+              "invalid",
+              "notChecked"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "enum": [
+              "outdatedFormat",
+              "unsupportedProfile",
+              "tooLarge",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "ruleSets": {
+            "description": "Applied rule sets with their versions.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "errors": {
+            "type": "number"
+          },
+          "warnings": {
+            "type": "number"
+          },
+          "findings": {
+            "description": "The first findings only; the counts are complete.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceRuleFindingResponseDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "ruleSets",
+          "errors",
+          "warnings",
+          "findings"
         ]
       },
       "EncoderReindexProgressDto": {

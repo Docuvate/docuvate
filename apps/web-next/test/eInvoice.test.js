@@ -7,6 +7,7 @@ import {
   checkResult,
   invoiceRows,
   lineCells,
+  officialResult,
   paymentRows,
   sumRows,
 } from '../src/editor/eInvoice.js';
@@ -138,4 +139,43 @@ test('the check says what is wrong and what a person has to judge', () => {
   });
   const minimum = { ...invoice, profile: 'MINIMUM', check: { format: 'incomplete', findings: [] } };
   assert.match(checkResult(minimum).format, /Profil MINIMUM gilt umsatzsteuerlich nicht/);
+});
+
+test('the official rules are summed up and listed', () => {
+  const result = officialResult({
+    validation: {
+      status: 'invalid',
+      reason: null,
+      ruleSets: ['XML-Schema', 'EN 16931 1.3.17'],
+      errors: 1,
+      warnings: 1,
+      findings: [
+        { rule: 'BR-CO-15', severity: 'error', message: 'Totals differ.', location: 'Invoice' },
+      ],
+    },
+  });
+  assert.equal(result.tone, 'err');
+  assert.equal(
+    result.title,
+    'Die Rechnung verstößt gegen 1 amtliche Prüfregel. 1 Hinweis der Prüfregeln.'
+  );
+  assert.equal(result.findings[0].head, 'Fehler BR-CO-15');
+  assert.equal(result.more, 1);
+});
+
+test('says why the official rules did not run', () => {
+  const notChecked = (reason) =>
+    officialResult({
+      validation: {
+        status: 'notChecked',
+        reason,
+        ruleSets: [],
+        errors: 0,
+        warnings: 0,
+        findings: [],
+      },
+    });
+  assert.equal(notChecked('outdatedFormat'), null);
+  assert.equal(notChecked('tooLarge').tone, 'warn');
+  assert.match(officialResult({}).title, /erneut hoch/);
 });

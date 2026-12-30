@@ -1629,6 +1629,21 @@ form.srow > :last-child .select {
   margin: var(--dv-space-2xs) 0 0;
   padding-left: var(--dv-space-md);
 }
+.invoice .rules summary {
+  cursor: pointer;
+}
+.invoice .rules ul {
+  display: grid;
+  gap: var(--dv-space-xs);
+  margin: var(--dv-space-xs) 0;
+  padding-left: var(--dv-space-md);
+}
+.invoice .rules li {
+  overflow-wrap: anywhere;
+}
+.invoice .rules li span {
+  display: block;
+}
 .invoice h4 {
   margin-bottom: var(--dv-space-xs);
 }

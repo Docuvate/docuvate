@@ -86,8 +86,15 @@ export const sitePublicOpenApiMetadata = {
       'Betrag, der sich aus den anderen Beträgen der Rechnung ergibt.',
     'VAT id of the representative of a foreign seller.':
       'USt-IdNr. des Fiskalvertreters eines ausländischen Rechnungsstellers.',
-    'Required details and sums; not the full rule set of EN 16931.':
-      'Pflichtangaben und Summen, nicht das vollständige Regelwerk der EN 16931.',
+    'Required details, sums and IBAN, checked on read; in addition to the official rules.':
+      'Pflichtangaben, Summen und IBAN, beim Abruf geprüft; zusätzlich zu den amtlichen Regeln.',
+    'Official XML schema and Schematron rules, applied when the invoice was read.':
+      'Amtliche XML-Schema- und Schematron-Regeln, beim Einlesen der Rechnung angewendet.',
+    'Applied rule sets with their versions.': 'Angewendete Regelwerke mit ihrer Version.',
+    'The first findings only; the counts are complete.':
+      'Nur die ersten Funde; die Zahlen sind vollständig.',
+    'Rule id, or XSD for the XML schema.': 'Kennung der Regel oder XSD für das XML-Schema.',
+    'Wording of the publisher of the rule.': 'Wortlaut des Herausgebers der Regel.',
     'Opaque keyset cursor from a previous response': 'Cursor aus einer vorherigen Antwort',
     'JSON array of { fieldKey, valueText } recognized field filters (AND).':
       'JSON-Array aus { fieldKey, valueText }, alle Filter müssen zutreffen.',
