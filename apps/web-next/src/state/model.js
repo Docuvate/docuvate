@@ -114,13 +114,34 @@ export function within(S, id) {
 const [EDIT, MANAGE] = [2, 3];
 /** Without `S.rights` everyone works with everything (see extensions.js). */
 const levelIn = (S, id) => (S.rights ? (S.rights.folders[id]?.level ?? 0) : MANAGE);
+/** What somebody may do at all, such as `documents.create`, wherever it is. */
+export const can = (S, right) => !S.rights?.may || S.rights.may.includes(right);
 /** Change what is in a folder; the top level (null) is open to everyone. */
 export const mayFill = (S, id) => id === null || levelIn(S, id) >= EDIT;
-/** Rename, move and delete a folder. */
-export const mayManage = (S, id) => levelIn(S, id) >= MANAGE;
+/** Rename, move (`folders.edit`) or delete (`folders.delete`) a folder. */
+export const mayManage = (S, id, right = 'folders.edit') =>
+  can(S, right) && levelIn(S, id) >= MANAGE;
+/** Make a folder in this one. The top level (null) has a level of its own. */
+export const mayAddFolder = (S, id) =>
+  can(S, 'folders.create') && (id === null ? (S.rights?.top ?? MANAGE) >= EDIT : mayFill(S, id));
+/** The set-up makes schemas, labels and folders on the top level. */
+export const maySetUp = (S) =>
+  can(S, 'schemas.create') && can(S, 'labels.create') && mayAddFolder(S, null);
 /** Change a document. One in no folder is only seen by people who may change it. */
-export const mayEdit = (S, d) =>
-  d.folder === 'all' || (S.rights?.documents[d.id] ?? 0) >= EDIT || mayFill(S, d.folder);
+export const mayEdit = (S, d, right = 'documents.edit') =>
+  can(S, right) &&
+  (d.folder === 'all' || (S.rights?.documents[d.id] ?? 0) >= EDIT || mayFill(S, d.folder));
+/** The rights that open a page of the menu; any one is enough. */
+const PAGE_RIGHTS = {
+  automations: ['automations.read'],
+  agents: ['agents.read'],
+  schemas: ['schemas.read'],
+  labels: ['labels.read'],
+  connectors: ['connectors.read'],
+  marketplace: ['schemas.create', 'labels.create', 'automations.create'],
+};
+export const canOpen = (S, page) =>
+  !PAGE_RIGHTS[page] || PAGE_RIGHTS[page].some((right) => can(S, right));
 /** Folders a document can be put into. */
 export const targets = (S) => folderTree(S).filter((f) => mayFill(S, f.id));
 

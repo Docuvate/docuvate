@@ -13,7 +13,7 @@ import { BASE, Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { folderPath, folderTree, isRead, within } from '../state/model.js';
+import { can, folderPath, folderTree, isRead, within } from '../state/model.js';
 import { taskPath } from './tasks.js';
 
 const CRUMB = { t: 'Agenten', href: BASE + 'agents' };
@@ -116,7 +116,7 @@ export function Agents() {
   const { S, A } = useApp();
   const [open, setOpen] = useState(false);
   const full = S.agents.length >= AGENT_LIMITS.perOwner;
-  return html`<${Page} cls="mid" crumbs=${[{ t: 'Agenten' }]}><div data-tour="agents"><${Head} title="Agenten" text="Agenten übernehmen Arbeit, die mehrere Schritte braucht. Sie laufen auf Ihrem Rechner oder Server und arbeiten über MCP mit Docuvate."><${Btn} kind="primary" icon="plus" disabled=${full} title=${full ? `Mehr als ${AGENT_LIMITS.perOwner} Agenten sind nicht möglich.` : ''} onClick=${() => setOpen(true)}>Agent verbinden</${Btn}></${Head}></div>
+  return html`<${Page} cls="mid" crumbs=${[{ t: 'Agenten' }]}><div data-tour="agents"><${Head} title="Agenten" text="Agenten übernehmen Arbeit, die mehrere Schritte braucht. Sie laufen auf Ihrem Rechner oder Server und arbeiten über MCP mit Docuvate.">${can(S, 'agents.create') ? html`<${Btn} kind="primary" icon="plus" disabled=${full} title=${full ? `Mehr als ${AGENT_LIMITS.perOwner} Agenten sind nicht möglich.` : ''} onClick=${() => setOpen(true)}>Agent verbinden</${Btn}>` : null}</${Head}></div>
     ${
       S.agents.length
         ? html`<div class="rows box0 tight">
@@ -130,6 +130,7 @@ export function Agents() {
                     ${a.lastUsedAt ? 'zuletzt aktiv am ' + new Date(a.lastUsedAt).toLocaleDateString('de-DE') : 'noch nicht verbunden'}</small
                   ></a
                 >${n ? html`<${Badge} tone="warn">${plural(n, 'Aufgabe', 'Aufgaben')}</${Badge}>` : null}<${Switch}
+                  disabled=${!can(S, 'agents.edit')}
                   on=${a.enabled}
                   set=${(enabled) => A.saveAgent(a.id, { enabled }, enabled ? `„${a.name}“ arbeitet wieder.` : `„${a.name}“ pausiert.`)}
                   label=${a.name}
@@ -154,6 +155,7 @@ const JOB = {
 export function Agent({ id }) {
   const { S, A } = useApp();
   const a = S.agents.find((x) => x.id === id);
+  const may = can(S, 'agents.edit');
   const [jobs, setJobs] = useState(null);
   const [doc, setDoc] = useState('');
   const [order, setOrder] = useState('');
@@ -209,22 +211,26 @@ export function Agent({ id }) {
     A.saveAgent(id, { name: renaming.trim() });
     setRenaming(null);
   };
-  return html`<${Page} cls="mid" crumbs=${[CRUMB, { t: a.name }]}><header class="head au-h"><span class="ic big-i"><${Icon} n="sparkles" s=${22} /></span><div><h1>${a.name}</h1><p>Eigener Agent, verbunden über MCP.</p></div><div class="acts"><label class="lab"><${Switch} on=${a.enabled} set=${(enabled) => A.saveAgent(id, { enabled }, enabled ? `„${a.name}“ arbeitet wieder.` : `„${a.name}“ pausiert.`)} label=${a.name + ' an oder aus'} />${a.enabled ? 'An' : 'Aus'}</label><${Menu} label="Weitere Aktionen" items=${[
-    { t: 'Umbenennen', icon: 'pencil', run: () => setRenaming(a.name) },
-    { t: 'Entfernen …', icon: 'trash-2', red: true, run: remove },
+  return html`<${Page} cls="mid" crumbs=${[CRUMB, { t: a.name }]}><header class="head au-h"><span class="ic big-i"><${Icon} n="sparkles" s=${22} /></span><div><h1>${a.name}</h1><p>Eigener Agent, verbunden über MCP.</p></div><div class="acts"><label class="lab"><${Switch} disabled=${!may} on=${a.enabled} set=${(enabled) => A.saveAgent(id, { enabled }, enabled ? `„${a.name}“ arbeitet wieder.` : `„${a.name}“ pausiert.`)} label=${a.name + ' an oder aus'} />${a.enabled ? 'An' : 'Aus'}</label><${Menu} label="Weitere Aktionen" items=${[
+    may && { t: 'Umbenennen', icon: 'pencil', run: () => setRenaming(a.name) },
+    can(S, 'agents.delete') && { t: 'Entfernen …', icon: 'trash-2', red: true, run: remove },
   ]} /></div></header>
     ${waiting.length ? html`<${Note} tone="warn" icon="circle-help" acts=${html`<${Btn} kind="primary" onClick=${() => nav(taskPath(waiting[0]))}>Prüfen</${Btn}>`}><b>${plural(waiting.length, 'Ergebnis wartet', 'Ergebnisse warten')} auf Ihre Freigabe.</b> ${waiting[0].sub}</${Note}>` : null}
-    <h2 class="sec">Auftrag geben</h2><section class="box order"><${Select} aria-label="Dokument" disabled=${!a.enabled} value=${doc} set=${setDoc} options=${[['', 'Ohne bestimmtes Dokument'], ...allowed.map((d) => [d.id, d.title])]} /><input aria-label="Auftrag" aria-invalid=${!!error} disabled=${!a.enabled} maxLength=${AGENT_LIMITS.orderMax} placeholder="Was soll der Agent tun?" value=${order} onChange=${(
-      e
-    ) => {
-      setOrder(e.target.value);
-      setError(null);
-    }} onKeyDown=${(e) => e.key === 'Enter' && send()} /><${Btn} kind="primary" icon="send" disabled=${!a.enabled} onClick=${send}>Beauftragen</${Btn}>${error ? html`<small class="err" role="alert">${error}</small>` : null}</section>
-    <h2 class="sec">Rechte</h2><${Rights} value=${a.rights} set=${(rights) => A.saveAgent(id, { rights })} />
-    <div class="rows box0 mt"><div class="row"><div><b>Zugriff auf</b><small>Andere Dokumente sieht der Agent nicht.</small></div><div class="p-v"><${Scope} value=${scopeValue(a)} set=${(v) => A.saveAgent(id, scopePatch(v))} /></div></div>
+    ${
+      may
+        ? html`<h2 class="sec">Auftrag geben</h2><section class="box order"><${Select} aria-label="Dokument" disabled=${!a.enabled} value=${doc} set=${setDoc} options=${[['', 'Ohne bestimmtes Dokument'], ...allowed.map((d) => [d.id, d.title])]} /><input aria-label="Auftrag" aria-invalid=${!!error} disabled=${!a.enabled} maxLength=${AGENT_LIMITS.orderMax} placeholder="Was soll der Agent tun?" value=${order} onChange=${(
+            e
+          ) => {
+            setOrder(e.target.value);
+            setError(null);
+          }} onKeyDown=${(e) => e.key === 'Enter' && send()} /><${Btn} kind="primary" icon="send" disabled=${!a.enabled} onClick=${send}>Beauftragen</${Btn}>${error ? html`<small class="err" role="alert">${error}</small>` : null}</section>`
+        : null
+    }
+    <h2 class="sec">Rechte</h2><fieldset class="plain" disabled=${!may}><${Rights} value=${a.rights} set=${(rights) => A.saveAgent(id, { rights })} /></fieldset>
+    <div class="rows box0 mt"><div class="row"><div><b>Zugriff auf</b><small>Andere Dokumente sieht der Agent nicht.</small></div><fieldset class="p-v plain" disabled=${!may}><${Scope} value=${scopeValue(a)} set=${(v) => A.saveAgent(id, scopePatch(v))} /></fieldset></div>
       <div class="row"><div><b>Verbindung</b><small>Schlüssel beginnt mit ${a.tokenPrefix} · ${a.lastUsedAt ? 'zuletzt aktiv am ' + new Date(a.lastUsedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : 'noch nicht verbunden'}</small></div><${Btn} icon="copy" onClick=${() => A.copy(address(), 'Adresse')}>Adresse</${Btn}></div>
-      <div class="row"><div><b>Beauftragt von</b><small>${users.length ? users.map((x) => x.name).join(', ') : 'Noch keiner Automation'}</small></div><${Btn} onClick=${() => nav('automations/new')}>Automation bauen</${Btn}></div></div>
-    <p class="soft foot-p">Schlüssel verloren? Entfernen Sie den Agenten und verbinden Sie ihn neu.</p>
+      <div class="row"><div><b>Beauftragt von</b><small>${users.length ? users.map((x) => x.name).join(', ') : 'Noch keiner Automation'}</small></div>${can(S, 'automations.create') ? html`<${Btn} onClick=${() => nav('automations/new')}>Automation bauen</${Btn}>` : null}</div></div>
+    <p class="soft foot-p" hidden=${!may}>Schlüssel verloren? Entfernen Sie den Agenten und verbinden Sie ihn neu.</p>
     <h2 class="sec">Verlauf</h2>${
       jobs?.length
         ? html`<div class="rows box0">

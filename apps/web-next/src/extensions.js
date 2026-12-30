@@ -8,8 +8,9 @@
  *     as tabs of a schema; their ctx also has `documentId` or `schemaId`, for a document in `available` too
  *   folderSections?: the same with an `icon`, each as an entry in the menu of a folder that opens a
  *     dialog; their ctx also has `folderId` and `close()`
- *   rights?: (ctx) => Promise<{ folders: { id: { level, restricted } }, documents: { id: level } } | null>:
- *     what this person may do, 1 see, 2 edit, 3 manage; null: everything (see state/model.js)
+ *   rights?: (ctx) => Promise<{ folders: { id: { level, restricted } }, documents: { id: level }, may?, top? } | null>:
+ *     what this person may do, 1 see, 2 edit, 3 manage; null: everything. `may` lists what they may do at all,
+ *     such as 'documents.create' (null: everything), `top` their level where no folder is, new top folders need 2 (see state/model.js)
  *   beforeDelete?: (documentIds, ctx) => Promise<string | null>: why they cannot be deleted right now
  *   refused?: (error, ctx) => void: the API answered 402, `error.key` says why
  *   connectorNotice?: (ctx) => Promise<{ text, action, open(), locked } | null>: shown on the page of the

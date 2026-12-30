@@ -15,6 +15,8 @@ import {
   docStatus,
   folderPath,
   isRead,
+  can,
+  mayAddFolder,
   mayEdit,
   mayFill,
   mayManage,
@@ -77,7 +79,7 @@ export function Folders({ id }) {
     );
   };
   const drop = (target, key) => ({
-    ...(mayFill(S, target) ? dropOn(target, key) : null),
+    ...(can(S, 'documents.edit') && mayFill(S, target) ? dropOn(target, key) : null),
   });
   const dropOn = (target, key) => ({
     onDragOver: (e) => {
@@ -170,7 +172,7 @@ export function Folders({ id }) {
                   icon: section.icon,
                   run: () => setSettings({ section, folder: x }),
                 })),
-                mayManage(S, x.id) && {
+                mayManage(S, x.id, 'folders.delete') && {
                   t: 'Löschen …',
                   icon: 'trash-2',
                   red: true,
@@ -210,13 +212,13 @@ export function Folders({ id }) {
       <header>
         ${i ? html`<${IconBtn} n="arrow-left" s=${16} class="co-back" label="Eine Ebene zurück" onClick=${() => open(columns[i - 1])} />` : null}
         <h2>${title}</h2>
-        ${i < MAX_DEPTH && mayFill(S, f?.id ?? null) ? html`<${IconBtn} n="folder-plus" s=${16} label=${f ? `Neuer Ordner in „${f.name}“` : 'Neuer Ordner'} onClick=${() => setEdit({ parentId: f?.id ?? null })} />` : null}
+        ${i < MAX_DEPTH && mayAddFolder(S, f?.id ?? null) ? html`<${IconBtn} n="folder-plus" s=${16} label=${f ? `Neuer Ordner in „${f.name}“` : 'Neuer Ordner'} onClick=${() => setEdit({ parentId: f?.id ?? null })} />` : null}
       </header>
       ${subs.length + docs.length > 10 ? html`<input type="search" aria-label=${`In „${title}“ suchen`} placeholder="Suchen" value=${search[key] ?? ''} onChange=${(e) => setSearch({ ...search, [key]: e.target.value })} />` : null}
       <div class="co-l">
         ${edit && !edit.id && edit.parentId === (f?.id ?? null) ? html`<${InlineName} label="Name des Ordners" save=${(v) => A.saveFolder(null, v, f?.id ?? null)} close=${() => setEdit(null)} />` : null}
         ${subs.filter(fits).map(folderRow)}${docs.filter(fits).slice(0, 300).map(docRow)}
-        ${!subs.length && !docs.length && !edit ? html`<p class="soft co-0">${mayFill(S, f?.id ?? null) ? 'Leer. Ziehen Sie Dokumente hierher.' : 'Leer.'}</p>` : null}${needle && ![...subs, ...docs].some(fits) ? html`<p class="soft co-0">Keine Treffer.</p>` : null}
+        ${!subs.length && !docs.length && !edit ? html`<p class="soft co-0">${can(S, 'documents.edit') && mayFill(S, f?.id ?? null) ? 'Leer. Ziehen Sie Dokumente hierher.' : 'Leer.'}</p>` : null}${needle && ![...subs, ...docs].some(fits) ? html`<p class="soft co-0">Keine Treffer.</p>` : null}
       </div>
       <footer class="num">
         ${[subs.length && plural(subs.length, 'Ordner', 'Ordner'), plural(docs.length, 'Dokument', 'Dokumente')].filter(Boolean).join(' · ')}

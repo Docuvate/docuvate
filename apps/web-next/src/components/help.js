@@ -9,6 +9,7 @@ import { declineOffer, loadOffer } from '../api/setup.js';
 import { Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
+import { maySetUp } from '../state/model.js';
 import { adopted, unsorted } from '../state/setup.js';
 import { hintAfterTour, tourOffer, tourSteps } from '../state/tour.js';
 import { Btn, IconBtn } from './kit.js';
@@ -170,6 +171,7 @@ export function Help({ toast, onCloseToast }) {
   // Asked again when documents have been read or sorted, or schemas have come or gone.
   const waiting = [...unsorted(S.docs).map((d) => d.id), ...have].sort().join();
   useEffect(() => {
+    if (!maySetUp(S)) return undefined;
     let current = true;
     loadOffer(S.user.id, have)
       .then((found) => current && setNote(found))
@@ -275,7 +277,7 @@ export function Help({ toast, onCloseToast }) {
               <h2>${title}</h2>
               <p>${text}</p>
               <div class="picks">
-                <${Choice} icon="wand-sparkles" label="Schnelleinrichtung" text="Liest Ihre Dokumente und schlägt eine passende Einrichtung vor." onClick=${() => openSetup()} />
+                ${maySetUp(S) ? html`<${Choice} icon="wand-sparkles" label="Schnelleinrichtung" text="Liest Ihre Dokumente und schlägt eine passende Einrichtung vor." onClick=${() => openSetup()} />` : null}
                 <${Choice} icon="route" label="Tour" text="Zeigt Ihnen die wichtigsten Bereiche der App." onClick=${start} />
               </div>
               <div class="talk-b">
