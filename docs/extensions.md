@@ -71,6 +71,10 @@ module gets by injection and configures in `onModuleInit`:
   and those settings, so row-level security can narrow the data further; `app.writes` is `on` for
   requests that change something. Outside a request use `runWithDatabaseSession(session, run)`.
   Automations run as the person who last changed or switched them on.
+  Without `database`, a request runs with `app.tenant_id` set to the scope, and `documents`, `folders`,
+  `tags` and what belongs to a document show only that tenant's rows. Routes with `AdminGuard`, service
+  keys and background work see all of them. For the role `docuvate_rls_enforcer` an extension brings its
+  own policies for `documents` and `folders`; without them it sees none.
 - `addInvitationAcceptedHook(({ client, invitationId, userId }) => ...)` runs inside the
   transaction that creates the user from an invitation; throw to roll it back.
 

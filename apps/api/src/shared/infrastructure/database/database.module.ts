@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import pg from 'pg';
 
 import { PgDocumentRepository } from '../../../modules/documents/infrastructure/pg-document.repository.js';
 import { PostgresSearchAdapter } from '../../../modules/documents/infrastructure/postgres-search.adapter.js';
@@ -50,6 +51,7 @@ const typeOrmRootImports =
     : [
         TypeOrmModule.forRoot({
           ...buildTypeOrmOptions(),
+          driver: { ...pg, Pool: SessionPool },
           autoLoadEntities: false,
         }),
       ];

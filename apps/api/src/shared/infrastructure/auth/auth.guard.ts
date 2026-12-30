@@ -49,6 +49,8 @@ export type AuthenticatedRequest = FastifyRequest & {
   authSubject?: AuthorizationSubject;
   /** How the database limits this person, if an extension does so. */
   databaseSession?: DatabaseSession;
+  /** Set for administrators' routes and services: their queries are not limited to one tenant. */
+  instanceWide?: boolean;
   /** Set when the caller authenticated with a personal access token. */
   tokenScope?: PersonalAccessTokenScope;
   /** Set when that token is the key of an agent. */
@@ -127,6 +129,7 @@ export class AuthGuard implements CanActivate {
         user: inScope(service.sessionUser, scope),
         session: { id: `service:${service.subject.id}`, token: 'service' },
       };
+      req.instanceWide = true;
       req.authSubject = { ...service.subject, dataOwnerId: req.authSession.user.id };
       return true;
     }
