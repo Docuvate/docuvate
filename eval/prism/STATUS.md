@@ -5,7 +5,7 @@ CLI, parity tests against the research feature code. Design: `docs/adr/025-ml-pi
 
 Open, in order:
 
-0. The hosted edition's model arena (docuvate-ee) measures models on confirmed values. It informs
+0. The Enterprise Edition's model arena measures models on confirmed values. It informs
    the release decision; it does not replace the validation set below.
 1. Fresh group-disjoint validation data with a verified licence; train and run `benchmark.py`.
 2. Measure ARM64 and a 2 vCPU / 4 GiB host.

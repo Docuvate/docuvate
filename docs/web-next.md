@@ -2,15 +2,14 @@
 
 Decision (Thomas, 15.12.2026): rebuild the web app from scratch as the "Docuvate Next" prototype
 (claude.ai artifact YZaw7QA887W4aP2pYy4jpT), 1:1, with the Docuvate logo and mascots. Only the web
-app is rebuilt; API, worker/ML, database, auth and tenant isolation stay. app.docuvate.de switches
-when the prototype is implemented. The previous app (`apps/web`, `/classic/`) was removed on 23.12.2026.
+app is rebuilt; API, worker/ML, database, auth and tenant isolation stay. The previous app (`apps/web`, `/classic/`) was removed on 23.12.2026.
 
-## State (22.12.2026): second beta phase
+## State (22.12.2026)
 
 web-next owns `/` with path routes (`/documents`, `/doc/<id>`, `/settings/<area>`; old `#` links are
 converted on load, `/inbox`, `/review` and `/duplicates` lead to `/tasks`). Addresses of the
 previous app redirect here; nginx routing lives in `apps/web-next/nginx-routes.conf`, included by every server
-config (image, Helm, Kustomize, homelab ConfigMap).
+config (image, Helm, Kustomize).
 
 Two goals decide what the app shows first: a person's documents are represented correctly, and
 automations and agents take over recurring work.
@@ -49,7 +48,7 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - Ready-made automations come from the marketplace API. A copy belongs to the workspace and remembers its
   template and version (`automations.catalog_id`); a newer version can be taken over, values stay.
   Publishing own ones in the marketplace needs an API.
-- Docuvate's own agents need a language model and therefore belong to the hosted edition, not here.
+- Docuvate's own agents need a language model and therefore do not belong here.
 - Recognition quality after this change was only tried with a stand-in for the embedding model;
   repeat the check on a machine that can download the real one.
 

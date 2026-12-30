@@ -6,7 +6,7 @@ Accepted (2026-10-09). No longer applies to Community Edition: document chat was
 
 ## Context
 
-Document chat was slow on CPU (thinking tokens, re-embedding per question) and answers were not reliably grounded. Operators target **k3s on Hetzner CAX (ARM64)** with **CPU-only** inference.
+Document chat was slow on CPU (thinking tokens, re-embedding per question) and answers were not reliably grounded. Operators target small **ARM64** servers with **CPU-only** inference.
 
 ## Decision
 

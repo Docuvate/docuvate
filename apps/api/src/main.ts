@@ -109,7 +109,7 @@ async function bootstrap(): Promise<void> {
   const publicFormOrigins = parsePublicFormOrigins(process.env['DOCUVATE_PUBLIC_FORM_ORIGINS']);
   app.enableCors({
     delegator: (req, callback) => {
-      // Public forms (for example the waitlist on the marketing site) may be posted from listed
+      // Public forms (for example on a website next to the app) may be posted from listed
       // origins, without cookies. Everything else only answers the web app's origin.
       const origin = req.headers.origin;
       if (isPublicFormPath(req.url) && origin && publicFormOrigins.has(origin)) {
