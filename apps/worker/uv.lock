@@ -743,7 +743,7 @@ requires-dist = [
     { name = "setuptools", specifier = ">=84.1.0" },
     { name = "striprtf", specifier = ">=0.0.26" },
     { name = "testcontainers", marker = "extra == 'dev'", specifier = ">=4.9.0" },
-    { name = "tokenizers", specifier = ">=0.20.0" },
+    { name = "tokenizers", specifier = ">=0.20.0,<1" },
     { name = "torch", marker = "extra == 'donut'", specifier = ">=2.2.0" },
     { name = "transformers", marker = "extra == 'donut'", specifier = ">=4.44.0" },
     { name = "types-psutil", marker = "extra == 'dev'", specifier = ">=6.0.0" },
