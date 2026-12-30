@@ -20,8 +20,9 @@
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
  *     `close()` to go on to the app and `signOut()`
  * `ctx` is { api, toast, user, errorText }; sections also get `ask`, `refresh()` for the open tasks and the app's fields
- * as elements: `select(props)`, `number(props)` and `toggle(props)` (props as in components/select.js,
- * components/numberField.js and `Switch` in components/kit.js). Sections draw into their own container, so an extension needs no
+ * as elements: `select(props)`, `number(props)`, `toggle(props)` and `date(props)` (props as in components/select.js,
+ * components/numberField.js, `Switch` in components/kit.js and components/dateField.js, where `date` reports through
+ * `commit`). Sections draw into their own container, so an extension needs no
  * access to this app's React. */
 const BASE = import.meta.env?.BASE_URL ?? '/';
 

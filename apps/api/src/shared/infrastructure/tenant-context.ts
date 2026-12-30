@@ -13,6 +13,7 @@ import { Observable } from 'rxjs';
 import {
   type DatabaseSession,
   runWithDatabaseSession,
+  tenantSession,
 } from './database/request-database-session.js';
 
 /**
@@ -55,6 +56,7 @@ interface ScopedRequest {
   authSession?: { user?: { id?: string } };
   authSubject?: { tenantId?: string };
   databaseSession?: DatabaseSession;
+  instanceWide?: boolean;
 }
 
 const READING = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -68,7 +70,7 @@ export function withWrites(session: DatabaseSession, writes: boolean): DatabaseS
 }
 
 function observeInDatabaseSession<T>(
-  session: DatabaseSession,
+  session: DatabaseSession | null,
   source: () => Observable<T>
 ): Observable<T> {
   return new Observable<T>((subscriber) =>
@@ -81,20 +83,24 @@ function observeInDatabaseSession<T>(
   );
 }
 
+/** What the database shows to a request; null shows everything. */
+function databaseSessionOf(req: ScopedRequest): DatabaseSession | null {
+  if (req.databaseSession) {
+    return withWrites(req.databaseSession, !READING.has(req.method?.toUpperCase() ?? ''));
+  }
+  // Administration and other services of the installation work across tenants.
+  const id = req.instanceWide ? undefined : req.authSession?.user?.id;
+  return id ? tenantSession(id) : null;
+}
+
 /** Runs each authenticated request inside its tenant and database context (after the auth guard). */
 @Injectable()
 export class TenantContextInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = context.switchToHttp().getRequest<ScopedRequest>();
     const tenantId = tenantOfRequest(req);
-    const { databaseSession } = req;
-    const handle = databaseSession
-      ? () =>
-          observeInDatabaseSession(
-            withWrites(databaseSession, !READING.has(req.method?.toUpperCase() ?? '')),
-            () => next.handle()
-          )
-      : () => next.handle();
+    const session = databaseSessionOf(req);
+    const handle = () => observeInDatabaseSession(session, () => next.handle());
     return tenantId ? observeInTenant(tenantId, handle) : handle();
   }
 }

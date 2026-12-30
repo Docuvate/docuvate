@@ -6,7 +6,10 @@ import {
   AuthExtensionHooks,
   type SessionScope,
 } from '../../../shared/infrastructure/auth/auth-extension-hooks.js';
-import { runWithDatabaseSession } from '../../../shared/infrastructure/database/request-database-session.js';
+import {
+  runWithDatabaseSession,
+  tenantSession,
+} from '../../../shared/infrastructure/database/request-database-session.js';
 import { withWrites } from '../../../shared/infrastructure/tenant-context.js';
 import { InstallationMembershipService } from '../../auth/infrastructure/installation-membership.service.js';
 
@@ -34,7 +37,9 @@ export class PersonScopeResolver {
   ): Promise<T | null> {
     const scope = await this.scopeOf(personId);
     if (!scope) return null;
-    const session = scope.database ? withWrites(scope.database, options.writes) : null;
+    const session = scope.database
+      ? withWrites(scope.database, options.writes)
+      : tenantSession(scope.scopeId);
     return runWithDatabaseSession(session, () => run(scope.scopeId));
   }
 
