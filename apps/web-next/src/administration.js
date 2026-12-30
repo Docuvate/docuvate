@@ -43,7 +43,7 @@ export function MailProviders() {
   return apps.map(
     (app) =>
       html`<section key=${app.provider}>
-        <h2>${PROVIDER[app.provider]}</h2>
+        <h2 style=${{ fontSize: 'var(--dv-font-size-md)' }}>${PROVIDER[app.provider]}</h2>
         <p class="muted">
           ${app.configured ? 'Eingerichtet. Neue Zugangsdaten ersetzen die bisherigen.' : 'Noch nicht eingerichtet.'}
         </p>
