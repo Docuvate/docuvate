@@ -40,7 +40,7 @@ export function sortPlan(rows, docs) {
     for (const r of ticked)
       if (r.choice.startsWith(prefix)) {
         const id = r.choice.slice(prefix.length);
-        const entry = found.get(id) ?? { id, label: r.kind?.name, documentIds: [] };
+        const entry = found.get(id) ?? { id, documentIds: [] };
         entry.documentIds.push(r.id);
         found.set(id, entry);
       }

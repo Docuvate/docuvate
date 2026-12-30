@@ -66,7 +66,7 @@ export async function applySetup(choice, set, market, made) {
   made.tags = labels.map((t) => t.id).filter((id) => !made.before.has(id));
   const taken = schemas.items.map((s) => s.name);
   for (const { id, label, documentIds } of choice.schemas) {
-    const known = schemas.items.find((s) => s.catalog?.id === id);
+    const known = schemas.items.find((s) => s.catalog?.id === id || s.id === id);
     const tagId = labels[choice.labels.indexOf(label)].id;
     if (known) {
       await assign(documentIds, labelOf(known) ?? tagId, made);
@@ -96,8 +96,13 @@ export async function sortDocuments({ schemas, kinds, file }, have, made) {
   for (const { id, documentIds } of schemas)
     await assign(documentIds, labelOf(have.find((s) => s.id === id).api), made);
   if (kinds.length) {
-    const labels = kinds.map((k) => k.label);
-    await applySetup({ schemas: kinds, labels, folders: [] }, null, await loadMarketplace(), made);
+    const market = await loadMarketplace();
+    const named = kinds.map((k) => ({
+      ...k,
+      label: market.schemas.find((x) => x.id === k.id).name,
+    }));
+    const choice = { schemas: named, labels: named.map((k) => k.label), folders: [] };
+    await applySetup(choice, null, market, made);
   }
   for (const [doc, inbox] of file) {
     await Api.removeLabel(doc, inbox);

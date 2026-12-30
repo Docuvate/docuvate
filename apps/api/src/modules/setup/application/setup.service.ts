@@ -12,7 +12,7 @@ import {
 import { findNearDuplicateTag } from '../../../shared/domain/tag-name-uniqueness.js';
 import { guessKind, place, recognize } from '../domain/kinds.js';
 import { adoptedKinds, propose, worthOffering } from '../domain/proposal.js';
-import { type SortExample, suggest } from '../domain/sorting.js';
+import { type SortExample, type SortSchema, suggest } from '../domain/sorting.js';
 import { PgSetupRepository } from '../infrastructure/pg-setup.repository.js';
 
 @Injectable()
@@ -27,7 +27,7 @@ export class SetupService {
     // The embedding repository does not check the owner, so only own documents may reach it.
     const ids = await this.documents.ownReady(tenantId, documentIds);
     const adopted = adoptedKinds(await this.documents.adoptedSchemas(tenantId));
-    return propose(await this.recognizeAll(ids), adopted);
+    return propose(await this.recognizeAll(tenantId, ids, adopted), adopted);
   }
 
   /**
@@ -39,7 +39,11 @@ export class SetupService {
     if (!documents.length) return null;
     const adopted = adoptedKinds(await this.documents.adoptedSchemas(tenantId));
     const inbox = new Set(documents.filter((d) => d.inInbox).map((d) => d.id));
-    const recognized = await this.recognizeAll(documents.map((d) => d.id));
+    const recognized = await this.recognizeAll(
+      tenantId,
+      documents.map((d) => d.id),
+      adopted
+    );
     const found = worthOffering(recognized, adopted, inbox);
     return found.size ? propose(found, adopted) : null;
   }
@@ -51,7 +55,22 @@ export class SetupService {
       this.documents.schemas(tenantId),
     ]);
     const inbox = documents.filter((d) => d.inInbox);
-    if (!inbox.length) return { items: [] };
+    return {
+      items: await this.suggestions(
+        tenantId,
+        inbox.map((d) => d.id),
+        schemas
+      ),
+    };
+  }
+
+  /** What each of the tenant's own documents most likely is. */
+  private async suggestions(
+    tenantId: string,
+    ids: string[],
+    schemas: SortSchema[]
+  ): Promise<SetupUnsortedDto['items']> {
+    if (!ids.length) return [];
     const examples: SortExample[] = [];
     for (const { labelIds, vector } of await this.documents.sorted(
       tenantId,
@@ -62,14 +81,14 @@ export class SetupService {
       if (schema && at) examples.push({ schemaId: schema.id, place: at });
     }
     const items: SetupUnsortedDto['items'] = [];
-    for (const { id } of inbox) {
+    for (const id of ids) {
       const vector = (await this.embeddings.getDocumentEmbedding(id)) ?? [];
       items.push({
         documentId: id,
         ...suggest(place(vector), guessKind(vector), examples, schemas),
       });
     }
-    return { items };
+    return items;
   }
 
   /** One label per wanted name: an existing one, also in another spelling, or a new one. */
@@ -94,11 +113,23 @@ export class SetupService {
     return result;
   }
 
-  private async recognizeAll(ids: string[]): Promise<Map<string, string | null>> {
+  /** The template each document fits. What a person has sorted corrects the general model. */
+  private async recognizeAll(
+    tenantId: string,
+    ids: string[],
+    adopted: ReadonlyMap<string, string | null>
+  ): Promise<Map<string, string | null>> {
     const found = new Map<string, string | null>();
     for (const id of ids) {
       const vector = await this.embeddings.getDocumentEmbedding(id);
       found.set(id, vector && recognize(vector));
+    }
+    if (!adopted.size) return found;
+    const schemas = await this.documents.schemas(tenantId);
+    for (const { documentId, schemaId, sure } of await this.suggestions(tenantId, ids, schemas)) {
+      const kind = found.get(documentId);
+      if (sure) found.set(documentId, schemas.find((s) => s.id === schemaId)?.catalogId ?? null);
+      else if (kind && adopted.has(kind)) found.set(documentId, null);
     }
     return found;
   }

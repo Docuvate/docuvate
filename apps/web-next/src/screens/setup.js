@@ -3,12 +3,13 @@
 /* Guided set-up with the mascot: documents, proposal, done. It opens in front of the app on a
  * person's first start and later from the mascot. Nothing but the uploads is created before the
  * person agrees. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { uploadFile } from '../api/actions.js';
 import { api } from '../api/client.js';
 import { applySetup, record, undoSetup } from '../api/setup.js';
 import { Btn } from '../components/kit.js';
+import { Select } from '../components/select.js';
 import { Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useFileDrop } from '../lib/useFileDrop.js';
@@ -18,27 +19,34 @@ import {
   areaPlan,
   chosen,
   emptyPlan,
+  extended,
   highlights,
   isNewKind,
   kinds,
   list,
   longDate,
+  mark,
+  moveDocs,
   nextPayment,
   onlySorts,
+  ownKinds,
   proposedPlan,
+  templateOptions,
   title,
   unsorted,
   withKinds,
 } from '../state/setup.js';
 import { STARTERS } from '../state/starters.js';
 import { loadMarketplace } from './marketplace.js';
+import { Evidence } from './tasks.js';
 
 const STEPS = ['Dokumente', 'Vorschlag', 'Fertig'];
-const STEP_OF = { hello: 0, reading: 0, ask: 0, choose: 0, propose: 1, finish: 2 };
+const STEP_OF = { hello: 0, reading: 0, ask: 0, propose: 1, finish: 2 };
 const POLL_MS = 1200;
 /** As many documents as the API takes for one proposal. */
 const MAX_PROPOSAL = 50;
 const isOpen = (doc) => ['uploaded', 'queued', 'extracting'].includes(doc.status);
+const readable = (doc) => !isOpen(doc) && doc.status !== 'failed';
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const fresh = (docs) => Promise.all(docs.map((d) => api('/documents/' + d.id).catch(() => d)));
 
@@ -79,7 +87,7 @@ const Areas = ({ pick, other }) =>
   html`<div class="gs-pick">${STARTERS.map((s) => html`<${Btn} key=${s.id} onClick=${() => pick(areaPlan(s))}>${s.short}</${Btn}>`)}<${Btn} onClick=${other}>Etwas anderes</${Btn}></div>`;
 
 /** Kinds of documents by hand: templates by category, search and own names. */
-function Choose({ plan, market, nameOf, next, back, skip }) {
+function Choose({ plan, market, labelOf, next, back, skip, draft }) {
   const [ids, setIds] = useState(
     () => new Set(plan.schemas.map((s) => s.id).filter((id) => !plan.off.has('schema:' + id)))
   );
@@ -94,6 +102,14 @@ function Choose({ plan, market, nameOf, next, back, skip }) {
     search.current.focus();
   };
   const n = ids.size + own.size;
+  const chosenNow = () => withKinds(plan, [...ids], [...own], labelOf);
+  // Whoever leaves over the steps at the top keeps what is chosen here.
+  useEffect(() => {
+    draft.current = n ? chosenNow() : null;
+    return () => {
+      draft.current = null;
+    };
+  }, [ids, own]);
   return html`<${Say} head="Welche Dokumente möchten Sie verwalten?">Wählen Sie aus, was bei Ihnen vorkommt. Was fehlt, geben Sie einfach ein.</${Say}>
     <div class="gs-picker">
       <input ref=${search} class="input" type="search" maxLength="60" placeholder="Dokumentart suchen oder eingeben" aria-label="Dokumentart suchen oder eingeben" value=${q} onChange=${(e) => setQ(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && isNew && add()} />
@@ -120,23 +136,108 @@ function Choose({ plan, market, nameOf, next, back, skip }) {
         )}
       </div>
     </div>
-    <div class="gs-acts gs-stick"><${Btn} kind="primary big" disabled=${!n} onClick=${() => next(withKinds(plan, [...ids], [...own], nameOf))}>${n ? `Mit ${plural(n, 'Dokumentart', 'Dokumentarten')} fortfahren` : 'Weiter'}</${Btn}>
+    <div class="gs-acts gs-stick"><${Btn} kind="primary big" disabled=${!n} onClick=${() => next(chosenNow())}>${n ? `Mit ${plural(n, 'Dokumentart', 'Dokumentarten')} fortfahren` : 'Weiter'}</${Btn}>
       <div class="gs-pick">${back && html`<${Btn} kind="ghost" onClick=${back}>Zurück</${Btn}>`}<${Btn} kind="ghost" onClick=${skip}>Ohne Vorlage beginnen</${Btn}></div>
     </div>`;
 }
 
-/** Short at first; every detail and every choice is one click away. */
-function Proposal({ plan, set, docs, entryOf, nameOf, sorts, choose, accept, back }) {
-  const [off, setOff] = useState(plan.off);
+/** A document of the proposal: its name shows the page, the field beside it moves it. */
+function DocRow({ doc, kind, options, move, busy, fresh }) {
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState(null);
+  const page = useId();
+  const name = title(doc.filename);
+  return html`<li data-doc=${doc.id} class=${fresh ? 'new' : ''}>
+    <button
+      type="button"
+      class="lnk"
+      aria-expanded=${open}
+      aria-controls=${open ? page : undefined}
+      onClick=${() => setOpen(!open)}
+    >
+      ${name}
+    </button>
+    <${Select}
+      aria-label=${`Dokumentart: ${name}`}
+      value=${kind}
+      disabled=${busy}
+      set=${move}
+      options=${options}
+    />
+    ${open ? html`<div class="gs-page" id=${page}><${Evidence} doc=${{ id: doc.id, title: name, file: doc.filename, mime: doc.mimeType, state: 'ready', fields: [], api: doc }} /></div>` : null}
+  </li>`;
+}
+
+/** Short at first; every detail and every choice is one click away. */
+function Proposal({
+  plan,
+  setPlan,
+  set,
+  docs,
+  own,
+  market,
+  entryOf,
+  nameOf,
+  labelOf,
+  sorts,
+  open,
+  setOpen,
+  again,
+  busy,
+  choose,
+  accept,
+  back,
+}) {
+  const { off } = plan;
+  const [error, setError] = useState(null);
+  const [moved, setMoved] = useState(null);
   const body = useRef(null);
+  const wasOpen = useRef(open);
   useEffect(() => {
-    if (open) body.current.querySelector('input, button').focus({ preventScroll: true });
+    if (open && !wasOpen.current)
+      body.current.querySelector('input, button').focus({ preventScroll: true });
   }, [open]);
-  const now = { ...plan, off };
-  const choice = chosen(now, set, nameOf);
-  const flip = (key) => (on) => setOff(flipped(off, key, !on));
+  useEffect(() => {
+    if (!moved) return;
+    // When more documents of the group are left, the person stays there to go on.
+    const next = body.current.querySelector('.gs-next button');
+    if (next) return next.focus({ preventScroll: true });
+    // Otherwise the keyboard and the eye go along to the new place.
+    const row = body.current.querySelector(`[data-doc="${moved.ids[0]}"]`);
+    row?.querySelector('.select').focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'nearest' });
+  }, [moved]);
+  const choice = chosen(plan, set, labelOf);
+  const flip = (key) => (on) => setPlan({ ...plan, off: flipped(off, key, !on) });
+  const move = (ids, from, to) => {
+    setPlan(moveDocs(plan, ids, to || null, labelOf));
+    setMoved({ ids, from, to });
+  };
+  const usable = docs.filter(readable);
+  const placed = new Set(plan.schemas.flatMap((s) => s.documentIds));
+  const left = usable.filter((d) => !placed.has(d.id));
+  const here = plan.schemas.map((s) => s.id);
+  const options = [
+    ['', 'Im Posteingang lassen'],
+    { group: 'In diesem Vorschlag', options: here.map((id) => [id, nameOf(id)]) },
+    {
+      group: 'Ihre Dokumentarten',
+      options: own.filter((k) => !here.includes(k.id)).map((k) => [k.id, k.name]),
+    },
+    ...templateOptions(market, new Set([...here, ...own.map((k) => k.id)])),
+  ];
+  const rows = (list, kind) =>
+    list.map(
+      (d) =>
+        html`<${DocRow}
+          key=${d.id}
+          doc=${d}
+          kind=${kind}
+          options=${options}
+          busy=${busy}
+          fresh=${moved?.ids.includes(d.id)}
+          move=${(to) => move([d.id], kind, to)}
+        />`
+    );
   // Sorting creates nothing, so there is nothing to list.
   const extras = sorts
     ? []
@@ -144,19 +245,24 @@ function Proposal({ plan, set, docs, entryOf, nameOf, sorts, choose, accept, bac
         choice.folders.length && plural(choice.folders.length, 'Ordner', 'Ordner'),
         choice.labels.length && plural(choice.labels.length, 'Label', 'Labels'),
       ].filter(Boolean);
-  const unknown = plan.unknown?.length ?? 0;
   const docsOf = (s) => docs.filter((d) => s.documentIds.includes(d.id));
   const assigns = choice.schemas.some((s) => s.documentIds.length);
   const captures = (id) => {
     const names = highlights(entryOf(id)).map((x) => `„${x}“`);
     return `Erfasst unter anderem ${list(names)}.`;
   };
+  /** Often a whole group was taken for the wrong kind: the others follow with one click. */
+  const others = (s) => {
+    if (!moved?.from || moved.from !== s.id || !moved.to || !s.documentIds.length) return null;
+    const n = s.documentIds.length;
+    return html`<div class="gs-next"><small>Ein Dokument steht jetzt bei „${nameOf(moved.to)}“.</small><${Btn} disabled=${busy} onClick=${() => move(s.documentIds, null, moved.to)}>${n === 1 ? 'Auch das andere Dokument verschieben' : `Auch die anderen ${n} Dokumente verschieben`}</${Btn}></div>`;
+  };
   const go = async () => {
-    setState({ busy: true });
+    setError(null);
     try {
-      await accept(choice, now);
+      await accept(choice);
     } catch (e) {
-      setState({ error: e.message });
+      setError(e.message);
     }
   };
   return html`<${Mascot} small />
@@ -170,8 +276,9 @@ function Proposal({ plan, set, docs, entryOf, nameOf, sorts, choose, accept, bac
     ${
       open
         ? html`<div class="gs-details" ref=${body}>
-            <p class="gs-why"><b>Warum dieser Schritt?</b> Docuvate weiß dadurch, welche Angaben für Sie wichtig sind. So kann es Dokumente zuordnen und an Fristen erinnern.</p>
+            ${sorts ? null : html`<p class="gs-why"><b>Warum dieser Schritt?</b> Docuvate weiß dadurch, welche Angaben für Sie wichtig sind. So kann es Dokumente zuordnen und an Fristen erinnern.</p>`}
             <div class="gs-plan"><h2>Dokumentarten</h2>
+              ${usable.length ? html`<small>Passt eine Dokumentart nicht, wählen Sie neben dem Dokument die richtige.</small>` : null}
               <ul>${plan.schemas.map(
                 (s) =>
                   html`<li key=${s.id}>
@@ -184,18 +291,25 @@ function Proposal({ plan, set, docs, entryOf, nameOf, sorts, choose, accept, bac
                     >
                     ${
                       s.documentIds.length
-                        ? html`<div
-                            class="gs-chips"
-                            role="group"
-                            aria-label=${`Dokumente für ${nameOf(s.id)}`}
-                          >
-                            ${docsOf(s).map((d) => html`<${Chip} key=${d.id} name=${title(d.filename)} on=${!off.has('schema:' + s.id) && !off.has('doc:' + d.id)} set=${flip('doc:' + d.id)} disabled=${off.has('schema:' + s.id)} />`)}
-                          </div>`
+                        ? html`<ul class="gs-rows" aria-label=${`Dokumente für ${nameOf(s.id)}`}>
+                              ${rows(docsOf(s), s.id)}
+                            </ul>
+                            ${others(s)}`
                         : null
                     }
                   </li>`
               )}</ul>
-              <${Btn} onClick=${() => choose(now)}>Weitere Dokumentarten auswählen</${Btn}>
+              ${
+                left.length
+                  ? html`<h2>Im Posteingang</h2>
+                      <small>Diese Dokumente werden nicht zugeordnet.</small>
+                      <ul class="gs-rows" aria-label="Dokumente, die im Posteingang bleiben">
+                        ${rows(left, '')}
+                      </ul>`
+                  : null
+              }
+              <p class="gs-said" role="status">${moved ? (moved.to ? `Zugeordnet zu „${nameOf(moved.to)}“.` : 'Bleibt im Posteingang.') : ''}</p>
+              <${Btn} disabled=${busy} onClick=${choose}>Weitere Dokumentarten auswählen</${Btn}>
             </div>
             ${
               choice.allLabels.length && !sorts
@@ -228,18 +342,18 @@ function Proposal({ plan, set, docs, entryOf, nameOf, sorts, choose, accept, bac
             ${extras.length ? html`<li><${Tick} />${list(extras)}</li>` : null}
           </ul>`
     }
-    ${unknown ? html`<p class="gs-why">${plural(unknown, 'Dokument', 'Dokumente')} konnte ich keiner Art sicher zuordnen. ${unknown === 1 ? 'Es bleibt' : 'Sie bleiben'} im Posteingang.</p>` : null}
+    ${left.length && !open ? html`<p class="gs-why">${plural(left.length, 'Dokument', 'Dokumente')} ${left.length === 1 ? 'ist keiner Dokumentart zugeordnet und bleibt' : 'sind keiner Dokumentart zugeordnet und bleiben'} im Posteingang.</p>` : null}
     <div class="gs-acts">
-      <${Btn} kind="primary big" disabled=${state?.busy || !(sorts ? assigns : choice.schemas.length + choice.labels.length + choice.folders.length)} onClick=${go}>${state?.busy ? (sorts ? 'Wird zugeordnet …' : 'Wird eingerichtet …') : state?.error ? 'Erneut versuchen' : sorts ? 'Dokumente zuordnen' : 'Einrichtung übernehmen'}</${Btn}>
-      <${Problem}>${state?.error}</${Problem}>
+      <${Btn} kind="primary big" disabled=${busy || !(sorts ? assigns : choice.schemas.length + choice.labels.length + choice.folders.length)} onClick=${go}>${busy ? (sorts ? 'Wird zugeordnet …' : 'Wird eingerichtet …') : error ? 'Erneut versuchen' : again ? 'Änderungen übernehmen' : sorts ? 'Dokumente zuordnen' : 'Einrichtung übernehmen'}</${Btn}>
+      <${Problem}>${error}</${Problem}>
       ${open ? null : html`<${Btn} kind="ghost" onClick=${() => setOpen(true)}>Details ansehen und anpassen</${Btn}>`}
       ${back && html`<${Btn} kind="ghost" onClick=${back}>Zurück</${Btn}>`}
     </div>`;
 }
 
-function Finish({ docs, entries, sorts, open, leave, undo }) {
+function Finish({ docs, entries, sorts, open, leave, undo, busy }) {
   const [next, setNext] = useState(null);
-  const [state, setState] = useState(null);
+  const [error, setError] = useState(null);
   // The first use: a payment the documents already tell about. It shows as soon as it is read.
   useEffect(() => {
     let alive = true;
@@ -259,11 +373,11 @@ function Finish({ docs, entries, sorts, open, leave, undo }) {
     };
   }, []);
   const back = async () => {
-    setState({ busy: true });
+    setError(null);
     try {
       await undo();
     } catch (e) {
-      setState({ error: e.message });
+      setError(e.message);
     }
   };
   return html`<${Mascot} pose="unreachable" />
@@ -285,8 +399,8 @@ function Finish({ docs, entries, sorts, open, leave, undo }) {
     </div>
     <div class="gs-acts">
       <${Btn} kind="primary big" onClick=${() => leave('overview')}>Zur Übersicht</${Btn}>
-      <${Problem}>${state?.error}</${Problem}>
-      <${Btn} kind="ghost" disabled=${state?.busy} onClick=${back}>${sorts ? 'Zuordnung' : 'Einrichtung'} rückgängig machen</${Btn}>
+      <${Problem}>${error}</${Problem}>
+      <${Btn} kind="ghost" disabled=${busy} onClick=${back}>${sorts ? 'Zuordnung' : 'Einrichtung'} rückgängig machen</${Btn}>
     </div>`;
 }
 
@@ -298,13 +412,23 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
   const [scene, setScene] = useState(offer ? null : { at: 'hello' });
   const [docs, setDocs] = useState([]);
   const [market, setMarket] = useState(null);
+  // The proposal with all choices. It stays while a person moves between the steps.
+  const [plan, setPlan] = useState(null);
+  const [details, setDetails] = useState(null);
+  const [busy, setBusy] = useState(false);
+  // What has been carried out: the mark of its plan and what the last page says about it.
+  const [done, setDone] = useState(null);
   const file = useRef(null);
   const root = useRef(null);
+  const draft = useRef(null);
   // What the running steps share; none of it is drawn.
   const run = useRef({ alive: true, changed: false, hurry: false, made: record() }).current;
-  const step = STEP_OF[scene?.at] ?? 0;
+  const step = scene?.at === 'choose' ? (plan ? 1 : 0) : (STEP_OF[scene?.at] ?? 0);
   // As they were when it opened: what it creates itself does not change what it says.
-  const [have] = useState(() => adopted(workspace.schemas));
+  const [own] = useState(() =>
+    ownKinds(workspace.schemas, new Map(workspace.tags.map((t) => [t.id, t.name])))
+  );
+  const [have] = useState(() => new Set([...adopted(workspace.schemas), ...own.map((k) => k.id)]));
   const [waiting] = useState(() => unsorted(workspace.docs));
 
   const leave = (path) => {
@@ -324,8 +448,11 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
       hello(e.message);
     }
   };
-  const choose = (plan, back) => show({ at: 'choose', plan, back });
-  const propose = (plan, back) => show({ at: 'propose', plan, back });
+  const choose = (from, back) => show({ at: 'choose', from, back });
+  const propose = (next, back) => {
+    setPlan(next);
+    return show({ at: 'propose', back });
+  };
 
   const read = async (files) => {
     if (!files.length) return;
@@ -347,7 +474,7 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
       }
       if (!run.alive) return;
     }
-    if (!now.length) return hello(failed.message);
+    if (now.length === docs.length) return hello(failed.message);
     while (run.alive && !run.hurry && now.some(isOpen)) {
       await wait(POLL_MS);
       put(await fresh(now));
@@ -356,13 +483,17 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
   };
   /** The proposal for documents that have been read. */
   const suggest = async (found) => {
+    // What is in the proposal already has its place.
+    const known = plan ? docs.filter(readable).map((d) => d.id) : [];
     const documentIds = found
-      .filter((d) => !isOpen(d) && d.status !== 'failed')
+      .filter((d) => readable(d) && !known.includes(d.id))
       .slice(0, MAX_PROPOSAL)
       .map((d) => d.id);
     try {
-      const plan = await api('/setup/proposals', { method: 'POST', body: { documentIds } });
-      if (plan.schemas.length) return await propose(proposedPlan(plan));
+      if (!documentIds.length && plan) return await propose(plan);
+      const made = await api('/setup/proposals', { method: 'POST', body: { documentIds } });
+      if (plan) return await propose(extended(plan, made));
+      if (made.schemas.length) return await propose(proposedPlan(made));
     } catch {
       // Without a proposal one question is enough to go on.
     }
@@ -399,23 +530,77 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
   }, [scene]);
   const over = useFileDrop(['hello', 'ask'].includes(scene?.at) ? read : null);
 
-  const nameOf = (id) => market.schemas.find((x) => x.id === id)?.name ?? id;
-  const entryOf = (id) => market.schemas.find((x) => x.id === id);
+  const entryOf = (id) => own.find((k) => k.id === id) ?? market.schemas.find((x) => x.id === id);
+  const nameOf = (id) => entryOf(id)?.name ?? id;
+  const labelOf = (id) => entryOf(id)?.label ?? nameOf(id);
+  /** Carries out the plan. Whoever comes back and changes it starts from before. */
+  const accept = async (choice, set) => {
+    if (done?.mark === mark(plan)) return setScene({ at: 'finish' });
+    setBusy(true);
+    try {
+      run.changed = true;
+      if (done) await takeBack();
+      await applySetup(choice, set, market, run.made);
+      const placed = choice.schemas.flatMap((s) => s.documentIds);
+      setDone({
+        mark: mark(plan),
+        sorts: onlySorts(plan, have),
+        open: docs.filter((d) => readable(d) && !placed.includes(d.id)).length,
+        entries: choice.schemas.map((s) => entryOf(s.id)),
+      });
+      setScene({ at: 'finish' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const takeBack = async () => {
+    await undoSetup(run.made);
+    run.made = record();
+    setDone(null);
+  };
+  const steps = [
+    { can: step > 0, go: () => hello() },
+    { can: !!plan, go: () => propose(draft.current ?? plan) },
+    // Changes have to be agreed to first.
+    { can: !!done && done.mark === (plan && mark(plan)), go: () => setScene({ at: 'finish' }) },
+  ].map(({ can, go }, i) => ({
+    can:
+      can &&
+      (i !== step || scene?.at === 'choose') &&
+      !busy &&
+      !['reading', undefined].includes(scene?.at) &&
+      !scene.busy,
+    go: () => {
+      if (draft.current) setPlan(draft.current);
+      go();
+    },
+  }));
   const areas = (back) =>
     html`<${Areas}
       pick=${(plan) => propose(plan, back)}
       other=${() => choose(emptyPlan(), back)}
     />`;
   const draw = {
-    hello: () =>
-      html`<${Mascot} />
-        <${Say} head="Willkommen bei Docuvate">${
-          waiting.length
-            ? `Im Posteingang ${waiting.length === 1 ? 'liegt' : 'liegen'} ${plural(waiting.length, 'Dokument', 'Dokumente')} ohne Label. Ich schlage Ihnen dafür eine passende Einrichtung vor.`
-            : 'Wählen Sie einige Dokumente aus. Ich lese sie und schlage Ihnen eine passende Einrichtung vor.'
+    hello: () => {
+      const first = !!plan || waiting.length > 0;
+      return html`<${Mascot} small=${!!plan} />
+        <${Say} head=${plan && docs.length ? 'Ihre Dokumente' : 'Willkommen bei Docuvate'}>${
+          plan && docs.length
+            ? `Der Vorschlag umfasst ${plural(docs.length, 'Dokument', 'Dokumente')}. Sie können weitere hinzufügen.`
+            : waiting.length
+              ? `Im Posteingang ${waiting.length === 1 ? 'liegt' : 'liegen'} ${plural(waiting.length, 'Dokument', 'Dokumente')} ohne Label. Ich schlage Ihnen dafür eine passende Einrichtung vor.`
+              : 'Wählen Sie einige Dokumente aus. Ich lese sie und schlage Ihnen eine passende Einrichtung vor.'
         }</${Say}>
-        <div class="gs-acts">${waiting.length ? html`<${Btn} kind="primary big" disabled=${scene.busy} onClick=${sortWaiting}>Vorschlag ansehen</${Btn}>` : null}<${Btn} kind=${waiting.length ? 'ghost' : 'primary big'} disabled=${scene.busy} onClick=${() => file.current.click()}>${waiting.length ? 'Andere Dokumente auswählen' : 'Dokumente auswählen'}</${Btn}><${Problem}>${scene.error}</${Problem}></div>
-        <div class="gs-else">Ohne Dokumente beginnen. Wofür nutzen Sie Docuvate?${areas(() => hello())}</div>`,
+        ${
+          plan && docs.length
+            ? html`<ul class="gs-docs">
+                ${docs.map((d) => html`<li key=${d.id} class="ok"><span>${title(d.filename)}</span><u></u><${Tick} /></li>`)}
+              </ul>`
+            : null
+        }
+        <div class="gs-acts">${first ? html`<${Btn} kind="primary big" disabled=${scene.busy} onClick=${plan ? () => propose(plan) : sortWaiting}>${plan ? 'Weiter zum Vorschlag' : 'Vorschlag ansehen'}</${Btn}>` : null}<${Btn} kind=${first ? 'ghost' : 'primary big'} disabled=${scene.busy} onClick=${() => file.current.click()}>${plan && docs.length ? 'Weitere Dokumente hinzufügen' : first ? 'Andere Dokumente auswählen' : 'Dokumente auswählen'}</${Btn}><${Problem}>${scene.error}</${Problem}></div>
+        ${plan && docs.length ? null : html`<div class="gs-else">Ohne Dokumente beginnen. Wofür nutzen Sie Docuvate?${areas(() => hello())}</div>`}`;
+    },
     reading: () => {
       const done = docs.filter((d) => !isOpen(d)).length;
       return html`<${Mascot} small />
@@ -432,49 +617,54 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
         ${areas(ask)}`,
     choose: () =>
       html`<${Choose}
-        plan=${scene.plan}
+        plan=${scene.from}
         market=${market}
-        nameOf=${nameOf}
-        next=${(plan) => propose(plan, scene.back)}
+        labelOf=${labelOf}
+        draft=${draft}
+        next=${(next) => propose(next, scene.back)}
         back=${scene.back}
         skip=${() => leave()}
       />`,
     propose: () => {
-      const plan = { ...scene.plan, schemas: scene.plan.schemas.filter((s) => entryOf(s.id)) };
+      const known = { ...plan, schemas: plan.schemas.filter((s) => entryOf(s.id)) };
       const set = market.labelSets.find((x) => x.id === plan.labelSet);
+      const sorts = onlySorts(known, have);
       return html`<${Proposal}
-        plan=${plan}
+        plan=${known}
+        setPlan=${setPlan}
         set=${set}
         docs=${docs}
+        own=${own}
+        market=${market}
         entryOf=${entryOf}
         nameOf=${nameOf}
-        sorts=${onlySorts(plan, have)}
+        labelOf=${labelOf}
+        sorts=${sorts}
+        open=${details ?? sorts}
+        setOpen=${setDetails}
+        again=${!!done}
+        busy=${busy}
         back=${scene.back}
-        choose=${(now) => choose(now, () => propose(now, scene.back))}
-        accept=${async (choice, now) => {
-          run.changed = true;
-          await applySetup(choice, set, market, run.made);
-          setScene({
-            at: 'finish',
-            sorts: onlySorts(plan, have),
-            open: plan.unknown?.length ?? 0,
-            entries: choice.schemas.map((s) => entryOf(s.id)),
-            again: () => propose(now, scene.back),
-          });
-        }}
+        choose=${() => choose(known, () => propose(known, scene.back))}
+        accept=${(choice) => accept(choice, set)}
       />`;
     },
     finish: () =>
       html`<${Finish}
         docs=${docs}
-        entries=${scene.entries}
-        sorts=${scene.sorts}
-        open=${scene.open}
+        entries=${done.entries}
+        sorts=${done.sorts}
+        open=${done.open}
+        busy=${busy}
         leave=${leave}
         undo=${async () => {
-          await undoSetup(run.made);
-          run.made = record();
-          scene.again();
+          setBusy(true);
+          try {
+            await takeBack();
+            setScene({ at: 'propose' });
+          } finally {
+            setBusy(false);
+          }
         }}
       />`,
   };
@@ -482,7 +672,18 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
     <header class="gs-top">
       <img src="/favicon.svg" alt="Docuvate" />
       <ol class="gs-steps">
-        ${STEPS.map((name, i) => html`<li key=${name} class=${[i < step || step === STEPS.length - 1 ? 'ok' : '', i === step ? 'now' : ''].join(' ')} aria-current=${i === step ? 'step' : null}><i></i><span>${name}</span></li>`)}
+        ${STEPS.map(
+          (name, i) =>
+            html`<li
+              key=${name}
+              class=${[i < step || step === STEPS.length - 1 ? 'ok' : '', i === step ? 'now' : ''].join(' ')}
+              aria-current=${i === step ? 'step' : null}
+            >
+              <button type="button" disabled=${!steps[i].can} onClick=${steps[i].go}>
+                <i></i><span>${name}</span>
+              </button>
+            </li>`
+        )}
       </ol>
       ${step === STEPS.length - 1 ? null : html`<${Btn} kind="sm ghost" onClick=${() => leave()}>Überspringen</${Btn}>`}
     </header>

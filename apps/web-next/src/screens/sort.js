@@ -13,8 +13,9 @@ import { nav } from '../lib/router.js';
 import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { activeSchemas, mayEdit } from '../state/model.js';
-import { unsorted } from '../state/setup.js';
+import { adopted, templateOptions, unsorted } from '../state/setup.js';
 import { FILE, chooseKind, keepTouched, sortPlan, sortRows } from '../state/sorting.js';
+import { loadMarketplace } from './marketplace.js';
 import { Evidence } from './tasks.js';
 
 const GROUPS = [
@@ -35,8 +36,15 @@ export function SortList() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(null);
+  const [market, setMarket] = useState(null);
   const [round, setRound] = useState(0);
   const options = activeSchemas(S).filter((s) => s.assign.labelIds.length);
+  useEffect(() => {
+    // Without the marketplace the own schemas are still there to choose from.
+    loadMarketplace()
+      .then(setMarket)
+      .catch(() => {});
+  }, []);
   // What has been sorted helps with the rest, so the suggestions are loaded again after each change.
   const waiting = unsorted(S.docs)
     .map((d) => d.id)
@@ -63,6 +71,7 @@ export function SortList() {
     await A.sortDocs(sortPlan(rows, S.docs), chosen.length);
     setBusy(false);
   };
+  const templates = market ? templateOptions(market, adopted(S.schemas), (id) => 'kind:' + id) : [];
   const docOf = (id) => S.docs.find((d) => d.id === id);
   // A document deleted meanwhile is gone from the list as well.
   const list = rows?.filter((r) => docOf(r.id));
@@ -93,6 +102,10 @@ export function SortList() {
           ...(r.kind ? [['kind:' + r.kind.id, `${r.kind.name} (neues Schema)`]] : []),
           ...options.map((s) => ['schema:' + s.id, s.name]),
           [FILE, 'Nur ablegen, keine Angaben lesen'],
+          ...templates.map((c) => ({
+            group: `Neues Schema: ${c.group}`,
+            options: c.options.filter(([value]) => value !== 'kind:' + r.kind?.id),
+          })),
         ]}
       />
     </li>`;

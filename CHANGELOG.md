@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **A wrong suggestion of the set-up can be corrected on the spot.** Next to each document stands its kind; choosing another one moves it, also to an own schema, and the rest of the group can follow with one click. A click on the name shows the page. The steps at the top can be clicked, and choices stay.
 - **All documents without a kind can be sorted in one list.** „Aufgaben“ leads to it. Each document comes with a suggestion; sure ones are ticked, guesses are marked and have to be ticked by hand. Docuvate learns from what has been sorted, also for schemas that do not come from the marketplace.
 - **The administration can run at an address of its own** (`DOCUVATE_ADMIN_ORIGIN`, [docs](./docs/extensions.md)). Without the setting it stays part of the app.
 - **The website is laid out around small firms.** A new page shows the features, with pictures from the app and a list of what is still missing. The menu has four entries: features, marketplace, self-hosting and documentation. The home page shows one invoice in three steps and links to the comparison with DocuWare. The sidebar of the documentation lists all comparisons.

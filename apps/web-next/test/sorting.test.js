@@ -34,13 +34,13 @@ test('only sure suggestions are ticked, and unknown schemas and documents are le
 test('only ticked rows are carried out, grouped by what they become', () => {
   const [a, b, c, d, e] = sortRows(items, docs, schemas);
   assert.deepEqual(sortPlan([a, b, c, d, e], docs), {
-    schemas: [{ id: 's', label: undefined, documentIds: ['a'] }],
+    schemas: [{ id: 's', documentIds: ['a'] }],
     kinds: [],
     file: [],
   });
   const plan = sortPlan([a, { ...b, on: true }, { ...c, on: true }, chooseKind(d, FILE), e], docs);
   assert.deepEqual(plan.schemas[0].documentIds, ['a', 'b']);
-  assert.deepEqual(plan.kinds, [{ id: 'mietvertrag', label: 'Mietvertrag', documentIds: ['c'] }]);
+  assert.deepEqual(plan.kinds, [{ id: 'mietvertrag', documentIds: ['c'] }]);
   assert.deepEqual(plan.file, [['d', 'inbox']]);
 });
 
