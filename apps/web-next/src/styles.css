@@ -1428,7 +1428,7 @@ form.srow > :last-child .select {
 .st-version {
   margin: 0;
   /* Clear of the help button in the corner. */
-  padding: var(--dv-space-2xs) 96px var(--dv-space-2xs) var(--dv-space-md);
+  padding: var(--dv-space-2xs) calc(var(--dv-space-2xl) * 2) var(--dv-space-2xs) var(--dv-space-md);
   text-align: right;
   color: var(--dv-color-text-subtle);
   font-size: var(--dv-font-size-2xs);
