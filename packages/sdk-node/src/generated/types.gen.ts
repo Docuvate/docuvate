@@ -39,6 +39,10 @@ export type AcceptLabelRecommendationResponseDto = {
 export type AcceptUserInvitationRequestDto = {
     token: string;
     password: string;
+    /**
+     * Required where the installation has terms or a privacy policy.
+     */
+    acceptTerms?: boolean;
 };
 
 export type ActivateExtractionSchemaVersionRequestDto = {
@@ -1422,7 +1426,7 @@ export type SavedDocumentViewDtoClass = {
     listScope: 'all' | 'folder';
     folderId?: string;
     fieldFilters: Array<SavedDocumentViewFieldFilterDtoClass>;
-    status?: 'uploaded' | 'queued' | 'extracting' | 'ready' | 'failed';
+    status?: 'ready' | 'uploaded' | 'queued' | 'extracting' | 'failed';
     inbox?: boolean;
     withoutNonInboxLabel?: boolean;
     tagIds: Array<string>;
@@ -1730,12 +1734,12 @@ export type UserSettingsResponseDto = {
     arenaWinnerEngine?: string;
     fieldExtractionConfidenceGateEnabled?: boolean;
     fieldExtractionRequiredLabelIds?: Array<string>;
-    themePreference?: 'system' | 'light' | 'dark';
+    themePreference?: 'light' | 'dark' | 'system';
     locale?: 'de' | 'en';
     documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
-    labelsView?: 'list' | 'cards';
-    schemasView?: 'list' | 'cards';
-    connectorsView?: 'list' | 'cards';
+    labelsView?: 'cards' | 'list';
+    schemasView?: 'cards' | 'list';
+    connectorsView?: 'cards' | 'list';
     connectorSides?: Array<'source' | 'sink'>;
     setupSeen?: boolean;
 };

@@ -30,6 +30,10 @@ export { Public } from '../shared/infrastructure/auth/public.decorator.js';
 
 // Removing a person with everything they own (the extension decides who may and whom)
 export { deleteUserAccount } from '../modules/admin/application/delete-user-account.js';
+export {
+  type AccountDeletion,
+  AccountDeletionHooks,
+} from '../shared/infrastructure/extensions/account-deletion-hooks.js';
 
 // Events, actions and templates for automations
 export {
@@ -61,6 +65,7 @@ export {
   type UserInvitationRepository,
 } from '../modules/admin/domain/user-invitation.types.js';
 export { PgUserInvitationRepository } from '../modules/admin/infrastructure/pg-user-invitation.repository.js';
+export { releaseUnconfirmedAccount } from '../modules/auth/application/release-unconfirmed-account.js';
 export { INSTANCE_ROLE_MEMBER } from '../modules/auth/domain/instance-role.constants.js';
 export { createUserInvitationMailer } from '../modules/auth/infrastructure/mail/user-invitation-mailer.factory.js';
 

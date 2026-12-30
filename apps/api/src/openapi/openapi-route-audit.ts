@@ -30,6 +30,8 @@ const OPENAPI_ROUTE_ALLOWLIST: RouteAllowlistEntry[] = [
   { method: 'GET', path: '/health/ready', reason: 'Load balancer readiness probe' },
   { method: 'GET', path: '/health/monitoring', reason: 'External heartbeat of in-cluster monitoring' },
   { method: 'POST', path: '/client-errors', reason: 'Crash beacon of the web app, not product API' },
+  { method: 'POST', path: '/account/export', reason: 'Browser session only, like password reset' },
+  { method: 'POST', path: '/account/delete', reason: 'Browser session only, like password reset' },
   { method: '*', path: '/api/auth/*', reason: 'better-auth handler (not part of /v1 product API)' },
 ];
 

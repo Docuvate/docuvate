@@ -514,5 +514,14 @@
    "tooManyPending": "Es warten schon zu viele Ihrer Einträge auf Prüfung.",
    "unknownEntry": "Diesen Eintrag gibt es nicht mehr."
   }
+ },
+ "auth": {
+  "termsNotAccepted": "Bitte stimmen Sie den Bedingungen zu."
+ },
+ "account": {
+  "errors": {
+   "notConfirmed": "Das Passwort stimmt nicht.",
+   "sessionRequired": "Das geht nur angemeldet im Browser."
+  }
  }
 }

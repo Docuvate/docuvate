@@ -188,6 +188,9 @@ services:
       # Who may sign up; see docs/self-hosting.md, User registration policy.
       DV_ALLOW_SIGNUP: ${DV_ALLOW_SIGNUP:-}
       DOCUVATE_BOOTSTRAP_ADMIN_EMAIL: ${DOCUVATE_BOOTSTRAP_ADMIN_EMAIL:-}
+      DV_REQUIRE_EMAIL_VERIFICATION: ${DV_REQUIRE_EMAIL_VERIFICATION:-}
+      DOCUVATE_TERMS_URL: ${DOCUVATE_TERMS_URL:-}
+      DOCUVATE_PRIVACY_URL: ${DOCUVATE_PRIVACY_URL:-}
       DOCUVATE_API_PUBLIC_URL: http://localhost:3001
       # Required in .env like BETTER_AUTH_SECRET (scripts/quickstart.sh generates them). To keep credentials
       # stored under the old default readable, set DOCUVATE_CONNECTOR_SECRETS_KEY_PREVIOUS=local-dev-connector-secrets-key!!
