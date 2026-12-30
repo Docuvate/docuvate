@@ -20,6 +20,10 @@ import {
   type TaxonomyRepository,
 } from '../../../../../shared/domain/ports.js';
 import { parseNumber } from '../../../../../shared/domain/row-parse.js';
+import {
+  IntakeExtensionHooks,
+  IntakePausedError,
+} from '../../../../../shared/infrastructure/extensions/intake-extension-hooks.js';
 import { RunDocumentPostOcrPipelineUseCase } from '../../../../document-pipeline/application/run-document-post-ocr-pipeline.use-case.js';
 import { QueueExtractionUseCase } from '../../../../documents/application/queue-extraction.use-case.js';
 import { ScheduleDuplicateDetectionUseCase } from '../../../../duplicates/application/schedule-duplicate-detection.use-case.js';
@@ -126,7 +130,8 @@ export class PaperlessImportExecutor {
     private readonly queueExtraction: QueueExtractionUseCase,
     private readonly postOcrPipeline: RunDocumentPostOcrPipelineUseCase,
     private readonly syncSearchIndex: SyncDocumentSearchIndexUseCase,
-    private readonly scheduleDuplicateDetection: ScheduleDuplicateDetectionUseCase
+    private readonly scheduleDuplicateDetection: ScheduleDuplicateDetectionUseCase,
+    private readonly intake: IntakeExtensionHooks
   ) {}
 
   async dryRun(
@@ -186,6 +191,7 @@ export class PaperlessImportExecutor {
             customFieldById,
           });
         } catch (err: unknown) {
+          if (err instanceof IntakePausedError) throw err;
           await this.recordDocumentImportError(run.id, row, err);
         }
         processed += 1;
@@ -243,6 +249,7 @@ export class PaperlessImportExecutor {
           customFieldById,
         });
       } catch (err: unknown) {
+        if (err instanceof IntakePausedError) throw err;
         await this.recordDocumentImportError(run.id, doc, err);
       }
       processed += 1;
@@ -299,6 +306,7 @@ export class PaperlessImportExecutor {
     // Imported once, then Docuvate's copy is the one people work on: a later run neither replaces
     // the file nor touches values, labels or the folder.
     if (await this.imports.findSourceLink(run.installationId, String(doc.id))) return;
+    await this.intake.assertNotPaused(run.userId);
 
     const checksum = paperlessDocumentChecksum(doc);
     const fullDoc = doc.content != null ? doc : await client.getDocument(doc.id);
@@ -326,25 +334,27 @@ export class PaperlessImportExecutor {
 
     const documentId = this.ids.generate();
     const storageKey = `users/${run.userId}/${documentId}/${filename}`;
-    await this.storage.putObject(storageKey, fileBuffer, mimeType);
     const inboxTag = await this.taxonomy.ensureInboxTag(run.userId);
-    const now = this.clock.now();
     const tagIdList = [...new Set([inboxTag.id, ...tagIds])];
-    await this.documents.create({
-      id: documentId,
-      userId: run.userId,
-      filename,
-      title: fullDoc.title.trim() || filename,
-      mimeType,
-      fileSizeBytes: fileBuffer.length,
-      storageKey,
-      status: 'uploaded',
-      documentDate: fullDoc.created ? new Date(fullDoc.created) : null,
-      notes,
-      folderId,
-      tags: [inboxTag],
-      createdAt: now,
-      updatedAt: now,
+    await this.intake.take({ userId: run.userId, connected: true }, async () => {
+      await this.storage.putObject(storageKey, fileBuffer, mimeType);
+      const now = this.clock.now();
+      await this.documents.create({
+        id: documentId,
+        userId: run.userId,
+        filename,
+        title: fullDoc.title.trim() || filename,
+        mimeType,
+        fileSizeBytes: fileBuffer.length,
+        storageKey,
+        status: 'uploaded',
+        documentDate: fullDoc.created ? new Date(fullDoc.created) : null,
+        notes,
+        folderId,
+        tags: [inboxTag],
+        createdAt: now,
+        updatedAt: now,
+      });
     });
     await this.documents.setTagsForDocument(documentId, tagIdList);
     if (absenderName) {

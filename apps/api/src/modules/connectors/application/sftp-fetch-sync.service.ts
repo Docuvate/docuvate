@@ -10,6 +10,7 @@ import {
 import type pg from 'pg';
 
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
+import { IntakeExtensionHooks } from '../../../shared/infrastructure/extensions/intake-extension-hooks.js';
 import { runWithTenant } from '../../../shared/infrastructure/tenant-context.js';
 import { UploadDocumentUseCase } from '../../documents/application/upload-document.use-case.js';
 import { ResolveFeatureFlagsUseCase } from '../../feature-flags/application/resolve-feature-flags.use-case.js';
@@ -38,7 +39,8 @@ export class SftpFetchSyncService implements OnApplicationBootstrap, OnModuleDes
     private readonly runtime: ConnectorRuntimeResolver,
     private readonly uploadDocument: UploadDocumentUseCase,
     private readonly resolveFeatureFlags: ResolveFeatureFlagsUseCase,
-    private readonly sourceScopes: PgConnectorSourceScopeRepository
+    private readonly sourceScopes: PgConnectorSourceScopeRepository,
+    private readonly intake: IntakeExtensionHooks
   ) {}
 
   onApplicationBootstrap(): void {
@@ -112,20 +114,25 @@ export class SftpFetchSyncService implements OnApplicationBootstrap, OnModuleDes
       return;
     }
     try {
-      await runWithTenant(userId, () => this.runSync(installationId, userId, credentials));
-      await this.updateSyncState(installationId, null, new Date());
+      const waiting = await runWithTenant(userId, () =>
+        this.runSync(installationId, userId, credentials)
+      );
+      await this.updateSyncState(installationId, waiting, new Date());
     } finally {
       await this.pool.query(`SELECT pg_advisory_unlock($1, $2)`, [lockKey.high, lockKey.low]);
     }
   }
 
+  /** Returns why the source has to wait, or null. */
   private async runSync(
     installationId: string,
     userId: string,
     credentials: Record<string, string>
-  ): Promise<void> {
+  ): Promise<string | null> {
+    const waiting = await this.intake.paused(userId);
+    if (waiting) return waiting;
     const resolved = await this.runtime.resolve(userId, installationId);
-    if (!resolved.ports.source) return;
+    if (!resolved.ports.source) return null;
     const sourceScope = await this.sourceScopes.getScope(installationId);
     const importables = (await resolved.ports.source.listImportables({ limit: 20 })).filter((item) =>
       importRefMatchesSourceScope(sourceScope, item.ref)
@@ -168,6 +175,7 @@ export class SftpFetchSyncService implements OnApplicationBootstrap, OnModuleDes
           folderId,
           tagIds: labelIds.length > 0 ? labelIds : undefined,
           ingestSource: 'scanner_sftp',
+          connected: true,
         });
         try {
           await postProcessSftpPullFile(
@@ -192,10 +200,13 @@ export class SftpFetchSyncService implements OnApplicationBootstrap, OnModuleDes
           );
         }
       } catch (err) {
+        const paused = await this.intake.paused(userId);
+        if (paused) return paused;
         this.logger.warn(`SFTP import failed for ${installationId}/${item.ref}: ${String(err)}`);
         await this.updateSyncState(installationId, 'connectors.sftpFetch.importFailed', null);
       }
     }
+    return null;
   }
 
   private async quarantineRemote(

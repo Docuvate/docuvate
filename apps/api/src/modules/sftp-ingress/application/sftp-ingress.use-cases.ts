@@ -11,6 +11,7 @@ import {
   TAXONOMY_REPOSITORY,
   type TaxonomyRepository,
 } from '../../../shared/domain/ports.js';
+import { IntakeExtensionHooks } from '../../../shared/infrastructure/extensions/intake-extension-hooks.js';
 import { UploadDocumentUseCase } from '../../documents/application/upload-document.use-case.js';
 import { validateScanFile } from '../domain/scan-file-validation.js';
 import {
@@ -220,10 +221,24 @@ export class RevokeSftpIngressAccountUseCase {
 @Injectable()
 export class AuthenticateSftpIngressAccountUseCase {
   constructor(
-    @Inject(SFTP_INGRESS_ACCOUNT_REPOSITORY) private readonly accounts: SftpIngressAccountRepository
+    @Inject(SFTP_INGRESS_ACCOUNT_REPOSITORY)
+    private readonly accounts: SftpIngressAccountRepository,
+    private readonly intake: IntakeExtensionHooks
   ) {}
 
   async execute(input: {
+    username: string;
+    password?: string;
+    publicKey?: string;
+  }): Promise<SftpIngressAccountEntity> {
+    const account = await this.verify(input);
+    // Turned away at the door, the scanner reports it and nobody takes the scan for delivered.
+    const waiting = await this.intake.paused(account.userId);
+    if (waiting) throw new ValidationError(waiting);
+    return account;
+  }
+
+  private async verify(input: {
     username: string;
     password?: string;
     publicKey?: string;
@@ -276,7 +291,8 @@ export class IngestSftpScanUseCase {
     @Inject(SFTP_INGRESS_EVENT_REPOSITORY) private readonly events: SftpIngressEventRepository,
     @Inject(FOLDER_REPOSITORY) private readonly folders: FolderRepository,
     @Inject(TAXONOMY_REPOSITORY) private readonly taxonomy: TaxonomyRepository,
-    private readonly uploadDocument: UploadDocumentUseCase
+    private readonly uploadDocument: UploadDocumentUseCase,
+    private readonly intake: IntakeExtensionHooks
   ) {}
 
   async execute(input: {
@@ -336,6 +352,7 @@ export class IngestSftpScanUseCase {
         folderId,
         tagIds: tagIds.length ? tagIds : undefined,
         ingestSource: 'scanner_sftp',
+        connected: true,
       });
       const event = await this.events.create({
         accountId: active.id,
@@ -348,9 +365,9 @@ export class IngestSftpScanUseCase {
       return { documentId: doc.id, event };
     } catch (err: unknown) {
       const reasonKey =
-        err instanceof ValidationError && typeof err.message === 'string'
+        err instanceof ValidationError
           ? err.message
-          : 'sftpIngress.errors.processingFailed';
+          : ((await this.intake.paused(active.userId)) ?? 'sftpIngress.errors.processingFailed');
       const event = await this.events.create({
         accountId: active.id,
         userId: active.userId,

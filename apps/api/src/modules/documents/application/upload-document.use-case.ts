@@ -22,6 +22,7 @@ import {
   type TaxonomyRepository,
 } from '../../../shared/domain/ports.js';
 import { resolveAllowedUploadMime } from '../../../shared/domain/upload-mime-resolve.js';
+import { IntakeExtensionHooks } from '../../../shared/infrastructure/extensions/intake-extension-hooks.js';
 import { ScheduleDuplicateDetectionUseCase } from '../../duplicates/application/schedule-duplicate-detection.use-case.js';
 import { SyncDocumentSearchIndexUseCase } from '../../search/application/sync-document-search-index.use-case.js';
 import type { DocumentEntity } from '../domain/document.entity.js';
@@ -41,6 +42,8 @@ interface UploadDocumentInput {
   folderId?: string | null;
   tagIds?: string[];
   ingestSource?: string | null;
+  /** A connected source brings it, nobody adds it by hand. */
+  connected?: boolean;
 }
 
 export function isPlainTextUploadMime(mimeType: string): boolean {
@@ -59,7 +62,8 @@ export class UploadDocumentUseCase {
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly queueExtraction: QueueExtractionUseCase,
     private readonly scheduleDuplicateDetection: ScheduleDuplicateDetectionUseCase,
-    private readonly syncSearchIndex: SyncDocumentSearchIndexUseCase
+    private readonly syncSearchIndex: SyncDocumentSearchIndexUseCase,
+    private readonly intake: IntakeExtensionHooks
   ) {}
 
   async execute(input: UploadDocumentInput): Promise<DocumentEntity> {
@@ -90,6 +94,33 @@ export class UploadDocumentUseCase {
       if (!folder) throw new NotFoundError('Folder');
     }
 
+    const saved = await this.intake.take(
+      { userId: input.userId, connected: input.connected ?? false },
+      () => this.store(input, mimeType, placement.folderId)
+    );
+    const contentHash = createHash('sha256').update(input.buffer).digest('hex');
+    await this.documents.setContentHash(saved.id, contentHash);
+    await this.scheduleDuplicateDetection.execute(saved.id, input.userId, contentHash);
+    if (isPlainTextUploadMime(mimeType)) {
+      const text = plainTextFromUploadBuffer(input.buffer);
+      await this.documents.saveExtraction(saved.id, { text, fields: [], blocks: [] });
+      await this.syncSearchIndex.execute(input.userId, saved.id, {
+        text,
+        title: saved.title,
+        filename: saved.filename,
+      });
+      await this.documents.updateStatus(saved.id, 'ready');
+    } else {
+      await this.queueExtraction.execute(saved.id, input.userId);
+    }
+    return (await this.documents.findByIdForUser(saved.id, input.userId)) ?? saved;
+  }
+
+  private async store(
+    input: UploadDocumentInput,
+    mimeType: string,
+    folderId: string | null
+  ): Promise<DocumentEntity> {
     const id = this.ids.generate();
     const storageKey = `users/${input.userId}/${id}/${input.filename}`;
     await this.storage.putObject(storageKey, input.buffer, mimeType);
@@ -120,29 +151,13 @@ export class UploadDocumentUseCase {
       status: 'uploaded',
       documentDate: null,
       notes: null,
-      folderId: placement.folderId,
+      folderId,
       tags,
       ingestSource: input.ingestSource ?? null,
       createdAt: now,
       updatedAt: now,
     };
 
-    const saved = await this.documents.create(doc);
-    const contentHash = createHash('sha256').update(input.buffer).digest('hex');
-    await this.documents.setContentHash(saved.id, contentHash);
-    await this.scheduleDuplicateDetection.execute(saved.id, input.userId, contentHash);
-    if (isPlainTextUploadMime(mimeType)) {
-      const text = plainTextFromUploadBuffer(input.buffer);
-      await this.documents.saveExtraction(saved.id, { text, fields: [], blocks: [] });
-      await this.syncSearchIndex.execute(input.userId, saved.id, {
-        text,
-        title: saved.title,
-        filename: saved.filename,
-      });
-      await this.documents.updateStatus(saved.id, 'ready');
-    } else {
-      await this.queueExtraction.execute(saved.id, input.userId);
-    }
-    return (await this.documents.findByIdForUser(saved.id, input.userId)) ?? saved;
+    return this.documents.create(doc);
   }
 }
