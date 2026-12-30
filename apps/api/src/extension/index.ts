@@ -28,6 +28,10 @@ export {
 } from '../shared/infrastructure/auth/auth-extension-hooks.js';
 export { Public } from '../shared/infrastructure/auth/public.decorator.js';
 
+// Asks for the password again before a step nobody else may take for a person (import the module)
+export { AccountModule } from '../modules/account/account.module.js';
+export { OwnerConfirmation } from '../modules/account/application/owner-confirmation.js';
+
 // Removing a person with everything they own (the extension decides who may and whom)
 export { deleteUserAccount } from '../modules/admin/application/delete-user-account.js';
 export {

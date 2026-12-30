@@ -144,12 +144,14 @@ describe('AuthGuard', () => {
     it('scopes the request to what a registered extension resolves, keeping the actor', async () => {
       const hooks = new AuthExtensionHooks();
       hooks.setSessionScopeResolver({
-        resolve: vi.fn().mockResolvedValue({ scopeId: 'team-9', role: 'admin' }),
+        resolve: vi.fn().mockResolvedValue({ scopeId: 'team-9', role: 'admin', owner: true }),
       });
       const req = request('GET', '/v1/documents');
       await (await guardWith(readToken, hooks)).canActivate(httpExecutionContext(req));
       expect(req).toMatchObject({
-        authSession: { user: { id: 'team-9', actorId: 'user-1', scopeRole: 'admin' } },
+        authSession: {
+          user: { id: 'team-9', actorId: 'user-1', scopeRole: 'admin', ownsScope: true },
+        },
         authSubject: { id: 'user-1', dataOwnerId: 'team-9' },
       });
     });

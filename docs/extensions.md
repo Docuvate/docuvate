@@ -67,6 +67,8 @@ module gets by injection and configures in `onModuleInit`:
   on someone else's data, or `null`. The auth guard then sets `session.user.id` to `scopeId`, so
   every owner-scoped query follows, and keeps the signed-in person in `session.user.actorId`
   (`actorIdOf(session)`). Use the actor for identity checks, the scope for data.
+  `owner: true` says that the person owns the scope although it does not carry their id: the export
+  of their own data then contains it.
   An optional `database: { role, settings }` runs every query of the request with that PostgreSQL role
   and those settings, so row-level security can narrow the data further; `app.writes` is `on` for
   requests that change something. Outside a request use `runWithDatabaseSession(session, run)`.
@@ -80,6 +82,12 @@ module gets by injection and configures in `onModuleInit`:
 
 `deliverUserInvitation`, `PgUserInvitationRepository` and `createUserInvitationMailer` are exported
 so an extension can create invitations and attach its own data to the invitation id.
+
+## Asking for the password again (API)
+
+Import `AccountModule` and inject `OwnerConfirmation`: `assert(session, { password })` refuses access
+tokens and service keys, limits the attempts and compares the password (people without one repeat
+their address as `email`). It returns the id of the person.
 
 ## Refusing a deletion (API)
 
