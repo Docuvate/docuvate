@@ -5,9 +5,12 @@ import type pg from 'pg';
 
 import { withTenantPgClient } from '../../../shared/infrastructure/database/tenant-pg.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
+import type { SortSchema } from '../domain/sorting.js';
 
 /** Newest documents looked at for an offer. */
 const OFFER_DOCUMENTS = 100;
+/** Newest sorted documents to learn from. */
+const SORTED_DOCUMENTS = 1000;
 
 /** Row-level security hides schemas and representations from a query without the tenant. */
 @Injectable()
@@ -58,5 +61,49 @@ export class PgSetupRepository {
       )
     );
     return rows;
+  }
+
+  /** All schemas of the tenant, oldest first, with the labels of their active version. */
+  async schemas(tenantId: string): Promise<SortSchema[]> {
+    const { rows } = await withTenantPgClient(this.pool, tenantId, (client) =>
+      client.query<SortSchema>(
+        `SELECT s.id, s.name, s.catalog_id AS "catalogId",
+                COALESCE((SELECT array_agg(l.id) FROM jsonb_array_elements_text(
+                            v.definition->'labelIds') AS l(id)), '{}') AS "labelIds"
+           FROM extraction_schemas s
+           LEFT JOIN extraction_schema_versions v
+                  ON v.schema_id = s.id AND v.version = s.active_version
+          WHERE s.tenant_id = $1
+          ORDER BY s.created_at, s.id`,
+        [tenantId]
+      )
+    );
+    return rows;
+  }
+
+  /** Vectors of the newest documents a person has given one of these labels. */
+  async sorted(
+    tenantId: string,
+    labelIds: string[]
+  ): Promise<{ labelIds: string[]; vector: number[] }[]> {
+    const { rows } = await withTenantPgClient(this.pool, tenantId, (client) =>
+      client.query<{ labelIds: string[]; vector: Buffer }>(
+        `SELECT array_agg(dt.tag_id::text) AS "labelIds", r.document_mean_int8 AS vector
+           FROM documents d
+           JOIN document_representation r ON r.document_id = d.id
+           JOIN document_tags dt ON dt.document_id = d.id
+          WHERE d.user_id = $1 AND d.status = 'ready'
+            AND dt.user_confirmed AND dt.tag_id::text = ANY($2::text[])
+          GROUP BY d.id, r.document_mean_int8
+          ORDER BY d.created_at DESC
+          LIMIT $3`,
+        [tenantId, labelIds, SORTED_DOCUMENTS]
+      )
+    );
+    // Only directions are compared, so the scale of the stored vector does not matter.
+    return rows.map((row) => ({
+      labelIds: row.labelIds,
+      vector: Array.from(row.vector, (_, i) => row.vector.readInt8(i)),
+    }));
   }
 }

@@ -237,7 +237,7 @@ function Proposal({ plan, set, docs, entryOf, nameOf, sorts, choose, accept, bac
     </div>`;
 }
 
-function Finish({ docs, entries, sorts, leave, undo }) {
+function Finish({ docs, entries, sorts, open, leave, undo }) {
   const [next, setNext] = useState(null);
   const [state, setState] = useState(null);
   // The first use: a payment the documents already tell about. It shows as soon as it is read.
@@ -280,6 +280,7 @@ function Finish({ docs, entries, sorts, leave, undo }) {
             </div>`
           : null
       }
+      ${open ? html`<div class="gs-card"><div><b>${plural(open, 'Dokument ist', 'Dokumente sind')} noch nicht zugeordnet</b><small>Docuvate zeigt sie in einer Liste, mit Vorschlägen.</small></div><${Btn} onClick=${() => leave('tasks/sort')}>Zuordnen</${Btn}></div>` : null}
       <div class="gs-card"><div><b>Neue Dokumente automatisch abholen</b><small>Aus einem E-Mail-Postfach, von einem Scanner oder aus Paperless‑ngx.</small></div><${Btn} onClick=${() => leave('connectors')}>Einrichten</${Btn}></div>
     </div>
     <div class="gs-acts">
@@ -456,6 +457,7 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
           setScene({
             at: 'finish',
             sorts: onlySorts(plan, have),
+            open: plan.unknown?.length ?? 0,
             entries: choice.schemas.map((s) => entryOf(s.id)),
             again: () => propose(now, scene.back),
           });
@@ -467,6 +469,7 @@ export function Setup({ offer, workspace, onLeave, leaveRef }) {
         docs=${docs}
         entries=${scene.entries}
         sorts=${scene.sorts}
+        open=${scene.open}
         leave=${leave}
         undo=${async () => {
           await undoSetup(run.made);

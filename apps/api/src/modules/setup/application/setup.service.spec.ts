@@ -47,6 +47,32 @@ describe('SetupService', () => {
     expect(plan.unknown).toEqual(['mine']);
   });
 
+  it('suggests a schema for the inbox, learned from the same label only', async () => {
+    const vector = Array.from({ length: 384 }, (_, i) => (i % 7) - 3);
+    const getDocumentEmbedding = vi.fn().mockResolvedValue(vector);
+    const sorted = vi.fn().mockResolvedValue([{ labelIds: ['l2'], vector }]);
+    const setup = await service({
+      documents: {
+        newestWithoutLabel: () =>
+          Promise.resolve([
+            { id: 'waiting', inInbox: true },
+            { id: 'filed', inInbox: false },
+          ]),
+        schemas: () =>
+          Promise.resolve([
+            { id: 's1', name: 'A', catalogId: null, labelIds: ['l1'] },
+            { id: 's2', name: 'B', catalogId: null, labelIds: ['l2'] },
+          ]),
+        sorted,
+      },
+      embeddings: { getDocumentEmbedding },
+    });
+    const { items } = await setup.unsorted('me');
+    expect(sorted).toHaveBeenCalledWith('me', ['l1', 'l2']);
+    expect(getDocumentEmbedding.mock.calls).toEqual([['waiting']]);
+    expect(items.map((x) => [x.documentId, x.schemaId])).toEqual([['waiting', 's2']]);
+  });
+
   it('takes existing labels, also in another spelling, and creates the others', async () => {
     const tags = [{ id: 't0', name: 'Rechnungen' }];
     const createTag = vi.fn((_user: string, name: string) => {

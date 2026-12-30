@@ -98,5 +98,25 @@ describe('PgSetupRepository (Testcontainers Postgres)', () => {
       ])
     );
     expect(await repo.adoptedSchemas(newIsolationUserId())).toEqual([]);
+
+    const schemas = await repo.schemas(userId);
+    expect(new Map(schemas.map((s) => [s.catalogId, s.labelIds]))).toEqual(
+      new Map([
+        ['eingangsrechnung', [label.id]],
+        ['vertrag', []],
+      ])
+    );
+  });
+
+  it('learns only from labels a person has given', async () => {
+    const label = await taxonomy.createTag(userId, 'Rechnung', {});
+    const other = await taxonomy.createTag(userId, 'Privat', {});
+    await document(label.id);
+    const confirmed = await document();
+    for (const tag of [label, other])
+      await taxonomy.assignTagToDocument(confirmed, tag.id, { userConfirmed: true });
+    const sorted = await repo.sorted(userId, [label.id]);
+    expect(sorted).toEqual([{ labelIds: [label.id], vector: new Array(384).fill(1) }]);
+    expect(await repo.sorted(newIsolationUserId(), [label.id])).toEqual([]);
   });
 });

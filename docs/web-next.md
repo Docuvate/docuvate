@@ -116,10 +116,15 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
   `GET /setup/offer` lets the mascot offer documents without a label: those in the inbox that fit an
   adopted schema (they came in before it), and new kinds that came in at least twice. Nothing is
   assigned before the person agrees, and each document can be left out. Own schemas that do not come
-  from the marketplace are not recognized; those documents stay under "Aufgaben".
+  from the marketplace are not part of this offer.
   The kinds are recognized by a small linear model on the stored document vectors
   (`setup/domain/kinds.model.json`); it fits only the encoder it was trained with.
   Open: its recognition was measured on synthetic pages only.
+- „Dokumente zuordnen“ (`/tasks/sort`, `screens/sort.js`, rules in `state/sorting.js`) lists every
+  document in the inbox without a label. `GET /setup/unsorted` suggests a schema for each: from the
+  documents a person has sorted already, which also works for own schemas, and from the model of the
+  set-up. Only sure suggestions are ticked; a guess, or a kind that needs a new schema, is not.
+  The limits in `setup/domain/sorting.ts` were measured on synthetic pages only.
 - Stored layouts from before this version still contain page backgrounds as tables until the document
   is analysed again.
 

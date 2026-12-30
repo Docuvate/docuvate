@@ -27,12 +27,42 @@ const unit = (v: number[]): number[] => {
   return length > 0 ? v.map((x) => x / length) : v;
 };
 
-/** The schema a document vector clearly belongs to, or null when the model is not sure. */
-export function recognize(vector: readonly number[]): string | null {
+/** The vector around the centre of all kinds, and what the projection makes of it. */
+function views(vector: readonly number[]): [own: number[], projected: number[]] | null {
   if (vector.length !== centre.length) return null;
   const own = unit([...vector]).map((x, i) => x - (centre[i] ?? 0));
-  const place = unit(projection.map((axis) => dot(axis, own)));
-  const scores = kinds.map((kind) => dot(kind, place));
-  const best = scores.indexOf(Math.max(...scores));
-  return (scores[best] ?? -1) >= packed.least ? (packed.ids[best] ?? null) : null;
+  return [own, unit(projection.map((axis) => dot(axis, own)))];
+}
+
+export interface KindGuess {
+  /** Id of the schema in the marketplace. */
+  id: string;
+  score: number;
+  sure: boolean;
+}
+
+/** The kind a document vector is closest to, or null when that is none of the known ones. */
+export function guessKind(vector: readonly number[]): KindGuess | null {
+  const projected = views(vector)?.[1];
+  if (!projected) return null;
+  const scores = kinds.map((kind) => dot(kind, projected));
+  const score = Math.max(...scores);
+  const id = packed.ids[scores.indexOf(score)];
+  return id ? { id, score, sure: score >= packed.least } : null;
+}
+
+/** The schema a document vector clearly belongs to, or null when the model is not sure. */
+export function recognize(vector: readonly number[]): string | null {
+  const guess = guessKind(vector);
+  return guess?.sure ? guess.id : null;
+}
+
+/**
+ * Where a document stands among others: a unit vector whose dot product with another one says how
+ * much alike the two are. Half of it is the plain vector, so it also works for kinds the model does
+ * not know.
+ */
+export function place(vector: readonly number[]): number[] | null {
+  const both = views(vector);
+  return both && unit([...unit(both[0]), ...both[1]]);
 }

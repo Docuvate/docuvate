@@ -1512,6 +1512,22 @@ export type SetupProposalSchemaResponseDto = {
     documentIds: Array<string>;
 };
 
+export type SetupUnsortedItemResponseDto = {
+    documentId: string;
+    schemaId: string;
+    kind: SetupUnsortedKindResponseDto;
+    sure: boolean;
+};
+
+export type SetupUnsortedKindResponseDto = {
+    id: string;
+    name: string;
+};
+
+export type SetupUnsortedResponseDto = {
+    items: Array<SetupUnsortedItemResponseDto>;
+};
+
 export type SftpIngressCreateAccountBodyDto = {
     displayName: string;
     username?: string;
@@ -6800,6 +6816,28 @@ export type ProposeSetupResponses = {
 };
 
 export type ProposeSetupResponse = ProposeSetupResponses[keyof ProposeSetupResponses];
+
+export type ListUnsortedDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/setup/unsorted';
+};
+
+export type ListUnsortedDocumentsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListUnsortedDocumentsError = ListUnsortedDocumentsErrors[keyof ListUnsortedDocumentsErrors];
+
+export type ListUnsortedDocumentsResponses = {
+    200: SetupUnsortedResponseDto;
+};
+
+export type ListUnsortedDocumentsResponse = ListUnsortedDocumentsResponses[keyof ListUnsortedDocumentsResponses];
 
 export type ListSftpIngressAccountsData = {
     body?: never;

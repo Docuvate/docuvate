@@ -2205,6 +2205,62 @@ td.r,
 .qa-f span {
   margin-left: auto;
 }
+.sort {
+  height: 100%;
+}
+.sort.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.sort-l {
+  overflow: auto;
+  padding: var(--dv-space-lg) var(--dv-space-lg) 0;
+}
+.sort-l h1 {
+  font-size: var(--dv-font-size-lg);
+}
+.sort-l section {
+  margin-top: var(--dv-space-lg);
+}
+.sort-l h2 {
+  font-size: var(--dv-font-size-md);
+}
+.sort-l ul {
+  margin: var(--dv-space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sort-l li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 260px);
+  align-items: center;
+  gap: var(--dv-space-sm);
+  padding: var(--dv-space-xs);
+  border-bottom: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
+}
+.sort-l li[aria-current] {
+  background: var(--dv-color-accent-soft);
+}
+.sort-l li > input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--dv-color-accent-fill);
+}
+.sort-l li > .lnk {
+  min-height: var(--dv-control-height);
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sort-f {
+  position: sticky;
+  bottom: 0;
+  margin-top: var(--dv-space-lg);
+  padding-block: var(--dv-space-sm);
+  background: var(--dv-color-bg);
+}
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2689,6 +2745,15 @@ body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
   }
   .qa-l button {
     max-width: 200px;
+  }
+  .sort-l {
+    padding: var(--dv-space-md) var(--dv-space-md) 0;
+  }
+  .sort-l li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sort-l li > :last-child {
+    grid-column: 2;
   }
   .qa-r {
     border-left: 0;
