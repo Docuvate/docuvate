@@ -79,6 +79,12 @@ def validate(invoice: EInvoice, xml: bytes) -> EInvoice:
             stderr.decode(errors="replace").strip().rsplit("\n", 1)[-1][:200] if stderr else None,
         )
         return _not_checked(invoice, "failed")
+    findings = [
+        finding.model_copy(
+            update={"severity": sets.levels.get(finding.rule or "", finding.severity)}
+        )
+        for finding in findings
+    ]
     errors = sum(finding.severity == "error" for finding in findings)
     ordered = sorted(findings, key=lambda finding: finding.severity != "error")
     result = EInvoiceValidation(

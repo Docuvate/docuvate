@@ -152,3 +152,34 @@ def test_checks_a_stored_file() -> None:
 def test_a_stored_file_without_an_invoice_has_no_result() -> None:
     assert validate_stored_e_invoice(b"<note/>", "text/xml") is None
     assert validate_stored_e_invoice(b"hello", "text/plain") is None
+
+
+@pytest.mark.parametrize(
+    ("guideline", "syntax", "rule", "severity"),
+    [
+        (XRECHNUNG, "ubl", "BR-CL-23", "warning"),
+        (XRECHNUNG, "cii", "CII-SR-465", "error"),
+        (XRECHNUNG, "ubl", "BR-CL-10", None),
+        (
+            f"{XRECHNUNG}#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0",
+            "cii",
+            "BR-CL-10",
+            "warning",
+        ),
+        (EN16931, "ubl", "BR-CL-23", None),
+    ],
+)
+def test_rates_xrechnung_rules_as_kosit_does(
+    guideline: str, syntax: str, rule: str, severity: str | None
+) -> None:
+    chosen = rule_sets(_invoice(guideline, syntax), credit_note=False)
+    assert chosen is not None
+    assert chosen.levels.get(rule) == severity
+
+
+@needs_rules
+def test_an_unknown_unit_does_not_make_an_xrechnung_invalid() -> None:
+    xml = CII.replace(f">{EN16931}<".encode(), f">{XRECHNUNG}<".encode())
+    checked = _check(xml.replace(b'unitCode="H87"', b'unitCode="XXXX"'))
+    unit = [finding for finding in checked.findings if finding.rule == "BR-CL-23"]
+    assert [finding.severity for finding in unit] == ["warning"]
