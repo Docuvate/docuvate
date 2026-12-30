@@ -16,6 +16,7 @@ export const ACCOUNT_QUERIES = {
        FROM session WHERE "userId" = $1`
   ),
   passkeys: rows(`SELECT name, "deviceType", "createdAt" FROM passkey WHERE "userId" = $1`),
+  wiederherstellungscodes: rows(`SELECT created_at FROM recovery_codes WHERE user_id = $1`),
   zugriffsschluessel: rows(
     `SELECT name, scope, created_at, expires_at, last_used_at, revoked_at
        FROM personal_access_tokens WHERE user_id = $1`

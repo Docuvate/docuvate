@@ -476,6 +476,18 @@
           "title": "Checking values",
           "lead": "Everything still open in a document, in one short list next to the page."
         }
+      },
+      {
+        "slug": "sign-in-methods",
+        "id": "patterns-sign-in-methods",
+        "de": {
+          "title": "Anmeldung einrichten",
+          "lead": "Zeilen und Karten der Einstellungen, das Passwort vor einer Änderung und die Wiederherstellungscodes."
+        },
+        "en": {
+          "title": "Setting up sign-in",
+          "lead": "Rows and cards of the settings, the password before a change and the recovery codes."
+        }
       }
     ]
   }

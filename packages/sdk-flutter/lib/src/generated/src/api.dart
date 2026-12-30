@@ -10,16 +10,21 @@ import 'package:docuvate/src/generated/src/auth/basic_auth.dart';
 import 'package:docuvate/src/generated/src/auth/bearer_auth.dart';
 import 'package:docuvate/src/generated/src/auth/oauth.dart';
 import 'package:docuvate/src/generated/src/api/api_metadata_api.dart';
+import 'package:docuvate/src/generated/src/api/access_tokens_api.dart';
 import 'package:docuvate/src/generated/src/api/admin_api.dart';
+import 'package:docuvate/src/generated/src/api/agents_api.dart';
+import 'package:docuvate/src/generated/src/api/automations_api.dart';
 import 'package:docuvate/src/generated/src/api/connectors_api.dart';
 import 'package:docuvate/src/generated/src/api/documents_api.dart';
 import 'package:docuvate/src/generated/src/api/duplicates_api.dart';
 import 'package:docuvate/src/generated/src/api/invitations_api.dart';
 import 'package:docuvate/src/generated/src/api/labels_api.dart';
+import 'package:docuvate/src/generated/src/api/mcp_api.dart';
 import 'package:docuvate/src/generated/src/api/models_api.dart';
 import 'package:docuvate/src/generated/src/api/organizer_api.dart';
 import 'package:docuvate/src/generated/src/api/remote_config_api.dart';
 import 'package:docuvate/src/generated/src/api/review_queue_api.dart';
+import 'package:docuvate/src/generated/src/api/schemas_api.dart';
 import 'package:docuvate/src/generated/src/api/search_api.dart';
 import 'package:docuvate/src/generated/src/api/settings_api.dart';
 import 'package:docuvate/src/generated/src/api/sftp_ingress_api.dart';
@@ -85,10 +90,28 @@ class DocuvateApi {
     return APIMetadataApi(dio, serializers);
   }
 
+  /// Get AccessTokensApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AccessTokensApi getAccessTokensApi() {
+    return AccessTokensApi(dio, serializers);
+  }
+
   /// Get AdminApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   AdminApi getAdminApi() {
     return AdminApi(dio, serializers);
+  }
+
+  /// Get AgentsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AgentsApi getAgentsApi() {
+    return AgentsApi(dio, serializers);
+  }
+
+  /// Get AutomationsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AutomationsApi getAutomationsApi() {
+    return AutomationsApi(dio, serializers);
   }
 
   /// Get ConnectorsApi instance, base route and serializer can be overridden by a given but be careful,
@@ -121,6 +144,12 @@ class DocuvateApi {
     return LabelsApi(dio, serializers);
   }
 
+  /// Get McpApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  McpApi getMcpApi() {
+    return McpApi(dio, serializers);
+  }
+
   /// Get ModelsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   ModelsApi getModelsApi() {
@@ -143,6 +172,12 @@ class DocuvateApi {
   /// by doing that all interceptors will not be executed
   ReviewQueueApi getReviewQueueApi() {
     return ReviewQueueApi(dio, serializers);
+  }
+
+  /// Get SchemasApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  SchemasApi getSchemasApi() {
+    return SchemasApi(dio, serializers);
   }
 
   /// Get SearchApi instance, base route and serializer can be overridden by a given but be careful,

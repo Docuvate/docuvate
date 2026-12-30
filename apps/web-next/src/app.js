@@ -29,6 +29,7 @@ import { LabelsScreen } from './screens/labels.js';
 import { Library } from './screens/library.js';
 import { Marketplace } from './screens/marketplace.js';
 import { Overview } from './screens/overview.js';
+import { SecureSignIn } from './screens/secureSignIn.js';
 import { SchemaEditor, SchemaLibrary, SchemaWizard } from './screens/schemas.js';
 import { Settings } from './screens/settings/Settings.js';
 import { Setup, SetupDialog } from './screens/setup.js';
@@ -39,49 +40,44 @@ import { applyWorkspace } from './state/workspace.js';
 
 export function Root() {
   const [session, setSession] = useState(undefined);
-  const [ws, setWs] = useState(null);
-  const [loadError, setLoadError] = useState(null);
+  const signedOut = () => setSession(null);
   useEffect(() => {
     getSession()
       .then(setSession)
-      .catch(() => setSession(null));
+      .catch(signedOut);
+    return onUnauthorized(signedOut);
   }, []);
-  useEffect(
-    () =>
-      onUnauthorized(() => {
-        setSession(null);
-        setWs(null);
-      }),
-    []
-  );
-  const load = async () => {
-    const w = await loadWorkspace();
-    applyWorkspace(w);
-    setWs(w);
-  };
-  useEffect(() => {
-    if (!session) return;
-    setLoadError(null);
-    // Looked up meanwhile, because the start page waits for it.
-    loadWebExtension();
-    load().catch((e) => setLoadError(e.message || 'Laden fehlgeschlagen'));
-  }, [session]);
   const first = useRoute()[0];
   if (first === 'reset-password') return html`<${ResetPassword} />`;
   if (first === 'invite') return html`<${Invite} />`;
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
   if (!session) return html`<${SignIn} onSignedIn=${setSession} registration=${true} />`;
+  return html`<${SecureSignIn} key=${session.user.id} onSignedOut=${signedOut}><${Workspace} user=${session.user} onSignedOut=${signedOut} onRenamed=${(name) => setSession({ ...session, user: { ...session.user, name } })} /></${SecureSignIn}>`;
+}
+
+/** The app of a person who may go on. */
+function Workspace({ user, onSignedOut, onRenamed }) {
+  const [ws, setWs] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const load = async () => {
+    const w = await loadWorkspace();
+    applyWorkspace(w);
+    setWs(w);
+  };
+  const start = () => {
+    setLoadError(null);
+    // Looked up meanwhile, because the start page waits for it.
+    loadWebExtension();
+    load().catch((e) => setLoadError(e.message || 'Laden fehlgeschlagen'));
+  };
+  useEffect(start, []);
   if (loadError)
     return html`<div class="boot">
       Arbeitsbereich konnte nicht geladen werden: ${loadError}
-      <${Btn} kind="sm" onClick=${() => setSession({ ...session })}>Erneut versuchen</${Btn}>
+      <${Btn} kind="sm" onClick=${start}>Erneut versuchen</${Btn}>
     </div>`;
   if (!ws) return html`<div class="boot">Arbeitsbereich wird geladen …</div>`;
-  const signedOut = () => {
-    setSession(null);
-    setWs(null);
-  };
-  return html`<${StartPage} user=${session.user} onSignedOut=${signedOut}><${FirstStart} workspace=${ws} reload=${load}><${App} session=${session} workspace=${ws} onSignedOut=${signedOut} /></${FirstStart}></${StartPage}>`;
+  return html`<${StartPage} user=${user} onSignedOut=${onSignedOut}><${FirstStart} workspace=${ws} reload=${load}><${App} user=${user} workspace=${ws} onSignedOut=${onSignedOut} onRenamed=${onRenamed} /></${FirstStart}></${StartPage}>`;
 }
 
 /** The guided set-up in front of the app, once for each person. */
@@ -117,7 +113,7 @@ function LinkedDocument({ id }) {
 /** Addresses of screens that have moved; bookmarks and old mails keep working. */
 const MOVED = { inbox: 'tasks', review: 'tasks', duplicates: 'tasks' };
 
-function App({ session, workspace, onSignedOut }) {
+function App({ user, workspace, onSignedOut, onRenamed }) {
   const route = useRoute();
   const { theme, dark, setTheme } = useTheme();
   const w = useWorkspace(workspace, onSignedOut);
@@ -157,6 +153,7 @@ function App({ session, workspace, onSignedOut }) {
     setNavOpen,
     setHint,
     openSection: setOpenSection,
+    renamed: onRenamed,
     setTheme(next) {
       setTheme(next);
       w.A.saveSettings({ themePreference: next });
@@ -173,7 +170,7 @@ function App({ session, workspace, onSignedOut }) {
     openSection,
     hint,
     isAdmin,
-    user: session.user,
+    user,
   };
   useEffect(() => {
     function onKey(e) {

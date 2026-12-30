@@ -43,8 +43,8 @@ const KINDS = [
 const kindOf = (e) => (e.role === 'due' ? 'pay' : 'term');
 const colorOf = (e) => KINDS.find(([k]) => k === kindOf(e))[2];
 
-/** One e-mail per day when a deadline comes near, at the morning of the person's time zone. */
-function ReminderSwitch() {
+/** Reminders by e-mail as the API keeps them, null until loaded, and a way to change them. */
+export function useReminders() {
   const { A } = useApp();
   const [st, setSt] = useState(null);
   useEffect(() => {
@@ -52,29 +52,42 @@ function ReminderSwitch() {
       .then(setSt)
       .catch(() => {});
   }, []);
-  if (!st) return null;
-  const set = async (enabled) => {
+  const save = async (body) => {
     try {
-      const next = await api('/deadline-reminders', { method: 'PUT', body: { enabled } });
+      const next = await api('/deadline-reminders', { method: 'PUT', body });
       setSt(next);
-      A.toast(next.enabled ? `Erinnerungen gehen an ${next.email}.` : 'Erinnerungen sind aus.');
+      A.toast(
+        body.enabled === undefined
+          ? 'Gespeichert.'
+          : next.enabled
+            ? `Erinnerungen gehen an ${next.email}.`
+            : 'Erinnerungen sind aus.'
+      );
     } catch (e) {
       A.toast(e.message);
     }
   };
+  return [st, save];
+}
+
+/** One e-mail per day when a deadline comes near, at the morning of the person's time zone. */
+function ReminderSwitch() {
+  const [st, save] = useReminders();
+  if (!st) return null;
   return html`<span
     class="lab"
     title=${st.mailConfigured ? '' : 'Diese Installation kann keine E-Mails senden.'}
     ><${Switch}
       on=${st.enabled}
       disabled=${!st.mailConfigured}
-      set=${set}
+      set=${(enabled) => save({ enabled })}
       label="Per E-Mail erinnern"
     />Per E-Mail erinnern</span
   >`;
 }
 
-function CalendarFeedDialog({ onClose }) {
+/** The private calendar link of this person: its state, null until loaded, and what can be done. */
+export function useCalendarFeed() {
   const { A } = useApp();
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -105,6 +118,12 @@ function CalendarFeedDialog({ onClose }) {
       setBusy(false);
     }
   };
+  return { st, busy, create, revoke };
+}
+
+export function CalendarFeedDialog({ feed, onClose }) {
+  const { A } = useApp();
+  const { st, busy, create, revoke } = feed;
   const fmtTs = (t) =>
     new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   const select = (e) => e.target.select();
@@ -129,7 +148,8 @@ export function Deadlines() {
   const [hidden, setHidden] = useState([]);
   const [open, setOpen] = useState(null);
   const [over, setOver] = useState(null);
-  const [feed, setFeed] = useState(false);
+  const feed = useCalendarFeed();
+  const [feedOpen, setFeedOpen] = useState(false);
   const all = dates(S);
   const shown = all.filter((e) => !hidden.includes(kindOf(e)));
   const selected = all.find((e) => e.id === open);
@@ -215,7 +235,7 @@ export function Deadlines() {
         ['month', 'Monat'],
         ['week', 'Woche'],
         ['list', 'Liste'],
-      ]} /><${Menu} label="Weitere Aktionen" items=${[{ t: 'Im eigenen Kalender abonnieren …', icon: 'calendar-plus', run: () => setFeed(true) }]} width=${270} /></div>
+      ]} /><${Menu} label="Weitere Aktionen" items=${[{ t: 'Im eigenen Kalender abonnieren …', icon: 'calendar-plus', run: () => setFeedOpen(true) }]} width=${270} /></div>
     ${noRole.map(
       (s) =>
         html`<${Note} key=${s.id}>Die Datumsfelder im Schema „${s.name}“ haben noch keine Rolle, deshalb fehlen sie hier.
@@ -244,7 +264,7 @@ export function Deadlines() {
             </div>`
           : html`<${Empty} icon="calendar-days" title="Keine Einträge"><p>Fristen entstehen aus Datumsfeldern mit einer Rolle wie „Fälligkeit“ oder „Kündbar bis“.</p></${Empty}>`
     }</div>
-    ${selected ? html`<${Entry} key=${selected.id} e=${selected} onClose=${() => setOpen(null)} />` : null}${feed ? html`<${CalendarFeedDialog} onClose=${() => setFeed(false)} />` : null}</${Page}>`;
+    ${selected ? html`<${Entry} key=${selected.id} e=${selected} onClose=${() => setOpen(null)} />` : null}${feedOpen ? html`<${CalendarFeedDialog} feed=${feed} onClose=${() => setFeedOpen(false)} />` : null}</${Page}>`;
 }
 
 function Entry({ e, onClose }) {

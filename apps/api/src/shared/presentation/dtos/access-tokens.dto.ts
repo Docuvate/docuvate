@@ -1,7 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 
 export class CreateAccessTokenRequestDto {
   @IsString()
@@ -20,4 +30,9 @@ export class CreateAccessTokenRequestDto {
   @Min(1)
   @Max(365)
   expiresInDays?: number;
+
+  /** Moment the token stops working, instead of `expiresInDays`. */
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  expiresAt?: string;
 }

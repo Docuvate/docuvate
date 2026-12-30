@@ -423,6 +423,7 @@
  },
  "accessTokens": {
   "errors": {
+   "expired": "Bitte ein Datum ab morgen wählen.",
    "signInRequired": "Zugriffsschlüssel können nur angemeldet verwaltet werden.",
    "limit": "Sie haben die Höchstzahl an Zugriffsschlüsseln erreicht. Widerrufen Sie einen, bevor Sie einen neuen anlegen."
   }
@@ -516,7 +517,10 @@
   }
  },
  "auth": {
-  "termsNotAccepted": "Bitte stimmen Sie den Bedingungen zu."
+  "termsNotAccepted": "Bitte stimmen Sie den Bedingungen zu.",
+  "errors": {
+   "secondFactorRequired": "Ein Passwort allein reicht nicht. Bitte laden Sie die Seite neu und richten Sie einen Passkey oder die Zwei-Faktor-Anmeldung ein."
+  }
  },
  "account": {
   "errors": {

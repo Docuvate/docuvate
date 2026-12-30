@@ -128,6 +128,14 @@ If the instance is reachable from the internet before you have signed up, set **
 
 With **`DV_REQUIRE_EMAIL_VERIFICATION=true`** a new account has to confirm its address by mail before it can sign in (outgoing mail required, the first account included). A password reset also confirms the address. **`DOCUVATE_TERMS_URL`** and **`DOCUVATE_PRIVACY_URL`** add a required checkbox to sign-up and invitation; the agreement is kept in the audit log.
 
+## Signing in
+
+People sign in with a passkey, or with a password and a code from an authenticator app. Whoever has neither sets one up right after the first sign-in; until then the API answers browser sessions with 403 `auth.errors.secondFactorRequired`. Accounts from single sign-on and access tokens are not affected. **`DOCUVATE_REQUIRE_SECOND_FACTOR=false`** allows a password alone, for example for a test stack whose scripts sign in.
+
+Recovery codes, shown once after the set-up, each sign a person in one time when the password, the phone or the passkey is missing. An administrator without codes gets back in with `auth:reset-password` (see [Password reset](password-reset.md)).
+
+Passkeys belong to the address in `BETTER_AUTH_URL` and need HTTPS or `localhost`. Set the final address before people create passkeys.
+
 ## Own data and leaving
 
 `POST /v1/account/export` returns a ZIP of everything stored about the signed-in person (`daten.json` and, for the owner of the workspace, the original files). `POST /v1/account/delete` removes the account with all it owns; the only active administrator cannot leave. Both need the password (`{"password": "…"}`), or the address for accounts without one, and work only with a browser session.

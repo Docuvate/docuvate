@@ -11,6 +11,7 @@ import {
   type AuthSession,
   Session,
 } from '../../../shared/infrastructure/auth/auth.guard.js';
+import { getAuth } from '../../../shared/infrastructure/auth/better-auth.config.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { InvitationAcceptRateLimitService } from '../../auth/infrastructure/invitation-accept-rate-limit.service.js';
 import { assertConfirmed } from '../application/confirm-owner.js';
@@ -57,7 +58,10 @@ export class AccountController {
     }
     const userId = actorIdOf(session);
     await this.attempts.assertAllowed(`account:${userId}`);
-    await assertConfirmed(this.pool, userId, body);
+    const { password } = await getAuth().$context;
+    await assertConfirmed(this.pool, userId, body, (hash, given) =>
+      password.verify({ hash, password: given })
+    );
     return userId;
   }
 }

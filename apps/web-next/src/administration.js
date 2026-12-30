@@ -20,6 +20,7 @@ export { BASE, Icon, html } from './lib/html.js';
 export { nav, useRoute } from './lib/router.js';
 export { useTheme } from './lib/theme.js';
 export { ResetPassword, SignIn } from './screens/auth.js';
+export { SecureSignIn } from './screens/secureSignIn.js';
 export { ADMIN_PAGES, AdminPage } from './screens/settings/adminPages.js';
 export { Ctx } from './state/context.js';
 

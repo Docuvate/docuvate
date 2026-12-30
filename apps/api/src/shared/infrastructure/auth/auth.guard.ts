@@ -175,6 +175,9 @@ export class AuthGuard implements CanActivate {
     if (membership.suspended) {
       throw new UnauthorizedException('Account suspended');
     }
+    if (membership.secondFactorMissing) {
+      throw new ForbiddenException('auth.errors.secondFactorRequired');
+    }
     const scope = await this.hooks.resolveScope(session.user.id);
     req.databaseSession = scope?.database;
     req.authSession = {

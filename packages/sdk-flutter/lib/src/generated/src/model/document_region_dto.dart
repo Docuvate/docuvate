@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:docuvate/src/generated/src/model/document_region_field_dto.dart';
 import 'package:docuvate/src/generated/src/model/document_region_table_dto.dart';
+import 'package:docuvate/src/generated/src/model/document_region_block_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -28,6 +29,7 @@ part 'document_region_dto.g.dart';
 /// * [blockIndexes] 
 /// * [field] 
 /// * [table] 
+/// * [block] 
 /// * [createdAt] 
 @BuiltValue()
 abstract class DocumentRegionDto implements Built<DocumentRegionDto, DocumentRegionDtoBuilder> {
@@ -74,6 +76,9 @@ abstract class DocumentRegionDto implements Built<DocumentRegionDto, DocumentReg
 
   @BuiltValueField(wireName: r'table')
   DocumentRegionTableDto? get table;
+
+  @BuiltValueField(wireName: r'block')
+  DocumentRegionBlockDto? get block;
 
   @BuiltValueField(wireName: r'createdAt')
   String get createdAt;
@@ -173,6 +178,13 @@ class _$DocumentRegionDtoSerializer implements PrimitiveSerializer<DocumentRegio
       yield serializers.serialize(
         object.table,
         specifiedType: const FullType(DocumentRegionTableDto),
+      );
+    }
+    if (object.block != null) {
+      yield r'block';
+      yield serializers.serialize(
+        object.block,
+        specifiedType: const FullType(DocumentRegionBlockDto),
       );
     }
     yield r'createdAt';
@@ -300,6 +312,13 @@ class _$DocumentRegionDtoSerializer implements PrimitiveSerializer<DocumentRegio
             specifiedType: const FullType(DocumentRegionTableDto),
           ) as DocumentRegionTableDto;
           result.table.replace(valueDes);
+          break;
+        case r'block':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DocumentRegionBlockDto),
+          ) as DocumentRegionBlockDto;
+          result.block.replace(valueDes);
           break;
         case r'createdAt':
           final valueDes = serializers.deserialize(

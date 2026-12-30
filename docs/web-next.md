@@ -28,6 +28,13 @@ Code: `state/model.js` derives everything shown (pure, tested), `state/useWorksp
 workspace and its actions, `components/kit.js` has the shared building blocks, `ui.css` their styles.
 `styles.css` still serves the editor, the schema editor, connectors and settings.
 
+### Settings
+
+- What a person sets for themselves comes first; sections of an extension follow under „Arbeitsbereich“. What only operators need (version, hardware) is in the administration.
+- Switches and choices are saved at once. Text fields have a save button that is always visible. Changes to the sign-in ask for the password first.
+- The edition stands small at the bottom right: the last entry of the extension's `versions`, or the Community Edition without an extension.
+- Open: the interface has no English yet, so there is no choice of language. An owner with members cannot hand the workspace over; deleting the account asks to remove the members first.
+
 ### Structuring by hand
 
 - **Felder** always shows every field of the schema (`allFields`), also optional ones without a value. A field without a value is armed by choosing it: the next word clicked or area drawn belongs to it, then the next empty field follows. Without an armed field a clicked word opens a card that asks for the field, likely ones first.

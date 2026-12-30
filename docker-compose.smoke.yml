@@ -5,6 +5,8 @@ services:
     environment:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-docuvate-smoke-better-auth-signing-key-2026}
       DV_ALLOW_SIGNUP: 'true'
+      # The scripts sign in with a password only.
+      DOCUVATE_REQUIRE_SECOND_FACTOR: 'false'
       DOCUVATE_FEATURE_SMART_DUPLICATES: 'true'
 
   smoke-seed:

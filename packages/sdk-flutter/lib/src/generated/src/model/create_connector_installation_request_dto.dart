@@ -21,7 +21,7 @@ part 'create_connector_installation_request_dto.g.dart';
 abstract class CreateConnectorInstallationRequestDto implements Built<CreateConnectorInstallationRequestDto, CreateConnectorInstallationRequestDtoBuilder> {
   @BuiltValueField(wireName: r'pluginId')
   CreateConnectorInstallationRequestDtoPluginIdEnum get pluginId;
-  // enum pluginIdEnum {  gmail,  outlook,  paperless,  home_assistant,  amazon_s3,  sftp_fetch,  };
+  // enum pluginIdEnum {  gmail,  outlook,  imap,  paperless,  home_assistant,  amazon_s3,  sftp_fetch,  };
 
   @BuiltValueField(wireName: r'displayName')
   String get displayName;
@@ -163,6 +163,8 @@ class CreateConnectorInstallationRequestDtoPluginIdEnum extends EnumClass {
   static const CreateConnectorInstallationRequestDtoPluginIdEnum gmail = _$createConnectorInstallationRequestDtoPluginIdEnum_gmail;
   @BuiltValueEnumConst(wireName: r'outlook')
   static const CreateConnectorInstallationRequestDtoPluginIdEnum outlook = _$createConnectorInstallationRequestDtoPluginIdEnum_outlook;
+  @BuiltValueEnumConst(wireName: r'imap')
+  static const CreateConnectorInstallationRequestDtoPluginIdEnum imap = _$createConnectorInstallationRequestDtoPluginIdEnum_imap;
   @BuiltValueEnumConst(wireName: r'paperless')
   static const CreateConnectorInstallationRequestDtoPluginIdEnum paperless = _$createConnectorInstallationRequestDtoPluginIdEnum_paperless;
   @BuiltValueEnumConst(wireName: r'home_assistant')

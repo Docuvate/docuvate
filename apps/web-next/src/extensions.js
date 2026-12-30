@@ -14,7 +14,7 @@
  *   refused?: (error, ctx) => void: the API answered 402, `error.key` says why
  *   connectorNotice?: (ctx) => Promise<{ text, action, open(), locked } | null>: shown on the page of the
  *     connectors with a button `action` that runs `open`; when `locked`, so does connecting something new
- *   versions?: (ctx) => Promise<[{ label, version, revision }]>: its lines under „Version“ in the settings
+ *   versions?: (ctx) => Promise<[{ label, version, revision }]>: its line at the edge of the settings and in the administration
  *   workspaceLabel?: (ctx) => Promise<string | null>
  *   errorTexts?: { key: text } for the error keys of its API
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
@@ -48,6 +48,17 @@ export async function loadVersions(ctx, extension = loadWebExtension()) {
     Promise.resolve(extension).then((m) => m?.versions?.(ctx) ?? []),
   ]);
   return parts.flatMap((p) => (p.status === 'fulfilled' ? p.value : []));
+}
+
+/** The one edition that runs here: that of the extension, or the Community Edition without one. */
+export async function loadEdition(ctx, extension = loadWebExtension()) {
+  try {
+    const m = await extension;
+    if (m?.versions) return (await m.versions(ctx)).at(-1) ?? null;
+    return { label: 'Community Edition', ...(await ctx.api('/settings/version')) };
+  } catch {
+    return null;
+  }
 }
 
 /** Why an extension does not let these documents go, or null. The API decides; this only says it early. */

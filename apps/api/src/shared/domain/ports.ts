@@ -350,6 +350,7 @@ export interface UserPreferencesRepository {
   setDocumentsView(userId: string, view: DocumentsView): Promise<void>;
   /** Only the given ones change. */
   setListPreferences(userId: string, patch: Partial<ListPreferences>): Promise<void>;
+  setThemePreference(userId: string, theme: 'light' | 'dark' | 'system'): Promise<void>;
   setSetupSeen(userId: string, seen: boolean): Promise<void>;
   recordArenaRating(input: {
     userId: string;

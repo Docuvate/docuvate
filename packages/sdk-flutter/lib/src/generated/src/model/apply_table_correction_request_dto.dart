@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:docuvate/src/generated/src/model/table_grid_line_input_dto.dart';
 import 'package:docuvate/src/generated/src/model/document_region_table_cell_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:docuvate/src/generated/src/model/table_merge_input_dto.dart';
@@ -36,6 +37,7 @@ part 'apply_table_correction_request_dto.g.dart';
 /// * [ruleLines] - Line evidence for the listed grid rules; other rules keep theirs.
 /// * [merges] - Merged cells; replaces all merges on create and set_headers.
 /// * [cell] 
+/// * [gridLines] - Every row and column boundary (page-relative, outer edges included). Required for set_grid.
 @BuiltValue()
 abstract class ApplyTableCorrectionRequestDto implements Built<ApplyTableCorrectionRequestDto, ApplyTableCorrectionRequestDtoBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -43,7 +45,7 @@ abstract class ApplyTableCorrectionRequestDto implements Built<ApplyTableCorrect
 
   @BuiltValueField(wireName: r'op')
   ApplyTableCorrectionRequestDtoOpEnum get op;
-  // enum opEnum {  create,  set_headers,  edit_cell,  remove,  };
+  // enum opEnum {  create,  set_headers,  set_grid,  edit_cell,  remove,  };
 
   @BuiltValueField(wireName: r'page')
   num? get page;
@@ -103,6 +105,10 @@ abstract class ApplyTableCorrectionRequestDto implements Built<ApplyTableCorrect
 
   @BuiltValueField(wireName: r'cell')
   DocumentRegionTableCellDto? get cell;
+
+  /// Every row and column boundary (page-relative, outer edges included). Required for set_grid.
+  @BuiltValueField(wireName: r'gridLines')
+  BuiltList<TableGridLineInputDto>? get gridLines;
 
   ApplyTableCorrectionRequestDto._();
 
@@ -261,6 +267,13 @@ class _$ApplyTableCorrectionRequestDtoSerializer implements PrimitiveSerializer<
       yield serializers.serialize(
         object.cell,
         specifiedType: const FullType(DocumentRegionTableCellDto),
+      );
+    }
+    if (object.gridLines != null) {
+      yield r'gridLines';
+      yield serializers.serialize(
+        object.gridLines,
+        specifiedType: const FullType(BuiltList, [FullType(TableGridLineInputDto)]),
       );
     }
   }
@@ -426,6 +439,13 @@ class _$ApplyTableCorrectionRequestDtoSerializer implements PrimitiveSerializer<
           ) as DocumentRegionTableCellDto;
           result.cell.replace(valueDes);
           break;
+        case r'gridLines':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(TableGridLineInputDto)]),
+          ) as BuiltList<TableGridLineInputDto>;
+          result.gridLines.replace(valueDes);
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -461,6 +481,8 @@ class ApplyTableCorrectionRequestDtoOpEnum extends EnumClass {
   static const ApplyTableCorrectionRequestDtoOpEnum create = _$applyTableCorrectionRequestDtoOpEnum_create;
   @BuiltValueEnumConst(wireName: r'set_headers')
   static const ApplyTableCorrectionRequestDtoOpEnum setHeaders = _$applyTableCorrectionRequestDtoOpEnum_setHeaders;
+  @BuiltValueEnumConst(wireName: r'set_grid')
+  static const ApplyTableCorrectionRequestDtoOpEnum setGrid = _$applyTableCorrectionRequestDtoOpEnum_setGrid;
   @BuiltValueEnumConst(wireName: r'edit_cell')
   static const ApplyTableCorrectionRequestDtoOpEnum editCell = _$applyTableCorrectionRequestDtoOpEnum_editCell;
   @BuiltValueEnumConst(wireName: r'remove')

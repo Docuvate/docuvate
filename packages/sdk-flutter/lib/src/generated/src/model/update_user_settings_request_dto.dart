@@ -19,6 +19,12 @@ part 'update_user_settings_request_dto.g.dart';
 /// * [advancedFeaturesEnabled] 
 /// * [themePreference] 
 /// * [locale] 
+/// * [documentsView] 
+/// * [labelsView] 
+/// * [schemasView] 
+/// * [connectorsView] 
+/// * [connectorSides] 
+/// * [setupSeen] 
 @BuiltValue()
 abstract class UpdateUserSettingsRequestDto implements Built<UpdateUserSettingsRequestDto, UpdateUserSettingsRequestDtoBuilder> {
   @BuiltValueField(wireName: r'preferredExtractorEngine')
@@ -43,6 +49,29 @@ abstract class UpdateUserSettingsRequestDto implements Built<UpdateUserSettingsR
   @BuiltValueField(wireName: r'locale')
   UpdateUserSettingsRequestDtoLocaleEnum? get locale;
   // enum localeEnum {  de,  en,  };
+
+  @BuiltValueField(wireName: r'documentsView')
+  UpdateUserSettingsRequestDtoDocumentsViewEnum? get documentsView;
+  // enum documentsViewEnum {  list,  folders,  data,  deadlines,  };
+
+  @BuiltValueField(wireName: r'labelsView')
+  UpdateUserSettingsRequestDtoLabelsViewEnum? get labelsView;
+  // enum labelsViewEnum {  cards,  list,  };
+
+  @BuiltValueField(wireName: r'schemasView')
+  UpdateUserSettingsRequestDtoSchemasViewEnum? get schemasView;
+  // enum schemasViewEnum {  cards,  list,  };
+
+  @BuiltValueField(wireName: r'connectorsView')
+  UpdateUserSettingsRequestDtoConnectorsViewEnum? get connectorsView;
+  // enum connectorsViewEnum {  cards,  list,  };
+
+  @BuiltValueField(wireName: r'connectorSides')
+  BuiltSet<UserSettingsResponseDtoConnectorSidesEnum>? get connectorSides;
+  // enum connectorSidesEnum {  source,  sink,  };
+
+  @BuiltValueField(wireName: r'setupSeen')
+  bool? get setupSeen;
 
   UpdateUserSettingsRequestDto._();
 
@@ -114,6 +143,48 @@ class _$UpdateUserSettingsRequestDtoSerializer implements PrimitiveSerializer<Up
       yield serializers.serialize(
         object.locale,
         specifiedType: const FullType(UpdateUserSettingsRequestDtoLocaleEnum),
+      );
+    }
+    if (object.documentsView != null) {
+      yield r'documentsView';
+      yield serializers.serialize(
+        object.documentsView,
+        specifiedType: const FullType(UpdateUserSettingsRequestDtoDocumentsViewEnum),
+      );
+    }
+    if (object.labelsView != null) {
+      yield r'labelsView';
+      yield serializers.serialize(
+        object.labelsView,
+        specifiedType: const FullType(UpdateUserSettingsRequestDtoLabelsViewEnum),
+      );
+    }
+    if (object.schemasView != null) {
+      yield r'schemasView';
+      yield serializers.serialize(
+        object.schemasView,
+        specifiedType: const FullType(UpdateUserSettingsRequestDtoSchemasViewEnum),
+      );
+    }
+    if (object.connectorsView != null) {
+      yield r'connectorsView';
+      yield serializers.serialize(
+        object.connectorsView,
+        specifiedType: const FullType(UpdateUserSettingsRequestDtoConnectorsViewEnum),
+      );
+    }
+    if (object.connectorSides != null) {
+      yield r'connectorSides';
+      yield serializers.serialize(
+        object.connectorSides,
+        specifiedType: const FullType(BuiltSet, [FullType(UserSettingsResponseDtoConnectorSidesEnum)]),
+      );
+    }
+    if (object.setupSeen != null) {
+      yield r'setupSeen';
+      yield serializers.serialize(
+        object.setupSeen,
+        specifiedType: const FullType(bool),
       );
     }
   }
@@ -188,6 +259,48 @@ class _$UpdateUserSettingsRequestDtoSerializer implements PrimitiveSerializer<Up
           ) as UpdateUserSettingsRequestDtoLocaleEnum;
           result.locale = valueDes;
           break;
+        case r'documentsView':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateUserSettingsRequestDtoDocumentsViewEnum),
+          ) as UpdateUserSettingsRequestDtoDocumentsViewEnum;
+          result.documentsView = valueDes;
+          break;
+        case r'labelsView':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateUserSettingsRequestDtoLabelsViewEnum),
+          ) as UpdateUserSettingsRequestDtoLabelsViewEnum;
+          result.labelsView = valueDes;
+          break;
+        case r'schemasView':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateUserSettingsRequestDtoSchemasViewEnum),
+          ) as UpdateUserSettingsRequestDtoSchemasViewEnum;
+          result.schemasView = valueDes;
+          break;
+        case r'connectorsView':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateUserSettingsRequestDtoConnectorsViewEnum),
+          ) as UpdateUserSettingsRequestDtoConnectorsViewEnum;
+          result.connectorsView = valueDes;
+          break;
+        case r'connectorSides':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltSet, [FullType(UserSettingsResponseDtoConnectorSidesEnum)]),
+          ) as BuiltSet<UserSettingsResponseDtoConnectorSidesEnum>;
+          result.connectorSides.replace(valueDes);
+          break;
+        case r'setupSeen':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.setupSeen = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -247,5 +360,84 @@ class UpdateUserSettingsRequestDtoLocaleEnum extends EnumClass {
 
   static BuiltSet<UpdateUserSettingsRequestDtoLocaleEnum> get values => _$updateUserSettingsRequestDtoLocaleEnumValues;
   static UpdateUserSettingsRequestDtoLocaleEnum valueOf(String name) => _$updateUserSettingsRequestDtoLocaleEnumValueOf(name);
+}
+
+class UpdateUserSettingsRequestDtoDocumentsViewEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'list')
+  static const UpdateUserSettingsRequestDtoDocumentsViewEnum list = _$updateUserSettingsRequestDtoDocumentsViewEnum_list;
+  @BuiltValueEnumConst(wireName: r'folders')
+  static const UpdateUserSettingsRequestDtoDocumentsViewEnum folders = _$updateUserSettingsRequestDtoDocumentsViewEnum_folders;
+  @BuiltValueEnumConst(wireName: r'data')
+  static const UpdateUserSettingsRequestDtoDocumentsViewEnum data = _$updateUserSettingsRequestDtoDocumentsViewEnum_data;
+  @BuiltValueEnumConst(wireName: r'deadlines')
+  static const UpdateUserSettingsRequestDtoDocumentsViewEnum deadlines = _$updateUserSettingsRequestDtoDocumentsViewEnum_deadlines;
+
+  static Serializer<UpdateUserSettingsRequestDtoDocumentsViewEnum> get serializer => _$updateUserSettingsRequestDtoDocumentsViewEnumSerializer;
+
+  const UpdateUserSettingsRequestDtoDocumentsViewEnum._(String name): super(name);
+
+  static BuiltSet<UpdateUserSettingsRequestDtoDocumentsViewEnum> get values => _$updateUserSettingsRequestDtoDocumentsViewEnumValues;
+  static UpdateUserSettingsRequestDtoDocumentsViewEnum valueOf(String name) => _$updateUserSettingsRequestDtoDocumentsViewEnumValueOf(name);
+}
+
+class UpdateUserSettingsRequestDtoLabelsViewEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'cards')
+  static const UpdateUserSettingsRequestDtoLabelsViewEnum cards = _$updateUserSettingsRequestDtoLabelsViewEnum_cards;
+  @BuiltValueEnumConst(wireName: r'list')
+  static const UpdateUserSettingsRequestDtoLabelsViewEnum list = _$updateUserSettingsRequestDtoLabelsViewEnum_list;
+
+  static Serializer<UpdateUserSettingsRequestDtoLabelsViewEnum> get serializer => _$updateUserSettingsRequestDtoLabelsViewEnumSerializer;
+
+  const UpdateUserSettingsRequestDtoLabelsViewEnum._(String name): super(name);
+
+  static BuiltSet<UpdateUserSettingsRequestDtoLabelsViewEnum> get values => _$updateUserSettingsRequestDtoLabelsViewEnumValues;
+  static UpdateUserSettingsRequestDtoLabelsViewEnum valueOf(String name) => _$updateUserSettingsRequestDtoLabelsViewEnumValueOf(name);
+}
+
+class UpdateUserSettingsRequestDtoSchemasViewEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'cards')
+  static const UpdateUserSettingsRequestDtoSchemasViewEnum cards = _$updateUserSettingsRequestDtoSchemasViewEnum_cards;
+  @BuiltValueEnumConst(wireName: r'list')
+  static const UpdateUserSettingsRequestDtoSchemasViewEnum list = _$updateUserSettingsRequestDtoSchemasViewEnum_list;
+
+  static Serializer<UpdateUserSettingsRequestDtoSchemasViewEnum> get serializer => _$updateUserSettingsRequestDtoSchemasViewEnumSerializer;
+
+  const UpdateUserSettingsRequestDtoSchemasViewEnum._(String name): super(name);
+
+  static BuiltSet<UpdateUserSettingsRequestDtoSchemasViewEnum> get values => _$updateUserSettingsRequestDtoSchemasViewEnumValues;
+  static UpdateUserSettingsRequestDtoSchemasViewEnum valueOf(String name) => _$updateUserSettingsRequestDtoSchemasViewEnumValueOf(name);
+}
+
+class UpdateUserSettingsRequestDtoConnectorsViewEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'cards')
+  static const UpdateUserSettingsRequestDtoConnectorsViewEnum cards = _$updateUserSettingsRequestDtoConnectorsViewEnum_cards;
+  @BuiltValueEnumConst(wireName: r'list')
+  static const UpdateUserSettingsRequestDtoConnectorsViewEnum list = _$updateUserSettingsRequestDtoConnectorsViewEnum_list;
+
+  static Serializer<UpdateUserSettingsRequestDtoConnectorsViewEnum> get serializer => _$updateUserSettingsRequestDtoConnectorsViewEnumSerializer;
+
+  const UpdateUserSettingsRequestDtoConnectorsViewEnum._(String name): super(name);
+
+  static BuiltSet<UpdateUserSettingsRequestDtoConnectorsViewEnum> get values => _$updateUserSettingsRequestDtoConnectorsViewEnumValues;
+  static UpdateUserSettingsRequestDtoConnectorsViewEnum valueOf(String name) => _$updateUserSettingsRequestDtoConnectorsViewEnumValueOf(name);
+}
+
+class UserSettingsResponseDtoConnectorSidesEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'source')
+  static const UserSettingsResponseDtoConnectorSidesEnum source_ = _$userSettingsResponseDtoConnectorSidesEnum_source_;
+  @BuiltValueEnumConst(wireName: r'sink')
+  static const UserSettingsResponseDtoConnectorSidesEnum sink = _$userSettingsResponseDtoConnectorSidesEnum_sink;
+
+  static Serializer<UserSettingsResponseDtoConnectorSidesEnum> get serializer => _$userSettingsResponseDtoConnectorSidesEnumSerializer;
+
+  const UserSettingsResponseDtoConnectorSidesEnum._(String name): super(name);
+
+  static BuiltSet<UserSettingsResponseDtoConnectorSidesEnum> get values => _$userSettingsResponseDtoConnectorSidesEnumValues;
+  static UserSettingsResponseDtoConnectorSidesEnum valueOf(String name) => _$userSettingsResponseDtoConnectorSidesEnumValueOf(name);
 }
 

@@ -253,6 +253,10 @@ export type CreateAccessTokenRequestDto = {
      * Days until the token stops working; omit for no expiry.
      */
     expiresInDays?: number;
+    /**
+     * Moment the token stops working, instead of `expiresInDays`.
+     */
+    expiresAt?: string;
 };
 
 export type CreateAdminOidcProviderRequestDto = {
