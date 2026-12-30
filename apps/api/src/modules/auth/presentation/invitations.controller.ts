@@ -22,7 +22,11 @@ export class InvitationsController {
     summary: 'Accept invitation and set password',
   })
   async accept(@Body() body: AcceptUserInvitationRequestDto): Promise<{ ok: true }> {
-    await this.acceptInvitation.execute({ token: body.token, password: body.password });
+    await this.acceptInvitation.execute({
+      token: body.token,
+      password: body.password,
+      acceptTerms: body.acceptTerms === true,
+    });
     return { ok: true };
   }
 }

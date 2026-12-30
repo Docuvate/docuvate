@@ -55,6 +55,15 @@ async function assertNotLastAdministratorInTransaction(
   }
 }
 
+/** Fail if the person is the only active administrator; holds the rows until the commit. */
+export async function assertMayLeaveInTransaction(
+  client: pg.PoolClient,
+  userId: string
+): Promise<void> {
+  await lockInstallationAdministratorRows(client);
+  await assertNotLastAdministratorInTransaction(client, userId);
+}
+
 /** Prefer adapter transactional guards; used by integration tests. */
 export async function assertTargetIsNotLastAdministrator(
   pool: pg.Pool,

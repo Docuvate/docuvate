@@ -19,6 +19,9 @@ const EXPLICIT_TABLES = [
   'job_outbox',
 ] as const;
 
+/** The same, where the owner column is called `tenant_id`. */
+const TENANT_TABLES = ['label_catalog_adoptions', 'schema_catalog_adoptions'] as const;
+
 /**
  * Removes a user with everything they own: documents, structure, settings, sign-ins and stored
  * files. There is no way back. Returns false when the user does not exist. The caller decides who
@@ -58,6 +61,9 @@ export async function deleteUserAccount(
     keys = stored.rows.map((row) => row.key);
     for (const table of EXPLICIT_TABLES) {
       await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId]);
+    }
+    for (const table of TENANT_TABLES) {
+      await client.query(`DELETE FROM ${table} WHERE tenant_id = $1`, [userId]);
     }
     await client.query(`DELETE FROM "user" WHERE id = $1`, [userId]);
     await client.query('COMMIT');

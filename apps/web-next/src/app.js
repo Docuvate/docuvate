@@ -70,7 +70,7 @@ export function Root() {
   if (first === 'reset-password') return html`<${ResetPassword} />`;
   if (first === 'invite') return html`<${Invite} />`;
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
-  if (!session) return html`<${SignIn} onSignedIn=${setSession} />`;
+  if (!session) return html`<${SignIn} onSignedIn=${setSession} registration=${true} />`;
   if (loadError)
     return html`<div class="boot">
       Arbeitsbereich konnte nicht geladen werden: ${loadError}
