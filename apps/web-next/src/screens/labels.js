@@ -4,7 +4,7 @@
 import { Fragment, useState } from 'react';
 
 import { Btn, Dialog, Empty, Field, Head, Menu, Page } from '../components/kit.js';
-import { FromMarket, ListBar, NoHits, Tag } from '../components/parts.js';
+import { Card, FromMarket, ListBar, NoHits, Tag } from '../components/parts.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { matches, plural } from '../lib/values.js';
@@ -56,14 +56,19 @@ export function LabelsScreen() {
     />`;
   const card = (t) => {
     const s = schemaFor(t);
-    return html`<div key=${t.id} class="box schc">
-      <span class="tc-h"><span class="tc-n"><${Tag} c=${colorOf(t)}>${t.name}</${Tag}> ${t.catalog ? html`<${FromMarket} />` : null}</span>${menu(t)}</span>
+    return html`<${Card}
+      key=${t.id}
+      title=${html`<${Tag} c=${colorOf(t)}>${t.name}</${Tag}>`}
+      sub=${t.catalog ? html`<${FromMarket} />` : null}
+      side=${menu(t)}
+      onClick=${() => setEdit(t)}
+    >
       <span>${t.description || html`<span class="soft">Noch keine Bedeutung</span>`}</span>
       <span class="soft num"
         ><a href=${BASE + 'documents/label/' + t.id}>${plural(used(t), 'Dokument', 'Dokumente')}</a
         >${s ? html`<${Fragment}> · weist <a href=${`${BASE}schema/${s.id}/assign`}>${s.name}</a> zu</${Fragment}>` : null}</span
       >
-    </div>`;
+    </${Card}>`;
   };
   const row = (t) => {
     const s = schemaFor(t);

@@ -23,6 +23,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Cards of schemas and labels react to the pointer like those of the marketplace and open with a click anywhere on them.
 - **Documents that came in before the set-up get sorted, too.** They stayed in the inbox without label and fields. The set-up now offers to use them, and on the overview Docuvate suggests a kind for every document in the inbox that fits a schema from the marketplace. All of them are confirmed together, and single ones can be left out. The offer for new kinds of documents also shows up when the database user is no superuser; until now it stayed empty there.
 - **An accepted value stays in its field.** Accepting or confirming a value could show „fehlt“ right after, when the document already had a field with a similar meaning under another name, for example a second invoice number or sender. Docuvate now keeps every field on its own. Values lost this way have to be entered once more.
 - Moving a line of a table by hand now moves the words into the right cells; cells edited by hand stay as they are.

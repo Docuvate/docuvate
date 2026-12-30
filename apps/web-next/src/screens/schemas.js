@@ -13,7 +13,7 @@ import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
 import { ExtSection, useExtSections } from '../components/extSection.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, IconBtn, IconPick, Menu, Page, Switch } from '../components/kit.js';
-import { Bar, FromMarket, ListBar, NoHits, Note, Tag } from '../components/parts.js';
+import { Bar, Card, FromMarket, ListBar, NoHits, Note, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { Topbar } from '../components/shell.js';
 import { confTone } from '../components/ui.js';
@@ -127,15 +127,16 @@ export function SchemaLibrary({ sub }) {
       ]}
     />`;
   const card = (s) =>
-    html`<div key=${s.id} class="box schc">
-      <span class="tc-h"
-        ><span class="ic"><${Icon} n=${s.icon} s=${18} /></span
-        ><span class="tc-n"
-          ><a href=${BASE + 'schema/' + s.id}><b>${s.name}</b></a
-          ><small>${state(s)} ${s.catalog ? html`<${FromMarket} />` : null}</small></span
-        >${menu(s)}</span
-      ><span>${s.desc}</span><span class="soft num">${figures(s)}</span>
-    </div>`;
+    html`<${Card}
+      key=${s.id}
+      icon=${s.icon}
+      title=${html`<b>${s.name}</b>`}
+      href=${BASE + 'schema/' + s.id}
+      sub=${html`<${Fragment}>${state(s)} ${s.catalog ? html`<${FromMarket} />` : null}</${Fragment}>`}
+      side=${menu(s)}
+    >
+      <span>${s.desc}</span><span class="soft num">${figures(s)}</span>
+    </${Card}>`;
   const row = (s) =>
     html`<div key=${s.id} class="row">
       <span class="ic"><${Icon} n=${s.icon} s=${18} /></span>
