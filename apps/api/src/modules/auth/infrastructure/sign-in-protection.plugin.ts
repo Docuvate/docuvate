@@ -57,6 +57,8 @@ export function signInProtection(pool: pg.Pool) {
   return {
     id: 'sign-in-protection',
     rateLimit: [
+      // Every page load asks for the state, and an office shares one address.
+      { pathMatcher: (path: string) => path === '/sign-in-protection/state', window: 10, max: 100 },
       {
         pathMatcher: (path: string) => path.startsWith('/sign-in-protection/'),
         window: 60,
