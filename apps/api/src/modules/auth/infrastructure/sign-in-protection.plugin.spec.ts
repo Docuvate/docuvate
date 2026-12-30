@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type pg from 'pg';
+import pg from 'pg';
 import { describe, expect, it } from 'vitest';
 
 import { signInProtection } from './sign-in-protection.plugin.js';
 
 describe('signInProtection rate limits', () => {
-  const { rateLimit } = signInProtection({} as pg.Pool);
+  const { rateLimit } = signInProtection(new pg.Pool());
   const limit = (path: string) => rateLimit.find((rule) => rule.pathMatcher(path));
 
   it('leaves room for every page load, and little for guessing passwords', () => {
