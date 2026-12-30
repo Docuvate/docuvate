@@ -11,6 +11,10 @@ import { canonicalFieldName, ML_FRAMEWORK_PRESETS, ML_SLOT_IDS } from '@docuvate
 import { Inject, Injectable } from '@nestjs/common';
 import type pg from 'pg';
 
+import {
+  EXAMPLE_CANDIDATES_PER_FIELD,
+  pickPerField,
+} from '../../../shared/domain/alike-documents.js';
 import type { ConfirmedFieldValue } from '../../../shared/domain/ports.js';
 import {
   parseEnum,
@@ -21,6 +25,7 @@ import {
   parseString,
   requireRecord,
 } from '../../../shared/domain/row-parse.js';
+import { alikeOrder } from '../../../shared/infrastructure/database/alike-documents.query.js';
 import { withTenantPgClient } from '../../../shared/infrastructure/database/tenant-pg.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { legacyBindings, type ResolvedBinding } from '../domain/ml-pipeline.js';
@@ -239,7 +244,8 @@ export class PgMlPipelineRepository {
 
   /**
    * Confirmed or corrected values with the box a person pointed at, per field, from other
-   * documents of the same user. Feedback without a stored box is not used.
+   * documents of the same user, those most like this one first. Feedback without a stored box is
+   * not used.
    */
   async exemplars(
     userId: string,
@@ -275,10 +281,20 @@ export class PgMlPipelineRepository {
                 AND btrim(e.value) <> '' AND e.x0 IS NOT NULL
            ) ranked
           WHERE doc_rn = 1 AND rn <= $4`,
-        [userId, [...names.keys()], excludeDocumentId, perField]
+        [userId, [...names.keys()], excludeDocumentId, EXAMPLE_CANDIDATES_PER_FIELD]
       );
       if (examples.rows.length === 0) return [];
-      const ids = [...new Set(examples.rows.map((r) => parseString(r.document_id)))];
+      const chosen = pickPerField(
+        examples.rows,
+        await alikeOrder(
+          client,
+          excludeDocumentId,
+          examples.rows.map((r) => parseString(r.document_id))
+        ),
+        perField,
+        { field: (r) => parseString(r.name), document: (r) => parseString(r.document_id) }
+      );
+      const ids = [...new Set(chosen.map((r) => parseString(r.document_id)))];
       const blocks = await client.query<Record<string, unknown>>(
         `SELECT document_id, page, x, y, width, height, text FROM document_extraction_blocks
           WHERE document_id = ANY($1::uuid[]) ORDER BY document_id, position`,
@@ -289,7 +305,7 @@ export class PgMlPipelineRepository {
           WHERE document_id = ANY($1::uuid[]) ORDER BY document_id, page`,
         [ids]
       );
-      return examples.rows.flatMap((row) => {
+      return chosen.flatMap((row) => {
         const documentId = parseString(row.document_id);
         const own = blocks.rows
           .filter((b) => b.document_id === documentId)
