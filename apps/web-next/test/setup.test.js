@@ -13,7 +13,11 @@ import {
   list,
   nextPayment,
   offerText,
+  onlySorts,
   ownLabels,
+  proposedPlan,
+  stillOpen,
+  unsorted,
   withKinds,
 } from '../src/state/setup.js';
 
@@ -134,9 +138,56 @@ test('search finds templates; a name is new only when nothing has it', () => {
 test('an offer names the kind, or how many there are', () => {
   const one = { id: 'mietvertrag', documentIds: ['a', 'b'] };
   assert.equal(
-    offerText([one], () => 'Mietvertrag'),
+    offerText([one], () => 'Mietvertrag', new Set()),
     '2 Dokumente sehen nach „Mietvertrag“ aus.'
   );
   const two = { id: 'x', documentIds: ['c', 'd', 'e'] };
-  assert.equal(offerText([one, two], String), '5 Dokumente passen zu 2 neuen Dokumentarten.');
+  assert.equal(
+    offerText([one, two], String, new Set()),
+    '5 Dokumente passen zu 2 neuen Dokumentarten.'
+  );
+  assert.equal(
+    offerText([one, two], String, new Set(['x'])),
+    '5 Dokumente im Posteingang können zugeordnet werden.'
+  );
+});
+
+test('a single document can be left out', () => {
+  const p = proposedPlan({ schemas: [{ id: 'a', label: 'Vertrag', documentIds: ['1', '2'] }] });
+  p.off.add('doc:1');
+  assert.deepEqual(chosen(p, undefined, nameOf).schemas[0].documentIds, ['2']);
+});
+
+test('a plan only sorts when every schema is there already', () => {
+  const p = proposedPlan({ schemas: [{ id: 'a', label: 'Vertrag', documentIds: ['1'] }] });
+  assert.ok(onlySorts(p, new Set(['a'])));
+  assert.ok(!onlySorts(p, new Set()));
+  assert.ok(!onlySorts({ ...p, folders: ['F'] }, new Set(['a'])));
+  assert.ok(!onlySorts(emptyPlan(), new Set(['a'])));
+});
+
+test('a declined offer ends for new kinds, but for others only for its documents', () => {
+  const schemas = [
+    { id: 'neu', documentIds: ['1', '2'] },
+    { id: 'da', documentIds: ['3', '4'] },
+  ];
+  assert.deepEqual(stillOpen(schemas, new Set(['da']), ['neu', '3']), [
+    { id: 'da', documentIds: ['4'] },
+  ]);
+  assert.deepEqual(stillOpen(schemas, new Set(['da']), ['1', '2', '3', '4']), []);
+});
+
+test('unsorted are read documents in the inbox without a label', () => {
+  const d = { state: 'review', inbox: 'i', labelIds: [] };
+  const docs = [
+    { ...d, id: 'yes' },
+    { ...d, id: 'busy', state: 'processing' },
+    { ...d, id: 'failed', state: 'failed' },
+    { ...d, id: 'labelled', labelIds: ['l'] },
+    { ...d, id: 'filed', inbox: null },
+  ];
+  assert.deepEqual(
+    unsorted(docs).map((x) => x.id),
+    ['yes']
+  );
 });
