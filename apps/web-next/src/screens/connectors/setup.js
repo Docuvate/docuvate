@@ -344,8 +344,8 @@ export function useSftpInbox() {
 
 export const sftpTitle = () => t('sftpIngress.title') ?? 'Scanner-Eingang (SFTP)';
 
-/** `accounts`: the ones to show, `any`: whether there are any at all. */
-export function SftpInbox({ server, accounts, any, load }) {
+/** `accounts`: the ones to show, `any`: whether there are any at all, `locked`: runs instead of adding one. */
+export function SftpInbox({ server, accounts, any, load, locked }) {
   const { S, A } = useApp();
   const [form, setForm] = useState(null);
   const [created, setCreated] = useState(null);
@@ -404,7 +404,7 @@ export function SftpInbox({ server, accounts, any, load }) {
                     ${server.host}:${server.port}${server.hostKeyFingerprintSha256 ? ' · ' + server.hostKeyFingerprintSha256 : ''}
                   </div>
                 </div>
-                <${Btn} kind="sm" icon="plus" onClick=${() => setForm({ name: '', username: '', folder: 'all', labels: [] })}>Zugang anlegen
+                <${Btn} kind="sm" icon="plus" onClick=${locked ?? (() => setForm({ name: '', username: '', folder: 'all', labels: [] }))}>Zugang anlegen
                 </${Btn}>
               </div>
               ${

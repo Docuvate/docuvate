@@ -13,6 +13,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Red when CEN, KoSIT, FeRD or OpenPeppol rules have a newer release than the pinned one.
+  einvoice-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: python3 scripts/ci/install-einvoice-rules.py --check-updates
+
   model-gates:
     runs-on: ubuntu-latest
     steps:

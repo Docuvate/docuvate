@@ -67,14 +67,30 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 
 ## State (24.12.2026): e-invoices
 
-- Reading: `apps/worker/.../infrastructure/e_invoice` parses CII and UBL (EN 16931) by structure. An XML
+- Reading: `apps/worker/.../infrastructure/e_invoice` parses CII and UBL (EN 16931) by structure;
+  `zugferd1.py` first gives ZUGFeRD 1.0 the element names of today's CII. An XML
   file is analysed on a page view made with Typst; a PDF on its own page. The result is stored in
   `document_e_invoices` and served by `GET /documents/:id/e-invoice`.
 - Fields: `recognized-fields/domain/e-invoice-field-value.ts` maps the usual field names to the invoice's
   terms. Confirmed and corrected values stay; fields the invoice does not state are recognized as before.
 - Editor: "Rechnungsdaten" (`screens/editor/InvoiceData.js`) next to original and recognized text.
-- Open: ZUGFeRD 1.0 is treated as a normal PDF; files embedded in the XML are only named, not stored;
-  the data is not checked against the EN 16931 business rules; PDFs stored before need a new analysis.
+- Check: `documents/domain/e-invoice-check.ts` looks for required details and contradictory amounts and
+  tells MINIMUM, BASIC WL and ZUGFeRD 1.0 apart. It runs on reading, so nothing is stored.
+- Official rules: `infrastructure/e_invoice/validate.py` runs the XML schema and the compiled Schematron of
+  the guideline the invoice names (`rule_sets.py`) in a child process (SaxonC-HE), when the file is read; the
+  result is stored with the invoice. The rule files are not in the repository:
+  `scripts/ci/install-einvoice-rules.py` fetches them, pinned by checksum (image build and CI; locally set
+  `DOCUVATE_E_INVOICE_RULES`). Updating rules means new versions and checksums there and in `rule_sets.py`:
+  XRechnung follows the KoSIT release (with its CEN version), ZUGFeRD 2.6 applies to invoices dated from
+  04.01.2027, Peppol publishes twice a year. Not validated: ZUGFeRD 1.0, unknown extensions, and invoices
+  over 15 MB of XML or 5,000 lines.
+  Invoices stored without a result are checked when their data is first opened. Severities follow the
+  `customLevel` entries of KoSIT's validator configuration (`rule_sets.py`); compared on 30.12.2026 with
+  KoSIT Validator 1.6.3 and configuration 2026-08-31, both gave the same verdict and the same error rules
+  on 216 XRechnung files (KoSIT's test suite, public samples and broken variants of them). Repeat the
+  comparison when the XRechnung rules are updated.
+- Open: files embedded in the XML are only named, not stored; findings show only under "Rechnungsdaten"; PDFs stored before need a new analysis, also those with ZUGFeRD 1.0. The
+  website still says "from version 2" (`apps/site`); change it once the worker is rolled out.
 
 ## State (23.12.2026): editor and overview after the first feedback
 

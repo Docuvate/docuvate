@@ -6,7 +6,8 @@ import { Fragment, useEffect, useState } from 'react';
 import { Btn, Head, InlineName, Menu, Page } from '../../components/kit.js';
 import { Filter, ListBar, NoHits, Note } from '../../components/parts.js';
 import { api } from '../../api/client.js';
-import { t } from '../../i18n.js';
+import { connectorNotice } from '../../extensions.js';
+import { errorText, t } from '../../i18n.js';
 import { fmtDate } from '../../lib/format.js';
 import { Icon, html } from '../../lib/html.js';
 import { matches } from '../../lib/values.js';
@@ -40,6 +41,7 @@ export function Connectors() {
   const [data, setData] = useState(null);
   const [setup, setSetup] = useState(null);
   const [edit, setEdit] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [sources, setSources] = useState(null);
   const [paperless, setPaperless] = useState(null);
   const load = () =>
@@ -54,6 +56,7 @@ export function Connectors() {
       .catch((e) => setData({ error: e.message }));
   useEffect(() => {
     load();
+    connectorNotice({ api, user: S.user, errorText }).then(setNotice);
     const q = new URLSearchParams(location.search);
     if (q.get('oauth') === 'success') A.toast('Konto verbunden.');
     else if (q.get('oauth') === 'error') A.toast('Verbindung abgebrochen.');
@@ -85,6 +88,7 @@ export function Connectors() {
     }
   }
   const connect = async (k) => {
+    if (notice?.locked) return notice.open();
     try {
       if (k.id !== 'gmail') return setSetup(await api('/connectors/plugins/' + k.id));
       const [imap, gmail] = await Promise.all([
@@ -223,6 +227,7 @@ export function Connectors() {
               items=${SIDES}
             /></${ListBar}>`
     }
+    ${notice ? html`<${Note} acts=${html`<${Btn} kind="primary" onClick=${notice.open}>${notice.action}</${Btn}>`}>${notice.text}</${Note}>` : null}
     ${data?.plugins && !parts.length ? html`<${NoHits} text=${sides.length === 1 ? 'Kein Konnektor passt zu Suche und Filter.' : 'Kein Konnektor passt zur Suche.'} reset=${reset} resetLabel=${sides.length === 1 ? 'Suche und Filter zurücksetzen' : undefined} />` : null}
     ${parts.map(
       (p) =>
@@ -235,7 +240,7 @@ export function Connectors() {
                   ${entries(p.installs.map((c) => connection(c, p.side)))}</${Fragment}>`
               : null
           }
-          ${p.inbox ? html`<${SftpInbox} server=${inbox.server} accounts=${accounts} any=${inbox.accounts?.length > 0} load=${inbox.load} />` : null}
+          ${p.inbox ? html`<${SftpInbox} server=${inbox.server} accounts=${accounts} any=${inbox.accounts?.length > 0} load=${inbox.load} locked=${notice?.locked ? notice.open : null} />` : null}
           ${
             p.plugins.length
               ? html`<${Fragment}><h3 class="section-t">Verfügbar</h3>

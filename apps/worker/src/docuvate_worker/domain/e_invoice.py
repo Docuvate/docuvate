@@ -93,6 +93,29 @@ class EInvoicePayment(_Model):
     cash_discounts: list[EInvoiceCashDiscount] = Field(default_factory=list)
 
 
+class EInvoiceRuleFinding(_Model):
+    """One broken rule, in the words of whoever publishes the rule."""
+
+    rule: str | None = None
+    severity: Literal["error", "warning"]
+    message: str
+    location: str | None = None
+
+
+class EInvoiceValidation(_Model):
+    """Result of the official schema and Schematron rules."""
+
+    status: Literal["valid", "invalid", "notChecked"]
+    # Why nothing was checked.
+    reason: Literal["outdatedFormat", "unsupportedProfile", "tooLarge", "failed"] | None = None
+    # The rule sets that were applied, with their versions.
+    rule_sets: list[str] = Field(default_factory=list)
+    errors: int = 0
+    warnings: int = 0
+    # The first findings only; the counts are complete.
+    findings: list[EInvoiceRuleFinding] = Field(default_factory=list)
+
+
 class EInvoice(_Model):
     syntax: Literal["cii", "ubl"]
     # "pdf": the XML is embedded in a PDF (ZUGFeRD, Factur-X); "xml": the file is the invoice.
@@ -116,6 +139,8 @@ class EInvoice(_Model):
     notes: list[str] = Field(default_factory=list)
     seller: EInvoiceParty = Field(default_factory=EInvoiceParty)
     buyer: EInvoiceParty = Field(default_factory=EInvoiceParty)
+    # A foreign seller can owe the tax through a representative, whose VAT id then counts.
+    tax_representative_vat_id: str | None = None
     payee: str | None = None
     payment: EInvoicePayment = Field(default_factory=EInvoicePayment)
     lines: list[EInvoiceLine] = Field(default_factory=list)
@@ -123,3 +148,5 @@ class EInvoice(_Model):
     taxes: list[EInvoiceTax] = Field(default_factory=list)
     totals: EInvoiceTotals = Field(default_factory=EInvoiceTotals)
     attachments: list[str] = Field(default_factory=list)
+    # None for invoices read before the official rules were applied.
+    validation: EInvoiceValidation | None = None

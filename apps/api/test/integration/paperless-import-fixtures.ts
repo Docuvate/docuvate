@@ -12,6 +12,7 @@ import { PgConnectorInstallationRepository } from '../../src/modules/connectors/
 import { PgDocumentRepository } from '../../src/modules/documents/infrastructure/pg-document.repository.js';
 import { PgFolderRepository } from '../../src/modules/folders/infrastructure/pg-folder.repository.js';
 import { PgTaxonomyRepository } from '../../src/modules/taxonomy/infrastructure/pg-taxonomy.repository.js';
+import { IntakeExtensionHooks } from '../../src/shared/infrastructure/extensions/intake-extension-hooks.js';
 import { UuidIdGenerator } from '../../src/shared/infrastructure/ids/uuid-id-generator.js';
 import { MinioObjectStorage } from '../../src/shared/infrastructure/storage/minio-object.storage.js';
 import { SystemClock } from '../../src/shared/infrastructure/time/system-clock.js';
@@ -34,7 +35,8 @@ export function createPaperlessImportExecutor(pool: pg.Pool): PaperlessImportExe
     noopUseCase,
     noopUseCase,
     noopUseCase,
-    noopUseCase
+    noopUseCase,
+    new IntakeExtensionHooks()
   );
 }
 

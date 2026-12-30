@@ -80,6 +80,35 @@ export interface EInvoicePaymentDto {
   cashDiscounts: EInvoiceCashDiscountDto[];
 }
 
+export interface EInvoiceRuleFindingDto {
+  /** Id of the rule, such as `BR-CO-15`; `XSD` for the XML schema. */
+  rule: string | null;
+  severity: 'error' | 'warning';
+  /** In the words of the publisher of the rule, mostly English. */
+  message: string;
+  location: string | null;
+}
+
+export const E_INVOICE_NOT_CHECKED_REASONS = [
+  'outdatedFormat',
+  'unsupportedProfile',
+  'tooLarge',
+  'failed',
+] as const;
+export type EInvoiceNotCheckedReason = (typeof E_INVOICE_NOT_CHECKED_REASONS)[number];
+
+/** Result of the official XML schema and Schematron rules of the invoice's guideline. */
+export interface EInvoiceValidationDto {
+  status: 'valid' | 'invalid' | 'notChecked';
+  reason: EInvoiceNotCheckedReason | null;
+  /** The applied rule sets with their versions. */
+  ruleSets: string[];
+  errors: number;
+  warnings: number;
+  /** The first findings only; the counts are complete. */
+  findings: EInvoiceRuleFindingDto[];
+}
+
 export interface EInvoiceDto {
   syntax: 'cii' | 'ubl';
   /** `pdf`: the XML is embedded in a PDF; `xml`: the file itself is the invoice. */
@@ -103,6 +132,8 @@ export interface EInvoiceDto {
   notes: string[];
   seller: EInvoicePartyDto;
   buyer: EInvoicePartyDto;
+  /** VAT id of the representative of a foreign seller; invoices read earlier do not have it. */
+  taxRepresentativeVatId?: string | null;
   payee: string | null;
   payment: EInvoicePaymentDto;
   lines: EInvoiceLineDto[];
@@ -111,4 +142,61 @@ export interface EInvoiceDto {
   totals: EInvoiceTotalsDto;
   /** Names of files embedded in the XML. */
   attachments: string[];
+  /** Missing on invoices read before the official rules were applied. */
+  validation?: EInvoiceValidationDto | null;
+}
+
+/**
+ * What the check of an e-invoice can find. The codes named `missing…` are details a VAT invoice has to
+ * state; those ending in `Mismatch` are amounts that contradict each other.
+ */
+export const E_INVOICE_FINDING_CODES = [
+  'missingSellerName',
+  'missingSellerAddress',
+  'missingSellerTaxId',
+  'missingBuyerName',
+  'missingBuyerAddress',
+  'missingVatIds',
+  'missingIssueDate',
+  'missingLines',
+  'missingLineName',
+  'missingTaxes',
+  'missingTaxRate',
+  'missingExemptionReason',
+  'missingDeliveryDate',
+  'lineMismatch',
+  'linesNetMismatch',
+  'netMismatch',
+  'taxBasisMismatch',
+  'taxMismatch',
+  'vatMismatch',
+  'grossMismatch',
+  'dueMismatch',
+  'invalidIban',
+] as const;
+export type EInvoiceFindingCode = (typeof E_INVOICE_FINDING_CODES)[number];
+
+export interface EInvoiceFindingDto {
+  code: EInvoiceFindingCode;
+  /** `error`: missing or contradictory; `hint`: worth a look, but it can be right. */
+  severity: 'error' | 'hint';
+  /** Number of the line, or VAT rate, the finding is about. */
+  subject: string | null;
+  /** For amounts: what the invoice states, and what its other amounts add up to. */
+  stated: string | null;
+  expected: string | null;
+}
+
+export interface EInvoiceCheckDto {
+  /**
+   * `structured`: has the data of a full invoice; `incomplete`: MINIMUM and BASIC WL have no lines;
+   * `outdated`: ZUGFeRD 1.0. The latter two are no e-invoices under German VAT law.
+   */
+  format: 'structured' | 'incomplete' | 'outdated';
+  findings: EInvoiceFindingDto[];
+}
+
+/** The answer of GET /documents/:id/e-invoice. */
+export interface CheckedEInvoiceDto extends EInvoiceDto {
+  check: EInvoiceCheckDto;
 }

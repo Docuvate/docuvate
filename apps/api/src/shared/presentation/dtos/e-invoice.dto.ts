@@ -1,16 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import type {
-  EInvoiceAdjustmentDto,
-  EInvoiceCashDiscountDto,
-  EInvoiceDto,
-  EInvoiceLineDto,
-  EInvoicePartyDto,
-  EInvoicePaymentDto,
-  EInvoiceTaxDto,
-  EInvoiceTotalsDto,
+import {
+  type CheckedEInvoiceDto,
+  E_INVOICE_FINDING_CODES,
+  E_INVOICE_NOT_CHECKED_REASONS,
+  type EInvoiceAdjustmentDto,
+  type EInvoiceCashDiscountDto,
+  type EInvoiceCheckDto,
+  type EInvoiceFindingCode,
+  type EInvoiceFindingDto,
+  type EInvoiceLineDto,
+  type EInvoiceNotCheckedReason,
+  type EInvoicePartyDto,
+  type EInvoicePaymentDto,
+  type EInvoiceRuleFindingDto,
+  type EInvoiceTaxDto,
+  type EInvoiceTotalsDto,
+  type EInvoiceValidationDto,
 } from '@docuvate/contracts';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** OpenAPI classes for the e-invoice data (`packages/contracts/src/e-invoice.ts`). */
 class EInvoicePartyResponseDto implements EInvoicePartyDto {
@@ -186,7 +194,85 @@ class EInvoicePaymentResponseDto implements EInvoicePaymentDto {
   cashDiscounts!: EInvoiceCashDiscountResponseDto[];
 }
 
-export class EInvoiceResponseDto implements EInvoiceDto {
+class EInvoiceFindingResponseDto implements EInvoiceFindingDto {
+  @ApiProperty({ enum: E_INVOICE_FINDING_CODES })
+  code!: EInvoiceFindingCode;
+
+  @ApiProperty({
+    enum: ['error', 'hint'],
+    description: 'error: missing or contradictory; hint: worth a look, but it can be right.',
+  })
+  severity!: 'error' | 'hint';
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Number of the line, or VAT rate, the finding is about.',
+  })
+  subject!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Amount the invoice states.' })
+  stated!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Amount the other amounts of the invoice add up to.',
+  })
+  expected!: string | null;
+}
+
+class EInvoiceCheckResponseDto implements EInvoiceCheckDto {
+  @ApiProperty({
+    enum: ['structured', 'incomplete', 'outdated'],
+    description:
+      'structured: has the data of a full invoice; incomplete: MINIMUM and BASIC WL have no lines; ' +
+      'outdated: ZUGFeRD 1.0. The latter two are no e-invoices under German VAT law.',
+  })
+  format!: 'structured' | 'incomplete' | 'outdated';
+
+  @ApiProperty({ type: [EInvoiceFindingResponseDto] })
+  findings!: EInvoiceFindingResponseDto[];
+}
+
+class EInvoiceRuleFindingResponseDto implements EInvoiceRuleFindingDto {
+  @ApiProperty({ type: String, nullable: true, description: 'Rule id, or XSD for the XML schema.' })
+  rule!: string | null;
+
+  @ApiProperty({ enum: ['error', 'warning'] })
+  severity!: 'error' | 'warning';
+
+  @ApiProperty({ description: 'Wording of the publisher of the rule.' })
+  message!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  location!: string | null;
+}
+
+class EInvoiceValidationResponseDto implements EInvoiceValidationDto {
+  @ApiProperty({ enum: ['valid', 'invalid', 'notChecked'] })
+  status!: 'valid' | 'invalid' | 'notChecked';
+
+  @ApiProperty({ type: String, enum: E_INVOICE_NOT_CHECKED_REASONS, nullable: true })
+  reason!: EInvoiceNotCheckedReason | null;
+
+  @ApiProperty({ type: [String], description: 'Applied rule sets with their versions.' })
+  ruleSets!: string[];
+
+  @ApiProperty()
+  errors!: number;
+
+  @ApiProperty()
+  warnings!: number;
+
+  @ApiProperty({
+    type: [EInvoiceRuleFindingResponseDto],
+    description: 'The first findings only; the counts are complete.',
+  })
+  findings!: EInvoiceRuleFindingResponseDto[];
+}
+
+export class EInvoiceResponseDto implements CheckedEInvoiceDto {
   @ApiProperty({ enum: ['cii', 'ubl'] })
   syntax!: 'cii' | 'ubl';
 
@@ -253,6 +339,13 @@ export class EInvoiceResponseDto implements EInvoiceDto {
   @ApiProperty({ type: EInvoicePartyResponseDto })
   buyer!: EInvoicePartyResponseDto;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'VAT id of the representative of a foreign seller.',
+  })
+  taxRepresentativeVatId?: string | null;
+
   @ApiProperty({ type: String, nullable: true })
   payee!: string | null;
 
@@ -273,4 +366,17 @@ export class EInvoiceResponseDto implements EInvoiceDto {
 
   @ApiProperty({ type: [String], description: 'Names of files embedded in the XML.' })
   attachments!: string[];
+
+  @ApiPropertyOptional({
+    type: EInvoiceValidationResponseDto,
+    nullable: true,
+    description: 'Official XML schema and Schematron rules, applied when the invoice was read.',
+  })
+  validation?: EInvoiceValidationResponseDto | null;
+
+  @ApiProperty({
+    type: EInvoiceCheckResponseDto,
+    description: 'Required details, sums and IBAN, checked on read; in addition to the official rules.',
+  })
+  check!: EInvoiceCheckResponseDto;
 }

@@ -71,6 +71,102 @@ export function lineCells(line, currency) {
   };
 }
 
+const FINDINGS = {
+  missingSellerName: 'Der Name des Rechnungsstellers fehlt.',
+  missingSellerAddress: 'Die Anschrift des Rechnungsstellers ist unvollständig.',
+  missingSellerTaxId:
+    'Steuernummer und USt-IdNr. des Rechnungsstellers fehlen. Eine davon ist Pflicht.',
+  missingBuyerName: 'Der Name des Rechnungsempfängers fehlt.',
+  missingBuyerAddress: 'Die Anschrift des Rechnungsempfängers ist unvollständig.',
+  missingVatIds:
+    'Bei einer innergemeinschaftlichen Lieferung sind die USt-IdNr. beider Seiten Pflicht. Mindestens eine fehlt.',
+  missingIssueDate: 'Das Rechnungsdatum fehlt.',
+  missingLines: 'Die Rechnung hat keine Positionen.',
+  missingLineName: (f) => `Position ${f.subject}: Die Bezeichnung der Ware oder Leistung fehlt.`,
+  missingTaxes: 'Die Aufteilung der Umsatzsteuer nach Steuersätzen fehlt.',
+  missingTaxRate: 'Der Steuersatz fehlt.',
+  missingExemptionReason: 'Der Grund für die Steuerbefreiung fehlt.',
+  missingDeliveryDate:
+    'Lieferdatum oder Leistungszeitraum fehlen bei den Angaben zur Rechnung. Eines davon ist Pflicht, kann aber auch in den Hinweisen oder Positionen stehen.',
+  lineMismatch: (f, m) =>
+    `Position ${f.subject}: Menge mal Einzelpreis ergibt ${m(f.expected)}, berechnet sind ${m(f.stated)}.`,
+  linesNetMismatch: (f, m) =>
+    `Die Positionen ergeben zusammen ${m(f.expected)}, als Summe stehen ${m(f.stated)} da.`,
+  netMismatch: (f, m) =>
+    `Der Nettobetrag müsste ${m(f.expected)} sein, angegeben sind ${m(f.stated)}.`,
+  taxBasisMismatch: (f, m) =>
+    `Die Umsatzsteuer ist für netto ${m(f.expected)} berechnet, der Nettobetrag ist ${m(f.stated)}.`,
+  taxMismatch: (f, m) =>
+    `Umsatzsteuer ${percent(f.subject)}: Sie müsste ${m(f.expected)} sein, angegeben sind ${m(f.stated)}.`,
+  vatMismatch: (f, m) =>
+    `Die Umsatzsteuer der einzelnen Sätze ergibt ${m(f.expected)}, als Summe stehen ${m(f.stated)} da.`,
+  grossMismatch: (f, m) =>
+    `Netto und Umsatzsteuer ergeben ${m(f.expected)}, als Gesamtbetrag stehen ${m(f.stated)} da.`,
+  dueMismatch: (f, m) => `Zu zahlen wären ${m(f.expected)}, angegeben sind ${m(f.stated)}.`,
+  invalidIban: 'Die IBAN ist ungültig. Prüfen Sie sie, bevor Sie zahlen.',
+};
+
+/** What the API's check found, in words: errors first, then what only a person can judge. */
+export function checkResult({ check, profile, currency }) {
+  const text = (f) => {
+    const say = FINDINGS[f.code];
+    return typeof say === 'function' ? say(f, (value) => money(value, currency)) : (say ?? f.code);
+  };
+  const of = (severity) => check.findings.filter((f) => f.severity === severity).map(text);
+  return {
+    format:
+      check.format === 'structured'
+        ? null
+        : check.format === 'outdated'
+          ? 'ZUGFeRD 1.0 gilt umsatzsteuerlich nicht als E-Rechnung. Dafür braucht es ZUGFeRD ab Version 2.0.1 oder eine XRechnung.'
+          : `Das Profil ${profile} gilt umsatzsteuerlich nicht als E-Rechnung, weil Angaben wie die Positionen fehlen. Maßgeblich ist die sichtbare Seite.`,
+    errors: of('error'),
+    hints: of('hint'),
+  };
+}
+
+const NOT_CHECKED = {
+  unsupportedProfile:
+    'Für das Profil dieser Rechnung gibt es keine amtlichen Prüfregeln, die Docuvate kennt.',
+  tooLarge: 'Die Rechnung ist für die Prüfung nach den amtlichen Regeln zu groß.',
+  failed: 'Die Prüfung nach den amtlichen Regeln ist fehlgeschlagen.',
+};
+
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** The official rules; null where the page already says why none apply (ZUGFeRD 1.0). */
+export function officialResult({ validation }) {
+  if (!validation)
+    return {
+      tone: null,
+      title:
+        'Die Prüfung nach den amtlichen Regeln ist gerade nicht möglich. Öffnen Sie die Rechnungsdaten später erneut.',
+      findings: [],
+      ruleSets: [],
+    };
+  const { status, reason, errors, warnings, findings, ruleSets } = validation;
+  if (status === 'notChecked')
+    return reason === 'outdatedFormat'
+      ? null
+      : { tone: 'warn', title: NOT_CHECKED[reason] ?? NOT_CHECKED.failed, findings: [], ruleSets };
+  const hints = warnings ? ` ${count(warnings, 'Hinweis', 'Hinweise')} der Prüfregeln.` : '';
+  return {
+    tone: status === 'valid' ? 'ok' : 'err',
+    title:
+      (status === 'valid'
+        ? 'Die Rechnung erfüllt die amtlichen Prüfregeln.'
+        : `Die Rechnung verstößt gegen ${count(errors, 'amtliche Prüfregel', 'amtliche Prüfregeln')}.`) +
+      hints,
+    findings: findings.map((f) => ({
+      head: `${f.severity === 'error' ? 'Fehler' : 'Hinweis'} ${f.rule ?? ''}`.trim(),
+      message: f.message,
+      location: f.location,
+    })),
+    more: errors + warnings - findings.length,
+    ruleSets,
+  };
+}
+
 /** From the lines to the amount due; the third entry marks the totals that stand out. */
 export function sumRows(d) {
   const t = d.totals;

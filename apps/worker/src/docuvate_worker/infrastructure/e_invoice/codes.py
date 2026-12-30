@@ -77,6 +77,10 @@ def profile_name(guideline: str | None) -> str | None:
     if not guideline:
         return None
     text = guideline.lower()
+    # Factur-X counts from 1.0 too ("factur-x.eu:1p0:"), but is as new as ZUGFeRD 2.
+    if text.startswith("urn:ferd:crossindustrydocument:invoice:1p0:"):
+        # "komfort" is a spelling some programs used.
+        return f"ZUGFeRD 1.0 {text.rsplit(':', 1)[1].replace('komfort', 'comfort').upper()}"
     for part, name in (
         ("xrechnung", "XRechnung"),
         ("peppol", "Peppol BIS Billing"),

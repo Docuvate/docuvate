@@ -10,6 +10,7 @@ from docuvate_worker.domain.models import ExtractedField, ExtractionResult
 from docuvate_worker.infrastructure.e_invoice.embedded import read_embedded_e_invoice
 from docuvate_worker.infrastructure.e_invoice.parse import parse_e_invoice
 from docuvate_worker.infrastructure.e_invoice.render import render_e_invoice_pdf
+from docuvate_worker.infrastructure.e_invoice.validate import validate as validate_e_invoice
 from docuvate_worker.infrastructure.extract_memory.profiling import (
     MemoryProfiler,
     set_active_memory_profiler,
@@ -166,7 +167,8 @@ def _extract_xml_invoice(
         embedding_density_state=embedding_density_state,
         build_exact_fact_index=build_exact_fact_index,
     )
-    return _with_e_invoice(replace(result, preview_pdf=page_view), invoice)
+    checked = validate_e_invoice(invoice, content)
+    return _with_e_invoice(replace(result, preview_pdf=page_view), checked)
 
 
 def extract_document(

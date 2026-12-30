@@ -34,6 +34,14 @@ export function onUnauthorized(listener) {
   return () => unauthorizedListeners.delete(listener);
 }
 
+const refusalListeners = new Set();
+
+/** Called with the error when a request answers 402: an extension refuses it for now. */
+export function onRefused(listener) {
+  refusalListeners.add(listener);
+  return () => refusalListeners.delete(listener);
+}
+
 export async function api(path, { method = 'GET', body, headers, raw } = {}) {
   const init = {
     method,
@@ -53,7 +61,11 @@ export async function api(path, { method = 'GET', body, headers, raw } = {}) {
   }
   const text = await res.text();
   const data = text ? safeJson(text) : null;
-  if (!res.ok) throw new ApiError(res.status, data);
+  if (!res.ok) {
+    const error = new ApiError(res.status, data);
+    if (res.status === 402) for (const l of refusalListeners) l(error);
+    throw error;
+  }
   return data;
 }
 

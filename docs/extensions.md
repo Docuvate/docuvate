@@ -91,6 +91,20 @@ runs first in its transaction and may throw.
 `withTenantPgClient` reads tables with row-level security. `objectStorageBucket()` returns the S3
 client and the bucket of the instance; in a bucket with versions the core deletes every version.
 
+## Refusing or pausing new documents (API)
+
+`IntakeExtensionHooks.register({ paused, reserve })` (by injection, in `onModuleInit`) covers every way a
+document gets in:
+
+- `reserve({ userId, connected })` runs before a document is stored. Throw an `HttpException` whose
+  message is an error key to refuse it; status 402 also reaches the web hook `refused`. The function it
+  returns runs when storing fails afterwards. `connected` is true for documents from mailboxes,
+  scanners, servers and imports.
+- `paused(userId)` returns an error key while connected sources have to wait, otherwise `null`. The
+  connection, its position and the files at the source stay, the app shows the text of the key at the
+  connection, and the source goes on by itself afterwards. A scanner that sends by SFTP is turned away
+  when it signs in, so it reports the problem. An import from Paperless-ngx ends and can be started again.
+
 ## Automations (API)
 
 `AutomationExtensionHooks.register({ events, actions, tasks, templates })` adds to the automations:
@@ -119,6 +133,11 @@ page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx
 `number({ label, value, set, min, max, unit, unlimited })` and `toggle({ label, on, set })` return an element
 with the app's dropdown, number field and switch, which shows the change itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
 app's React.
+
+`refused(error, ctx)` is called when a request answers 402; `error.key` says why.
+`connectorNotice(ctx) -> Promise<{ text, action, open(), locked } | null>` puts a notice with a button on the
+page of the connectors. When it is `locked`, `open` also runs instead of the set-up of a new connection. The
+API still decides.
 
 `documentSections` and `schemaSections` have the same shape without `scope`. They appear as
 sections in the panel of a document, where a `<dl class="kv props">` lines up with the other rows, and as tabs of a schema, and their `ctx` also has `documentId` or

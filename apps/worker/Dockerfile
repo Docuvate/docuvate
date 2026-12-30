@@ -31,6 +31,9 @@ COPY scripts/ci/assert-worker-cpu-pip-freeze.py scripts/ci/assert-worker-cpu-pip
 RUN TYPST_BIN_DIR="$(bash scripts/ci/install-typst.sh | sed -n 's/^typst_bin_dir=//p')" \
   && install -m 0755 "${TYPST_BIN_DIR}/typst" /usr/local/bin/typst \
   && typst --version
+# Official e-invoice rules (XML schema and Schematron), pinned by checksum.
+COPY scripts/ci/install-einvoice-rules.py scripts/ci/install-einvoice-rules.py
+RUN python3 scripts/ci/install-einvoice-rules.py /opt/e-invoice-rules
 COPY THIRD_PARTY_MODELS.md THIRD_PARTY_NOTICES.md third-party-models.manifest.json ./
 COPY apps/worker ./apps/worker
 ENV FLAGS_use_mkldnn=0
