@@ -7,12 +7,15 @@ import { Btn } from '../components/kit.js';
 import {
   authClient,
   getSession,
+  getSignUpStatus,
   signIn,
   signInWithPasskey,
+  signUp,
   verifySecondFactor,
 } from '../api/session.js';
 import { BASE, html } from '../lib/html.js';
 import { nav, queryParam } from '../lib/router.js';
+import { passwordRules, signUpErrorText, startMode } from '../lib/signUp.js';
 import { useTheme } from '../lib/theme.js';
 
 /** What Docuvate does, as a picture: a document whose values are being found. Invented data. */
@@ -50,8 +53,66 @@ function AuthCard({ title, lead, children, onSubmit }) {
   </main>`;
 }
 
+/** The password rules of this installation; the default until they are loaded. */
+function usePasswordPolicy() {
+  const [policy, setPolicy] = useState({ minLength: 12 });
+  useEffect(() => {
+    fetch('/api/v1/auth/password-policy')
+      .then((r) => r.json())
+      .then((p) => p.minLength && setPolicy(p))
+      .catch(() => {});
+  }, []);
+  return policy;
+}
+
+/** Creates an account: the first one of a new installation, or any while registration is open. */
+function SignUp({ first, onCreated, onSignIn }) {
+  const policy = usePasswordPolicy();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    setError(null);
+    if (password !== repeat) {
+      setError('Die Passwörter stimmen nicht überein.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const failed = await signUp({ name: name.trim(), email: email.trim(), password });
+      if (failed) setError(signUpErrorText(failed, await getSignUpStatus()));
+      else await onCreated();
+    } catch {
+      setError(signUpErrorText({}, null));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return html`<${AuthCard} title=${first ? 'Willkommen bei Docuvate' : 'Konto anlegen'} lead=${first ? 'Legen Sie das erste Konto an. Damit verwalten Sie Docuvate und laden weitere Personen ein.' : null} onSubmit=${submit}>
+      <div class="si-f"><label for="su-name">Name</label><input id="su-name" class="input" autocomplete="name" required value=${name} onInput=${(e) => setName(e.target.value)} /></div>
+      <div class="si-f"><label for="su-email">E-Mail</label><input id="su-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
+      <div class="si-f"><label for="su-1">Passwort</label><input id="su-1" class="input" type="password" autocomplete="new-password" minLength=${policy.minLength} aria-describedby="su-rules" required value=${password} onInput=${(e) => setPassword(e.target.value)} />
+        <span id="su-rules" class="soft">${passwordRules(policy)}</span></div>
+      <div class="si-f"><label for="su-2">Passwort wiederholen</label><input id="su-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
+      ${error && html`<p class="err" role="alert">${error}</p>`}
+      <${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird angelegt …' : 'Konto anlegen'}</${Btn}>
+      <${Btn} kind="ghost" onClick=${onSignIn}>Zur Anmeldung</${Btn}>
+    </${AuthCard}>`;
+}
+
 export function SignIn({ onSignedIn }) {
-  const [mode, setMode] = useState('password'); // password | code | forgot | sent
+  const [mode, setMode] = useState(null); // null (loading) | password | code | forgot | sent | register
+  const [signUpStatus, setSignUpStatus] = useState(null);
+  useEffect(() => {
+    getSignUpStatus().then((status) => {
+      setSignUpStatus(status);
+      setMode(startMode(status));
+    });
+  }, []);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -110,6 +171,12 @@ export function SignIn({ onSignedIn }) {
     setMode('sent');
   });
   const err = error && html`<p class="err" role="alert">${error}</p>`;
+  if (mode === null) return html`<div class="boot">Docuvate wird geladen …</div>`;
+  if (mode === 'register')
+    return html`<${SignUp} first=${signUpStatus.firstAccount} onCreated=${finish} onSignIn=${() => {
+      setMode('password');
+      setError(null);
+    }} />`;
   if (mode === 'code')
     return html`<${AuthCard} title="Bestätigungscode" lead=${backup ? 'Geben Sie einen Ihrer Wiederherstellungscodes ein.' : 'Geben Sie den Code aus Ihrer Authenticator-App ein.'} onSubmit=${submitCode}>
       <div class="si-f"><label for="signin-code">${backup ? 'Wiederherstellungscode' : 'Code'}</label><input id="signin-code" class="input" autocomplete="one-time-code" inputmode=${backup ? 'text' : 'numeric'} autoFocus required value=${code} onInput=${(e) => setCode(e.target.value)} /></div>
@@ -145,6 +212,13 @@ export function SignIn({ onSignedIn }) {
       <${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird angemeldet …' : 'Anmelden'}</${Btn}>
       <div class="si-or">oder</div>
       <${Btn} icon="fingerprint" disabled=${busy} onClick=${passkey}>Mit Passkey anmelden</${Btn}>
+      ${
+        signUpStatus?.selfRegistration &&
+        html`<${Btn} kind="ghost" onClick=${() => {
+          setMode('register');
+          setError(null);
+        }}>Konto anlegen</${Btn}>`
+      }
     </${AuthCard}>`;
 }
 
@@ -204,13 +278,7 @@ export function ResetPassword() {
   const [repeat, setRepeat] = useState('');
   const [state, setState] = useState(token ? 'form' : 'invalid');
   const [error, setError] = useState(null);
-  const [minLength, setMinLength] = useState(12);
-  useEffect(() => {
-    fetch('/api/v1/auth/password-policy')
-      .then((r) => r.json())
-      .then((p) => p.minLength && setMinLength(p.minLength))
-      .catch(() => {});
-  }, []);
+  const policy = usePasswordPolicy();
   useEffect(() => {
     if (!token) return;
     fetch('/api/v1/auth/password-reset/verify?' + new URLSearchParams({ token }))
@@ -242,9 +310,9 @@ export function ResetPassword() {
         ? html`<p>Dieser Link ist ungültig oder abgelaufen.</p>`
         : state === 'done'
           ? html`<p>Ihr Passwort ist geändert. Sie können sich jetzt anmelden.</p>`
-          : html`<div class="si-f"><label for="rp-1">Neues Passwort</label><input id="rp-1" class="input" type="password" autocomplete="new-password" minLength=${minLength} required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
+          : html`<div class="si-f"><label for="rp-1">Neues Passwort</label><input id="rp-1" class="input" type="password" autocomplete="new-password" minLength=${policy.minLength} required value=${password} onInput=${(e) => setPassword(e.target.value)} /></div>
       <div class="si-f"><label for="rp-2">Wiederholen</label><input id="rp-2" class="input" type="password" autocomplete="new-password" required value=${repeat} onInput=${(e) => setRepeat(e.target.value)} /></div>
-      <p class="soft">Mindestens ${minLength} Zeichen.</p>
+      <p class="soft">${passwordRules(policy)}</p>
       ${error && html`<p class="err" role="alert">${error}</p>`}
       <${Btn} kind="primary" type="submit">Passwort speichern</${Btn}>`
     }

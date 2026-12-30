@@ -38,6 +38,22 @@ export async function signIn(email, password) {
   return null;
 }
 
+/** Whether an account can be created here, and whether it would be the first; null when unknown. */
+export async function getSignUpStatus() {
+  try {
+    const res = await fetch('/api/v1/auth/sign-up-status', { signal: AbortSignal.timeout(5000) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Creates the account and signs in. null on success, else the error with `status` and `code`. */
+export async function signUp({ name, email, password }) {
+  const { error } = await authClient.signUp.email({ name, email, password });
+  return error ?? null;
+}
+
 export async function verifySecondFactor(code, { backup = false, trustDevice = false } = {}) {
   const { error } = backup
     ? await authClient.twoFactor.verifyBackupCode({ code, trustDevice })

@@ -120,6 +120,8 @@ Copy `.env.example` to `.env`, set the three values (for example `openssl rand -
 
 ## User registration policy
 
+Open the web app after the first start: as long as there is no account, it shows a form that creates the first one, which becomes the administrator. No password goes into the configuration. With open self-registration the sign-in page links to the same form.
+
 By default, email/password signup is allowed only until the **first** user account exists. After that, new accounts require an **administrator invitation**. Set **`DV_ALLOW_SIGNUP=true`** to keep open self-registration, or **`DV_ALLOW_SIGNUP=false`** to disable self-registration entirely. CI compose-smoke sets `DV_ALLOW_SIGNUP=true` so tests can register a second user.
 
 If the instance is reachable from the internet before you have signed up, set **`DOCUVATE_BOOTSTRAP_ADMIN_EMAIL`**: only that address can then create the first account, which becomes the administrator. New SSO accounts follow the same rules.
