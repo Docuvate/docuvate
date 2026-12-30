@@ -147,8 +147,12 @@ documents cannot be deleted; the app shows it instead of asking. The API still d
 
 `folderSections` (with an `icon`) become entries in the menu of a folder and open in a dialog; their
 `ctx` also has `folderId` and `close()`. `rights({ api })` says what this person may do:
-`{ folders: { [id]: { level, restricted } }, documents: { [id]: level } }` with 1 see, 2 edit,
-3 manage, or `null` for everything. The app then hides what would be refused, asks nothing about
+`{ folders: { [id]: { level, restricted } }, documents: { [id]: level }, may, top }` with 1 see, 2 edit,
+3 manage, or `null` for everything. `may` lists what the person may do at all, as `<area>.<action>`
+(`documents`, `folders`, `labels`, `schemas`, `automations`, `agents`, `connectors`, `keys`; `read`,
+`create`, `edit`, `delete`, for documents also `publish` and `export`); without it everything is
+possible. `top` is the level where no folder is; new folders there need 2. A page nobody may read leaves the menu, and
+the app works without data the API refuses with 403. The app then hides what would be refused, asks nothing about
 documents that are only seen, and marks restricted folders. The API still decides.
 
 ### Administration at its own address

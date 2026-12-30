@@ -28,7 +28,7 @@ import { nav } from '../../lib/router.js';
 import { usePersisted } from '../../lib/store.js';
 import { useApp } from '../../state/context.js';
 import { STAGES } from '../../state/fieldTypes.js';
-import { documentsPath, mayEdit, needsLook } from '../../state/model.js';
+import { can, documentsPath, mayEdit, needsLook } from '../../state/model.js';
 import { SCHEMAS } from '../../state/workspace.js';
 import { FieldList, LabelChips, LabelField, SchemaField } from './fields.js';
 import { Inspector } from './Inspector.js';
@@ -61,6 +61,7 @@ export function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
   const doc = S.docs.find((d) => d.id === docId);
   const editable = mayEdit(S, doc);
+  const mayPublish = mayEdit(S, doc, 'documents.publish');
   const [pg, setPg] = useState(1);
   const [dismissed, setDismissed] = useState([]); // recognized objects someone has deleted
   const source = useDocumentSource(doc, pg, dismissed);
@@ -664,7 +665,7 @@ export function Editor({ docId, focusKey }) {
         <${LabelField} doc=${doc} cls="rsel" /></div>
         <div class="rchips">${doc.labels.length ? html`<${LabelChips} doc=${doc} />` : html`<span class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Keine Labels</span>`}</div></${Group}>
       <${Group} cap="Anzeigen"><${RibbonBtn} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${Group}>
-      <${Group} cap="Dokument"><${RibbonBtn} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RibbonBtn} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Fassung.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RibbonBtn} ic="download" l="Exportieren" run=${() => exportJson(doc, docSchema, allObjs)} /></${Group}>`,
+      <${Group} cap="Dokument"><${RibbonBtn} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RibbonBtn} ic="send" l="Veröffentlichen" dis=${!mayPublish || doc.state !== 'ready' || !docSchema} why=${!mayPublish ? 'Dafür fehlt Ihnen das Recht.' : !docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Fassung.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RibbonBtn} ic="download" l="Exportieren" dis=${!can(S, 'documents.export')} why="Dafür fehlt Ihnen das Recht." run=${() => exportJson(doc, docSchema, allObjs)} /></${Group}>`,
     fields: docSchema
       ? html`${history}<${Group} cls="wide" cap="Felder: Anklicken und im Dokument zeigen, oder gleich das Wort im Dokument anklicken"><${FieldStrip} fields=${fields} value=${field?.key} pick=${openField} /></${Group}>
       <${Group} cap=${field ? field.label : 'Gewähltes Feld'}><div class="rcol"><${RibbonSmall} ic="crosshair" l=${field && field.value == null ? 'Markieren' : 'Neu markieren'} on=${!!arm} dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => (arm ? stopTool() : armField(field.key))} /><${RibbonSmall} ic="check" l="Bestätigen" k="Enter" dis=${!fieldOpen || field.value == null || field.bad} why=${!field ? 'Wählen Sie zuerst ein Feld.' : field.value == null ? 'Das Feld hat noch keinen Wert.' : field.bad ? 'Der Wert passt nicht zum Feld.' : 'Wert ist bereits bestätigt.'} run=${() => A.decide(doc.id, field.key, 'confirm')} /></div><div class="rcol"><${RibbonSmall} ic="circle-off" l="Nicht vorhanden" dis=${!field || field.optional || field.notPresent} why=${field ? 'Das Feld hat keinen Wert und braucht auch keinen.' : 'Wählen Sie zuerst ein Feld.'} run=${() => {
@@ -725,7 +726,7 @@ export function Editor({ docId, focusKey }) {
               }}>Werte prüfen</${Btn}>`
             : null
         }
-        ${editable && doc.state === 'ready' && docSchema ? html`<${Btn} kind="sm primary" icon="send" onClick=${() => A.publish(doc.id)}>Veröffentlichen</${Btn}>` : null}
+        ${mayPublish && doc.state === 'ready' && docSchema ? html`<${Btn} kind="sm primary" icon="send" onClick=${() => A.publish(doc.id)}>Veröffentlichen</${Btn}>` : null}
         ${eInvoice ? html`<${Btn} kind="sm" icon="receipt-text" aria-pressed=${rep === 'invoice'} title="Was in der XML-Datei der E-Rechnung steht" onClick=${() => setRep(rep === 'invoice' ? 'original' : 'invoice')}>Rechnungsdaten</${Btn}>` : null}
         ${
           editable
@@ -739,7 +740,7 @@ export function Editor({ docId, focusKey }) {
         ${expert ? null : html`<${IconBtn} n="panel-right" label="Werte ein/aus" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} title="Werte ( ] )" />`}
         <a class="icon" href=${`/api/v1/documents/${doc.id}/content`} download=${doc.file} aria-label="Original herunterladen" title="Original herunterladen"><${Icon} n="download" s=${18} /></a>
         ${
-          editable
+          mayEdit(S, doc, 'documents.delete')
             ? html`<${IconBtn}
                 n="trash-2"
                 label="Dokument löschen"
