@@ -15,7 +15,16 @@ import { useFileDrop } from '../lib/useFileDrop.js';
 import { plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { STAGES } from '../state/fieldTypes.js';
-import { documentsPath, folderPath, isBusy, mayFill, targets } from '../state/model.js';
+import {
+  can,
+  canOpen,
+  documentsPath,
+  folderPath,
+  isBusy,
+  mayFill,
+  maySetUp,
+  targets,
+} from '../state/model.js';
 import { Btn, Dialog, IconBtn, Menu } from './kit.js';
 import { DropZone, Note } from './parts.js';
 import { Select } from './select.js';
@@ -77,6 +86,7 @@ export function Sidebar() {
       .then(setLabel)
       .catch(() => {});
   }, []);
+  const structure = STRUCTURE.filter(([id]) => canOpen(S, id));
   const waiting = (id) => S.serverTasks.filter((t) => t.sourceId === id).length;
   const sumOf = (kind) => S.serverTasks.filter((t) => t.kind === kind).length;
   const Fold = (id, icon, title, n) =>
@@ -102,18 +112,18 @@ export function Sidebar() {
   <aside class=${'side ui' + (S.navOpen ? ' open' : '')} aria-label="Hauptnavigation">
     <a class="brand" href=${BASE + 'overview'}><img src=${BASE + 'favicon.svg'} alt="" width="24" height="24" />Docuvate</a>
     <div class="trig ws"><span class="tile">${(label || S.user.name || 'D')[0]}</span><span class="ws-n"><b>${label || S.user.name || 'Docuvate'}</b><small>${plural(S.docs.length, 'Dokument', 'Dokumente')}</small></span></div>
-    <${Btn} kind="primary" icon="upload" data-tour="import" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}>
+    ${can(S, 'documents.create') ? html`<${Btn} kind="primary" icon="upload" data-tour="import" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}>` : null}
     <nav class="side-s">
       <${NavLink} to="overview" icon="layout-dashboard" on=${area === 'overview'}>Übersicht</${NavLink}>
       <${NavLink} to=${documentsPath(S.settings)} icon="files" on=${area === 'documents'} n=${S.docs.length}>Dokumente</${NavLink}>
       <${NavLink} to="tasks" icon="circle-help" on=${area === 'tasks'} n=${S.open.length}>Aufgaben</${NavLink}>
-      <hr />
-      ${Fold('automations', 'workflow', 'Automationen', sumOf('automation'))}
-      ${fold === 'automations' ? html`<div data-tour="autos">${List(S.automations, 'automation', 'automations', 'Alle Automationen', 'workflow')}</div>` : null}
-      ${Fold('agents', 'sparkles', 'Agenten', sumOf('agent'))}
-      ${fold === 'agents' ? html`<div>${List(S.agents, 'agent', 'agents', 'Alle Agenten', 'sparkles')}</div>` : null}
-      ${Fold('structure', 'layers', 'Struktur', 0)}
-      ${fold === 'structure' ? html`<div>${STRUCTURE.map(([id, l, ic]) => html`<${NavLink} key=${id} to=${id} sub icon=${ic} on=${area === id}>${l}</${NavLink}>`)}</div>` : null}
+      ${['automations', 'agents'].some((p) => canOpen(S, p)) || structure.length ? html`<hr />` : null}
+      ${canOpen(S, 'automations') ? Fold('automations', 'workflow', 'Automationen', sumOf('automation')) : null}
+      ${fold === 'automations' && canOpen(S, 'automations') ? html`<div data-tour="autos">${List(S.automations, 'automation', 'automations', 'Alle Automationen', 'workflow')}</div>` : null}
+      ${canOpen(S, 'agents') ? Fold('agents', 'sparkles', 'Agenten', sumOf('agent')) : null}
+      ${fold === 'agents' && canOpen(S, 'agents') ? html`<div>${List(S.agents, 'agent', 'agents', 'Alle Agenten', 'sparkles')}</div>` : null}
+      ${structure.length ? Fold('structure', 'layers', 'Struktur', 0) : null}
+      ${fold === 'structure' ? html`<div>${structure.map(([id, l, ic]) => html`<${NavLink} key=${id} to=${id} sub icon=${ic} on=${area === id}>${l}</${NavLink}>`)}</div>` : null}
     </nav>
     <div class="side-f">
       <${NavLink} to="settings" icon="settings" on=${area === 'settings'}>Einstellungen</${NavLink}>
@@ -148,18 +158,43 @@ export function Palette() {
   const t = q.trim().toLowerCase();
   // Every page of the menu, and after the action the words people know from other programs.
   const commands = [
-    ['Importieren', 'upload', () => A.setImportOpen(true), 'hochladen upload scannen'],
+    can(S, 'documents.create') && [
+      'Importieren',
+      'upload',
+      () => A.setImportOpen(true),
+      'hochladen upload scannen',
+    ],
     ['Übersicht', 'layout-dashboard', () => nav('overview'), 'start dashboard'],
     ['Dokumente', 'files', () => nav(documentsPath(S.settings)), 'archiv ablage dateien'],
     ['Aufgaben erledigen', 'list-checks', () => nav('tasks'), 'prüfen freigeben'],
-    ['Neue Automation', 'workflow', () => nav('automations/new'), 'workflow regel'],
-    ['Alle Automationen', 'workflow', () => nav('automations'), 'workflow regel'],
-    ['Neues Schema', 'blocks', () => nav('schemas/new'), 'dokumentart dokumenttyp'],
+    can(S, 'automations.create') && [
+      'Neue Automation',
+      'workflow',
+      () => nav('automations/new'),
+      'workflow regel',
+    ],
+    canOpen(S, 'automations') && [
+      'Alle Automationen',
+      'workflow',
+      () => nav('automations'),
+      'workflow regel',
+    ],
+    can(S, 'schemas.create') && [
+      'Neues Schema',
+      'blocks',
+      () => nav('schemas/new'),
+      'dokumentart dokumenttyp',
+    ],
     ['Ordner', 'columns-3', () => nav('folders'), 'ablage'],
     ['Daten', 'table-2', () => nav('data'), 'export exportieren csv excel tabelle'],
     ['Kalender', 'calendar-days', () => nav('deadlines'), 'fristen termine zahlungen'],
-    ['Agenten', 'sparkles', () => nav('agents'), 'ki assistent mcp'],
-    ...STRUCTURE.map(([id, name, icon]) => [name, icon, () => nav(id), STRUCTURE_WORDS[id]]),
+    canOpen(S, 'agents') && ['Agenten', 'sparkles', () => nav('agents'), 'ki assistent mcp'],
+    ...STRUCTURE.filter(([id]) => canOpen(S, id)).map(([id, name, icon]) => [
+      name,
+      icon,
+      () => nav(id),
+      STRUCTURE_WORDS[id],
+    ]),
     [
       'Thema wechseln',
       'sun-moon',
@@ -168,8 +203,13 @@ export function Palette() {
     ],
     ['Einstellungen', 'settings', () => nav('settings'), 'sprache zeitzone'],
     ['Konto', 'user', () => nav('settings/account'), 'passwort passkey sicherheit'],
-    ['Schnelleinrichtung', 'wand-sparkles', () => A.setSetup({}), 'hilfe einrichten'],
-  ];
+    maySetUp(S) && [
+      'Schnelleinrichtung',
+      'wand-sparkles',
+      () => A.setSetup({}),
+      'hilfe einrichten',
+    ],
+  ].filter(Boolean);
   // Documents, values and labels come from the hybrid search of the API (full text, fields, semantics).
   useEffect(() => {
     if (t.length < 2) {
@@ -238,7 +278,7 @@ export function WindowDrop() {
   const { S, A } = useApp();
   const folder = openFolder(S);
   const over = useFileDrop(
-    S.importOpen || S.setup
+    S.importOpen || S.setup || !can(S, 'documents.create')
       ? null
       : async (files) => {
           A.toast(
@@ -285,5 +325,5 @@ export function ImportDrawer() {
         : null
     }
     <label class="field"><span>Ablegen in</span><${Select} value=${folder} set=${setFolder} options=${[['', 'Kein Ordner'], ...targets(S).map((f) => [f.id, '\u00a0'.repeat(f.depth * 3) + f.name])]} /></label>
-    <p class="soft">Docuvate liest die Dateien im Hintergrund. Regelmäßig aus Postfach oder Scanner holen? Richten Sie einen <a href=${BASE + 'connectors'} onClick=${close}>Konnektor</a> ein.</p></${Dialog}>`;
+    <p class="soft">Docuvate liest die Dateien im Hintergrund. ${can(S, 'connectors.create') ? html`Regelmäßig aus Postfach oder Scanner holen? Richten Sie einen <a href=${BASE + 'connectors'} onClick=${close}>Konnektor</a> ein.` : null}</p></${Dialog}>`;
 }

@@ -1913,9 +1913,6 @@ td.r,
   padding: var(--dv-space-xs) 0;
   color: var(--dv-color-text-muted);
 }
-:where(.ui) button.schc:hover {
-  border-color: var(--dv-color-accent-fill);
-}
 .ic {
   width: 36px;
   height: var(--dv-control-height-md);
@@ -2963,16 +2960,53 @@ body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
   padding: var(--dv-space-md);
   text-align: left;
   color: var(--dv-color-text);
+  position: relative;
 }
-button.schc:hover {
+.schc.go:hover {
   border-color: var(--dv-color-accent-fill);
+}
+/* The name opens the card, its click area covers it; other links and buttons stay above. */
+.schc-go {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.schc-go::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--dv-radius-surface);
+}
+.schc-go:focus-visible {
+  outline: none;
+}
+.schc-go:focus-visible::after {
+  outline: var(--dv-focus-ring-width) solid var(--dv-color-focus);
+  outline-offset: var(--dv-focus-ring-offset);
+}
+.schc .tc-n .tagc {
+  max-width: 100%;
+  white-space: normal;
+}
+.schc .tc-n small > .badge {
+  margin-top: var(--dv-space-xs);
+}
+.schc a:not(.schc-go),
+.schc .icon,
+.schc .btn {
+  position: relative;
+  z-index: 1;
 }
 .schc > span:not(.tc-h):not(.chips),
 .schc p {
   color: var(--dv-color-text-muted);
   flex: 1;
 }
-.schc .tc-h a,
 .tc-n {
   flex: 1;
   min-width: 0;
@@ -2986,9 +3020,6 @@ button.schc:hover {
 }
 .schc .tc-n {
   hyphens: auto;
-}
-.schc .tc-h a:hover b {
-  text-decoration: underline;
 }
 .schc .tc-h b,
 .schc .tc-h small {

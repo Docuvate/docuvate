@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { type DynamicModule, Global, Module, type Type } from '@nestjs/common';
 
+import { AccountDeletionHooks } from './account-deletion-hooks.js';
 import { AutomationExtensionHooks } from './automation-extension-hooks.js';
 import { DeletionExtensionHooks } from './deletion-extension-hooks.js';
 import {
@@ -29,8 +30,8 @@ type ExtensionModule = Type | DynamicModule;
  */
 @Global()
 @Module({
-  providers: [AutomationExtensionHooks, DeletionExtensionHooks, IntakeExtensionHooks],
-  exports: [AutomationExtensionHooks, DeletionExtensionHooks, IntakeExtensionHooks],
+  providers: [AccountDeletionHooks, AutomationExtensionHooks, DeletionExtensionHooks, IntakeExtensionHooks],
+  exports: [AccountDeletionHooks, AutomationExtensionHooks, DeletionExtensionHooks, IntakeExtensionHooks],
 })
 // Nest dynamic module host; static register() only.
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Nest @Module() host

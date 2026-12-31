@@ -18,6 +18,7 @@ import {
   docStatus,
   folderPath,
   folderTree,
+  can,
   mayEdit,
   schemaOf,
   targets,
@@ -157,7 +158,8 @@ export function Library({ scope, id }) {
   ).length;
   const labels = S.tags.filter((t) => !t.isInbox);
   const done = () => setSel([]);
-  const editable = S.docs.every((d) => !picked.includes(d.id) || mayEdit(S, d));
+  const every = (right) => S.docs.every((d) => !picked.includes(d.id) || mayEdit(S, d, right));
+  const editable = every('documents.edit');
 
   const batch = () => html`<b class="num">${picked.length} ausgewählt</b>
     ${
@@ -173,44 +175,45 @@ export function Library({ scope, id }) {
     <${Btn} icon="refresh-cw" onClick=${() => A.retryMany(picked).then(done)}>Neu lesen</${Btn}>`
         : html`<span class="soft">Mindestens ein Dokument können Sie nur ansehen.</span>`
     }
-    <${Btn} icon="download" onClick=${() => csv(S.docs.filter((d) => picked.includes(d.id)))}>CSV</${Btn}>${editable ? html`<${Btn} icon="trash-2" kind="danger" onClick=${() => A.askDeleteDocs(picked, done)}>Löschen</${Btn}>` : null}<${Btn} kind="ghost" onClick=${done}>Auswahl aufheben</${Btn}>`;
+    ${can(S, 'documents.export') ? html`<${Btn} icon="download" onClick=${() => csv(S.docs.filter((d) => picked.includes(d.id)))}>CSV</${Btn}>` : null}${every('documents.delete') ? html`<${Btn} icon="trash-2" kind="danger" onClick=${() => A.askDeleteDocs(picked, done)}>Löschen</${Btn}>` : null}<${Btn} kind="ghost" onClick=${done}>Auswahl aufheben</${Btn}>`;
 
-  const filters = () => html`<${Search} label=${`In „${name}“ suchen`} value=${q} set=${setQ} />
-    ${narrow ? html`<${Btn} icon="list-filter" aria-expanded=${filterOpen} onClick=${() => setFilterOpen(!filterOpen)}>Filter${set ? ` (${set})` : ''}</${Btn}>` : null}
-    ${
-      !narrow || filterOpen
-        ? html`<${ScopeMenus} folder=${folder} label=${label} labels=${labels} />
-            <${Select} aria-label="Status" value=${status} set=${setStatus} options=${STATUS} />
-            <${Select}
-              aria-label="Schema"
-              value=${schema}
-              set=${setSchema}
-              options=${[['', 'Jedes Schema'], ...S.schemas.filter((s) => s.active).map((s) => [s.id, s.name]), ['-', 'Ohne Schema']]}
-            />
-            ${facets.map(
-              ({ f, options }) =>
-                html`<${Select}
-                  key=${f.key}
-                  aria-label=${f.name}
-                  value=${values[f.key]}
-                  set=${(v) => setValues({ ...values, [f.key]: v })}
-                  options=${[['', f.name + ': alle'], ...options.map((v) => [v, v])]}
-                />`
-            )}
-            <${Select}
-              aria-label="Sortierung"
-              value=${sort}
-              set=${setSort}
-              options=${[
-                ['date', 'Neueste zuerst'],
-                ['old', 'Älteste zuerst'],
-                ['name', 'Titel A–Z'],
-                ['sum', 'Betrag absteigend'],
-              ]}
-            />`
-        : null
-    }
-    <${Btn} icon="download" disabled=${!list.length} onClick=${() => csv(list)}>CSV</${Btn}>`;
+  const filters = () =>
+    html`<${Search} label=${`In „${name}“ suchen`} value=${q} set=${setQ} />
+      ${narrow ? html`<${Btn} icon="list-filter" aria-expanded=${filterOpen} onClick=${() => setFilterOpen(!filterOpen)}>Filter${set ? ` (${set})` : ''}</${Btn}>` : null}
+      ${
+        !narrow || filterOpen
+          ? html`<${ScopeMenus} folder=${folder} label=${label} labels=${labels} />
+              <${Select} aria-label="Status" value=${status} set=${setStatus} options=${STATUS} />
+              <${Select}
+                aria-label="Schema"
+                value=${schema}
+                set=${setSchema}
+                options=${[['', 'Jedes Schema'], ...S.schemas.filter((s) => s.active).map((s) => [s.id, s.name]), ['-', 'Ohne Schema']]}
+              />
+              ${facets.map(
+                ({ f, options }) =>
+                  html`<${Select}
+                    key=${f.key}
+                    aria-label=${f.name}
+                    value=${values[f.key]}
+                    set=${(v) => setValues({ ...values, [f.key]: v })}
+                    options=${[['', f.name + ': alle'], ...options.map((v) => [v, v])]}
+                  />`
+              )}
+              <${Select}
+                aria-label="Sortierung"
+                value=${sort}
+                set=${setSort}
+                options=${[
+                  ['date', 'Neueste zuerst'],
+                  ['old', 'Älteste zuerst'],
+                  ['name', 'Titel A–Z'],
+                  ['sum', 'Betrag absteigend'],
+                ]}
+              />`
+          : null
+      }
+      ${can(S, 'documents.export') ? html`<${Btn} icon="download" disabled=${!list.length} onClick=${() => csv(list)}>CSV</${Btn}>` : null}`;
 
   const row = (d) => {
     const s = facts.get(d.id).status;
@@ -263,7 +266,7 @@ export function Library({ scope, id }) {
             ${list.length > limit ? html`<${Btn} onClick=${() => setLimit(limit + PAGE)}>Weitere ${Math.min(PAGE, list.length - limit)} von ${list.length} zeigen</${Btn}>` : null}`
         : base.length
           ? html`<${Empty} icon="search" title="Keine Treffer"><p>Kein Dokument passt zu Suche und Filter.</p><${Btn} onClick=${reset}>Suche und Filter zurücksetzen</${Btn}></${Empty}>`
-          : html`<${Empty} icon=${label ? 'tag' : 'folder-open'} title=${folder || label ? 'Hier ist noch nichts' : 'Noch keine Dokumente'}><p>${label ? 'Wählen Sie Dokumente in der Liste aus und vergeben Sie dort das Label.' : folder ? 'Verschieben Sie Dokumente in diesen Ordner oder importieren Sie neue.' : 'Importieren Sie PDF, Fotos, Scans oder Office-Dateien.'}</p><${Btn} kind="primary" icon="upload" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}></${Empty}>`
+          : html`<${Empty} icon=${label ? 'tag' : 'folder-open'} title=${folder || label ? 'Hier ist noch nichts' : 'Noch keine Dokumente'}><p>${label ? 'Wählen Sie Dokumente in der Liste aus und vergeben Sie dort das Label.' : !can(S, 'documents.create') ? '' : folder ? 'Verschieben Sie Dokumente in diesen Ordner oder importieren Sie neue.' : 'Importieren Sie PDF, Fotos, Scans oder Office-Dateien.'}</p>${can(S, 'documents.create') ? html`<${Btn} kind="primary" icon="upload" onClick=${() => A.setImportOpen(true)}>Importieren</${Btn}>` : null}</${Empty}>`
     }</${Page}>`;
 }
 

@@ -210,9 +210,9 @@ export async function loadDocument(id, schemas) {
 /** Changes whenever documents were added, removed or edited, or automations and agents did something. */
 export async function changeMark() {
   const [docs, automations, agents, mayDo] = await Promise.all([
-    api('/documents?limit=1&sort=updatedAt&order=desc'),
-    api('/automations'),
-    api('/agents'),
+    allowed(api('/documents?limit=1&sort=updatedAt&order=desc'), {}),
+    allowed(api('/automations'), { items: [] }),
+    allowed(api('/agents'), []),
     rights(),
   ]);
   return JSON.stringify([
@@ -252,6 +252,12 @@ async function allValues() {
 export const rights = () => loadRights({ api });
 
 const optional = (promise, fallback) => promise.catch(() => fallback);
+/** Somebody whose rights leave out an area works without it; any other error counts. */
+const allowed = (promise, fallback) =>
+  promise.catch((e) => {
+    if (e.status === 403) return fallback;
+    throw e;
+  });
 
 /** Questions appear in the language of the account. */
 export const loadTasks = (locale) =>
@@ -272,11 +278,11 @@ export async function loadWorkspace() {
     agents,
     mayDo,
   ] = await Promise.all([
-    allDocuments(),
-    allValues(),
-    api('/folders'),
-    api('/tags'),
-    api('/extraction-schemas'),
+    allowed(allDocuments(), []),
+    allowed(allValues(), new Map()),
+    allowed(api('/folders'), {}),
+    allowed(api('/tags'), {}),
+    allowed(api('/extraction-schemas'), {}),
     optional(api('/duplicate-sets?limit=100'), { items: [] }),
     settings.then((x) => loadTasks(x.locale)),
     optional(api('/automations'), { items: [], references: null }),

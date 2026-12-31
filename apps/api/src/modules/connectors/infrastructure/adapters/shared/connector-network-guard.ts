@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import type { LookupAddress } from 'node:dns';
 import { lookup } from 'node:dns/promises';
-import { BlockList, isIP } from 'node:net';
-
-import { connectorFetch } from './connector-http.js';
+import { BlockList, isIP, type LookupFunction } from 'node:net';
 
 /**
  * Outbound guard for every connector that talks to a user-supplied host.
@@ -11,8 +10,9 @@ import { connectorFetch } from './connector-http.js';
  * Cloud-metadata and link-local addresses are always refused. Private, loopback and CGNAT ranges
  * are refused only when DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS is 0/false/no; self-hosted installs
  * keep the default and can reach a NAS or Paperless on the LAN. A hosted multi-tenant instance
- * must set it to false and should also restrict egress at the network layer, because a client
- * library may resolve the host again after this check (DNS rebinding).
+ * must set it to false and should also restrict egress at the network layer.
+ *
+ * Clients connect with `connectorLookup`, so the address that was checked is the one they use.
  */
 type ConnectorAddressClass = 'metadata' | 'private' | 'public';
 
@@ -84,16 +84,17 @@ function assertConnectorAddressAllowed(address: string, host = address): void {
 }
 
 /** Resolves `host` and refuses it when any address it resolves to is not allowed. */
-export async function assertConnectorHostAllowed(host: string): Promise<void> {
+async function resolveAllowed(host: string): Promise<LookupAddress[]> {
   const bare = host.trim().replace(/^\[|\]$/g, '');
   if (!bare) {
     throw new ConnectorTargetBlockedError('invalid', host);
   }
-  if (isIP(unmapIpv4(bare))) {
+  const family = isIP(bare);
+  if (family) {
     assertConnectorAddressAllowed(bare, host);
-    return;
+    return [{ address: bare, family }];
   }
-  let records: { address: string }[];
+  let records: LookupAddress[];
   try {
     records = await lookup(bare, { all: true, verbatim: true });
   } catch {
@@ -105,7 +106,32 @@ export async function assertConnectorHostAllowed(host: string): Promise<void> {
   for (const record of records) {
     assertConnectorAddressAllowed(record.address, host);
   }
+  return records;
 }
+
+export async function assertConnectorHostAllowed(host: string): Promise<void> {
+  await resolveAllowed(host);
+}
+
+/** `lookup` for sockets: the connection goes to an address that passed the check, or nowhere. */
+export const connectorLookup: LookupFunction = (hostname, options, callback) => {
+  resolveAllowed(hostname).then(
+    (records) => {
+      const family = Number(String(options.family ?? 0).replace('IPv', ''));
+      const wanted = family === 0 ? records : records.filter((r) => r.family === family);
+      if (wanted.length === 0) {
+        callback(new ConnectorTargetBlockedError('unresolved', hostname), '');
+      } else if (options.all) {
+        callback(null, wanted);
+      } else {
+        callback(null, wanted[0].address, wanted[0].family);
+      }
+    },
+    (error: unknown) => {
+      callback(error instanceof Error ? error : new Error(String(error)), '');
+    }
+  );
+};
 
 export async function assertConnectorUrlAllowed(url: string): Promise<URL> {
   let parsed: URL;
@@ -119,24 +145,4 @@ export async function assertConnectorUrlAllowed(url: string): Promise<URL> {
   }
   await assertConnectorHostAllowed(parsed.hostname);
   return parsed;
-}
-
-const MAX_REDIRECT_HOPS = 3;
-
-/** `connectorFetch` that checks the target and every redirect hop before connecting. */
-export async function guardedConnectorFetch(
-  url: string,
-  init: RequestInit & { timeoutMs?: number } = {}
-): Promise<Response> {
-  let current = url;
-  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
-    await assertConnectorUrlAllowed(current);
-    const response = await connectorFetch(current, { ...init, redirect: 'manual' });
-    const location = response.headers.get('location');
-    if (response.status < 300 || response.status >= 400 || !location) {
-      return response;
-    }
-    current = new URL(location, current).toString();
-  }
-  throw new ConnectorTargetBlockedError('invalid', current);
 }

@@ -17,6 +17,11 @@ const ROLES = [
 ];
 const AUDIT_ACTIONS = [
   [/^auth\.sign-in$/, 'Angemeldet'],
+  [/^auth\.terms-accepted$/, 'AGB zugestimmt'],
+  [/^auth\.privacy-accepted$/, 'Datenschutzerklärung zugestimmt'],
+  [/^account\.deleted$/, 'Konto gelöscht'],
+  [/^auth\.recovery-codes-renewed$/, 'Neue Wiederherstellungscodes erzeugt'],
+  [/^auth\.recovery-code-used$/, 'Mit Wiederherstellungscode angemeldet'],
   [/^access-token\.create$/, 'API-Token erstellt'],
   [/^access-token\.revoke$/, 'API-Token widerrufen'],
   [/^POST \/v1\/admin\/users$/, 'Person eingeladen'],

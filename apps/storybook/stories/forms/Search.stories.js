@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-import { Filter, ListBar, NoHits, Search } from '@docuvate/web-next/src/components/parts.js';
+import { Card, Filter, ListBar, NoHits, Search } from '@docuvate/web-next/src/components/parts.js';
 import { html } from '@docuvate/web-next/src/lib/html.js';
 import { useState } from 'react';
 import { expect } from 'storybook/test';
@@ -88,7 +88,11 @@ function ListBarDemo({ t }) {
   return html`<div>
     ${bar}
     <div class=${view === 'cards' ? 'tgrid' : 'rows box0'}>
-      ${found.map(([, name]) => html`<div key=${name} class=${view === 'cards' ? 'box schc' : 'row'}><b>${name}</b></div>`)}
+      ${found.map(([, name]) =>
+        view === 'cards'
+          ? html`<${Card} key=${name} title=${html`<b>${name}</b>`} />`
+          : html`<div key=${name} class="row"><b>${name}</b></div>`
+      )}
     </div>
   </div>`;
 }

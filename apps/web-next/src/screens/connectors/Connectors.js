@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { Btn, Head, InlineName, Menu, Page } from '../../components/kit.js';
-import { Filter, ListBar, NoHits, Note } from '../../components/parts.js';
+import { Card, Filter, ListBar, NoHits, Note } from '../../components/parts.js';
 import { api } from '../../api/client.js';
 import { connectorNotice } from '../../extensions.js';
 import { errorText, t } from '../../i18n.js';
@@ -12,6 +12,7 @@ import { fmtDate } from '../../lib/format.js';
 import { Icon, html } from '../../lib/html.js';
 import { matches } from '../../lib/values.js';
 import { useApp } from '../../state/context.js';
+import { can } from '../../state/model.js';
 import { ConnectorSources, PaperlessImport, SCOPE_PLUGINS } from './imports.js';
 import { ConnectorSetup, GMAIL_PRESET, SftpInbox, sftpTitle, useSftpInbox } from './setup.js';
 
@@ -124,7 +125,7 @@ export function Connectors() {
           >${t(c.sync.lastErrorKey) || c.sync.lastErrorKey}</span
         >`
       : null,
-    action: SCOPE_PLUGINS.includes(c.pluginId)
+    action: !can(S, 'connectors.edit') ? null : SCOPE_PLUGINS.includes(c.pluginId)
       ? html`<${Btn} onClick=${() => setSources(c)}>Quellen</${Btn}>`
       : c.pluginId === 'paperless'
         ? html`<${Btn} onClick=${() => setPaperless(c)}>Import</${Btn}>`
@@ -132,8 +133,12 @@ export function Connectors() {
     menu: html`<${Menu}
       label=${'Aktionen für ' + c.displayName}
       items=${[
-        { t: 'Umbenennen', icon: 'pencil', run: () => setEdit(side + c.id) },
-        {
+        can(S, 'connectors.edit') && {
+          t: 'Umbenennen',
+          icon: 'pencil',
+          run: () => setEdit(side + c.id),
+        },
+        can(S, 'connectors.delete') && {
           t: 'Trennen …',
           icon: 'unplug',
           red: true,
@@ -154,20 +159,16 @@ export function Connectors() {
     name: html`<b>${pluginName(k)}</b>`,
     small: k.capabilities.length > 1 ? 'Eingang und Ausgang' : null,
     text: t(k.descriptionKey),
-    action: html`<${Btn} onClick=${() => connect(k)}>${
+    action: can(S, 'connectors.create') && html`<${Btn} onClick=${() => connect(k)}>${
       data.installs.some((c) => c.pluginId === k.id) && ['gmail', 'outlook', 'imap'].includes(k.id)
         ? 'Weiteres Konto verbinden'
         : 'Einrichten'
     }</${Btn}>`,
   });
   const card = (x) =>
-    html`<div key=${x.key} class="box schc">
-      <span class="tc-h"
-        ><span class="ic"><${Icon} n=${x.icon} s=${18} /></span
-        ><span class="tc-n">${x.name}${x.small ? html`<small>${x.small}</small>` : null}</span
-        >${x.menu}</span
-      >${x.text ? html`<span>${x.text}</span>` : null}${x.action ? html`<div>${x.action}</div>` : null}
-    </div>`;
+    html`<${Card} key=${x.key} icon=${x.icon} title=${x.name} sub=${x.small} side=${x.menu}>
+      ${x.text ? html`<span>${x.text}</span>` : null}${x.action ? html`<div>${x.action}</div>` : null}
+    </${Card}>`;
   const row = (x) =>
     html`<div key=${x.key} class="row">
       <span class="ic"><${Icon} n=${x.icon} s=${18} /></span>
@@ -198,7 +199,7 @@ export function Connectors() {
         installs: data.installs.filter(
           (c) => all.some((k) => k.id === c.pluginId) && matches(q, c.displayName, typeName(c))
         ),
-        plugins: all.filter((k) => matches(q, pluginName(k), t(k.descriptionKey))),
+        plugins: !can(S, 'connectors.create') ? [] : all.filter((k) => matches(q, pluginName(k), t(k.descriptionKey))),
         inbox: side === 'source' && (inboxNamed || accounts?.length > 0),
       };
     })

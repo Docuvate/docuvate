@@ -8,7 +8,6 @@ import type {
 } from '@docuvate/contracts';
 
 import type { InstallationOidcProviderRow } from '../domain/oidc-provider-row.js';
-import { isEmailChangeMailAvailable } from '../infrastructure/mail/email-change-mailer.factory.js';
 
 function toOidcProviderPublicDto(row: InstallationOidcProviderRow): AuthOidcProviderPublicDto {
   return {
@@ -35,7 +34,8 @@ export function buildAuthSignInOptions(rows: InstallationOidcProviderRow[]): Aut
   return {
     passkeysEnabled: true,
     oidcProviders: rows.filter((row) => row.enabled).map(toOidcProviderPublicDto),
-    emailChangeAvailable: isEmailChangeMailAvailable(),
+    // The address of an account is fixed; the field stays for clients that read it.
+    emailChangeAvailable: false,
   };
 }
 

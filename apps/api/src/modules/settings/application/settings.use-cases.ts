@@ -20,13 +20,14 @@ export class GetUserSettingsUseCase {
     @Inject(USER_PREFERENCES_REPOSITORY) private readonly prefs: UserPreferencesRepository
   ) {}
 
-  /** `personId` is the signed-in person; settings belong to the workspace, the last
-   * views and the set-up to them. */
+  /** `personId` is the signed-in person; settings belong to the workspace, the appearance, the
+   * last views and the set-up to them. */
   async execute(userId: string, personId: string) {
     const settings = await this.prefs.getForUser(userId);
     const own = personId === userId ? settings : await this.prefs.getForUser(personId);
     const row = {
       ...settings,
+      themePreference: own.themePreference,
       documentsView: own.documentsView,
       labelsView: own.labelsView,
       schemasView: own.schemasView,
@@ -57,6 +58,7 @@ export class UpdateUserSettingsUseCase {
       }
     }
     const {
+      themePreference,
       documentsView,
       labelsView,
       schemasView,
@@ -69,6 +71,9 @@ export class UpdateUserSettingsUseCase {
     const given: unknown[] = Object.values(settings);
     if (given.some((value) => value !== undefined)) {
       await this.prefs.upsert(userId, settings);
+    }
+    if (themePreference) {
+      await this.prefs.setThemePreference(personId, themePreference);
     }
     if (documentsView) {
       await this.prefs.setDocumentsView(personId, documentsView);

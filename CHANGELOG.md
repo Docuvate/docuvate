@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **The settings are laid out around the person using them.** „Konto und Sicherheit“ shows the ways to sign in with their devices, all active sessions, and the own data to download or delete. The name can be changed there. An access key can be valid for a day up to a year, until a date of choice, or without end. Version and hardware moved to the administration; the settings show the edition that runs in the corner.
+- **Sign in with a passkey, or add a code from an app to the password.** Both are voluntary; once one is set up, the password alone no longer signs in. Recovery codes help when the password, the phone or the passkey is missing. Adding or removing a passkey asks for the password. `DOCUVATE_REQUIRE_SECOND_FACTOR=true` makes one of the two mandatory ([docs](./docs/self-hosting.md#signing-in)).
 - **A wrong suggestion of the set-up can be corrected on the spot.** Next to each document stands its kind; choosing another one moves it, also to an own schema, and the rest of the group can follow with one click. A click on the name shows the page. The steps at the top can be clicked, and choices stay.
 - **All documents without a kind can be sorted in one list.** „Aufgaben“ leads to it. Each document comes with a suggestion; sure ones are ticked, guesses are marked and have to be ticked by hand. Docuvate learns from what has been sorted, also for schemas that do not come from the marketplace.
 - **The administration can run at an address of its own** (`DOCUVATE_ADMIN_ORIGIN`, [docs](./docs/extensions.md)). Without the setting it stays part of the app.
@@ -25,6 +27,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Cards of schemas and labels react to the pointer like those of the marketplace and open with a click anywhere on them.
 - **Documents that came in before the set-up get sorted, too.** They stayed in the inbox without label and fields. The set-up now offers to use them, and on the overview Docuvate suggests a kind for every document in the inbox that fits a schema from the marketplace. All of them are confirmed together, and single ones can be left out. The offer for new kinds of documents also shows up when the database user is no superuser; until now it stayed empty there.
 - **An accepted value stays in its field.** Accepting or confirming a value could show „fehlt“ right after, when the document already had a field with a similar meaning under another name, for example a second invoice number or sender. Docuvate now keeps every field on its own. Values lost this way have to be entered once more.
 - Moving a line of a table by hand now moves the words into the right cells; cells edited by hand stay as they are.

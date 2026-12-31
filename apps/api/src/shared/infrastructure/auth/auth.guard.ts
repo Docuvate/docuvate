@@ -42,6 +42,7 @@ export interface AuthSession {
     role?: string | null;
     actorId?: string;
     scopeRole?: string;
+    ownsScope?: boolean;
   };
   session: { id: string; token: string };
 }
@@ -51,6 +52,8 @@ export type AuthenticatedRequest = FastifyRequest & {
   authSubject?: AuthorizationSubject;
   /** How the database limits this person, if an extension does so. */
   databaseSession?: DatabaseSession;
+  /** Set for administrators' routes and services: their queries are not limited to one tenant. */
+  instanceWide?: boolean;
   /** Set when the caller authenticated with a personal access token. */
   tokenScope?: PersonalAccessTokenScope;
   /** Set when that token is the key of an agent. */
@@ -68,7 +71,14 @@ export function actorIdOf(session: AuthSession): string {
 }
 
 function inScope(user: AuthSession['user'], scope: SessionScope | null): AuthSession['user'] {
-  return scope ? { ...user, id: scope.scopeId, actorId: user.id, scopeRole: scope.role } : user;
+  if (!scope) return user;
+  return {
+    ...user,
+    id: scope.scopeId,
+    actorId: user.id,
+    scopeRole: scope.role,
+    ...(scope.owner ? { ownsScope: true } : {}),
+  };
 }
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -129,6 +139,7 @@ export class AuthGuard implements CanActivate {
         user: inScope(service.sessionUser, scope),
         session: { id: `service:${service.subject.id}`, token: 'service' },
       };
+      req.instanceWide = true;
       req.authSubject = { ...service.subject, dataOwnerId: req.authSession.user.id };
       return true;
     }
@@ -174,6 +185,9 @@ export class AuthGuard implements CanActivate {
     const membership = await this.installationMembership.loadForUser(session.user.id);
     if (membership.suspended) {
       throw new UnauthorizedException('Account suspended');
+    }
+    if (membership.secondFactorMissing) {
+      throw new ForbiddenException('auth.errors.secondFactorRequired');
     }
     const scope = await this.hooks.resolveScope(session.user.id);
     req.databaseSession = scope?.database;

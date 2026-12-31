@@ -6,13 +6,14 @@ import { Fragment, useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, Page, Seg } from '../components/kit.js';
-import { Filter, Note, Search, Tabs, Tag } from '../components/parts.js';
+import { Card, Filter, Note, Search, Tabs, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { fmtNum } from '../lib/format.js';
 import { BASE, Icon, Swatch, html } from '../lib/html.js';
 import { nav, queryParam } from '../lib/router.js';
 import { useApp } from '../state/context.js';
 import { sf } from '../state/fieldTypes.js';
+import { can } from '../state/model.js';
 import { TemplateDialog } from './automations.js';
 
 /* Marketplace: shipped and community schemas and label sets from the API, with adoption counts. */
@@ -462,16 +463,12 @@ export function Marketplace({ tab = 'schemas' }) {
       .filter(Boolean)
       .join(' · ');
   const entry = (c) =>
-    html`<button type="button" key=${c.id} class="box schc" onClick=${() => show(c)}>
-      <span class="tc-h"
-        ><span class="ic"><${Icon} n=${c.icon} s=${18} /></span
-        ><span class="tc-n"><b>${c.name}</b><small>${info(c)}</small></span
-        >${badge(c)}</span
-      ><span>${c.description ?? c.desc}</span>
+    html`<${Card} key=${c.id} icon=${c.icon} title=${html`<b>${c.name}</b>`} sub=${info(c)} side=${badge(c)} onClick=${() => show(c)}>
+      <span>${c.description ?? c.desc}</span>
       ${c.labels ? html`<span class="chips">${c.labels.slice(0, 6).map((l) => html`<${Tag} key=${l.name} c=${l.color}>${l.name}</${Tag}>`)}${c.labels.length > 6 ? html`<span class="soft">+${c.labels.length - 6}</span>` : null}</span>` : null}
       ${c.tags?.length || c.adoptions ? html`<span class="chips">${(c.tags ?? []).map((t) => html`<${Badge} key=${t}>${t}</${Badge}>`)}${c.adoptions ? html`<span class="soft num">in ${usesLabel(c.adoptions)}</span>` : null}</span>` : null}
-    </button>`;
-  return html`<${Page} crumbs=${[{ t: 'Marktplatz' }]}><${Head} title="Marktplatz" text="Fertige Schemas, Label-Sets und Automationen. Übernehmen, anpassen, fertig. Alles landet als Kopie bei Ihnen; neue Versionen bietet Docuvate Ihnen an."><${Btn} icon="share-2" disabled=${!market} onClick=${() => setSubmit({})}>Eigenes einreichen</${Btn}></${Head}>
+    </${Card}>`;
+  return html`<${Page} crumbs=${[{ t: 'Marktplatz' }]}><${Head} title="Marktplatz" text="Fertige Schemas, Label-Sets und Automationen. Übernehmen, anpassen, fertig. Alles landet als Kopie bei Ihnen; neue Versionen bietet Docuvate Ihnen an.">${can(S, 'schemas.edit') || can(S, 'labels.edit') ? html`<${Btn} icon="share-2" disabled=${!market} onClick=${() => setSubmit({})}>Eigenes einreichen</${Btn}>` : null}</${Head}>
     <${Tabs} label="Teile des Marktplatzes" value=${tab} items=${[
       ['schemas', 'Schemas', ''],
       ['labels', 'Label-Sets', '/labels'],
@@ -525,7 +522,7 @@ export function Marketplace({ tab = 'schemas' }) {
       )}</tbody></table>
       <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>* Pflichtfeld. Felder können Sie nach dem Übernehmen umbenennen, ergänzen oder löschen. Lizenz: ${CC_BY}.</p>
     </div>
-    <div class="btns mk-f">${existing(open) ? html`<a class="btn" href=${BASE + 'schema/' + existing(open).id}>Vorhandenes öffnen</a>` : null}<${Btn} kind="primary" disabled=${busy} onClick=${() => adoptSchema(open)}>${existing(open) ? 'Noch einmal übernehmen' : 'Übernehmen'}</${Btn}></div></${Dialog}>`
+    <div class="btns mk-f">${existing(open) ? html`<a class="btn" href=${BASE + 'schema/' + existing(open).id}>Vorhandenes öffnen</a>` : null}<${Btn} kind="primary" disabled=${busy || !can(S, 'schemas.create')} onClick=${() => adoptSchema(open)}>${existing(open) ? 'Noch einmal übernehmen' : 'Übernehmen'}</${Btn}></div></${Dialog}>`
   }
   ${
     open &&
@@ -559,7 +556,7 @@ export function Marketplace({ tab = 'schemas' }) {
       })}</div>
       <p class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)', margin: 0 }}>Die Beschreibung sagt Docuvate, wofür ein Label steht. So kommen erste Vorschläge, bevor Sie Dokumente bestätigt haben. Vorhandene Labels behalten Namen und Farbe. Lizenz: ${CC_BY}.</p>
     </div>
-    <div class="btns mk-f">${st.outdated ? html`<${Btn} disabled=${busy} onClick=${() => adoptLabels(open)}>Auf Version ${open.version} aktualisieren</${Btn}>` : null}<${Btn} kind="primary" disabled=${busy || !pick.length} onClick=${() => adoptLabels(open, pick)}>${pick.length ? `${pick.length} Label${pick.length === 1 ? '' : 's'} übernehmen` : 'Alles vorhanden'}</${Btn}></div></${Dialog}>`;
+    <div class="btns mk-f">${st.outdated && can(S, 'labels.create') ? html`<${Btn} disabled=${busy} onClick=${() => adoptLabels(open)}>Auf Version ${open.version} aktualisieren</${Btn}>` : null}<${Btn} kind="primary" disabled=${busy || !pick.length || !can(S, 'labels.create')} onClick=${() => adoptLabels(open, pick)}>${pick.length ? `${pick.length} Label${pick.length === 1 ? '' : 's'} übernehmen` : 'Alles vorhanden'}</${Btn}></div></${Dialog}>`;
     })()
   }
   ${

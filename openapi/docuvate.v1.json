@@ -18068,6 +18068,10 @@
           "password": {
             "type": "string",
             "minLength": 8
+          },
+          "acceptTerms": {
+            "type": "boolean",
+            "description": "Required where the installation has terms or a privacy policy."
           }
         },
         "required": [
@@ -18824,6 +18828,10 @@
             "description": "Days until the token stops working; omit for no expiry.",
             "minimum": 1,
             "maximum": 365
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Moment the token stops working, instead of `expiresInDays`."
           }
         },
         "required": [
@@ -22902,10 +22910,10 @@
           "status": {
             "nullable": true,
             "enum": [
+              "ready",
               "uploaded",
               "queued",
               "extracting",
-              "ready",
               "failed"
             ],
             "type": "string"
@@ -24165,9 +24173,9 @@
           },
           "themePreference": {
             "enum": [
-              "system",
               "light",
-              "dark"
+              "dark",
+              "system"
             ],
             "type": "string"
           },
@@ -24192,24 +24200,24 @@
           "labelsView": {
             "nullable": true,
             "enum": [
-              "list",
-              "cards"
+              "cards",
+              "list"
             ],
             "type": "string"
           },
           "schemasView": {
             "nullable": true,
             "enum": [
-              "list",
-              "cards"
+              "cards",
+              "list"
             ],
             "type": "string"
           },
           "connectorsView": {
             "nullable": true,
             "enum": [
-              "list",
-              "cards"
+              "cards",
+              "list"
             ],
             "type": "string"
           },

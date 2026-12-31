@@ -10,7 +10,7 @@ import { Select } from '../../components/select.js';
 import { errorText, t } from '../../i18n.js';
 import { BASE, Icon, html } from '../../lib/html.js';
 import { useApp } from '../../state/context.js';
-import { folderPath, folderTree } from '../../state/model.js';
+import { can, folderPath, folderTree } from '../../state/model.js';
 import { pluginName } from './Connectors.js';
 
 const ids = (list) => String(list || '').split(',').filter(Boolean);
@@ -404,8 +404,8 @@ export function SftpInbox({ server, accounts, any, load, locked }) {
                     ${server.host}:${server.port}${server.hostKeyFingerprintSha256 ? ' · ' + server.hostKeyFingerprintSha256 : ''}
                   </div>
                 </div>
-                <${Btn} kind="sm" icon="plus" onClick=${locked ?? (() => setForm({ name: '', username: '', folder: 'all', labels: [] }))}>Zugang anlegen
-                </${Btn}>
+                ${can(S, 'connectors.create') ? html`<${Btn} kind="sm" icon="plus" onClick=${locked ?? (() => setForm({ name: '', username: '', folder: 'all', labels: [] }))}>Zugang anlegen
+                </${Btn}>` : null}
               </div>
               ${
                 created
@@ -473,9 +473,9 @@ export function SftpInbox({ server, accounts, any, load, locked }) {
                         </div>
                       </div>
                       <span style=${{ display: 'flex', gap: 'var(--dv-space-xs)' }}
-                        ><${Btn} kind="sm" onClick=${() => showEvents(a)}>Verlauf</${Btn}><${Btn} kind="sm danger" onClick=${() => A.ask(`Zugang „${a.displayName}“ sperren?`, 'Der Scanner kann danach nichts mehr senden. Importierte Dokumente bleiben.', () => revoke(a), 'Sperren')}>
+                        ><${Btn} kind="sm" onClick=${() => showEvents(a)}>Verlauf</${Btn}>${can(S, 'connectors.delete') ? html`<${Btn} kind="sm danger" onClick=${() => A.ask(`Zugang „${a.displayName}“ sperren?`, 'Der Scanner kann danach nichts mehr senden. Importierte Dokumente bleiben.', () => revoke(a), 'Sperren')}>
                           Sperren
-                        </${Btn}></span></div>
+                        </${Btn}>` : null}</span></div>
                     ${events[a.id] ? html`<div style=${{ padding: '0 var(--dv-space-sm) var(--dv-space-xs) calc(var(--dv-space-2xl) + var(--dv-space-2xs))', fontSize: 'var(--dv-font-size-xs)' }}>${events[a.id].length ? events[a.id].map((ev) => html`<div key=${ev.id} class="muted">${new Date(ev.createdAt).toLocaleString('de-DE')} · ${ev.filename} · ${ev.status === 'processed' ? html`<a href=${BASE + 'doc/' + ev.documentId}>importiert</a>` : errorText(ev.reasonKey, 'abgelehnt')}</div>`) : html`<span class="muted">Noch keine Dateien empfangen.</span>`}</div>` : null}
                   </div>`
               )}

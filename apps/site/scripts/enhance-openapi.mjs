@@ -107,6 +107,7 @@ const BINARY_DESC_EN = 'Binary data (file)';
 const INVITATION_PROP_DESC_DE = {
   token: 'Einladungstoken aus der E-Mail',
   password: 'Neues Passwort (mindestens 8 Zeichen)',
+  acceptTerms: 'Zustimmung zu AGB und Datenschutz, wo die Installation sie verlangt',
 };
 
 function patchInvitationCopy(spec, locale) {

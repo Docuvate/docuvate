@@ -67,15 +67,27 @@ module gets by injection and configures in `onModuleInit`:
   on someone else's data, or `null`. The auth guard then sets `session.user.id` to `scopeId`, so
   every owner-scoped query follows, and keeps the signed-in person in `session.user.actorId`
   (`actorIdOf(session)`). Use the actor for identity checks, the scope for data.
+  `owner: true` says that the person owns the scope although it does not carry their id: the export
+  of their own data then contains it.
   An optional `database: { role, settings }` runs every query of the request with that PostgreSQL role
   and those settings, so row-level security can narrow the data further; `app.writes` is `on` for
   requests that change something. Outside a request use `runWithDatabaseSession(session, run)`.
   Automations run as the person who last changed or switched them on.
+  Without `database`, a request runs with `app.tenant_id` set to the scope, and `documents`, `folders`,
+  `tags` and what belongs to a document show only that tenant's rows. Routes with `AdminGuard`, service
+  keys and background work see all of them. For the role `docuvate_rls_enforcer` an extension brings its
+  own policies for `documents` and `folders`; without them it sees none.
 - `addInvitationAcceptedHook(({ client, invitationId, userId }) => ...)` runs inside the
   transaction that creates the user from an invitation; throw to roll it back.
 
 `deliverUserInvitation`, `PgUserInvitationRepository` and `createUserInvitationMailer` are exported
 so an extension can create invitations and attach its own data to the invitation id.
+
+## Asking for the password again (API)
+
+Import `AccountModule` and inject `OwnerConfirmation`: `assert(session, { password })` refuses access
+tokens and service keys, limits the attempts and compares the password (people without one repeat
+their address as `email`). It returns the id of the person.
 
 ## Refusing a deletion (API)
 
@@ -126,7 +138,7 @@ document gets in:
 changes. The module exports `settingsSections` (`{ id, label, icon, scope: 'all' | 'admin',
 mount(container, ctx) -> cleanup, available?(ctx) -> Promise<boolean> }`; a section that is not
 available stays out of the menu) and optionally `versions(ctx) -> Promise<[{ label, version, revision }]>`
-(its lines under “Version” in the settings), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
+(its lines on the administration page “Version und Hardware”; the last one also stands in the corner of the settings), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
 for the error keys of its API) and `startPage(ctx) -> Promise<mount | null>`, a
 page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx` is
 `{ api, toast, ask, user, errorText, select, number, toggle }`; `select({ 'aria-label', value, set, options })`,
@@ -147,8 +159,12 @@ documents cannot be deleted; the app shows it instead of asking. The API still d
 
 `folderSections` (with an `icon`) become entries in the menu of a folder and open in a dialog; their
 `ctx` also has `folderId` and `close()`. `rights({ api })` says what this person may do:
-`{ folders: { [id]: { level, restricted } }, documents: { [id]: level } }` with 1 see, 2 edit,
-3 manage, or `null` for everything. The app then hides what would be refused, asks nothing about
+`{ folders: { [id]: { level, restricted } }, documents: { [id]: level }, may, top }` with 1 see, 2 edit,
+3 manage, or `null` for everything. `may` lists what the person may do at all, as `<area>.<action>`
+(`documents`, `folders`, `labels`, `schemas`, `automations`, `agents`, `connectors`, `keys`; `read`,
+`create`, `edit`, `delete`, for documents also `publish` and `export`); without it everything is
+possible. `top` is the level where no folder is; new folders there need 2. A page nobody may read leaves the menu, and
+the app works without data the API refuses with 403. The app then hides what would be refused, asks nothing about
 documents that are only seen, and marks restricted folders. The API still decides.
 
 ### Administration at its own address

@@ -7,6 +7,7 @@ import type { AuthorizationSubject } from '../../../shared/domain/authorization.
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
 import { subjectIsInstanceAdministrator } from '../../../shared/domain/user-authorization-subject.js';
 import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
+import { releaseUnconfirmedAccount } from '../../auth/application/release-unconfirmed-account.js';
 import { assertInstallationInviteRoleAllowed } from '../../auth/domain/installation-authorization.js';
 import {
   INSTANCE_ROLE_ADMIN,
@@ -236,6 +237,7 @@ async function assertEmailAvailableForInvitation(
   invitations: UserInvitationRepository,
   email: string
 ): Promise<void> {
+  await releaseUnconfirmedAccount(pool, email);
   const existingUser = await pool.query<{ id: string }>(
     `SELECT id FROM "user" WHERE lower(email) = $1 LIMIT 1`,
     [email]

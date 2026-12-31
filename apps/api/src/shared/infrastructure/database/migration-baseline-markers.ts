@@ -93,6 +93,8 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'AutomationsCatalog20261225050000',
   'UserPreferencesListViews20261229160000',
   'AutomationsRunAs20261229210000',
+  'TenantRowSecurity20261230110000',
+  'RecoveryCodes20261230200000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -125,6 +127,13 @@ export async function regClassExists(runner: QueryRunner, relation: string): Pro
   const rows: unknown = await runner.query(`SELECT to_regclass($1::text)::text AS reg`, [relation]);
   const reg = queryTextCell(rows, 'reg');
   return reg != null && reg.length > 0;
+}
+
+async function functionExists(runner: QueryRunner, signature: string): Promise<boolean> {
+  const rows: unknown = await runner.query(`SELECT to_regprocedure($1::text)::text AS reg`, [
+    signature,
+  ]);
+  return queryTextCell(rows, 'reg') !== null;
 }
 
 /** True after FoldersOnlyRemoveMappen (or equivalent): no mappen table or mappe_id columns. */
@@ -365,8 +374,12 @@ export async function migrationSchemaPresent(
       return columnExists(runner, 'user_preferences', 'setup_seen');
     case 'DocumentEInvoices20261224210000':
       return regClassExists(runner, 'public.document_e_invoices');
+    case 'TenantRowSecurity20261230110000':
+      return functionExists(runner, 'public.outside_tenant()');
     case 'AutomationsRunAs20261229210000':
       return columnExists(runner, 'automations', 'runs_as');
+    case 'RecoveryCodes20261230200000':
+      return regClassExists(runner, 'public.recovery_codes');
     case 'UserPreferencesListViews20261229160000':
       return columnExists(runner, 'user_preferences', 'connector_sides');
     case 'AutomationsCatalog20261225050000':

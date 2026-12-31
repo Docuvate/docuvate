@@ -423,6 +423,7 @@
  },
  "accessTokens": {
   "errors": {
+   "expired": "Bitte ein Datum ab morgen wählen.",
    "signInRequired": "Zugriffsschlüssel können nur angemeldet verwaltet werden.",
    "limit": "Sie haben die Höchstzahl an Zugriffsschlüsseln erreicht. Widerrufen Sie einen, bevor Sie einen neuen anlegen."
   }
@@ -513,6 +514,18 @@
    "tooManyLabels": "Zu viele Labels in einem Set.",
    "tooManyPending": "Es warten schon zu viele Ihrer Einträge auf Prüfung.",
    "unknownEntry": "Diesen Eintrag gibt es nicht mehr."
+  }
+ },
+ "auth": {
+  "termsNotAccepted": "Bitte stimmen Sie den Bedingungen zu.",
+  "errors": {
+   "secondFactorRequired": "Ein Passwort allein reicht nicht. Bitte laden Sie die Seite neu und richten Sie einen Passkey oder die Zwei-Faktor-Anmeldung ein."
+  }
+ },
+ "account": {
+  "errors": {
+   "notConfirmed": "Das Passwort stimmt nicht.",
+   "sessionRequired": "Das geht nur angemeldet im Browser."
   }
  }
 }

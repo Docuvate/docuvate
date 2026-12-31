@@ -13,7 +13,7 @@ import { api } from '../api/client.js';
 import { toDraft } from '../api/workspace.js';
 import { ExtSection, useExtSections } from '../components/extSection.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, IconBtn, IconPick, Menu, Page, Switch } from '../components/kit.js';
-import { Bar, FromMarket, ListBar, NoHits, Note, Tag } from '../components/parts.js';
+import { Bar, Card, FromMarket, ListBar, NoHits, Note, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { Topbar } from '../components/shell.js';
 import { confTone } from '../components/ui.js';
@@ -23,6 +23,7 @@ import { nav } from '../lib/router.js';
 import { matches, plural } from '../lib/values.js';
 import { useApp } from '../state/context.js';
 import { FIELD_TYPES, sf, typeOf } from '../state/fieldTypes.js';
+import { can } from '../state/model.js';
 import { SCHEMAS, SCHEMA_ICONS } from '../state/workspace.js';
 import {
   CATALOG_TYPE_LABEL,
@@ -52,7 +53,8 @@ function askDeleteSchema(S, A, s, then) {
 /* ---------- schema studio ---------- */
 export function SchemaLibrary({ sub }) {
   const { S, A } = useApp();
-  const [newOpen, setNewOpen] = useState(sub === 'new');
+  const mayAdd = can(S, 'schemas.create');
+  const [newOpen, setNewOpen] = useState(sub === 'new' && mayAdd);
   const [catalog, setCatalog] = useState(null);
   const [q, setQ] = useState('');
   const list = S.schemas.filter((s) => matches(q, s.name, s.desc, ...s.fields.map((f) => f.name)));
@@ -113,9 +115,13 @@ export function SchemaLibrary({ sub }) {
     html`<${Menu}
       label=${'Aktionen für ' + s.name}
       items=${[
-        { t: 'Bearbeiten', icon: 'pencil', run: () => nav('schema/' + s.id) },
-        s.active && { t: 'Daten zeigen', icon: 'table-2', run: () => nav('data/' + s.id) },
         {
+          t: can(S, 'schemas.edit') ? 'Bearbeiten' : 'Öffnen',
+          icon: can(S, 'schemas.edit') ? 'pencil' : 'blocks',
+          run: () => nav('schema/' + s.id),
+        },
+        s.active && { t: 'Daten zeigen', icon: 'table-2', run: () => nav('data/' + s.id) },
+        mayAdd && {
           t: 'Duplizieren',
           icon: 'copy',
           run: async () => {
@@ -123,19 +129,25 @@ export function SchemaLibrary({ sub }) {
             if (id) nav('schema/' + id);
           },
         },
-        { t: 'Löschen …', icon: 'trash-2', red: true, run: () => askDeleteSchema(S, A, s) },
+        can(S, 'schemas.delete') && {
+          t: 'Löschen …',
+          icon: 'trash-2',
+          red: true,
+          run: () => askDeleteSchema(S, A, s),
+        },
       ]}
     />`;
   const card = (s) =>
-    html`<div key=${s.id} class="box schc">
-      <span class="tc-h"
-        ><span class="ic"><${Icon} n=${s.icon} s=${18} /></span
-        ><span class="tc-n"
-          ><a href=${BASE + 'schema/' + s.id}><b>${s.name}</b></a
-          ><small>${state(s)} ${s.catalog ? html`<${FromMarket} />` : null}</small></span
-        >${menu(s)}</span
-      ><span>${s.desc}</span><span class="soft num">${figures(s)}</span>
-    </div>`;
+    html`<${Card}
+      key=${s.id}
+      icon=${s.icon}
+      title=${html`<b>${s.name}</b>`}
+      href=${BASE + 'schema/' + s.id}
+      sub=${html`<${Fragment}>${state(s)} ${s.catalog ? html`<${FromMarket} />` : null}</${Fragment}>`}
+      side=${menu(s)}
+    >
+      <span>${s.desc}</span><span class="soft num">${figures(s)}</span>
+    </${Card}>`;
   const row = (s) =>
     html`<div key=${s.id} class="row">
       <span class="ic"><${Icon} n=${s.icon} s=${18} /></span>
@@ -145,8 +157,8 @@ export function SchemaLibrary({ sub }) {
       >
       <small class="num more r">${state(s)}<br />${figures(s)}</small>${menu(s)}
     </div>`;
-  return html`<${Page} crumbs=${[{ t: 'Schemas' }]}><${Head} title="Schemas" text="Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft."><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${importFile} /></label><${Btn} kind="primary" icon="plus" onClick=${() => setNewOpen(true)}>Neues Schema</${Btn}></${Head}>
-    ${S.schemas.length ? null : html`<${Empty} icon="blocks" title="Noch kein Schema"><p>Beginnen Sie mit einem fertigen Schema aus dem Marktplatz, etwa für Rechnungen oder Verträge.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace')}>Zum Marktplatz</${Btn}></${Empty}>`}
+  return html`<${Page} crumbs=${[{ t: 'Schemas' }]}><${Head} title="Schemas" text="Ein Schema beschreibt, welche Werte Docuvate aus einer Dokumentart lesen soll. Jeder Wert bleibt mit seinem Beleg verknüpft.">${mayAdd ? html`<${Fragment}><label class="btn"><${Icon} n="file-input" />Importieren<input type="file" accept=".json,application/json" hidden onChange=${importFile} /></label><${Btn} kind="primary" icon="plus" onClick=${() => setNewOpen(true)}>Neues Schema</${Btn}></${Fragment}>` : null}</${Head}>
+    ${S.schemas.length ? null : html`<${Empty} icon="blocks" title="Noch kein Schema">${mayAdd ? html`<p>Beginnen Sie mit einem fertigen Schema aus dem Marktplatz, etwa für Rechnungen oder Verträge.</p><${Btn} kind="primary" icon="store" onClick=${() => nav('marketplace')}>Zum Marktplatz</${Btn}>` : null}</${Empty}>`}
     ${
       S.schemas.length
         ? html`<${ListBar}
@@ -235,6 +247,7 @@ export function SchemaEditor({ id, sub }) {
   }, []);
   if (!s)
     return html`<div class="empty"><h3>Schema nicht gefunden</h3><a class="btn" href=${BASE + 'schemas'}>Zur Übersicht</a></div>`;
+  const may = can(S, 'schemas.edit');
   const upd = (patch) => A.updateSchema(s.id, { ...patch, dirty: true });
   const sel = s.fields.find((x) => x.id === selId);
   const updField = (patch) =>
@@ -305,12 +318,16 @@ export function SchemaEditor({ id, sub }) {
       <span style=${{ marginLeft: 'auto', display: 'flex', gap: 'var(--dv-space-xs)', alignItems: 'center' }}>
         ${s.dirty ? html`<${Badge} tone="warn">Entwurf v${s.versions.length + 1}</${Badge}>` : s.active ? html`<${Badge} tone="ok">v${s.version} aktiv</${Badge}>` : html`<${Badge}>nicht aktiv</${Badge}>`}
         <${Btn} kind="sm" icon="download" onClick=${exportJson}>Export</${Btn}>
-        <${Btn} kind="sm" icon="share-2" disabled=${!s.fields.length} title="Für den Marktplatz einreichen" onClick=${() => setSubmitOpen(true)}>Einreichen</${Btn}>
-        <${Btn} kind="sm primary" icon="rocket" disabled=${!s.dirty || !s.fields.length} title=${!s.fields.length ? 'Mindestens ein Feld anlegen' : s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}>v${s.versions.length + 1} aktivieren</${Btn}>
+        ${may ? html`<${Btn} kind="sm" icon="share-2" disabled=${!s.fields.length} title="Für den Marktplatz einreichen" onClick=${() => setSubmitOpen(true)}>Einreichen</${Btn}>
+        <${Btn} kind="sm primary" icon="rocket" disabled=${!s.dirty || !s.fields.length} title=${!s.fields.length ? 'Mindestens ein Feld anlegen' : s.dirty ? '' : 'Keine Änderungen gegenüber der aktiven Version'} onClick=${() => A.activateSchema(s.id)}>v${s.versions.length + 1} aktivieren</${Btn}>` : html`<${Badge}>Nur ansehen</${Badge}>`}
         <${Menu} label="Weitere Aktionen" items=${[
-          { t: 'Name und Beschreibung', icon: 'pencil', run: () => setDialog('name') },
-          { t: 'Symbol ändern', icon: 'image', run: () => setDialog('icon') },
-          {
+          may && {
+            t: 'Name und Beschreibung',
+            icon: 'pencil',
+            run: () => setDialog('name'),
+          },
+          may && { t: 'Symbol ändern', icon: 'image', run: () => setDialog('icon') },
+          can(S, 'schemas.delete') && {
             t: 'Löschen …',
             icon: 'trash-2',
             red: true,
@@ -320,7 +337,7 @@ export function SchemaEditor({ id, sub }) {
       </span>
     </div>
     ${
-      update
+      update && may
         ? html`<div class="se-update" role="status"><${Icon} n="sparkles" s=${15} c="var(--dv-color-accent-fill-hover)" /><span>Der Marktplatz hat Version ${update.version} von „${update.name}“${diff.added.length ? ` mit ${diff.added.length} neuen Feld${diff.added.length === 1 ? '' : 'ern'}` : ''}.</span>
       <${Btn} kind="sm" onClick=${() => setDiffOpen(!diffOpen)} aria-expanded=${diffOpen}>Änderungen</${Btn}><${Btn} kind="sm primary" onClick=${() => A.applyCatalogUpdate(s.id, update)}>Aktualisieren</${Btn}>
       ${diffOpen ? html`<div class="se-diff">${diff.added.map((f) => html`<div key=${'a' + f.key}><${Badge} tone="ok">neu</${Badge}> <b>${f.label}</b> <span class="muted">${CATALOG_TYPE_LABEL[f.type] ?? f.type}${f.description ? ' · ' + f.description : ''}</span></div>`)}${diff.renamed.map((f) => html`<div key=${'r' + f.key}><${Badge}>umbenannt</${Badge}> ${s.fields.find((x) => x.key === f.key).name} → <b>${f.label}</b> <span class="muted">(Ihr Name bleibt)</span></div>`)}${!diff.added.length && !diff.renamed.length ? html`<div class="muted">Nur Beschreibungen geändert. Ihre Felder bleiben unverändert.</div>` : null}<div class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Beim Aktualisieren kommen neue Felder dazu. Ihre eigenen Felder und Namen bleiben.</div></div>` : null}
@@ -331,16 +348,16 @@ export function SchemaEditor({ id, sub }) {
       section
         ? html`<div class="pad" style=${{ maxWidth: 780 }}><${ExtSection} key=${tab} section=${section} about=${{ schemaId: s.id }} /></div>`
         : tab === 'assign'
-        ? html`<${SchemaAssign} s=${s} upd=${upd} />`
+        ? html`<fieldset class="plain" disabled=${!may}><${SchemaAssign} s=${s} upd=${upd} /></fieldset>`
         : tab === 'quality'
           ? html`<${SchemaQuality} s=${s} />`
           : tab === 'versions'
-            ? html`<${SchemaVersions} s=${s} />`
+            ? html`<fieldset class="plain" disabled=${!may}><${SchemaVersions} s=${s} /></fieldset>`
             : html`<div class="se">
                 <aside class="pane l" style=${{ width: 'auto' }} aria-label="Felder">
                   <div class="pane-h">
                     Felder<span class="r"
-                      ><${IconBtn} n="plus" s=${15} label="Feld hinzufügen" style=${{ width: 24, height: 24 }} onClick=${addField} /></span>
+                      >${may ? html`<${IconBtn} n="plus" s=${15} label="Feld hinzufügen" style=${{ width: 24, height: 24 }} onClick=${addField} />` : null}</span>
                   </div>
                   <div style=${{ padding: 'var(--dv-space-xs)' }}>
                     ${s.fields.map((x) => html`<button key=${x.id} class=${'ol-item' + (selId === x.id ? ' on' : '')} onClick=${() => setSelId(x.id)}><${Icon} n=${typeOf(x.type).icon} s=${14} />${x.name}${x.required ? html`<span class="req">*</span>` : null}</button>`)}
@@ -350,10 +367,10 @@ export function SchemaEditor({ id, sub }) {
                   ${
                     !sel
                       ? html`<div class="empty">
-                          <p>Legen Sie links ein Feld an.</p>
-                          <${Btn} onClick=${addField}>Feld hinzufügen</${Btn}>
+                          ${may ? html`<${Fragment}><p>Legen Sie links ein Feld an.</p>
+                          <${Btn} onClick=${addField}>Feld hinzufügen</${Btn}></${Fragment}>` : html`<p>Noch kein Feld.</p>`}
                         </div>`
-                      : html`<${FieldDef}
+                      : html`<fieldset class="plain" disabled=${!may}><${FieldDef}
                           key=${sel.id}
                           fl=${sel}
                           keys=${s.fields.filter((x) => x !== sel).map((x) => x.key)}
@@ -367,7 +384,7 @@ export function SchemaEditor({ id, sub }) {
                                 setSelId(s.fields.find((x) => x !== sel)?.id);
                               }
                             )}
-                        />`
+                        /></fieldset>`
                   }
                 </section>
                 <aside class="pane r" aria-label="Beispiel">

@@ -8,20 +8,22 @@
  *     as tabs of a schema; their ctx also has `documentId` or `schemaId`, for a document in `available` too
  *   folderSections?: the same with an `icon`, each as an entry in the menu of a folder that opens a
  *     dialog; their ctx also has `folderId` and `close()`
- *   rights?: (ctx) => Promise<{ folders: { id: { level, restricted } }, documents: { id: level } } | null>:
- *     what this person may do, 1 see, 2 edit, 3 manage; null: everything (see state/model.js)
+ *   rights?: (ctx) => Promise<{ folders: { id: { level, restricted } }, documents: { id: level }, may?, top? } | null>:
+ *     what this person may do, 1 see, 2 edit, 3 manage; null: everything. `may` lists what they may do at all,
+ *     such as 'documents.create' (null: everything), `top` their level where no folder is, new top folders need 2 (see state/model.js)
  *   beforeDelete?: (documentIds, ctx) => Promise<string | null>: why they cannot be deleted right now
  *   refused?: (error, ctx) => void: the API answered 402, `error.key` says why
  *   connectorNotice?: (ctx) => Promise<{ text, action, open(), locked } | null>: shown on the page of the
  *     connectors with a button `action` that runs `open`; when `locked`, so does connecting something new
- *   versions?: (ctx) => Promise<[{ label, version, revision }]>: its lines under „Version“ in the settings
+ *   versions?: (ctx) => Promise<[{ label, version, revision }]>: its line at the edge of the settings and in the administration
  *   workspaceLabel?: (ctx) => Promise<string | null>
  *   errorTexts?: { key: text } for the error keys of its API
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
  *     `close()` to go on to the app and `signOut()`
  * `ctx` is { api, toast, user, errorText }; sections also get `ask`, `refresh()` for the open tasks and the app's fields
- * as elements: `select(props)`, `number(props)` and `toggle(props)` (props as in components/select.js,
- * components/numberField.js and `Switch` in components/kit.js). Sections draw into their own container, so an extension needs no
+ * as elements: `select(props)`, `number(props)`, `toggle(props)` and `date(props)` (props as in components/select.js,
+ * components/numberField.js, `Switch` in components/kit.js and components/dateField.js, where `date` reports through
+ * `commit`). Sections draw into their own container, so an extension needs no
  * access to this app's React. */
 const BASE = import.meta.env?.BASE_URL ?? '/';
 
@@ -48,6 +50,17 @@ export async function loadVersions(ctx, extension = loadWebExtension()) {
     Promise.resolve(extension).then((m) => m?.versions?.(ctx) ?? []),
   ]);
   return parts.flatMap((p) => (p.status === 'fulfilled' ? p.value : []));
+}
+
+/** The one edition that runs here: that of the extension, or the Community Edition without one. */
+export async function loadEdition(ctx, extension = loadWebExtension()) {
+  try {
+    const m = await extension;
+    if (m?.versions) return (await m.versions(ctx)).at(-1) ?? null;
+    return { label: 'Community Edition', ...(await ctx.api('/settings/version')) };
+  } catch {
+    return null;
+  }
 }
 
 /** Why an extension does not let these documents go, or null. The API decides; this only says it early. */
