@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **Deleting a document is written to the audit log**, whether one by one, several at once or through an automation.
 - **The settings are laid out around the person using them.** „Konto und Sicherheit“ shows the ways to sign in with their devices, all active sessions, and the own data to download or delete. The name can be changed there. An access key can be valid for a day up to a year, until a date of choice, or without end. Version and hardware moved to the administration; the settings show the edition that runs in the corner.
 - **Sign in with a passkey, or add a code from an app to the password.** Both are voluntary; once one is set up, the password alone no longer signs in. Recovery codes help when the password, the phone or the passkey is missing. Adding or removing a passkey asks for the password. `DOCUVATE_REQUIRE_SECOND_FACTOR=true` makes one of the two mandatory ([docs](./docs/self-hosting.md#signing-in)).
 - **A wrong suggestion of the set-up can be corrected on the spot.** Next to each document stands its kind; choosing another one moves it, also to an own schema, and the rest of the group can follow with one click. A click on the name shows the page. The steps at the top can be clicked, and choices stay.

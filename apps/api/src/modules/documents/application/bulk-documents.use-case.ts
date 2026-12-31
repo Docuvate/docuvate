@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentBulkRequest } from '@docuvate/contracts';
 import { Inject, Injectable } from '@nestjs/common';
+import type pg from 'pg';
 
 import { NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
 import {
@@ -14,9 +15,11 @@ import {
   TAXONOMY_REPOSITORY,
   type TaxonomyRepository,
 } from '../../../shared/domain/ports.js';
+import { PG_POOL } from '../../../shared/infrastructure/database/tokens.js';
 import { DeletionExtensionHooks } from '../../../shared/infrastructure/extensions/deletion-extension-hooks.js';
 import { PgGlobalSearchRepository } from '../../search/infrastructure/pg-global-search.repository.js';
 import { deleteDocumentObjectKeys } from './delete-document-storage.js';
+import { type DeletedBy, recordDocumentDeletions } from './record-document-deletions.js';
 
 @Injectable()
 export class BulkDocumentsUseCase {
@@ -26,10 +29,15 @@ export class BulkDocumentsUseCase {
     @Inject(FOLDER_REPOSITORY) private readonly folders: FolderRepository,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     private readonly globalSearch: PgGlobalSearchRepository,
-    private readonly deletionHooks: DeletionExtensionHooks
+    private readonly deletionHooks: DeletionExtensionHooks,
+    @Inject(PG_POOL) private readonly pool: pg.Pool
   ) {}
 
-  async execute(userId: string, body: DocumentBulkRequest): Promise<{ affected: number }> {
+  async execute(
+    userId: string,
+    body: DocumentBulkRequest,
+    by: DeletedBy
+  ): Promise<{ affected: number }> {
     const ids = [...new Set(body.ids)];
     if (ids.length === 0) throw new ValidationError('No document ids provided');
 
@@ -64,6 +72,12 @@ export class BulkDocumentsUseCase {
         await this.deletionHooks.beforeDeletion({ kind: 'documents', userId, documentIds: ids });
         await this.globalSearch.releaseDocumentVocabularyForDocuments(userId, ids);
         const deleted = await this.documents.deleteDocuments(userId, ids);
+        await recordDocumentDeletions(
+          this.pool,
+          userId,
+          deleted.map((d) => d.id),
+          by
+        );
         await Promise.all(deleted.map((d) => deleteDocumentObjectKeys(this.storage, d)));
         return { affected: deleted.length };
       }
