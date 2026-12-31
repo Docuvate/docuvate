@@ -141,9 +141,10 @@ available stays out of the menu) and optionally `versions(ctx) -> Promise<[{ lab
 (its lines on the administration page “Version und Hardware”; the last one also stands in the corner of the settings), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
 for the error keys of its API) and `startPage(ctx) -> Promise<mount | null>`, a
 page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx` is
-`{ api, toast, ask, user, errorText, select, number, toggle }`; `select({ 'aria-label', value, set, options })`,
-`number({ label, value, set, min, max, unit, unlimited })` and `toggle({ label, on, set })` return an element
-with the app's dropdown, number field and switch, which shows the change itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
+`{ api, toast, ask, user, errorText, nav, select, number, date, toggle }`; `nav(path)` opens a page of the app; `select({ 'aria-label', value, set, options })`,
+`number({ label, value, set, min, max, unit, unlimited })`, `date({ label, value, commit })` (days as
+`2026-12-31`, reported once they are complete) and `toggle({ label, on, set })` return an element
+with the app's dropdown, number field, date field and switch, which shows the change itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
 app's React.
 
 `refused(error, ctx)` is called when a request answers 402; `error.key` says why.
@@ -154,7 +155,9 @@ API still decides.
 `documentSections` and `schemaSections` have the same shape without `scope`. They appear as
 sections in the panel of a document, where a `<dl class="kv props">` lines up with the other rows, and as tabs of a schema, and their `ctx` also has `documentId` or
 `schemaId`; for a document `available` gets it too, so a section can stay out where it has nothing
-to say, and `refresh()` asks for the open tasks again. `beforeDelete(documentIds, { api }) -> Promise<string | null>` returns a sentence when the
+to say, and `refresh()` asks for the open tasks again. `pages` (`{ id, label, icon, words?, mount, available? }`) are pages of their own at
+`/<id>`, with an entry in the menu and in the search, which also finds them by `words`; an `id` the
+app uses itself has no effect. `beforeDelete(documentIds, { api }) -> Promise<string | null>` returns a sentence when the
 documents cannot be deleted; the app shows it instead of asking. The API still decides.
 
 `folderSections` (with an `icon`) become entries in the menu of a folder and open in a dialog; their

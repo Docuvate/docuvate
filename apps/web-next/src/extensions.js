@@ -6,6 +6,8 @@
  *     available?(ctx) -> Promise<boolean>: leave the section out while its feature is not set up
  *   documentSections?, schemaSections?: the same without `scope`, in the properties of a document and
  *     as tabs of a schema; their ctx also has `documentId` or `schemaId`, for a document in `available` too
+ *   pages?: [{ id, label, icon, words?, mount, available? }]: pages at `/<id>` with a place in the menu;
+ *     `words` are more words the search finds them by
  *   folderSections?: the same with an `icon`, each as an entry in the menu of a folder that opens a
  *     dialog; their ctx also has `folderId` and `close()`
  *   rights?: (ctx) => Promise<{ folders: { id: { level, restricted } }, documents: { id: level }, may?, top? } | null>:
@@ -20,7 +22,7 @@
  *   errorTexts?: { key: text } for the error keys of its API
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
  *     `close()` to go on to the app and `signOut()`
- * `ctx` is { api, toast, user, errorText }; sections also get `ask`, `refresh()` for the open tasks and the app's fields
+ * `ctx` is { api, toast, user, errorText }; sections also get `ask`, `nav(path)`, `refresh()` for the open tasks and the app's fields
  * as elements: `select(props)`, `number(props)`, `toggle(props)` and `date(props)` (props as in components/select.js,
  * components/numberField.js, `Switch` in components/kit.js and components/dateField.js, where `date` reports through
  * `commit`). Sections draw into their own container, so an extension needs no

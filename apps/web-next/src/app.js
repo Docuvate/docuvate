@@ -7,6 +7,7 @@ import { api, onUnauthorized } from './api/client.js';
 import { patchSettings } from './api/actions.js';
 import { getSession } from './api/session.js';
 import { loadWorkspace } from './api/workspace.js';
+import { ExtPage, useExtension } from './components/extSection.js';
 import { Help } from './components/help.js';
 import { Ask, Btn } from './components/kit.js';
 import { ImportDrawer, Palette, Sidebar, WindowDrop } from './components/shell.js';
@@ -129,6 +130,7 @@ function App({ user, workspace, onSignedOut, onRenamed }) {
   const [openSection, setOpenSection] = useState(null);
   const [hint, setHint] = usePersisted('hint', true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const pages = useExtension('pages', user);
   const path = route.join('/');
   useEffect(() => {
     api('/admin/access')
@@ -174,6 +176,7 @@ function App({ user, workspace, onSignedOut, onRenamed }) {
     openSection,
     hint,
     isAdmin,
+    pages: pages ?? [],
     user,
   };
   useEffect(() => {
@@ -200,6 +203,7 @@ function App({ user, workspace, onSignedOut, onRenamed }) {
     setSetup(null);
     if (changed) w.A.refreshAll().catch((e) => w.A.toast(e.message));
   };
+  const page = pages?.find((p) => p.id === r0);
   let screen;
   if (!canOpen(w.S, PAGE_OF[r0] ?? r0))
     screen = html`<${NotFound}
@@ -233,6 +237,8 @@ function App({ user, workspace, onSignedOut, onRenamed }) {
   else if (r0 === 'connectors') screen = html`<${Connectors} />`;
   else if (r0 === 'settings') screen = html`<${Settings} sub=${r1} />`;
   else if (r0 === 'admin') screen = html`<${Settings} sub=${r1} area="admin" />`;
+  else if (page) screen = html`<${ExtPage} key=${page.id} page=${page} />`;
+  else if (!pages) screen = html`<div class="boot">Seite wird geladen …</div>`;
   else screen = html`<${NotFound} />`;
   return html`<${Ctx.Provider} value=${{ S, A, route }}><div class="app"><${Sidebar} /><main class="main">${screen}<${Help} toast=${w.toast} onCloseToast=${() => w.setToast(null)} /></main></div>
     ${palette ? html`<${Palette} />` : null}${importOpen ? html`<${ImportDrawer} />` : null}<${WindowDrop} />
