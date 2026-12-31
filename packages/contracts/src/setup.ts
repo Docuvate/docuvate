@@ -40,3 +40,18 @@ export interface SetupLabelsRequest {
 export interface SetupLabelsResultDto {
   items: { id: string; name: string }[];
 }
+
+/** What a document in the inbox most likely is; at most one of `schemaId` and `kind` is set. */
+export interface SetupUnsortedItemDto {
+  documentId: string;
+  /** Schema of the workspace. */
+  schemaId: string | null;
+  /** Schema of the marketplace that the workspace does not have yet. */
+  kind: { id: string; name: string } | null;
+  /** False for everything a person should look at before agreeing. */
+  sure: boolean;
+}
+
+export interface SetupUnsortedDto {
+  items: SetupUnsortedItemDto[];
+}

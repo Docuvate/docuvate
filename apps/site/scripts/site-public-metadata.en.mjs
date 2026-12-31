@@ -162,6 +162,7 @@ export const sitePublicOpenApiMetadataEn = {
     reviewMarketplaceSubmission: 'Publish or reject a submission',
     getPublicMarketplace: 'Get public marketplace',
     getSetupOffer: 'Get the offer for new kinds of documents',
+    listUnsortedDocuments: 'List documents without a label',
     proposeSetup: 'Propose a set-up for documents',
     ensureSetupLabels: 'Create missing labels',
     listRecognizedFields: 'List recognized fields',

@@ -33,6 +33,7 @@ import { SecureSignIn } from './screens/secureSignIn.js';
 import { SchemaEditor, SchemaLibrary, SchemaWizard } from './screens/schemas.js';
 import { Settings } from './screens/settings/Settings.js';
 import { Setup, SetupDialog } from './screens/setup.js';
+import { SortList } from './screens/sort.js';
 import { Tasks } from './screens/tasks.js';
 import { Ctx, useApp } from './state/context.js';
 import { can, canOpen, maySetUp } from './state/model.js';
@@ -214,6 +215,7 @@ function App({ user, workspace, onSignedOut, onRenamed }) {
   else if (r0 === 'folders') screen = html`<${Folders} id=${r1} />`;
   else if (r0 === 'data') screen = html`<${DataViews} key=${r1} sub=${r1} />`;
   else if (r0 === 'deadlines') screen = html`<${Deadlines} />`;
+  else if (r0 === 'tasks' && r1 === 'sort') screen = html`<${SortList} />`;
   else if (r0 === 'tasks' || MOVED[r0]) screen = html`<${Tasks} docId=${r1} only=${r2} />`;
   else if (r0 === 'automations') screen = html`<${Automations} create=${r1 === 'new'} />`;
   else if (r0 === 'automation') screen = html`<${Automation} key=${r1} id=${r1} tab=${r2} />`;

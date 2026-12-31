@@ -202,6 +202,7 @@ export const sitePublicDePathSummaries = {
   "reviewMarketplaceSubmission": "Einreichung veröffentlichen oder ablehnen",
   "getPublicMarketplace": "Öffentlichen Marktplatz abrufen",
   "getSetupOffer": "Angebot für neue Dokumentarten abrufen",
+  "listUnsortedDocuments": "Dokumente ohne Label abrufen",
   "proposeSetup": "Einrichtung für Dokumente vorschlagen",
   "ensureSetupLabels": "Fehlende Labels anlegen",
   "listRecognizedFieldFilterValues": "Filterwerte erkannter Felder auflisten",

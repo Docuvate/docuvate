@@ -100,6 +100,7 @@ export function Popover({
     >
       ${children}
     </div>`,
-    document.body
+    // Whatever is outside an open modal dialog lies behind it and does not react.
+    anchor.current?.closest('dialog') ?? document.body
   );
 }

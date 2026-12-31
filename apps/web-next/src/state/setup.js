@@ -41,13 +41,49 @@ export function withKinds(plan, ids, own, nameOf) {
   };
 }
 
+/**
+ * The plan with these documents at another kind, or at none when `to` is null. A kind that was only
+ * there for them goes, so that nothing is created for a wrong guess.
+ */
+export function moveDocs(plan, ids, to, labelOf) {
+  const rest = plan.schemas
+    .map((s) => ({ ...s, documentIds: s.documentIds.filter((id) => !ids.includes(id)) }))
+    .filter((s, i) => s.id === to || s.documentIds.length || !plan.schemas[i].documentIds.length);
+  if (!to) return { ...plan, schemas: rest };
+  const at = rest.find((s) => s.id === to) ?? { id: to, label: labelOf(to), documentIds: [] };
+  const next = { ...at, documentIds: [...at.documentIds, ...ids] };
+  return {
+    ...plan,
+    schemas: rest.includes(at) ? rest.map((s) => (s === at ? next : s)) : [...rest, next],
+    off: new Set([...plan.off].filter((key) => key !== 'schema:' + to)),
+  };
+}
+
+/** A plan with the proposal for further documents. What has been decided stays. */
+export function extended(plan, proposal) {
+  const more = proposal.schemas;
+  return {
+    ...plan,
+    labelSet: plan.labelSet ?? proposal.labelSet,
+    folders: [...new Set([...plan.folders, ...proposal.folders])],
+    schemas: [
+      ...plan.schemas.map((s) => ({
+        ...s,
+        documentIds: [...s.documentIds, ...(more.find((x) => x.id === s.id)?.documentIds ?? [])],
+      })),
+      ...more.filter((s) => !plan.schemas.some((x) => x.id === s.id)),
+    ],
+  };
+}
+
+/** The same for the same choices, to see whether a plan has been carried out as it is. */
+export const mark = (plan) => JSON.stringify({ ...plan, off: [...plan.off].sort() });
+
 /** What is left of a plan once `off` is taken out. A chosen schema always keeps its label. */
 export function chosen(plan, set, nameOf) {
   const on = (kind, id) => !plan.off.has(`${kind}:${id}`);
   const all = ownLabels(plan.schemas, nameOf);
-  const schemas = all
-    .filter((s) => on('schema', s.id))
-    .map((s) => ({ ...s, documentIds: s.documentIds.filter((id) => on('doc', id)) }));
+  const schemas = all.filter((s) => on('schema', s.id));
   const needed = new Set(schemas.map((s) => s.label));
   const offered = [
     ...(set?.labels.map((l) => l.name) ?? []),
@@ -82,12 +118,38 @@ export const isNewKind = (name, market, own) =>
 export const list = (items) =>
   items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} und ${items.at(-1)}`;
 
+/**
+ * Schemas of the workspace a document can get, as `{ id, name, label, fields }`. The first one from
+ * a marketplace template has the id of the template, as in a proposal. `labels`: names by id.
+ */
+export function ownKinds(schemas, labels) {
+  const taken = new Set();
+  return schemas
+    .filter((s) => s.active && s.assign.labelIds.length)
+    .map((s) => {
+      const id = s.catalog && !taken.has(s.catalog.id) ? s.catalog.id : s.id;
+      taken.add(id);
+      return {
+        id,
+        name: s.name,
+        label: labels.get(s.assign.labelIds[0]) ?? s.name,
+        fields: s.fields.map((f) => ({ ...f, label: f.name })),
+      };
+    });
+}
+
+/** Marketplace templates by category for a dropdown, without those in `ids`. */
+export const templateOptions = (market, ids, value = (id) => id) =>
+  kinds(market, '').map((c) => ({
+    group: c.label,
+    options: c.items.filter((s) => !ids.has(s.id)).map((s) => [value(s.id), s.name]),
+  }));
+
 /** Marketplace ids of the schemas the workspace has. */
 export const adopted = (schemas) => new Set(schemas.map((s) => s.catalog?.id).filter(Boolean));
 
 /** Whether a plan only gives documents to schemas the workspace has, and creates nothing. */
 export const onlySorts = (plan, have) =>
-  plan.schemas.length > 0 &&
   plan.schemas.every((s) => have.has(s.id) && s.documentIds.length) &&
   !plan.labelSet &&
   !plan.labels.length &&

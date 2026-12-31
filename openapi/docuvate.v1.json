@@ -16885,6 +16885,76 @@
         ]
       }
     },
+    "/setup/unsorted": {
+      "get": {
+        "operationId": "listUnsortedDocuments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupUnsortedResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Documents in the inbox without a label, each with its most likely schema",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
     "/sftp-ingress/accounts": {
       "get": {
         "operationId": "listSftpIngressAccounts",
@@ -23194,6 +23264,65 @@
           "id",
           "label",
           "documentIds"
+        ]
+      },
+      "SetupUnsortedItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string"
+          },
+          "schemaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetupUnsortedKindResponseDto"
+              }
+            ]
+          },
+          "sure": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "documentId",
+          "schemaId",
+          "kind",
+          "sure"
+        ]
+      },
+      "SetupUnsortedKindResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SetupUnsortedResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetupUnsortedItemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "SftpIngressCreateAccountBodyDto": {

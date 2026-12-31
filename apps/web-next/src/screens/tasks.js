@@ -207,6 +207,7 @@ function TypeTask({ task, settle, busy }) {
     .slice(0, 3);
   const rest = options.filter((s) => !likely.includes(s));
   const choose = (id) => settle(() => A.setSchema(d.id, id));
+  const waiting = S.open.filter((t) => t.kind === 'type').length;
   return html`<${Fragment}><h1>Welche Dokumentart ist das?</h1><p class="soft">${likely.length ? 'Danach liest Docuvate die passenden Angaben heraus.' : 'Docuvate hat kein passendes Schema erkannt.'}</p>
     <div class="btns col">${likely.map((s, i) => html`<${Btn} key=${s.id} kind=${i ? '' : 'primary'} icon=${s.icon} disabled=${busy} onClick=${() => choose(s.id)}>${s.name}</${Btn}>`)}
     ${
@@ -220,7 +221,8 @@ function TypeTask({ task, settle, busy }) {
           />`
         : null
     }
-    <${Btn} disabled=${busy} onClick=${() => settle(() => A.fileOnly(d.id))}>Nur ablegen, keine Angaben lesen</${Btn}></div></${Fragment}>`;
+    <${Btn} disabled=${busy} onClick=${() => settle(() => A.fileOnly(d.id))}>Nur ablegen, keine Angaben lesen</${Btn}></div>
+    ${waiting > 1 ? html`<div class="btns col"><${Btn} kind="ghost" icon="list-checks" disabled=${busy} onClick=${() => nav('tasks/sort')}>Alle ${waiting} in einer Liste zuordnen</${Btn}></div>` : null}</${Fragment}>`;
 }
 
 /* ---------- duplicate ---------- */

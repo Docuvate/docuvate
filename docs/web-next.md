@@ -122,11 +122,21 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
   page. Documents that are in the inbox already can be used instead of new ones.
   `GET /setup/offer` lets the mascot offer documents without a label: those in the inbox that fit an
   adopted schema (they came in before it), and new kinds that came in at least twice. Nothing is
-  assigned before the person agrees, and each document can be left out. Own schemas that do not come
-  from the marketplace are not recognized; those documents stay under "Aufgaben".
+  assigned before the person agrees, and each document can be moved to another kind, also to an own
+  schema, or left in the inbox. Own schemas are not suggested here, and what a person has sorted
+  differently is not offered again. The steps at the top lead back and forth without losing choices;
+  changes after the last step take back what was created first.
   The kinds are recognized by a small linear model on the stored document vectors
   (`setup/domain/kinds.model.json`); it fits only the encoder it was trained with.
-  Open: its recognition was measured on synthetic pages only.
+  Open: it learned from short synthetic pages only. A long offer whose terms speak of acceptance and
+  warranty is surely, but wrongly, taken for an „Abnahmeprotokoll“ (8 of 8 invented ones), because
+  the vector is the mean of all parts of a document. Mixing such terms into the training pages did
+  not help; the title and the beginning have to count more.
+- „Dokumente zuordnen“ (`/tasks/sort`, `screens/sort.js`, rules in `state/sorting.js`) lists every
+  document in the inbox without a label. `GET /setup/unsorted` suggests a schema for each: from the
+  documents a person has sorted already, which also works for own schemas, and from the model of the
+  set-up. Only sure suggestions are ticked; a guess, or a kind that needs a new schema, is not.
+  The limits in `setup/domain/sorting.ts` were measured on synthetic pages only.
 - Stored layouts from before this version still contain page backgrounds as tables until the document
   is analysed again.
 
