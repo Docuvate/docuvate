@@ -91,11 +91,17 @@ Each row names where to look.
 - **better-auth** provides password login, TOTP two-factor, passkeys and optional OIDC
   (`shared/infrastructure/auth/better-auth-runtime.ts`). Installation-level password policy is enforced by
   middleware (`better-auth-password-policy.middleware.ts`).
+- **Second step.** A passkey or TOTP is voluntary. Once an account has one, the password alone no longer signs in
+  (`sign-in-protection.ts`). With `DOCUVATE_REQUIRE_SECOND_FACTOR=true` browser sessions of accounts that have
+  neither get 403 until one is set up (`auth.guard.ts`). Adding or
+  removing a passkey needs a password confirmation, valid once and for five minutes. Recovery codes are stored
+  as keyed hashes, work once and are written to the audit log; one code signs in on its own, so whoever holds
+  the list holds the account.
 - **Secret guards.** In production the API refuses to start with a short, default or placeholder
   `BETTER_AUTH_SECRET` (`better-auth-secret.ts`), `WORKER_SECRET` or `DOCUVATE_CONNECTOR_SECRETS_KEY`
   (`crypto/runtime-secrets.ts`). The worker compares its secret in constant time.
 - **Brute force.** better-auth's built-in limiter is on in production by default and covers `/sign-in`,
-  `/sign-up`, `/change-password`, `/change-email` (rule in its `rate-limiter`; Docuvate does not override it).
+  `/sign-up`, `/change-password` (rule in its `rate-limiter`; Docuvate does not override it).
   Its storage is in-memory, so the limit is per API replica. Invitation accept
   (`InvitationAcceptRateLimitGuard`), SFTP authentication (`SftpAuthenticateRateLimiter`) and
   `POST /v1/client-errors` (10 per minute per IP, 300 per minute globally) have their own limiters.

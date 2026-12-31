@@ -38,6 +38,7 @@ export function createUserPreferencesRepositoryStub(
     setDocumentsView: vi.fn(),
     setListPreferences: vi.fn(),
     setSetupSeen: vi.fn(),
+    setThemePreference: vi.fn(),
     recordArenaRating: vi.fn(),
     ...overrides,
   };

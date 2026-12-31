@@ -116,7 +116,8 @@ test.describe('without a session', () => {
       await page.setViewportSize(view.size);
       await page.emulateMedia({ colorScheme: view.colorScheme, reducedMotion: 'reduce' });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      const button = page.getByRole('button', { name: 'Anmelden', exact: true });
+      // Next to it stands the button for a passkey; a code can follow the password.
+      const button = page.getByRole('button', { name: 'Weiter', exact: true });
       await expect(button).toBeInViewport({ ratio: 1 });
       const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       expect(violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);

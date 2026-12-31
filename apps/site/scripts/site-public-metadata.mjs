@@ -133,6 +133,8 @@ export const sitePublicOpenApiMetadata = {
       '`read`: GET-Aufrufe und lesende MCP-Werkzeuge. `write`: darf auch Dokumente ändern.',
     'Days until the token stops working; omit for no expiry.':
       'Gültigkeit in Tagen. Ohne Angabe läuft der Schlüssel nicht ab.',
+    'Moment the token stops working, instead of `expiresInDays`.':
+      'Zeitpunkt, ab dem der Schlüssel nicht mehr gilt, statt `expiresInDays`.',
     'True when persisted layout IR exists (fetch via GET /documents/:id/layout-ir).':
       'true, wenn Layoutdaten gespeichert sind (abrufbar über GET /documents/:id/layout-ir).',
     'Page dimensions from persisted layout IR (no block payload).':

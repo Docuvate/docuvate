@@ -18,10 +18,6 @@ import {
   sendAccountMail,
   verificationMail,
 } from '../../../modules/auth/infrastructure/mail/account-mails.js';
-import {
-  createEmailChangeMailer,
-  isEmailChangeMailAvailable,
-} from '../../../modules/auth/infrastructure/mail/email-change-mailer.factory.js';
 import { createPasswordResetMailer } from '../../../modules/auth/infrastructure/mail/password-reset-mailer.factory.js';
 import { PgInstallationOidcProviderRepository } from '../../../modules/auth/infrastructure/pg-installation-oidc-provider.repository.js';
 import { recordConsent } from '../../../modules/auth/infrastructure/record-consent.js';
@@ -29,6 +25,10 @@ import {
   requiresConsent,
   requiresEmailVerification,
 } from '../../../modules/auth/infrastructure/registration-settings.js';
+import {
+  loadSignInProtection,
+} from '../../../modules/auth/infrastructure/sign-in-protection.js';
+import { signInProtection } from '../../../modules/auth/infrastructure/sign-in-protection.plugin.js';
 import {
   isSignupPermitted,
   SIGNUP_DISABLED_ERROR_CODE,
@@ -45,7 +45,6 @@ const pool = new pg.Pool({
 assertBetterAuthSecretForRuntime();
 
 const passwordResetMailer = createPasswordResetMailer();
-const emailChangeMailer = createEmailChangeMailer();
 
 const webOrigin = process.env['WEB_ORIGIN'] ?? 'http://localhost:5173';
 const separateAdminOrigin = adminOrigin();
@@ -77,7 +76,6 @@ async function buildAuthInstance() {
   const oidcRepo = new PgInstallationOidcProviderRepository(pool);
   const oidcRows = await oidcRepo.listAll();
   const genericOauth = buildGenericOAuthPlugin(oidcRows);
-  const emailChangeEnabled = isEmailChangeMailAvailable();
   const verifyEmail = requiresEmailVerification();
   const passwordPolicy = createBetterAuthPasswordPolicyBeforeHook(pool);
 
@@ -123,18 +121,6 @@ async function buildAuthInstance() {
         return Promise.resolve();
       },
     },
-    user: {
-      changeEmail: {
-        enabled: emailChangeEnabled,
-        sendChangeEmailConfirmation: async ({ user, url }) => {
-          await emailChangeMailer.sendPasswordReset({
-            to: user.email,
-            subject: 'Bestätigen Sie Ihre E-Mail-Änderung bei Docuvate',
-            resetUrl: url,
-          });
-        },
-      },
-    },
     emailVerification: {
       sendOnSignUp: verifyEmail,
       sendOnSignIn: verifyEmail,
@@ -147,7 +133,10 @@ async function buildAuthInstance() {
     trustedOrigins: [webOrigin, ...(separateAdminOrigin ? [separateAdminOrigin] : [])],
     baseURL: process.env['BETTER_AUTH_URL'] ?? 'http://localhost:3001',
     secret: authSecret,
+    // Changing a way to sign in asks for the password instead (sign-in-protection.plugin.ts).
+    session: { freshAge: 0 },
     plugins: [
+      signInProtection(pool),
       twoFactor({
         issuer: 'Docuvate',
       }),
@@ -182,13 +171,24 @@ async function buildAuthInstance() {
       },
       session: {
         create: {
-          before: async (session) => {
+          before: async (session, context) => {
             const userId = session.userId;
             if (!userId) {
               return false;
             }
             if (await isUserSuspended(userId)) {
               throw new Error('Account suspended');
+            }
+            // The password is right here. The two-factor plugin asks for its code afterwards.
+            if (context?.path === '/sign-in/email') {
+              const { twoFactor: hasCode, passkeys } = await loadSignInProtection(pool, userId);
+              if (!hasCode && passkeys > 0) {
+                const passkeyRequired = APIError.from('FORBIDDEN', {
+                  code: 'PASSKEY_REQUIRED',
+                  message: 'This account signs in with a passkey',
+                });
+                if (passkeyRequired instanceof Error) throw passkeyRequired;
+              }
             }
           },
           after: async (session) => {

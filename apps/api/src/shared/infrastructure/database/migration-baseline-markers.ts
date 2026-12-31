@@ -94,6 +94,7 @@ export const BASELINE_MARKER_MIGRATION_NAMES = [
   'UserPreferencesListViews20261229160000',
   'AutomationsRunAs20261229210000',
   'TenantRowSecurity20261230110000',
+  'RecoveryCodes20261230200000',
 ] as const;
 
 async function featureFlagMlKeysConstraintPresent(runner: QueryRunner): Promise<boolean> {
@@ -377,6 +378,8 @@ export async function migrationSchemaPresent(
       return functionExists(runner, 'public.outside_tenant()');
     case 'AutomationsRunAs20261229210000':
       return columnExists(runner, 'automations', 'runs_as');
+    case 'RecoveryCodes20261230200000':
+      return regClassExists(runner, 'public.recovery_codes');
     case 'UserPreferencesListViews20261229160000':
       return columnExists(runner, 'user_preferences', 'connector_sides');
     case 'AutomationsCatalog20261225050000':

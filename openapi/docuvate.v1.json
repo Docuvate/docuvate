@@ -18758,6 +18758,10 @@
             "description": "Days until the token stops working; omit for no expiry.",
             "minimum": 1,
             "maximum": 365
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Moment the token stops working, instead of `expiresInDays`."
           }
         },
         "required": [

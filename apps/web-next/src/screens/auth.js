@@ -10,7 +10,9 @@ import {
   getSignUpStatus,
   signIn,
   signInWithPasskey,
+  signInWithRecoveryCode,
   signUp,
+  verifyOldBackupCode,
   verifySecondFactor,
 } from '../api/session.js';
 import { BASE, html } from '../lib/html.js';
@@ -43,15 +45,20 @@ function Picture() {
   </div>`;
 }
 
-function AuthCard({ title, lead, children, onSubmit }) {
+/** `plain`: the content brings its own form. */
+export function AuthCard({ title, lead, children, onSubmit, plain }) {
   useTheme();
   return html`<main class="signin ui">
     <section class="si-form">
       <div class="si-brand"><img src=${BASE + 'favicon.svg'} alt="" />Docuvate</div>
-      <form onSubmit=${onSubmit} aria-label=${title}>
-        <h1>${title}</h1>
-        ${lead ? html`<p class="soft">${lead}</p>` : null}${children}
-      </form>
+      ${
+        plain
+          ? html`<div class="si-w"><h1>${title}</h1>${children}</div>`
+          : html`<form onSubmit=${onSubmit} aria-label=${title}>
+              <h1>${title}</h1>
+              ${lead ? html`<p class="soft">${lead}</p>` : null}${children}
+            </form>`
+      }
     </section>
     <${Picture} />
   </main>`;
@@ -150,7 +157,7 @@ function SignUp({ status, onCreated, onSignIn }) {
  * `registration`: whether accounts can be created here; the administration only signs in.
  */
 export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', passkeys = true, registration = false }) {
-  // null (loading) | password | code | forgot | sent | register
+  // null (loading) | password | code | passkey | recovery | forgot | sent | register
   const [mode, setMode] = useState(registration ? null : 'password');
   const [signUpStatus, setSignUpStatus] = useState(null);
   useEffect(() => {
@@ -163,7 +170,8 @@ export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
-  const [backup, setBackup] = useState(false);
+  const [codePending, setCodePending] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
   const [trust, setTrust] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -185,7 +193,12 @@ export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', 
   const submitPassword = run(async () => {
     const r = await signIn(email.trim(), password);
     if (r === 'two-factor') {
+      setCodePending(true);
       setMode('code');
+      return;
+    }
+    if (r === 'passkey') {
+      setMode('passkey');
       return;
     }
     if (r) {
@@ -195,8 +208,16 @@ export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', 
     await finish();
   });
   const submitCode = run(async () => {
-    const r = await verifySecondFactor(code.trim(), { backup, trustDevice: trust });
+    const r = await verifySecondFactor(code.trim(), { trustDevice: trust });
     if (r) {
+      setError(r);
+      return;
+    }
+    await finish();
+  });
+  const submitRecovery = run(async () => {
+    const r = await signInWithRecoveryCode({ email: email.trim(), code: code.trim(), newPassword });
+    if (r && !(codePending && !newPassword && (await verifyOldBackupCode(code.trim())))) {
       setError(r);
       return;
     }
@@ -218,6 +239,13 @@ export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', 
     setMode('sent');
   });
   const err = error && html`<p class="err" role="alert">${error}</p>`;
+  const go = (next) => () => {
+    setMode(next);
+    setCode('');
+    setError(null);
+  };
+  const recovery = html`<${Btn} kind="ghost" onClick=${go('recovery')}>Wiederherstellungscode verwenden</${Btn}>`;
+  const back = html`<${Btn} kind="ghost" onClick=${go('password')}>Zur Anmeldung</${Btn}>`;
   if (mode === null) return html`<div class="boot">Docuvate wird geladen …</div>`;
   if (mode === 'register')
     return html`<${SignUp} status=${signUpStatus} onCreated=${finish} onSignIn=${() => {
@@ -225,15 +253,25 @@ export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', 
       setError(null);
     }} />`;
   if (mode === 'code')
-    return html`<${AuthCard} title="Bestätigungscode" lead=${backup ? 'Geben Sie einen Ihrer Wiederherstellungscodes ein.' : 'Geben Sie den Code aus Ihrer Authenticator-App ein.'} onSubmit=${submitCode}>
-      <div class="si-f"><label for="signin-code">${backup ? 'Wiederherstellungscode' : 'Code'}</label><input id="signin-code" class="input" autocomplete="one-time-code" inputmode=${backup ? 'text' : 'numeric'} autoFocus required value=${code} onInput=${(e) => setCode(e.target.value)} /></div>
+    return html`<${AuthCard} title="Bestätigungscode" lead="Geben Sie den Code aus Ihrer Authenticator-App ein." onSubmit=${submitCode}>
+      <div class="si-f"><label for="signin-code">Code</label><input id="signin-code" class="input" autocomplete="one-time-code" inputmode="numeric" autoFocus required value=${code} onInput=${(e) => setCode(e.target.value)} /></div>
       <label class="si-c"><input type="checkbox" checked=${trust} onChange=${(e) => setTrust(e.target.checked)} />Diesem Gerät 30 Tage vertrauen</label>
       ${err}<${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird geprüft …' : 'Bestätigen'}</${Btn}>
-      <${Btn} kind="ghost" onClick=${() => {
-        setBackup(!backup);
-        setCode('');
-        setError(null);
-      }}>${backup ? 'Code aus der App verwenden' : 'Wiederherstellungscode verwenden'}</${Btn}>
+      ${recovery}
+    </${AuthCard}>`;
+  if (mode === 'passkey')
+    return html`<${AuthCard} title="Mit Passkey bestätigen" lead=${passkeys ? 'Für Ihr Konto ist ein Passkey eingerichtet. Das Passwort allein reicht nicht.' : 'Das Passwort allein reicht nicht, und Passkeys gelten nur in Docuvate selbst. Richten Sie dort unter „Konto und Sicherheit“ die Zwei-Faktor-Anmeldung ein.'} onSubmit=${passkey}>
+      ${err}${passkeys ? html`<${Btn} kind="primary" type="submit" icon="fingerprint" disabled=${busy}>Mit Passkey bestätigen</${Btn}>` : null}
+      ${recovery}${back}
+    </${AuthCard}>`;
+  if (mode === 'recovery')
+    return html`<${AuthCard} title="Wiederherstellungscode" lead="Ein Code meldet Sie einmal an, wenn Passwort, Telefon oder Passkey fehlt." onSubmit=${submitRecovery}>
+      <div class="si-f"><label for="rec-email">E-Mail</label><input id="rec-email" class="input" type="email" autocomplete="username" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
+      <div class="si-f"><label for="rec-code">Wiederherstellungscode</label><input id="rec-code" class="input num" autocomplete="off" autoFocus required value=${code} onInput=${(e) => setCode(e.target.value)} /></div>
+      <div class="si-f"><label for="rec-new">Neues Passwort</label><input id="rec-new" class="input" type="password" autocomplete="new-password" aria-describedby="rec-hint" value=${newPassword} onInput=${(e) => setNewPassword(e.target.value)} />
+        <span id="rec-hint" class="soft">Nur wenn Sie das alte nicht mehr wissen.</span></div>
+      ${err}<${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird geprüft …' : 'Anmelden'}</${Btn}>
+      ${back}
     </${AuthCard}>`;
   if (mode === 'forgot' || mode === 'sent')
     return html`<${AuthCard} title="Passwort zurücksetzen" onSubmit=${forgot}>
@@ -252,26 +290,21 @@ export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', 
       }}>Zur Anmeldung</${Btn}>
     </${AuthCard}>`;
   return html`<${AuthCard} title="Willkommen zurück" lead=${lead} onSubmit=${submitPassword}>
-      <div class="si-f"><label for="signin-email">E-Mail</label><input id="signin-email" class="input" type="email" autocomplete="username webauthn" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
-      <div class="si-f"><label for="signin-password">Passwort</label><input id="signin-password" class="input" type="password" autocomplete="current-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} />
-        <button type="button" class="lnk" onClick=${() => {
-          setMode('forgot');
-          setError(null);
-        }}>Passwort vergessen?</button></div>
-      ${err}
-      <${Btn} kind="primary" type="submit" disabled=${busy}>${busy ? 'Wird angemeldet …' : 'Anmelden'}</${Btn}>
       ${
         passkeys
-          ? html`<div class="si-or">oder</div>
-              <${Btn} icon="fingerprint" disabled=${busy} onClick=${passkey}>Mit Passkey anmelden</${Btn}>`
+          ? html`<${Btn} kind="primary" icon="fingerprint" disabled=${busy} onClick=${passkey}>Mit Passkey anmelden</${Btn}>
+              <div class="si-or">oder mit Passwort und Code</div>`
           : null
       }
+      <div class="si-f"><label for="signin-email">E-Mail</label><input id="signin-email" class="input" type="email" autocomplete="username webauthn" required value=${email} onInput=${(e) => setEmail(e.target.value)} /></div>
+      <div class="si-f"><label for="signin-password">Passwort</label><input id="signin-password" class="input" type="password" autocomplete="current-password" required value=${password} onInput=${(e) => setPassword(e.target.value)} />
+        <button type="button" class="lnk" onClick=${go('forgot')}>Passwort vergessen?</button></div>
+      ${err}
+      <${Btn} kind=${passkeys ? undefined : 'primary'} type="submit" disabled=${busy}>${busy ? 'Wird angemeldet …' : 'Weiter'}</${Btn}>
+      ${recovery}
       ${
         signUpStatus?.selfRegistration &&
-        html`<${Btn} kind="ghost" onClick=${() => {
-          setMode('register');
-          setError(null);
-        }}>Konto anlegen</${Btn}>`
+        html`<${Btn} kind="ghost" onClick=${go('register')}>Konto anlegen</${Btn}>`
       }
     </${AuthCard}>`;
 }

@@ -9,12 +9,15 @@ import {
   type InstallationDbRole,
 } from '../domain/installation.constants.js';
 import { dbRoleToInstanceRole } from '../domain/installation-authorization.js';
+import { PASSWORD_ONLY_SQL, requiresSecondFactor } from './sign-in-protection.js';
 
 interface InstallationMembership {
   userId: string;
   dbRole: InstallationDbRole;
   suspended: boolean;
   suspensionReason: string | null;
+  /** Signs in with a password only, which is not enough here. */
+  secondFactorMissing: boolean;
 }
 
 @Injectable()
@@ -26,6 +29,7 @@ export class InstallationMembershipService {
       role: InstallationDbRole | null;
       reason: string | null;
       suspended: boolean;
+      password_only: boolean;
     }>(
       `SELECT r.role,
               s.reason,
@@ -33,7 +37,8 @@ export class InstallationMembershipService {
                 SELECT 1 FROM installation_user_suspensions sx
                 WHERE sx.user_id = u.id
                   AND (sx.expires_at IS NULL OR sx.expires_at > now())
-              ) AS suspended
+              ) AS suspended,
+              ${PASSWORD_ONLY_SQL} AS password_only
        FROM "user" u
        LEFT JOIN installation_user_roles r ON r.user_id = u.id
        LEFT JOIN installation_user_suspensions s ON s.user_id = u.id
@@ -50,6 +55,7 @@ export class InstallationMembershipService {
       dbRole: row.role ?? INSTALLATION_DB_ROLE_MEMBER,
       suspended: row.suspended,
       suspensionReason: row.reason,
+      secondFactorMissing: row.password_only && requiresSecondFactor(),
     };
   }
 

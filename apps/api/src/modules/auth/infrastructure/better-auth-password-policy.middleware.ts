@@ -7,7 +7,12 @@ import { isRecord } from '../../../shared/domain/row-parse.js';
 import { enforcePasswordPolicyForBetterAuth } from '../application/enforce-password-policy.js';
 import { loadPasswordPolicyForPool } from './password-policy-runtime.js';
 
-const POLICY_PATHS = new Set(['/sign-up/email', '/reset-password', '/change-password']);
+const POLICY_PATHS = new Set([
+  '/sign-up/email',
+  '/reset-password',
+  '/change-password',
+  '/sign-in/recovery-code',
+]);
 
 function passwordFromAuthBody(path: string, body: unknown): string | null {
   if (!isRecord(body)) {

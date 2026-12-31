@@ -3,7 +3,6 @@
 import type pg from 'pg';
 
 import { ForbiddenError } from '../../../shared/domain/errors.js';
-import { getAuth } from '../../../shared/infrastructure/auth/better-auth.config.js';
 
 /**
  * A signed-in browser is not enough to take all data or to delete it. People without a password
@@ -13,8 +12,7 @@ export async function assertConfirmed(
   pool: pg.Pool,
   userId: string,
   proof: { password?: string; email?: string },
-  verify = async (hash: string, password: string): Promise<boolean> =>
-    (await getAuth().$context).password.verify({ hash, password })
+  verify: (hash: string, password: string) => Promise<boolean>
 ): Promise<void> {
   const found = await pool.query<{ email: string; password: string | null }>(
     `SELECT u.email, a.password

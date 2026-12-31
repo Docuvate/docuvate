@@ -48,6 +48,7 @@ describe('migration baseline (existing schema, empty migration history)', () => 
       // Global setup runs all migrations; simulate pre–LabelClusterDocumentExclusions schema.
       await runner.query('DROP TABLE IF EXISTS label_recommendation_cluster_exclusions CASCADE');
       await runner.query('DROP TABLE IF EXISTS installation_password_policy CASCADE');
+      await runner.query('DROP TABLE IF EXISTS recovery_codes CASCADE');
       await runner.query('DROP TABLE IF EXISTS document_extraction_images CASCADE');
       await runner.query('DROP TABLE IF EXISTS installation_oidc_provider CASCADE');
       await runner.query('DROP TABLE IF EXISTS extraction_field_feedback_position_tokens CASCADE');

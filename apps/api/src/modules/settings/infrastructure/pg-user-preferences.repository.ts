@@ -203,6 +203,16 @@ export class PgUserPreferencesRepository implements UserPreferencesRepository {
     return this.getForUser(userId);
   }
 
+  async setThemePreference(userId: string, theme: 'light' | 'dark' | 'system'): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO user_preferences (user_id, theme_preference) VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET
+         theme_preference = EXCLUDED.theme_preference,
+         updated_at = now()`,
+      [userId, theme]
+    );
+  }
+
   /** One column in one statement, so quick switching cannot undo another setting saved meanwhile. */
   async setDocumentsView(userId: string, view: DocumentsView): Promise<void> {
     await this.pool.query(

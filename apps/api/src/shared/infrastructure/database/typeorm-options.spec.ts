@@ -91,6 +91,7 @@ import { AutomationsCatalog20261225050000 } from './migrations/20261225050000-au
 import { UserPreferencesListViews20261229160000 } from './migrations/20261229160000-user-preferences-list-views.js';
 import { AutomationsRunAs20261229210000 } from './migrations/20261229210000-automations-run-as.js';
 import { TenantRowSecurity20261230110000 } from './migrations/20261230110000-tenant-row-security.js';
+import { RecoveryCodes20261230200000 } from './migrations/20261230200000-recovery-codes.js';
 import { buildTypeOrmOptions } from './typeorm-options.js';
 
 const EXPECTED_MIGRATIONS = [
@@ -181,6 +182,7 @@ const EXPECTED_MIGRATIONS = [
   UserPreferencesListViews20261229160000,
   AutomationsRunAs20261229210000,
   TenantRowSecurity20261230110000,
+  RecoveryCodes20261230200000,
 ];
 
 describe('buildTypeOrmOptions', () => {

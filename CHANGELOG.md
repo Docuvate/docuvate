@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **The settings are laid out around the person using them.** „Konto und Sicherheit“ shows the ways to sign in with their devices, all active sessions, and the own data to download or delete. The name can be changed there. An access key can be valid for a day up to a year, until a date of choice, or without end. Version and hardware moved to the administration; the settings show the edition that runs in the corner.
+- **Sign in with a passkey, or add a code from an app to the password.** Both are voluntary; once one is set up, the password alone no longer signs in. Recovery codes help when the password, the phone or the passkey is missing. Adding or removing a passkey asks for the password. `DOCUVATE_REQUIRE_SECOND_FACTOR=true` makes one of the two mandatory ([docs](./docs/self-hosting.md#signing-in)).
 - **The administration can run at an address of its own** (`DOCUVATE_ADMIN_ORIGIN`, [docs](./docs/extensions.md)). Without the setting it stays part of the app.
 - **The website is laid out around small firms.** A new page shows the features, with pictures from the app and a list of what is still missing. The menu has four entries: features, marketplace, self-hosting and documentation. The home page shows one invoice in three steps and links to the comparison with DocuWare. The sidebar of the documentation lists all comparisons.
 - **The website has a new page on Docuvate as an alternative to DocuWare for small firms**, in German and English, with a short comparison and what Docuvate cannot do yet. The Docuvate column of the other comparison pages is up to date again.
