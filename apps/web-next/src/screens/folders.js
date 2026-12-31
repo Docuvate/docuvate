@@ -3,13 +3,26 @@
 /* Folders as columns: each column shows what is inside the folder chosen left of it. */
 import { Fragment, useEffect, useRef, useState } from 'react';
 
-import { Btn, Head, IconBtn, InlineName, Menu, Page } from '../components/kit.js';
+import { ExtSection, useExtSections } from '../components/extSection.js';
+import { Btn, Dialog, Head, IconBtn, InlineName, Menu, Page } from '../components/kit.js';
 import { NotFound } from '../components/ui.js';
 import { Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { plural, showDate, fieldText } from '../lib/values.js';
 import { useApp } from '../state/context.js';
-import { byName, docStatus, folderPath, isRead, schemaOf, within } from '../state/model.js';
+import {
+  byName,
+  docStatus,
+  folderPath,
+  isRead,
+  can,
+  mayAddFolder,
+  mayEdit,
+  mayFill,
+  mayManage,
+  schemaOf,
+  within,
+} from '../state/model.js';
 import { DOCS_CRUMB, Views, docIcon, docMenu } from './documents.js';
 import { Evidence } from './tasks.js';
 
@@ -24,6 +37,8 @@ export function Folders({ id }) {
   const [edit, setEdit] = useState(null);
   const [search, setSearch] = useState({});
   const [over, setOver] = useState(null);
+  const sections = useExtSections('folderSections');
+  const [settings, setSettings] = useState(null); // { section, folder } shown in a dialog
   const box = useRef(null);
   useEffect(() => {
     setEdit(null);
@@ -64,6 +79,9 @@ export function Folders({ id }) {
     );
   };
   const drop = (target, key) => ({
+    ...(can(S, 'documents.edit') && mayFill(S, target) ? dropOn(target, key) : null),
+  });
+  const dropOn = (target, key) => ({
     onDragOver: (e) => {
       if (![...e.dataTransfer.types].includes(DRAG)) return;
       e.preventDefault();
@@ -134,16 +152,27 @@ export function Folders({ id }) {
               aria-current=${next === x ? 'true' : undefined}
               onClick=${() => open(x)}
             >
-              <${Icon} n="folder" /><span>${x.name}</span>
+              <${Icon} n=${S.rights?.folders[x.id]?.restricted ? 'folder-lock' : 'folder'} /><span
+                >${x.name}</span
+              >
             </button>
             <${Menu}
               row
               tcls="act"
               label=${'Aktionen für ' + x.name}
               items=${[
-                { t: 'Umbenennen', icon: 'pencil', run: () => setEdit({ id: x.id }) },
+                mayManage(S, x.id) && {
+                  t: 'Umbenennen',
+                  icon: 'pencil',
+                  run: () => setEdit({ id: x.id }),
+                },
                 { t: 'Als Liste zeigen', icon: 'list', run: () => nav('documents/folder/' + x.id) },
-                {
+                ...sections.map((section) => ({
+                  t: section.label + ' …',
+                  icon: section.icon,
+                  run: () => setSettings({ section, folder: x }),
+                })),
+                mayManage(S, x.id, 'folders.delete') && {
                   t: 'Löschen …',
                   icon: 'trash-2',
                   red: true,
@@ -158,7 +187,7 @@ export function Folders({ id }) {
       html`<div key=${d.id} data-on=${docId === d.id ? 'true' : undefined} class="co-i">
         <button
           type="button"
-          draggable="true"
+          draggable=${mayEdit(S, d)}
           aria-current=${docId === d.id ? 'true' : undefined}
           onDragStart=${(e) => {
             e.dataTransfer.setData(DRAG, d.id);
@@ -183,13 +212,13 @@ export function Folders({ id }) {
       <header>
         ${i ? html`<${IconBtn} n="arrow-left" s=${16} class="co-back" label="Eine Ebene zurück" onClick=${() => open(columns[i - 1])} />` : null}
         <h2>${title}</h2>
-        ${i < MAX_DEPTH ? html`<${IconBtn} n="folder-plus" s=${16} label=${f ? `Neuer Ordner in „${f.name}“` : 'Neuer Ordner'} onClick=${() => setEdit({ parentId: f?.id ?? null })} />` : null}
+        ${i < MAX_DEPTH && mayAddFolder(S, f?.id ?? null) ? html`<${IconBtn} n="folder-plus" s=${16} label=${f ? `Neuer Ordner in „${f.name}“` : 'Neuer Ordner'} onClick=${() => setEdit({ parentId: f?.id ?? null })} />` : null}
       </header>
       ${subs.length + docs.length > 10 ? html`<input type="search" aria-label=${`In „${title}“ suchen`} placeholder="Suchen" value=${search[key] ?? ''} onChange=${(e) => setSearch({ ...search, [key]: e.target.value })} />` : null}
       <div class="co-l">
         ${edit && !edit.id && edit.parentId === (f?.id ?? null) ? html`<${InlineName} label="Name des Ordners" save=${(v) => A.saveFolder(null, v, f?.id ?? null)} close=${() => setEdit(null)} />` : null}
         ${subs.filter(fits).map(folderRow)}${docs.filter(fits).slice(0, 300).map(docRow)}
-        ${!subs.length && !docs.length && !edit ? html`<p class="soft co-0">Leer. Ziehen Sie Dokumente hierher.</p>` : null}${needle && ![...subs, ...docs].some(fits) ? html`<p class="soft co-0">Keine Treffer.</p>` : null}
+        ${!subs.length && !docs.length && !edit ? html`<p class="soft co-0">${can(S, 'documents.edit') && mayFill(S, f?.id ?? null) ? 'Leer. Ziehen Sie Dokumente hierher.' : 'Leer.'}</p>` : null}${needle && ![...subs, ...docs].some(fits) ? html`<p class="soft co-0">Keine Treffer.</p>` : null}
       </div>
       <footer class="num">
         ${[subs.length && plural(subs.length, 'Ordner', 'Ordner'), plural(docs.length, 'Dokument', 'Dokumente')].filter(Boolean).join(' · ')}
@@ -197,7 +226,20 @@ export function Folders({ id }) {
     </section>`;
   };
   return html`<${Page} cls="co-p" crumbs=${[DOCS_CRUMB, { t: 'Ordner' }]}><${Head} title=${here?.name ?? 'Alle Dokumente'} text=${path.length > 1 ? folderPath(S, here.id) : null}><${Views} on="folders" folder=${here?.id} /></${Head}>
-    <div class="co-w box0" ref=${box} data-tour="columns" onKeyDown=${onKey}>${columns.map(column)}${doc ? html`<${Preview} d=${doc} close=${() => setDocId(null)} />` : null}</div></${Page}>`;
+    <div class="co-w box0" ref=${box} data-tour="columns" onKeyDown=${onKey}>${columns.map(column)}${doc ? html`<${Preview} d=${doc} close=${() => setDocId(null)} />` : null}</div>
+    ${settings ? html`<${FolderSettings} ...${settings} close=${() => setSettings(null)} />` : null}</${Page}>`;
+}
+
+/** What an extension offers for one folder. It may change what this person sees, so all is loaded anew. */
+function FolderSettings({ section, folder, close }) {
+  const { A } = useApp();
+  const done = () => {
+    close();
+    A.refreshAll().catch(() => {});
+  };
+  return html`<${Dialog} title=${`${section.label}: ${folder.name}`} onClose=${done}>
+    <${ExtSection} section=${section} about=${{ folderId: folder.id, close: done }} />
+  </${Dialog}>`;
 }
 
 function Preview({ d, close }) {

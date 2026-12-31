@@ -16885,6 +16885,76 @@
         ]
       }
     },
+    "/setup/unsorted": {
+      "get": {
+        "operationId": "listUnsortedDocuments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupUnsortedResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Documents in the inbox without a label, each with its most likely schema",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
     "/sftp-ingress/accounts": {
       "get": {
         "operationId": "listSftpIngressAccounts",
@@ -17998,6 +18068,10 @@
           "password": {
             "type": "string",
             "minLength": 8
+          },
+          "acceptTerms": {
+            "type": "boolean",
+            "description": "Required where the installation has terms or a privacy policy."
           }
         },
         "required": [
@@ -18754,6 +18828,10 @@
             "description": "Days until the token stops working; omit for no expiry.",
             "minimum": 1,
             "maximum": 365
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Moment the token stops working, instead of `expiresInDays`."
           }
         },
         "required": [
@@ -20284,6 +20362,92 @@
           "basis"
         ]
       },
+      "EInvoiceCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "enum": [
+              "structured",
+              "incomplete",
+              "outdated"
+            ],
+            "type": "string",
+            "description": "structured: has the data of a full invoice; incomplete: MINIMUM and BASIC WL have no lines; outdated: ZUGFeRD 1.0. The latter two are no e-invoices under German VAT law."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceFindingResponseDto"
+            }
+          }
+        },
+        "required": [
+          "format",
+          "findings"
+        ]
+      },
+      "EInvoiceFindingResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "missingSellerName",
+              "missingSellerAddress",
+              "missingSellerTaxId",
+              "missingBuyerName",
+              "missingBuyerAddress",
+              "missingVatIds",
+              "missingIssueDate",
+              "missingLines",
+              "missingLineName",
+              "missingTaxes",
+              "missingTaxRate",
+              "missingExemptionReason",
+              "missingDeliveryDate",
+              "lineMismatch",
+              "linesNetMismatch",
+              "netMismatch",
+              "taxBasisMismatch",
+              "taxMismatch",
+              "vatMismatch",
+              "grossMismatch",
+              "dueMismatch",
+              "invalidIban"
+            ],
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "hint"
+            ],
+            "type": "string",
+            "description": "error: missing or contradictory; hint: worth a look, but it can be right."
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true,
+            "description": "Number of the line, or VAT rate, the finding is about."
+          },
+          "stated": {
+            "type": "string",
+            "nullable": true,
+            "description": "Amount the invoice states."
+          },
+          "expected": {
+            "type": "string",
+            "nullable": true,
+            "description": "Amount the other amounts of the invoice add up to."
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "subject",
+          "stated",
+          "expected"
+        ]
+      },
       "EInvoiceLineResponseDto": {
         "type": "object",
         "properties": {
@@ -20556,6 +20720,11 @@
           "buyer": {
             "$ref": "#/components/schemas/EInvoicePartyResponseDto"
           },
+          "taxRepresentativeVatId": {
+            "type": "string",
+            "nullable": true,
+            "description": "VAT id of the representative of a foreign seller."
+          },
           "payee": {
             "type": "string",
             "nullable": true
@@ -20590,6 +20759,24 @@
             "items": {
               "type": "string"
             }
+          },
+          "validation": {
+            "nullable": true,
+            "description": "Official XML schema and Schematron rules, applied when the invoice was read.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EInvoiceValidationResponseDto"
+              }
+            ]
+          },
+          "check": {
+            "description": "Required details, sums and IBAN, checked on read; in addition to the official rules.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EInvoiceCheckResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -20620,7 +20807,39 @@
           "adjustments",
           "taxes",
           "totals",
-          "attachments"
+          "attachments",
+          "check"
+        ]
+      },
+      "EInvoiceRuleFindingResponseDto": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "nullable": true,
+            "description": "Rule id, or XSD for the XML schema."
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Wording of the publisher of the rule."
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "rule",
+          "severity",
+          "message",
+          "location"
         ]
       },
       "EInvoiceTaxResponseDto": {
@@ -20695,6 +20914,57 @@
           "prepaid",
           "rounding",
           "due"
+        ]
+      },
+      "EInvoiceValidationResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "valid",
+              "invalid",
+              "notChecked"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "enum": [
+              "outdatedFormat",
+              "unsupportedProfile",
+              "tooLarge",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "ruleSets": {
+            "description": "Applied rule sets with their versions.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "errors": {
+            "type": "number"
+          },
+          "warnings": {
+            "type": "number"
+          },
+          "findings": {
+            "description": "The first findings only; the counts are complete.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceRuleFindingResponseDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "ruleSets",
+          "errors",
+          "warnings",
+          "findings"
         ]
       },
       "EncoderReindexProgressDto": {
@@ -22640,10 +22910,10 @@
           "status": {
             "nullable": true,
             "enum": [
+              "ready",
               "uploaded",
               "queued",
               "extracting",
-              "ready",
               "failed"
             ],
             "type": "string"
@@ -22994,6 +23264,65 @@
           "id",
           "label",
           "documentIds"
+        ]
+      },
+      "SetupUnsortedItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string"
+          },
+          "schemaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetupUnsortedKindResponseDto"
+              }
+            ]
+          },
+          "sure": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "documentId",
+          "schemaId",
+          "kind",
+          "sure"
+        ]
+      },
+      "SetupUnsortedKindResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SetupUnsortedResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetupUnsortedItemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "SftpIngressCreateAccountBodyDto": {
@@ -23844,9 +24173,9 @@
           },
           "themePreference": {
             "enum": [
-              "system",
               "light",
-              "dark"
+              "dark",
+              "system"
             ],
             "type": "string"
           },
@@ -23871,24 +24200,24 @@
           "labelsView": {
             "nullable": true,
             "enum": [
-              "list",
-              "cards"
+              "cards",
+              "list"
             ],
             "type": "string"
           },
           "schemasView": {
             "nullable": true,
             "enum": [
-              "list",
-              "cards"
+              "cards",
+              "list"
             ],
             "type": "string"
           },
           "connectorsView": {
             "nullable": true,
             "enum": [
-              "list",
-              "cards"
+              "cards",
+              "list"
             ],
             "type": "string"
           },

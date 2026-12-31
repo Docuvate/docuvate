@@ -13,6 +13,7 @@ import {
   SetupOfferResponseDto,
   SetupProposalRequestDto,
   SetupProposalResponseDto,
+  SetupUnsortedResponseDto,
 } from '../../../shared/presentation/dtos/setup.dto.js';
 import {
   ApiDocuvateController,
@@ -34,6 +35,15 @@ export class SetupController {
   })
   async offer(@Session() session: AuthSession): Promise<SetupOfferResponseDto> {
     return { proposal: await this.setup.offer(session.user.id) };
+  }
+
+  @Get('unsorted')
+  @ApiDocuvateRoute({
+    operationId: 'listUnsortedDocuments',
+    summary: 'Documents in the inbox without a label, each with its most likely schema',
+  })
+  unsorted(@Session() session: AuthSession): Promise<SetupUnsortedResponseDto> {
+    return this.setup.unsorted(session.user.id);
   }
 
   @Post('proposals')

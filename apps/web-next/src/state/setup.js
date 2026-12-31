@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* What the guided set-up proposes and says, apart from how it is drawn. */
-import { showDate } from '../lib/values.js';
+import { plural, showDate } from '../lib/values.js';
+import { isRead } from './model.js';
 
 const plan = (more) => ({
   labelSet: null,
@@ -39,6 +40,44 @@ export function withKinds(plan, ids, own, nameOf) {
     off: new Set([...plan.off].filter((key) => !key.startsWith('schema:'))),
   };
 }
+
+/**
+ * The plan with these documents at another kind, or at none when `to` is null. A kind that was only
+ * there for them goes, so that nothing is created for a wrong guess.
+ */
+export function moveDocs(plan, ids, to, labelOf) {
+  const rest = plan.schemas
+    .map((s) => ({ ...s, documentIds: s.documentIds.filter((id) => !ids.includes(id)) }))
+    .filter((s, i) => s.id === to || s.documentIds.length || !plan.schemas[i].documentIds.length);
+  if (!to) return { ...plan, schemas: rest };
+  const at = rest.find((s) => s.id === to) ?? { id: to, label: labelOf(to), documentIds: [] };
+  const next = { ...at, documentIds: [...at.documentIds, ...ids] };
+  return {
+    ...plan,
+    schemas: rest.includes(at) ? rest.map((s) => (s === at ? next : s)) : [...rest, next],
+    off: new Set([...plan.off].filter((key) => key !== 'schema:' + to)),
+  };
+}
+
+/** A plan with the proposal for further documents. What has been decided stays. */
+export function extended(plan, proposal) {
+  const more = proposal.schemas;
+  return {
+    ...plan,
+    labelSet: plan.labelSet ?? proposal.labelSet,
+    folders: [...new Set([...plan.folders, ...proposal.folders])],
+    schemas: [
+      ...plan.schemas.map((s) => ({
+        ...s,
+        documentIds: [...s.documentIds, ...(more.find((x) => x.id === s.id)?.documentIds ?? [])],
+      })),
+      ...more.filter((s) => !plan.schemas.some((x) => x.id === s.id)),
+    ],
+  };
+}
+
+/** The same for the same choices, to see whether a plan has been carried out as it is. */
+export const mark = (plan) => JSON.stringify({ ...plan, off: [...plan.off].sort() });
 
 /** What is left of a plan once `off` is taken out. A chosen schema always keeps its label. */
 export function chosen(plan, set, nameOf) {
@@ -79,9 +118,59 @@ export const isNewKind = (name, market, own) =>
 export const list = (items) =>
   items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} und ${items.at(-1)}`;
 
-/** One sentence about new kinds of documents. */
-export function offerText(schemas, nameOf) {
+/**
+ * Schemas of the workspace a document can get, as `{ id, name, label, fields }`. The first one from
+ * a marketplace template has the id of the template, as in a proposal. `labels`: names by id.
+ */
+export function ownKinds(schemas, labels) {
+  const taken = new Set();
+  return schemas
+    .filter((s) => s.active && s.assign.labelIds.length)
+    .map((s) => {
+      const id = s.catalog && !taken.has(s.catalog.id) ? s.catalog.id : s.id;
+      taken.add(id);
+      return {
+        id,
+        name: s.name,
+        label: labels.get(s.assign.labelIds[0]) ?? s.name,
+        fields: s.fields.map((f) => ({ ...f, label: f.name })),
+      };
+    });
+}
+
+/** Marketplace templates by category for a dropdown, without those in `ids`. */
+export const templateOptions = (market, ids, value = (id) => id) =>
+  kinds(market, '').map((c) => ({
+    group: c.label,
+    options: c.items.filter((s) => !ids.has(s.id)).map((s) => [value(s.id), s.name]),
+  }));
+
+/** Marketplace ids of the schemas the workspace has. */
+export const adopted = (schemas) => new Set(schemas.map((s) => s.catalog?.id).filter(Boolean));
+
+/** Whether a plan only gives documents to schemas the workspace has, and creates nothing. */
+export const onlySorts = (plan, have) =>
+  plan.schemas.every((s) => have.has(s.id) && s.documentIds.length) &&
+  !plan.labelSet &&
+  !plan.labels.length &&
+  !plan.folders.length;
+
+/** Read documents nobody has given a label yet, newest first. */
+export const unsorted = (docs) =>
+  docs.filter((d) => isRead(d) && d.inbox && !d.labelIds.length && !d.dupOf);
+
+/** What is left of an offer without what was declined: new kinds by id, others by document. */
+export const stillOpen = (schemas, have, declined) =>
+  schemas
+    .filter((s) => have.has(s.id) || !declined.includes(s.id))
+    .map((s) => ({ ...s, documentIds: s.documentIds.filter((id) => !declined.includes(id)) }))
+    .filter((s) => s.documentIds.length);
+
+/** One sentence about the documents of an offer. */
+export function offerText(schemas, nameOf, have) {
   const n = schemas.reduce((sum, s) => sum + s.documentIds.length, 0);
+  if (schemas.some((s) => have.has(s.id)))
+    return `${plural(n, 'Dokument', 'Dokumente')} im Posteingang ${n === 1 ? 'kann' : 'können'} zugeordnet werden.`;
   return schemas.length === 1
     ? `${n} Dokumente sehen nach „${nameOf(schemas[0].id)}“ aus.`
     : `${n} Dokumente passen zu ${schemas.length} neuen Dokumentarten.`;

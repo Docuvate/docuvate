@@ -7,13 +7,22 @@ import {
   areaPlan,
   chosen,
   emptyPlan,
+  extended,
   highlights,
   isNewKind,
   kinds,
   list,
+  mark,
+  moveDocs,
   nextPayment,
   offerText,
+  onlySorts,
+  ownKinds,
   ownLabels,
+  proposedPlan,
+  stillOpen,
+  templateOptions,
+  unsorted,
   withKinds,
 } from '../src/state/setup.js';
 
@@ -134,9 +143,145 @@ test('search finds templates; a name is new only when nothing has it', () => {
 test('an offer names the kind, or how many there are', () => {
   const one = { id: 'mietvertrag', documentIds: ['a', 'b'] };
   assert.equal(
-    offerText([one], () => 'Mietvertrag'),
+    offerText([one], () => 'Mietvertrag', new Set()),
     '2 Dokumente sehen nach „Mietvertrag“ aus.'
   );
   const two = { id: 'x', documentIds: ['c', 'd', 'e'] };
-  assert.equal(offerText([one, two], String), '5 Dokumente passen zu 2 neuen Dokumentarten.');
+  assert.equal(
+    offerText([one, two], String, new Set()),
+    '5 Dokumente passen zu 2 neuen Dokumentarten.'
+  );
+  assert.equal(
+    offerText([one, two], String, new Set(['x'])),
+    '5 Dokumente im Posteingang können zugeordnet werden.'
+  );
+});
+
+const sorted = () =>
+  proposedPlan({
+    labelSet: null,
+    folders: [],
+    schemas: [
+      { id: 'a', label: 'Vertrag', documentIds: ['1', '2'] },
+      { id: 'b', label: 'Police', documentIds: ['3'] },
+    ],
+  });
+const placed = (p) => p.schemas.map((s) => [s.id, s.documentIds]);
+
+test('a document moves to another kind, and an empty guess goes with its last document', () => {
+  const p = sorted();
+  p.off.add('schema:b');
+  const one = moveDocs(p, ['1'], 'b', nameOf);
+  assert.deepEqual(placed(one), [
+    ['a', ['2']],
+    ['b', ['3', '1']],
+  ]);
+  assert.ok(!one.off.has('schema:b'));
+  assert.deepEqual(placed(moveDocs(one, ['2'], 'b', nameOf)), [['b', ['3', '1', '2']]]);
+  assert.deepEqual(placed(p)[0], ['a', ['1', '2']]);
+});
+
+test('a document can go to a new kind or stay in the inbox', () => {
+  const c = moveDocs(sorted(), ['3'], 'c', () => 'Angebot');
+  assert.deepEqual(c.schemas.at(-1), { id: 'c', label: 'Angebot', documentIds: ['3'] });
+  assert.deepEqual(placed(moveDocs(sorted(), ['3'], null, nameOf)), [['a', ['1', '2']]]);
+});
+
+test('a kind chosen by hand stays without documents', () => {
+  const p = withKinds(sorted(), ['a', 'b', 'c'], [], nameOf);
+  assert.deepEqual(placed(moveDocs(p, ['3'], 'a', nameOf)), [
+    ['a', ['1', '2', '3']],
+    ['c', []],
+  ]);
+});
+
+test('more documents leave alone what has been decided', () => {
+  const p = moveDocs(sorted(), ['1'], 'b', nameOf);
+  p.off.add('schema:a');
+  const more = {
+    labelSet: 'x',
+    folders: ['F'],
+    schemas: [
+      { id: 'a', label: 'Vertrag', documentIds: ['4'] },
+      { id: 'c', label: 'Angebot', documentIds: ['5'] },
+    ],
+  };
+  const next = extended(p, more);
+  assert.deepEqual(placed(next), [
+    ['a', ['2', '4']],
+    ['b', ['3', '1']],
+    ['c', ['5']],
+  ]);
+  assert.deepEqual([[...next.off], next.folders, next.labelSet], [['schema:a'], ['F'], 'x']);
+  assert.notEqual(mark(next), mark(p));
+  assert.equal(mark(p), mark({ ...p, off: new Set(p.off) }));
+});
+
+test('own schemas can be chosen when they have a label, templates when nobody has them', () => {
+  const schema = (id, more) => ({
+    id,
+    name: 'N' + id,
+    active: true,
+    assign: { labelIds: ['l'] },
+    fields: [{ key: 'k', name: 'Datum', role: 'due' }],
+    ...more,
+  });
+  const own = ownKinds(
+    [
+      schema('1', { catalog: { id: 'a' } }),
+      schema('2', { catalog: { id: 'a' } }),
+      schema('3', { active: false }),
+      schema('4', { assign: { labelIds: [] } }),
+    ],
+    new Map([['l', 'Label']])
+  );
+  assert.deepEqual(
+    own.map((k) => [k.id, k.name, k.label, highlights(k)]),
+    [
+      ['a', 'N1', 'Label', ['Datum']],
+      ['2', 'N2', 'Label', ['Datum']],
+    ]
+  );
+  const market = {
+    categories: [{ id: 'x', label: 'X' }],
+    schemas: ['a', 'b'].map((id) => ({ id, name: nameOf(id), category: 'x' })),
+  };
+  assert.deepEqual(
+    templateOptions(market, new Set(['a']), (id) => 'kind:' + id),
+    [{ group: 'X', options: [['kind:b', 'Police']] }]
+  );
+});
+
+test('a plan only sorts when every schema is there already', () => {
+  const p = proposedPlan({ schemas: [{ id: 'a', label: 'Vertrag', documentIds: ['1'] }] });
+  assert.ok(onlySorts(p, new Set(['a'])));
+  assert.ok(!onlySorts(p, new Set()));
+  assert.ok(!onlySorts({ ...p, folders: ['F'] }, new Set(['a'])));
+  assert.ok(!onlySorts({ ...p, labels: ['L'] }, new Set(['a'])));
+});
+
+test('a declined offer ends for new kinds, but for others only for its documents', () => {
+  const schemas = [
+    { id: 'neu', documentIds: ['1', '2'] },
+    { id: 'da', documentIds: ['3', '4'] },
+  ];
+  assert.deepEqual(stillOpen(schemas, new Set(['da']), ['neu', '3']), [
+    { id: 'da', documentIds: ['4'] },
+  ]);
+  assert.deepEqual(stillOpen(schemas, new Set(['da']), ['1', '2', '3', '4']), []);
+});
+
+test('unsorted are read documents in the inbox without a label', () => {
+  const d = { state: 'review', inbox: 'i', labelIds: [] };
+  const docs = [
+    { ...d, id: 'yes' },
+    { ...d, id: 'busy', state: 'processing' },
+    { ...d, id: 'failed', state: 'failed' },
+    { ...d, id: 'labelled', labelIds: ['l'] },
+    { ...d, id: 'filed', inbox: null },
+  ];
+  assert.deepEqual(
+    unsorted(docs).map((x) => x.id),
+    ['yes']
+  );
 });

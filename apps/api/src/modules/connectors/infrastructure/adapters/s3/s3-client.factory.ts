@@ -1,10 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { Agent as HttpAgent } from 'node:http';
+import { Agent as HttpsAgent } from 'node:https';
+
 import * as Minio from 'minio';
 
 import type { ConnectorConfigurationInput } from '../../../domain/connector.types.js';
 import { readConnectorConfigString } from '../shared/connector-config-string.js';
-import { assertConnectorUrlAllowed } from '../shared/connector-network-guard.js';
+import { assertConnectorUrlAllowed, connectorLookup } from '../shared/connector-network-guard.js';
+
+// Every connection of the client, also to `<bucket>.<endpoint>`, asks this lookup.
+const agentOptions = { keepAlive: true, lookup: connectorLookup };
+const httpAgent = new HttpAgent(agentOptions);
+const httpsAgent = new HttpsAgent(agentOptions);
 
 interface S3ConnectorConfig {
   bucket: string;
@@ -47,6 +55,7 @@ export function createS3ClientConfig(credentials: ConnectorConfigurationInput): 
       secretKey,
       region,
       pathStyle,
+      transportAgent: useSSL ? httpsAgent : httpAgent,
     });
   } else {
     client = new Minio.Client({

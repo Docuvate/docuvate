@@ -9,6 +9,8 @@ import { declineOffer, loadOffer } from '../api/setup.js';
 import { Icon, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
+import { maySetUp } from '../state/model.js';
+import { adopted, unsorted } from '../state/setup.js';
 import { hintAfterTour, tourOffer, tourSteps } from '../state/tour.js';
 import { Btn, IconBtn } from './kit.js';
 import { Toast } from './parts.js';
@@ -165,11 +167,19 @@ export function Help({ toast, onCloseToast }) {
   const [tour, setTour] = useState(null);
   const [note, setNote] = useState(null);
   const button = useRef(null);
+  const have = adopted(S.schemas);
+  // Asked again when documents have been read or sorted, or schemas have come or gone.
+  const waiting = [...unsorted(S.docs).map((d) => d.id), ...have].sort().join();
   useEffect(() => {
-    loadOffer(S.user.id)
-      .then(setNote)
+    if (!maySetUp(S)) return undefined;
+    let current = true;
+    loadOffer(S.user.id, have)
+      .then((found) => current && setNote(found))
       .catch(() => {});
-  }, []);
+    return () => {
+      current = false;
+    };
+  }, [waiting]);
   const step = tour?.steps[tour.i] ?? null;
   const spot = useSpotlight(step);
   const [title, text] = HELP[HELP_OF[route[0]] ?? route[0]] ?? HELP.overview;
@@ -234,13 +244,11 @@ export function Help({ toast, onCloseToast }) {
     ? {
         text: note.text,
         label: 'Ansehen',
-        run: () => {
-          setNote(null);
-          openSetup(note.proposal);
-        },
+        // It stays for those who close the proposal undecided, and goes once documents are sorted.
+        run: () => openSetup(note.proposal),
         hide: () => {
           setNote(null);
-          declineOffer(S.user.id, note);
+          declineOffer(S.user.id, note, have);
         },
       }
     : offer && { text: offer, label: 'Tour starten', run: start, hide: () => A.setHint(false) };
@@ -269,7 +277,7 @@ export function Help({ toast, onCloseToast }) {
               <h2>${title}</h2>
               <p>${text}</p>
               <div class="picks">
-                <${Choice} icon="wand-sparkles" label="Schnelleinrichtung" text="Liest Ihre Dokumente und schlägt eine passende Einrichtung vor." onClick=${() => openSetup()} />
+                ${maySetUp(S) ? html`<${Choice} icon="wand-sparkles" label="Schnelleinrichtung" text="Liest Ihre Dokumente und schlägt eine passende Einrichtung vor." onClick=${() => openSetup()} />` : null}
                 <${Choice} icon="route" label="Tour" text="Zeigt Ihnen die wichtigsten Bereiche der App." onClick=${start} />
               </div>
               <div class="talk-b">

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 /* Loads the signed-in user's workspace from the API and maps it to the shapes the screens use. */
+import { loadRights } from '../extensions.js';
 import { failureText } from '../i18n.js';
 import { typed } from '../lib/values.js';
 import { needsLook } from '../state/model.js';
@@ -208,16 +209,18 @@ export async function loadDocument(id, schemas) {
 
 /** Changes whenever documents were added, removed or edited, or automations and agents did something. */
 export async function changeMark() {
-  const [docs, automations, agents] = await Promise.all([
-    api('/documents?limit=1&sort=updatedAt&order=desc'),
-    api('/automations'),
-    api('/agents'),
+  const [docs, automations, agents, mayDo] = await Promise.all([
+    allowed(api('/documents?limit=1&sort=updatedAt&order=desc'), {}),
+    allowed(api('/automations'), { items: [] }),
+    allowed(api('/agents'), []),
+    rights(),
   ]);
   return JSON.stringify([
     docs.total,
     docs.items?.[0]?.updatedAt,
     automations.items.map((a) => [a.id, a.runs, a.waiting]),
     agents.map((a) => [a.id, a.lastUsedAt]),
+    mayDo,
   ]);
 }
 
@@ -246,7 +249,15 @@ async function allValues() {
   return byDocument;
 }
 
+export const rights = () => loadRights({ api });
+
 const optional = (promise, fallback) => promise.catch(() => fallback);
+/** Somebody whose rights leave out an area works without it; any other error counts. */
+const allowed = (promise, fallback) =>
+  promise.catch((e) => {
+    if (e.status === 403) return fallback;
+    throw e;
+  });
 
 /** Questions appear in the language of the account. */
 export const loadTasks = (locale) =>
@@ -255,18 +266,29 @@ export const loadTasks = (locale) =>
 /** Everything the screens need right after sign-in. */
 export async function loadWorkspace() {
   const settings = optional(api('/settings'), {});
-  const [list, values, foldersRes, tagsRes, schemasRes, dupRes, serverTasks, automations, agents] =
-    await Promise.all([
-      allDocuments(),
-      allValues(),
-      api('/folders'),
-      api('/tags'),
-      api('/extraction-schemas'),
-      optional(api('/duplicate-sets?limit=100'), { items: [] }),
-      settings.then((x) => loadTasks(x.locale)),
-      optional(api('/automations'), { items: [], references: null }),
-      optional(api('/agents'), []),
-    ]);
+  const [
+    list,
+    values,
+    foldersRes,
+    tagsRes,
+    schemasRes,
+    dupRes,
+    serverTasks,
+    automations,
+    agents,
+    mayDo,
+  ] = await Promise.all([
+    allowed(allDocuments(), []),
+    allowed(allValues(), new Map()),
+    allowed(api('/folders'), {}),
+    allowed(api('/tags'), {}),
+    allowed(api('/extraction-schemas'), {}),
+    optional(api('/duplicate-sets?limit=100'), { items: [] }),
+    settings.then((x) => loadTasks(x.locale)),
+    optional(api('/automations'), { items: [], references: null }),
+    optional(api('/agents'), []),
+    rights(),
+  ]);
   const tags = tagsRes.items ?? [];
   const tagsById = new Map(tags.map((t) => [t.id, t]));
   const schemas = (schemasRes.items ?? []).map((s) => mapSchema(s, tagsById));
@@ -281,6 +303,7 @@ export async function loadWorkspace() {
     docs,
     schemas,
     folders: foldersRes.items ?? [],
+    rights: mayDo,
     tags,
     serverTasks,
     automations,

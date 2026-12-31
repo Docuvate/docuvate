@@ -16,11 +16,13 @@ async function update() {
   const setDocumentsView = vi.fn();
   const setListPreferences = vi.fn();
   const setSetupSeen = vi.fn();
+  const setThemePreference = vi.fn();
   const prefs = createUserPreferencesRepositoryStub({
     upsert,
     setDocumentsView,
     setListPreferences,
     setSetupSeen,
+    setThemePreference,
   });
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -34,6 +36,7 @@ async function update() {
     setDocumentsView,
     setListPreferences,
     setSetupSeen,
+    setThemePreference,
     useCase: moduleRef.get(UpdateUserSettingsUseCase),
   };
 }
@@ -50,7 +53,7 @@ describe('last view on the documents', () => {
       ),
     });
     const { row } = await new GetUserSettingsUseCase(prefs).execute('team', 'person');
-    expect(row).toMatchObject({ themePreference: 'dark', documentsView: 'folders' });
+    expect(row).toMatchObject({ themePreference: 'light', documentsView: 'folders' });
   });
 
   it('is saved for the person and leaves the settings of the workspace alone', async () => {
@@ -65,11 +68,16 @@ describe('last view on the documents', () => {
 
   it('is not touched when another setting changes', async () => {
     const { upsert, setDocumentsView, useCase } = await update();
-    await useCase.execute('team', 'person', {
-      themePreference: 'dark',
-    });
-    expect(upsert).toHaveBeenCalledWith('team', { themePreference: 'dark' });
+    await useCase.execute('team', 'person', { advancedFeaturesEnabled: false });
+    expect(upsert).toHaveBeenCalledWith('team', { advancedFeaturesEnabled: false });
     expect(setDocumentsView).not.toHaveBeenCalled();
+  });
+
+  it('keeps the appearance for the person: one member must not change it for all', async () => {
+    const { upsert, setThemePreference, useCase } = await update();
+    await useCase.execute('team', 'person', { themePreference: 'dark' });
+    expect(setThemePreference).toHaveBeenCalledWith('person', 'dark');
+    expect(upsert).not.toHaveBeenCalled();
   });
 
   it('keeps the set-up for the person, also when it is to show again', async () => {

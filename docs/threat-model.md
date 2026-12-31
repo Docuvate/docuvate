@@ -1,19 +1,19 @@
 # Threat model
 
 Status: reviewed against the code on 2026-12-17; gaps G1, G2, G4, G5, G7, G8, G9 and G11 closed the same day. This is a living document. Every
-claim in the "Controls" and "Threats" sections points to the code or deployment that implements it;
+claim in the "Controls" and "Threats" sections points to the code that implements it;
 anything that could not be verified is marked **unverified**. Findings that are still open are listed in
 [Known gaps](#known-gaps) and are also the honest answer to "what is not protected yet".
 
-Report vulnerabilities as described in [SECURITY.md](../SECURITY.md). The operator-facing summary is
-[docuvate.de/vertrauen](https://docuvate.de/vertrauen).
+It covers the Community Edition as you host it yourself.
+
+Report vulnerabilities as described in [SECURITY.md](../SECURITY.md).
 
 ## 1. Scope
 
 In scope: the API (`apps/api`), the web app (`apps/web-next`), the Python worker (`apps/worker`), the SFTP
 scanner ingest (`apps/sftp-ingest`), the marketplace, connectors, the MCP endpoint and personal access
-tokens, and the Kubernetes deployment used for the hosted closed beta (`tafaust/homelab`, namespace
-`docuvate-ee`).
+tokens, and the deployment files in this repository (`docker-compose.yml`, `deploy/`).
 
 Out of scope: the security of the host, the cluster, the registrar and DNS, the operator's workstation, and
 third-party services a user connects (Gmail, Outlook, a Paperless-ngx instance). Docuvate protects the
@@ -23,7 +23,7 @@ credentials it stores for them, not the services themselves.
 
 ```mermaid
 flowchart LR
-  U["Browser / user"] -->|HTTPS, session cookie| T[Ingress / Traefik]
+  U["Browser / user"] -->|HTTPS, session cookie| T[Reverse proxy / ingress]
   S[Scanner] -->|SFTP :2222| F["sftp-ingest"]
   C[API client / MCP] -->|HTTPS, bearer token| T
   T --> W["web: static app"]
@@ -38,30 +38,30 @@ flowchart LR
 
 Trust boundaries, in the order an attacker meets them:
 
-1. **Internet to ingress.** Everything unauthenticated: login, sign-up, invitation accept, waitlist form,
-   `/health`, `/v1/client-errors`, OAuth callbacks.
+1. **Internet to ingress.** Everything unauthenticated: login, sign-up, invitation accept, public
+   forms, `/health`, `/v1/client-errors`, OAuth callbacks.
 2. **Authenticated user to API.** Cookie session, personal access token (PAT), or service API key. The
-   user's scope (their own account, or a workspace in the hosted edition) decides which rows are visible.
+   user's scope (their own account, or one an extension sets) decides which rows are visible.
 3. **API to worker.** The worker parses untrusted documents; it trusts the API via a shared secret.
 4. **API to the outside.** User-supplied URLs and credentials (IMAP, OAuth, Paperless) make the API fetch
    from the network on a user's behalf.
 5. **Scanner to SFTP ingest to API.** A separate protocol with its own accounts.
-6. **Tenant to tenant** (hosted edition). Users of one workspace must never see another's documents.
+6. **User to user.** People on the same instance must never see each other's documents.
 7. **Operator plane.** Secrets, backups, monitoring, error reporting.
 
 ## 3. Assets
 
-| Asset                                                         | Why it matters                                   | Where it lives                                            |
-| ------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
-| Document files and extracted text, tables, values             | Personal and business data (invoices, contracts) | Object storage, PostgreSQL                                |
-| Published structured data and its evidence                    | Feeds decisions and exports                      | PostgreSQL (immutable revisions)                          |
-| Embeddings and ML feedback                                    | Derived from documents, can leak content         | PostgreSQL                                                |
-| Connector credentials (IMAP, OAuth tokens, Paperless token)   | Access to the user's mailbox and archives        | PostgreSQL, AES-256-GCM                                   |
-| OIDC client secrets                                           | Instance login                                   | PostgreSQL, AES-256-GCM                                   |
-| Session cookies, PATs, 2FA secrets, passkeys                  | Account takeover                                 | better-auth tables, PATs stored as SHA-256                |
-| Service secrets (`BETTER_AUTH_SECRET`, worker, key, DB, SMTP) | Compromise of everything above                   | Environment, Infisical in the hosted setup                |
-| Availability on 2-4 vCPU                                      | One heavy request can starve the instance        | Whole deployment                                          |
-| Backups                                                       | A full copy of the data                          | `docuvate-backup` volume (not encrypted, no offsite copy) |
+| Asset                                                         | Why it matters                                   | Where it lives                             |
+| ------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------ |
+| Document files and extracted text, tables, values             | Personal and business data (invoices, contracts) | Object storage, PostgreSQL                 |
+| Published structured data and its evidence                    | Feeds decisions and exports                      | PostgreSQL (immutable revisions)           |
+| Embeddings and ML feedback                                    | Derived from documents, can leak content         | PostgreSQL                                 |
+| Connector credentials (IMAP, OAuth tokens, Paperless token)   | Access to the user's mailbox and archives        | PostgreSQL, AES-256-GCM                    |
+| OIDC client secrets                                           | Instance login                                   | PostgreSQL, AES-256-GCM                    |
+| Session cookies, PATs, 2FA secrets, passkeys                  | Account takeover                                 | better-auth tables, PATs stored as SHA-256 |
+| Service secrets (`BETTER_AUTH_SECRET`, worker, key, DB, SMTP) | Compromise of everything above                   | Environment or your secret store           |
+| Availability on 2-4 vCPU                                      | One heavy request can starve the instance        | Whole deployment                           |
+| Backups                                                       | A full copy of the data                          | Wherever you store them (see section 7)    |
 
 ## 4. Adversaries
 
@@ -85,25 +85,30 @@ Each row names where to look.
 ### Identity and sessions
 
 - **Registration is closed by default.** After the first user, accounts need an invitation unless
-  `DV_ALLOW_SIGNUP=true`; with `DOCUVATE_CLOSED_BETA=true` that flag is ignored and the first admin must use
-  `DOCUVATE_BOOTSTRAP_ADMIN_EMAIL` (`modules/auth/infrastructure/signup-policy.ts`, enforced in the
+  `DV_ALLOW_SIGNUP=true`. With `DOCUVATE_BOOTSTRAP_ADMIN_EMAIL` set, only that address can create the first
+  account, which becomes the administrator (`modules/auth/infrastructure/signup-policy.ts`, enforced in the
   better-auth user-create hook).
 - **better-auth** provides password login, TOTP two-factor, passkeys and optional OIDC
   (`shared/infrastructure/auth/better-auth-runtime.ts`). Installation-level password policy is enforced by
   middleware (`better-auth-password-policy.middleware.ts`).
+- **Second step.** A passkey or TOTP is voluntary. Once an account has one, the password alone no longer signs in
+  (`sign-in-protection.ts`). With `DOCUVATE_REQUIRE_SECOND_FACTOR=true` browser sessions of accounts that have
+  neither get 403 until one is set up (`auth.guard.ts`). Adding or
+  removing a passkey needs a password confirmation, valid once and for five minutes. Recovery codes are stored
+  as keyed hashes, work once and are written to the audit log; one code signs in on its own, so whoever holds
+  the list holds the account.
 - **Secret guards.** In production the API refuses to start with a short, default or placeholder
   `BETTER_AUTH_SECRET` (`better-auth-secret.ts`), `WORKER_SECRET` or `DOCUVATE_CONNECTOR_SECRETS_KEY`
   (`crypto/runtime-secrets.ts`). The worker compares its secret in constant time.
 - **Brute force.** better-auth's built-in limiter is on in production by default and covers `/sign-in`,
-  `/sign-up`, `/change-password`, `/change-email` (rule in its `rate-limiter`; Docuvate does not override it).
+  `/sign-up`, `/change-password` (rule in its `rate-limiter`; Docuvate does not override it).
   Its storage is in-memory, so the limit is per API replica. Invitation accept
   (`InvitationAcceptRateLimitGuard`), SFTP authentication (`SftpAuthenticateRateLimiter`) and
   `POST /v1/client-errors` (10 per minute per IP, 300 per minute globally) have their own limiters.
 - **Request budget.** Every API request counts against a per-client budget shared across replicas in
   Valkey (default 1800 per minute; document uploads 120 per minute; `http/rate-limit.ts`), answering 429
   with `Retry-After`. It fails open when Valkey is unreachable. The client address comes from
-  `X-Forwarded-For` only when `DOCUVATE_TRUST_PROXY` says how many proxies to trust. The hosted ingress
-  adds its own per-IP limits (Traefik: 50 per second overall, 10 per minute for sign-in and password reset).
+  `X-Forwarded-For` only when `DOCUVATE_TRUST_PROXY` says how many proxies to trust.
 - **Audit log.** Every change through an administrator route, every denied attempt on one, access-token
   creation and revocation, and every sign-in is written to the append-only `audit_events` table (a
   trigger rejects updates and deletes; only the retention job, default 400 days, may delete). Rows hold
@@ -111,7 +116,8 @@ Each row names where to look.
   administrators can read it.
 - **Administrator routes.** All of them carry `AdminGuard`, which also refuses access tokens; a contract
   test (`admin-route-allowlist.spec.ts`) fails when a route under `/admin` lacks the guard or the list of
-  guarded routes changes without review.
+  guarded routes changes without review. With `DOCUVATE_ADMIN_ORIGIN` these rights hold only at a separate
+  address (`docs/extensions.md`), so a session at the address of the app cannot administer anything.
 - **Cookie attributes.** Not overridden in code, so better-auth's defaults apply (HttpOnly, SameSite=Lax,
   Secure when `BETTER_AUTH_URL` is https). **Unverified in the browser**: the live attributes should be
   checked once with the developer tools.
@@ -147,7 +153,7 @@ Each row names where to look.
 - Upload limit 25 MiB (`@fastify/multipart`), 20 MiB for MCP uploads, 25 MiB default for mail and SFTP
   ingest. Types are decided by content sniffing plus file name, not by the declared MIME
   (`shared/domain/upload-mime-resolve.ts`, `validateScanFile`).
-- CORS answers only the configured web origin, with credentials. Public forms (waitlist) may be posted
+- CORS answers only the configured web origin, with credentials. Public forms may be posted
   from a listed set of origins without credentials (`public-form-cors.ts`).
 - OAuth connector callbacks carry a signed `state`; CSRF protection there relies on it, not on the cookie.
 
@@ -157,10 +163,8 @@ Each row names where to look.
   addresses always, and private, loopback and CGNAT ranges whenever `DOCUVATE_MULTI_TENANT` is set or
   `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS` is false. The Paperless adapter also rejects embedded credentials,
   query strings, non-http schemes, more than 3 redirects and oversized downloads.
-- The hosted deployment sets `DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS=false` and adds a Kubernetes egress policy
-  for the API that allows only public addresses on ports 443, 465 and 587
-  (`ce/base/kustomization.yaml`, `docuvate-api-external-egress`), so the application check has a second
-  layer.
+- An egress policy in your network that allows the API only public addresses adds a second layer to the
+  application check.
 
 ### Secrets at rest
 
@@ -169,25 +173,20 @@ Each row names where to look.
   per-purpose salt (`crypto/secret-box.ts`). Each value carries a key id, so the key can be rotated:
   the old key moves to `DOCUVATE_CONNECTOR_SECRETS_KEY_PREVIOUS`, `secrets:reseal` re-encrypts, then the
   old key is dropped. OAuth `state` is signed with the same key and accepted with the previous one.
-- Secrets are never committed: the homelab repository is scanned with gitleaks and values come from
-  Infisical; the secret-init job generates random service secrets.
+- Secrets are never committed; `scripts/quickstart.sh` generates random service secrets.
 - Error reporting (`SENTRY_DSN`, optional) strips request bodies, query strings, user and local variables
   before sending (`error-reporting.ts`, worker `observability.py`).
 
 ### Deployment
 
-- Default-deny NetworkPolicies in `docuvate-ee`; the web pod accepts traffic from the public ingress only;
-  the metrics port (9464) accepts only the `monitoring` namespace; the worker has no ingress.
-- Live response headers on `app.docuvate.de` (checked 2026-12-17): HSTS, `X-Content-Type-Options: nosniff`,
-  `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`.
+- The NetworkPolicies for Kubernetes (`deploy/kustomize/base`) deny incoming traffic by default; only the API
+  reaches the worker.
 - **Content-Security-Policy** from the web image's nginx (`apps/web-next/nginx-security-headers.conf`), so
   every deployment gets it: scripts, styles, fonts and connections only from the app's own origin
   (`'unsafe-inline'` for styles only), no plugins, no framing. Fonts are self-hosted (no request to Google),
   inline scripts moved to files, and pdf.js runs with `isEvalSupported: false`.
   Checked headless with the real nginx config: no violations on sign-in and a rendered PDF.
 - Request logs contain method, path, host and client address; no query strings (`http/request-log.ts`).
-- Backups run nightly and a weekly job restores the newest dump into a throwaway database and checks
-  tables, migrations, users and that every document's file exists (`docuvate-restore-test`).
 
 ## 6. Threats
 
@@ -196,14 +195,14 @@ gap), **Open** (see [Known gaps](#known-gaps)).
 
 ### Internet to ingress
 
-| ID  | Threat                                            | Mitigation                                                                                    | Status    |
-| --- | ------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------- |
-| T1  | Credential stuffing, password guessing            | better-auth limiter, request budget in Valkey, ingress limits, password policy, 2FA, passkeys | Mitigated |
-| T2  | Self-registration by strangers                    | Invite-only, closed-beta bootstrap address                                                    | Mitigated |
-| T3  | Flooding public endpoints                         | Request budget per client (uploads separately), body and upload limits                        | Mitigated |
-| T4  | XSS leading to API calls with the victim's cookie | React escaping, SameSite cookie, HttpOnly session, strict CSP                                 | Mitigated |
-| T5  | Clickjacking, MIME sniffing                       | `X-Frame-Options: DENY`, `nosniff` at the ingress                                             | Mitigated |
-| T6  | Information leak via errors and logs              | RFC 7807 errors without stack traces; Sentry scrub; logs without query strings                | Mitigated |
+| ID  | Threat                                            | Mitigation                                                                     | Status    |
+| --- | ------------------------------------------------- | ------------------------------------------------------------------------------ | --------- |
+| T1  | Credential stuffing, password guessing            | better-auth limiter, request budget in Valkey, password policy, 2FA, passkeys  | Mitigated |
+| T2  | Self-registration by strangers                    | Invite-only after the first account, bootstrap address for the first one       | Mitigated |
+| T3  | Flooding public endpoints                         | Request budget per client (uploads separately), body and upload limits         | Mitigated |
+| T4  | XSS leading to API calls with the victim's cookie | React escaping, SameSite cookie, HttpOnly session, strict CSP                  | Mitigated |
+| T5  | Clickjacking, MIME sniffing                       | `frame-ancestors 'none'` and `nosniff` from the web image                      | Mitigated |
+| T6  | Information leak via errors and logs              | RFC 7807 errors without stack traces; Sentry scrub; logs without query strings | Mitigated |
 
 ### Authenticated user to API
 
@@ -226,29 +225,29 @@ gap), **Open** (see [Known gaps](#known-gaps)).
 
 ### API to the outside (connectors)
 
-| ID  | Threat                                                         | Mitigation                                                               | Status                                                                                               |
-| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| T16 | SSRF to cluster services, metadata, localhost                  | DNS-resolving guard, redirect cap, hosted egress policy                  | Mitigated in hosted; **self-hosted single-user installs deliberately allow private networks** (flag) |
-| T17 | DNS rebinding between check and connect                        | Guard resolves and checks; egress policy blocks private ranges in hosted | Partial (resolution and connection are separate calls in the adapters, **unverified**)               |
-| T18 | Theft of stored mailbox or OAuth credentials from the database | AES-256-GCM, key outside the database, refused defaults, rotation        | Mitigated                                                                                            |
-| T19 | Oversized or hostile attachments from a mailbox                | Size limit and type check before ingest                                  | Mitigated                                                                                            |
+| ID  | Threat                                                         | Mitigation                                                        | Status                                                                                                                     |
+| --- | -------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| T16 | SSRF to cluster services, metadata, localhost                  | DNS-resolving guard, redirect cap                                 | Mitigated for metadata and link-local; **private networks are allowed by default** (`DV_CONNECTOR_ALLOW_PRIVATE_NETWORKS`) |
+| T17 | DNS rebinding between check and connect                        | Guard resolves and checks                                         | Partial (resolution and connection are separate calls in the adapters, **unverified**)                                     |
+| T18 | Theft of stored mailbox or OAuth credentials from the database | AES-256-GCM, key outside the database, refused defaults, rotation | Mitigated                                                                                                                  |
+| T19 | Oversized or hostile attachments from a mailbox                | Size limit and type check before ingest                           | Mitigated                                                                                                                  |
 
 ### SFTP scanner ingest
 
-| ID  | Threat                                             | Mitigation                                                                                       | Status                                                                |
-| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| T20 | Guessing scanner credentials                       | Per-account credentials, rate limiter keyed by client address and user, audit table              | Mitigated                                                             |
-| T21 | Scanner of tenant A writing into tenant B          | Account maps to exactly one user and scope; the ingest service uses a service key                | Mitigated (**unverified** end to end for multi-tenant, see E2E tests) |
-| T22 | Public exposure of port 2222 widens attack surface | Not exposed in the hosted beta; scan-to-email through the IMAP connector is the recommended path | Decision pending                                                      |
+| ID  | Threat                                             | Mitigation                                                                               | Status                                                                |
+| --- | -------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| T20 | Guessing scanner credentials                       | Per-account credentials, rate limiter keyed by client address and user, audit table      | Mitigated                                                             |
+| T21 | Scanner of tenant A writing into tenant B          | Account maps to exactly one user and scope; the ingest service uses a service key        | Mitigated (**unverified** end to end for multi-tenant, see E2E tests) |
+| T22 | Public exposure of port 2222 widens attack surface | Limits per address and account; scan-to-email through the IMAP connector avoids the port | Your decision                                                         |
 
 ### Operator plane
 
-| ID  | Threat                                           | Mitigation                                                                    | Status                                      |
-| --- | ------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------- |
-| T23 | Backup theft or loss                             | Backups stay on the cluster volume; restore tested weekly                     | Open: not encrypted, no offsite copy (G6)   |
-| T24 | Secrets in git or logs                           | gitleaks, Infisical, scrubbing in error reports                               | Mitigated                                   |
-| T25 | Metrics or admin UIs reachable from the internet | Metrics on a separate port behind a NetworkPolicy; admin UIs behind Authentik | Mitigated                                   |
-| T26 | Silent outage or data corruption                 | External status check, vmalert rules, weekly restore test                     | Mitigated (alert delivery needs `NTFY_URL`) |
+| ID  | Threat                              | Mitigation                                                    | Status                                       |
+| --- | ----------------------------------- | ------------------------------------------------------------- | -------------------------------------------- |
+| T23 | Backup theft or loss                | None in the application                                       | Yours to cover (section 7)                   |
+| T24 | Secrets in git or logs              | Secrets come from the environment, scrubbing in error reports | Mitigated                                    |
+| T25 | Metrics reachable from the internet | Metrics on a separate port                                    | Yours to cover (section 7)                   |
+| T26 | Silent outage or data corruption    | `/health` and metrics to watch                                | Yours to cover: monitoring and restore tests |
 
 ## Known gaps
 
@@ -259,7 +258,6 @@ IDs are referenced above.
 | ID  | Gap                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Risk                                                                     | Plan                                                                                                                                                                                                                                                  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | G3  | Core tables (`documents`, tags, folders and similar) are isolated by application filters only. Five derived tables (`document_embeddings`, `document_text_chunks`, `embedding_density_*`, `document_tag_suggestions`, `document_duplicate_candidates`) have RLS enabled but not forced, so the owner role bypasses it. Forcing it today would silently empty search, tag suggestions, duplicates and the review queue: about a dozen repositories query these tables without `withTenantPgClient`, and background jobs read across tenants on purpose. | Medium (defence in depth; one missed filter becomes a cross-tenant leak) | Set `app.tenant_id` for every request-scoped connection (request context), move the cross-tenant jobs to an explicit role, then `FORCE` the five tables and add `documents`. Until then the ABAC matrix and per-module isolation tests are the guard. |
-| G6  | Backups are unencrypted and live on the same cluster; there is no offsite copy. The trust page says so.                                                                                                                                                                                                                                                                                                                                                                                                                                                | Medium                                                                   | Encrypted offsite copy (restic to a storage box), planned.                                                                                                                                                                                            |
 | G10 | Cookie attributes and DNS-rebinding behaviour of the connector adapters are assumed, not tested.                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Low-Medium                                                               | One browser check of the cookies; a unit test that the connection uses the address that was checked.                                                                                                                                                  |
 
 ### Closed on 2026-12-17
@@ -300,7 +298,6 @@ The defaults are tuned for a single trusted user on a private network. Before ex
 | SSRF guard                    | `connector-network-guard.spec.ts`, `paperless-url-security.spec.ts`                                                                                            |
 | Secrets and auth guards       | `oidc-client-secret.codec.spec.ts`, `better-auth-secret.spec.ts`, `auth.guard.spec.ts`, `admin.guard.spec.ts` (no spec yet for the connector credential codec) |
 | Heartbeat, metrics, scrubbing | `metrics.spec.ts`, `test_observability.py`                                                                                                                     |
-| Restore                       | `docuvate-restore-test` CronJob, last manual run OK on 2026-12-17                                                                                              |
 
 Review this document when you add an endpoint that accepts a URL or a file, a new credential type, a new
 tenant-scoped table, a new service-to-service call, or a public route. A change that closes a gap should

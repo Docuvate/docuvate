@@ -14,6 +14,7 @@ import type {
   DuplicateDetectionMode,
   DuplicateFeatureVector,
   EInvoiceDto,
+  EInvoiceValidationDto,
   ExtractedField,
   ExtractionBlock,
   ExtractionResult,
@@ -125,6 +126,11 @@ export interface DocumentRepository {
     }[]
   ): Promise<void>;
   findEInvoiceForUser(id: string, userId: string): Promise<EInvoiceDto | null>;
+  saveEInvoiceValidation(
+    id: string,
+    userId: string,
+    validation: EInvoiceValidationDto
+  ): Promise<void>;
   findLayoutIrForUser(id: string, userId: string): Promise<Record<string, unknown> | null>;
   updateForUser(id: string, userId: string, patch: DocumentUpdatePatch): Promise<DocumentEntity>;
   deleteForUser(id: string, userId: string): Promise<DocumentEntity>;
@@ -239,6 +245,12 @@ export interface TaxonomyRepository {
 }
 
 /** S3-compatible object storage (MinIO today; SeaweedFS or other backends via adapter). */
+/** Applies the official rules to a stored file. */
+export interface EInvoiceValidationPort {
+  /** Null when the file holds no e-invoice. */
+  validate(content: Buffer, mimeType: string): Promise<EInvoiceValidationDto | null>;
+}
+
 export interface ObjectStorage {
   putObject(key: string, data: Buffer, mimeType: string): Promise<void>;
   getObject(key: string): Promise<Buffer>;
@@ -338,6 +350,7 @@ export interface UserPreferencesRepository {
   setDocumentsView(userId: string, view: DocumentsView): Promise<void>;
   /** Only the given ones change. */
   setListPreferences(userId: string, patch: Partial<ListPreferences>): Promise<void>;
+  setThemePreference(userId: string, theme: 'light' | 'dark' | 'system'): Promise<void>;
   setSetupSeen(userId: string, seen: boolean): Promise<void>;
   recordArenaRating(input: {
     userId: string;
@@ -1062,6 +1075,7 @@ export const DOCUMENT_REPOSITORY = Symbol('DOCUMENT_REPOSITORY');
 export const TAXONOMY_REPOSITORY = Symbol('TAXONOMY_REPOSITORY');
 export const OBJECT_STORAGE = Symbol('OBJECT_STORAGE');
 export const EXTRACTION_PORT = Symbol('EXTRACTION_PORT');
+export const E_INVOICE_VALIDATION_PORT = Symbol('E_INVOICE_VALIDATION_PORT');
 export const EMBEDDING_PORT = Symbol('EMBEDDING_PORT');
 export const LABEL_EMBEDDING_REPOSITORY = Symbol('LABEL_EMBEDDING_REPOSITORY');
 export const SEARCH_PORT = Symbol('SEARCH_PORT');

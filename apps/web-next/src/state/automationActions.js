@@ -18,6 +18,7 @@ export function automationActions({
     await refreshAutomations();
   };
   return {
+    refreshTasks: () => refreshTasks(),
     async createAutomation(body) {
       let id = null;
       await guard(async () => {
@@ -51,9 +52,9 @@ export function automationActions({
         );
       });
     },
-    async answerTask(task, index) {
+    async answerTask(task, index, note) {
       return guard(async () => {
-        await Api.answerTask(task.id, index);
+        await Api.answerTask(task.id, index, note);
         await Promise.all([refreshTasks(), refreshAutomations()]);
         // The document may just have been deleted by this answer.
         if (task.documentId) await reload(task.documentId).catch(() => {});

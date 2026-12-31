@@ -6,7 +6,7 @@ import { isPublicFormPath, parsePublicFormOrigins } from './public-form-cors.js'
 
 describe('public form CORS', () => {
   it('matches only /v1/public/ routes', () => {
-    expect(isPublicFormPath('/v1/public/waitlist')).toBe(true);
+    expect(isPublicFormPath('/v1/public/form')).toBe(true);
     expect(isPublicFormPath('/v1/documents')).toBe(false);
     expect(isPublicFormPath('/v1/publication')).toBe(false);
     expect(isPublicFormPath(undefined)).toBe(false);

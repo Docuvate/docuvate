@@ -1448,6 +1448,8 @@ export interface AdminUserDto {
 export interface AcceptUserInvitationRequest {
   token: string;
   password: string;
+  /** Required where the installation has terms or a privacy policy. */
+  acceptTerms?: boolean;
 }
 
 export interface AdminUserListResponse {

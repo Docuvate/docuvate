@@ -65,7 +65,7 @@ test('screens use the components instead of building them again', () => {
     .flatMap(([file, js]) =>
       [
         ...js.matchAll(
-          /<button[^>]*?class=["$]\{?['"`]?(?:btn|icon)\b|<span\s+class=(?:"|\$\{')badge\b|<\w+\s+class="seg\b|class="(?:note|tagc|fchip|tabs|toast|search|bar|dropz|reason)[ "]|role="switch"|type="date"|<select\b/g
+          /<button[^>]*?class=["$]\{?['"`]?(?:btn|icon)\b|<span\s+class=(?:"|\$\{')badge\b|<\w+\s+class="seg\b|class="(?:note|tagc|fchip|tabs|toast|search|bar|dropz|reason)[ "]|class="box schc|role="switch"|type="date"|<select\b/g
         ),
       ].map((m) => `${file}: ${m[0].replace(/\s+/g, ' ')}`)
     );

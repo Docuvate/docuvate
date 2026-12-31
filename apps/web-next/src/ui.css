@@ -1913,9 +1913,6 @@ td.r,
   padding: var(--dv-space-xs) 0;
   color: var(--dv-color-text-muted);
 }
-:where(.ui) button.schc:hover {
-  border-color: var(--dv-color-accent-fill);
-}
 .ic {
   width: 36px;
   height: var(--dv-control-height-md);
@@ -2188,6 +2185,9 @@ td.r,
   margin: var(--dv-space-xs) 0;
   overflow-wrap: anywhere;
 }
+.qa-r .kv {
+  margin-top: var(--dv-space-sm);
+}
 .qa-r .btn {
   min-height: var(--dv-control-height);
 }
@@ -2201,6 +2201,62 @@ td.r,
 }
 .qa-f span {
   margin-left: auto;
+}
+.sort {
+  height: 100%;
+}
+.sort.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.sort-l {
+  overflow: auto;
+  padding: var(--dv-space-lg) var(--dv-space-lg) 0;
+}
+.sort-l h1 {
+  font-size: var(--dv-font-size-lg);
+}
+.sort-l section {
+  margin-top: var(--dv-space-lg);
+}
+.sort-l h2 {
+  font-size: var(--dv-font-size-md);
+}
+.sort-l ul {
+  margin: var(--dv-space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sort-l li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 260px);
+  align-items: center;
+  gap: var(--dv-space-sm);
+  padding: var(--dv-space-xs);
+  border-bottom: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
+}
+.sort-l li[aria-current] {
+  background: var(--dv-color-accent-soft);
+}
+.sort-l li > input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--dv-color-accent-fill);
+}
+.sort-l li > .lnk {
+  min-height: var(--dv-control-height);
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sort-f {
+  position: sticky;
+  bottom: 0;
+  margin-top: var(--dv-space-lg);
+  padding-block: var(--dv-space-sm);
+  background: var(--dv-color-bg);
 }
 .two {
   display: grid;
@@ -2687,6 +2743,15 @@ body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
   .qa-l button {
     max-width: 200px;
   }
+  .sort-l {
+    padding: var(--dv-space-md) var(--dv-space-md) 0;
+  }
+  .sort-l li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sort-l li > :last-child {
+    grid-column: 2;
+  }
   .qa-r {
     border-left: 0;
     order: 1;
@@ -2895,16 +2960,53 @@ body:has(.veil, .pop) :is(.tour, .tour-b, .corner .msg) {
   padding: var(--dv-space-md);
   text-align: left;
   color: var(--dv-color-text);
+  position: relative;
 }
-button.schc:hover {
+.schc.go:hover {
   border-color: var(--dv-color-accent-fill);
+}
+/* The name opens the card, its click area covers it; other links and buttons stay above. */
+.schc-go {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.schc-go::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--dv-radius-surface);
+}
+.schc-go:focus-visible {
+  outline: none;
+}
+.schc-go:focus-visible::after {
+  outline: var(--dv-focus-ring-width) solid var(--dv-color-focus);
+  outline-offset: var(--dv-focus-ring-offset);
+}
+.schc .tc-n .tagc {
+  max-width: 100%;
+  white-space: normal;
+}
+.schc .tc-n small > .badge {
+  margin-top: var(--dv-space-xs);
+}
+.schc a:not(.schc-go),
+.schc .icon,
+.schc .btn {
+  position: relative;
+  z-index: 1;
 }
 .schc > span:not(.tc-h):not(.chips),
 .schc p {
   color: var(--dv-color-text-muted);
   flex: 1;
 }
-.schc .tc-h a,
 .tc-n {
   flex: 1;
   min-width: 0;
@@ -2918,9 +3020,6 @@ button.schc:hover {
 }
 .schc .tc-n {
   hyphens: auto;
-}
-.schc .tc-h a:hover b {
-  text-decoration: underline;
 }
 .schc .tc-h b,
 .schc .tc-h small {

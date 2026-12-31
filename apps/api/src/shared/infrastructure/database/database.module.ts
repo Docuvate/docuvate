@@ -37,6 +37,7 @@ import {
 import { UuidIdGenerator } from '../ids/uuid-id-generator.js';
 import { MinioObjectStorage } from '../storage/minio-object.storage.js';
 import { SystemClock } from '../time/system-clock.js';
+import { SessionPool } from './request-database-session.js';
 import { PG_POOL } from './tokens.js';
 import {
   buildTypeOrmOptions,
@@ -50,6 +51,7 @@ const typeOrmRootImports =
     : [
         TypeOrmModule.forRoot({
           ...buildTypeOrmOptions(),
+          driver: { ...pg, Pool: SessionPool },
           autoLoadEntities: false,
         }),
       ];
@@ -63,7 +65,7 @@ const typeOrmRootImports =
       useFactory: () => {
         const url = process.env['DATABASE_URL'];
         if (!url) throw new Error('DATABASE_URL is required');
-        return new pg.Pool({ connectionString: url });
+        return new SessionPool({ connectionString: url });
       },
     },
     { provide: CLOCK, useClass: SystemClock },

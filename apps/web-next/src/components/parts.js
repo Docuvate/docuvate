@@ -73,6 +73,25 @@ export const Filter = ({ items, value, set, label }) =>
 export const FromMarket = () =>
   html`<${Badge} title="Aus dem Marktplatz übernommen">Marktplatz</${Badge}>`;
 
+/**
+ * An entry of a card grid (`tgrid`). With `href` or `onClick` the whole card opens it and reacts to the
+ * pointer; other links and buttons on the card keep working. `side` stands next to the name.
+ */
+export const Card = ({ icon, title, sub, side, href, onClick, children }) =>
+  html`<div class=${'box schc' + (href || onClick ? ' go' : '')}>
+    <span class="tc-h"
+      >${icon ? html`<span class="ic"><${Icon} n=${icon} s=${18} /></span>` : null}<span class="tc-n"
+        >${
+          href
+            ? html`<a class="schc-go" href=${href}>${title}</a>`
+            : onClick
+              ? html`<button type="button" class="schc-go" onClick=${onClick}>${title}</button>`
+              : title
+        }${sub ? html`<small>${sub}</small>` : null}</span
+      >${side}</span
+    >${children}
+  </div>`;
+
 /** Above a list that shows as cards or as rows: search, filters as `children`, the view on the right. */
 export const ListBar = ({
   label,

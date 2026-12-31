@@ -5,7 +5,7 @@ import { Seg } from '../components/kit.js';
 import { BASE, html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
-import { isBusy, isRead } from '../state/model.js';
+import { isBusy, isRead, mayEdit } from '../state/model.js';
 
 export const DOCS_CRUMB = { t: 'Dokumente', href: BASE + 'documents' };
 
@@ -39,22 +39,36 @@ export const docIcon = (d) =>
   isBusy(d) ? 'loader' : d.state === 'failed' ? 'file-x' : 'file-text';
 
 export function docMenu(d, S, A, then) {
-  const open = S.open.some((t) => t.doc?.id === d.id && !['automation', 'agent'].includes(t.kind));
   return [
     { t: 'Öffnen', icon: 'file-text', run: () => nav('doc/' + d.id) },
-    isRead(d) &&
+    ...editItems(d, S, A, then),
+  ];
+}
+
+function editItems(d, S, A, then) {
+  const open = S.open.some(
+    (t) => t.doc?.id === d.id && !['automation', 'agent', 'extension'].includes(t.kind)
+  );
+  return [
+    mayEdit(S, d, 'documents.publish') &&
+      isRead(d) &&
       d.schema && {
         t: 'Veröffentlichen',
         icon: 'send',
         off: open ? 'Zuerst die Aufgaben erledigen' : '',
         run: () => A.publish(d.id),
       },
-    {
+    mayEdit(S, d) && {
       t: 'Neu lesen',
       icon: 'refresh-cw',
       off: isBusy(d) ? 'Wird gerade gelesen' : '',
       run: () => A.retry(d.id),
     },
-    { t: 'Löschen …', icon: 'trash-2', red: true, run: () => A.askDeleteDocs([d.id], then) },
+    mayEdit(S, d, 'documents.delete') && {
+      t: 'Löschen …',
+      icon: 'trash-2',
+      red: true,
+      run: () => A.askDeleteDocs([d.id], then),
+    },
   ];
 }

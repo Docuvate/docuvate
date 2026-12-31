@@ -39,6 +39,10 @@ export type AcceptLabelRecommendationResponseDto = {
 export type AcceptUserInvitationRequestDto = {
     token: string;
     password: string;
+    /**
+     * Required where the installation has terms or a privacy policy.
+     */
+    acceptTerms?: boolean;
 };
 
 export type ActivateExtractionSchemaVersionRequestDto = {
@@ -249,6 +253,10 @@ export type CreateAccessTokenRequestDto = {
      * Days until the token stops working; omit for no expiry.
      */
     expiresInDays?: number;
+    /**
+     * Moment the token stops working, instead of `expiresInDays`.
+     */
+    expiresAt?: string;
 };
 
 export type CreateAdminOidcProviderRequestDto = {
@@ -688,6 +696,34 @@ export type EInvoiceCashDiscountResponseDto = {
     basis: string;
 };
 
+export type EInvoiceCheckResponseDto = {
+    /**
+     * structured: has the data of a full invoice; incomplete: MINIMUM and BASIC WL have no lines; outdated: ZUGFeRD 1.0. The latter two are no e-invoices under German VAT law.
+     */
+    format: 'structured' | 'incomplete' | 'outdated';
+    findings: Array<EInvoiceFindingResponseDto>;
+};
+
+export type EInvoiceFindingResponseDto = {
+    code: 'missingSellerName' | 'missingSellerAddress' | 'missingSellerTaxId' | 'missingBuyerName' | 'missingBuyerAddress' | 'missingVatIds' | 'missingIssueDate' | 'missingLines' | 'missingLineName' | 'missingTaxes' | 'missingTaxRate' | 'missingExemptionReason' | 'missingDeliveryDate' | 'lineMismatch' | 'linesNetMismatch' | 'netMismatch' | 'taxBasisMismatch' | 'taxMismatch' | 'vatMismatch' | 'grossMismatch' | 'dueMismatch' | 'invalidIban';
+    /**
+     * error: missing or contradictory; hint: worth a look, but it can be right.
+     */
+    severity: 'error' | 'hint';
+    /**
+     * Number of the line, or VAT rate, the finding is about.
+     */
+    subject: string;
+    /**
+     * Amount the invoice states.
+     */
+    stated: string;
+    /**
+     * Amount the other amounts of the invoice add up to.
+     */
+    expected: string;
+};
+
 export type EInvoiceLineResponseDto = {
     id: string;
     name: string;
@@ -758,6 +794,10 @@ export type EInvoiceResponseDto = {
     notes: Array<string>;
     seller: EInvoicePartyResponseDto;
     buyer: EInvoicePartyResponseDto;
+    /**
+     * VAT id of the representative of a foreign seller.
+     */
+    taxRepresentativeVatId?: string;
     payee: string;
     payment: EInvoicePaymentResponseDto;
     lines: Array<EInvoiceLineResponseDto>;
@@ -768,6 +808,27 @@ export type EInvoiceResponseDto = {
      * Names of files embedded in the XML.
      */
     attachments: Array<string>;
+    /**
+     * Official XML schema and Schematron rules, applied when the invoice was read.
+     */
+    validation?: EInvoiceValidationResponseDto;
+    /**
+     * Required details, sums and IBAN, checked on read; in addition to the official rules.
+     */
+    check: EInvoiceCheckResponseDto;
+};
+
+export type EInvoiceRuleFindingResponseDto = {
+    /**
+     * Rule id, or XSD for the XML schema.
+     */
+    rule: string;
+    severity: 'error' | 'warning';
+    /**
+     * Wording of the publisher of the rule.
+     */
+    message: string;
+    location: string;
 };
 
 export type EInvoiceTaxResponseDto = {
@@ -786,6 +847,21 @@ export type EInvoiceTotalsResponseDto = {
     prepaid: string;
     rounding: string;
     due: string;
+};
+
+export type EInvoiceValidationResponseDto = {
+    status: 'valid' | 'invalid' | 'notChecked';
+    reason: 'outdatedFormat' | 'unsupportedProfile' | 'tooLarge' | 'failed';
+    /**
+     * Applied rule sets with their versions.
+     */
+    ruleSets: Array<string>;
+    errors: number;
+    warnings: number;
+    /**
+     * The first findings only; the counts are complete.
+     */
+    findings: Array<EInvoiceRuleFindingResponseDto>;
 };
 
 export type EncoderReindexProgressDto = {
@@ -1354,7 +1430,7 @@ export type SavedDocumentViewDtoClass = {
     listScope: 'all' | 'folder';
     folderId?: string;
     fieldFilters: Array<SavedDocumentViewFieldFilterDtoClass>;
-    status?: 'uploaded' | 'queued' | 'extracting' | 'ready' | 'failed';
+    status?: 'ready' | 'uploaded' | 'queued' | 'extracting' | 'failed';
     inbox?: boolean;
     withoutNonInboxLabel?: boolean;
     tagIds: Array<string>;
@@ -1442,6 +1518,22 @@ export type SetupProposalSchemaResponseDto = {
     id: string;
     label: string;
     documentIds: Array<string>;
+};
+
+export type SetupUnsortedItemResponseDto = {
+    documentId: string;
+    schemaId: string;
+    kind: SetupUnsortedKindResponseDto;
+    sure: boolean;
+};
+
+export type SetupUnsortedKindResponseDto = {
+    id: string;
+    name: string;
+};
+
+export type SetupUnsortedResponseDto = {
+    items: Array<SetupUnsortedItemResponseDto>;
 };
 
 export type SftpIngressCreateAccountBodyDto = {
@@ -1662,12 +1754,12 @@ export type UserSettingsResponseDto = {
     arenaWinnerEngine?: string;
     fieldExtractionConfidenceGateEnabled?: boolean;
     fieldExtractionRequiredLabelIds?: Array<string>;
-    themePreference?: 'system' | 'light' | 'dark';
+    themePreference?: 'light' | 'dark' | 'system';
     locale?: 'de' | 'en';
     documentsView?: 'list' | 'folders' | 'data' | 'deadlines';
-    labelsView?: 'list' | 'cards';
-    schemasView?: 'list' | 'cards';
-    connectorsView?: 'list' | 'cards';
+    labelsView?: 'cards' | 'list';
+    schemasView?: 'cards' | 'list';
+    connectorsView?: 'cards' | 'list';
     connectorSides?: Array<'source' | 'sink'>;
     setupSeen?: boolean;
 };
@@ -6732,6 +6824,28 @@ export type ProposeSetupResponses = {
 };
 
 export type ProposeSetupResponse = ProposeSetupResponses[keyof ProposeSetupResponses];
+
+export type ListUnsortedDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/setup/unsorted';
+};
+
+export type ListUnsortedDocumentsErrors = {
+    401: ProblemDetailsDto;
+    403: ProblemDetailsDto;
+    404: ProblemDetailsDto;
+    422: ProblemDetailsDto;
+};
+
+export type ListUnsortedDocumentsError = ListUnsortedDocumentsErrors[keyof ListUnsortedDocumentsErrors];
+
+export type ListUnsortedDocumentsResponses = {
+    200: SetupUnsortedResponseDto;
+};
+
+export type ListUnsortedDocumentsResponse = ListUnsortedDocumentsResponses[keyof ListUnsortedDocumentsResponses];
 
 export type ListSftpIngressAccountsData = {
     body?: never;

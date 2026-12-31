@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 
-import { ConflictError, ForbiddenError, NotFoundError } from '../../../shared/domain/errors.js';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../../shared/domain/errors.js';
 import { Audited } from '../../../shared/infrastructure/audit/audited.decorator.js';
 import {
   actorIdOf,
@@ -30,6 +35,15 @@ function assertInteractive(session: AuthSession): void {
   if (isTokenSession(session)) {
     throw new ForbiddenError('accessTokens.errors.signInRequired');
   }
+}
+
+function expiryOf(body: CreateAccessTokenRequestDto): Date | null {
+  if (body.expiresAt) {
+    const at = new Date(body.expiresAt);
+    if (at.getTime() <= Date.now()) throw new ValidationError('accessTokens.errors.expired');
+    return at;
+  }
+  return body.expiresInDays ? new Date(Date.now() + body.expiresInDays * DAY_MS) : null;
 }
 
 @ApiDocuvateController('access-tokens')
@@ -61,7 +75,7 @@ export class AccessTokensController {
       const { token, record } = await this.tokens.create(actorIdOf(session), {
         name: body.name.trim(),
         scope: body.scope,
-        expiresAt: body.expiresInDays ? new Date(Date.now() + body.expiresInDays * DAY_MS) : null,
+        expiresAt: expiryOf(body),
       });
       return { token, item: record };
     } catch (err: unknown) {

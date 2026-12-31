@@ -32,6 +32,7 @@ const effect = {
   value,
   payload: z.enum(['file', 'csv']).optional(),
   order: z.string().max(L.textMax).optional(),
+  options: z.record(z.string().max(40), z.string().max(200)).optional(),
 };
 
 const extensionId = z.custom<AutomationExtensionId>(

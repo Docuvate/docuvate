@@ -120,6 +120,22 @@ Copy `.env.example` to `.env`, set the three values (for example `openssl rand -
 
 ## User registration policy
 
+Open the web app after the first start: as long as there is no account, it shows a form that creates the first one, which becomes the administrator. No password goes into the configuration. With open self-registration the sign-in page links to the same form.
+
 By default, email/password signup is allowed only until the **first** user account exists. After that, new accounts require an **administrator invitation**. Set **`DV_ALLOW_SIGNUP=true`** to keep open self-registration, or **`DV_ALLOW_SIGNUP=false`** to disable self-registration entirely. CI compose-smoke sets `DV_ALLOW_SIGNUP=true` so tests can register a second user.
 
-For a public instance during a closed beta, set **`DOCUVATE_CLOSED_BETA=true`**: accounts are created only by invitation, `DV_ALLOW_SIGNUP=true` is ignored, and the sign-in and sign-up pages show an invitation-only notice instead of the form. The first administrator of an empty instance can register only with the address in **`DOCUVATE_BOOTSTRAP_ADMIN_EMAIL`**; without it nobody can self-register. New SSO accounts follow the same rule.
+If the instance is reachable from the internet before you have signed up, set **`DOCUVATE_BOOTSTRAP_ADMIN_EMAIL`**: only that address can then create the first account, which becomes the administrator. New SSO accounts follow the same rules.
+
+With **`DV_REQUIRE_EMAIL_VERIFICATION=true`** a new account has to confirm its address by mail before it can sign in (outgoing mail required, the first account included). A password reset also confirms the address. **`DOCUVATE_TERMS_URL`** and **`DOCUVATE_PRIVACY_URL`** add a required checkbox to sign-up and invitation; the agreement is kept in the audit log.
+
+## Signing in
+
+People sign in with a password, with a passkey, or with a password and a code from an authenticator app. A passkey and the app are voluntary and set up under „Konto und Sicherheit“; once one of them is there, the password alone no longer signs in. **`DOCUVATE_REQUIRE_SECOND_FACTOR=true`** makes one of the two mandatory: whoever has neither sets one up right after signing in, and until then the API answers browser sessions with 403 `auth.errors.secondFactorRequired`. Accounts from single sign-on and access tokens are not affected.
+
+Recovery codes, shown once, each sign a person in one time when the password, the phone or the passkey is missing. `auth:reset-password` (see [Password reset](password-reset.md)) sets a new password but removes neither a passkey nor the app, so keep the codes.
+
+Passkeys belong to the address in `BETTER_AUTH_URL` and need HTTPS or `localhost`. Set the final address before people create passkeys.
+
+## Own data and leaving
+
+`POST /v1/account/export` returns a ZIP of everything stored about the signed-in person (`daten.json` and, for the owner of the workspace, the original files). `POST /v1/account/delete` removes the account with all it owns; the only active administrator cannot leave. Both need the password (`{"password": "…"}`), or the address for accounts without one, and work only with a browser session.

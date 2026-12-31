@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import type { DocumentListQuery } from '@docuvate/contracts';
 
+import { currentVersionSql } from '../../../shared/infrastructure/database/current-version.sql.js';
 import { parseQueryScalarProbe } from '../../search/domain/normalize-field-value.js';
 
 interface DocumentListFilterSql {
@@ -14,13 +15,7 @@ export function buildDocumentListFilterSql(
   userId: string,
   filters: DocumentListQuery = {}
 ): DocumentListFilterSql {
-  const conditions: string[] = [
-    'd.user_id = $1',
-    `NOT EXISTS (
-        SELECT 1 FROM document_stack_members m
-        WHERE m.document_id = d.id AND m.role = 'version'
-      )`,
-  ];
+  const conditions: string[] = ['d.user_id = $1', currentVersionSql('d')];
   const params: unknown[] = [userId];
   let paramIndex = 2;
 

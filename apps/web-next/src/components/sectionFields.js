@@ -10,20 +10,25 @@ import { Switch } from './kit.js';
 import { NumberField } from './numberField.js';
 import { Select } from './select.js';
 
-/** Shows the change at once; the section only hears about it. `prop` is what the field calls its value. */
-function Own({ as: T, prop, set, ...p }) {
+/**
+ * Shows the change at once; the section only hears about it. `prop` is what the field calls its
+ * value, `event` what it calls a change.
+ */
+function Own({ as: T, prop, event = 'set', ...p }) {
   const [value, setValue] = useState(p[prop]);
   return html`<${T}
     ...${p}
-    ...${{ [prop]: value }}
-    set=${(v) => {
-      setValue(v);
-      set?.(v);
+    ...${{
+      [prop]: value,
+      [event]: (v) => {
+        setValue(v);
+        p[event]?.(v);
+      },
     }}
   />`;
 }
 
-/** `select(props)`, `number(props)`, `date(props)` and `toggle(props)` return an element for `box`; `stop()` ends all. */
+/** `select`, `number`, `toggle` and `date` take props and return an element for `box`; `stop()` ends all. */
 export function sectionFields(box) {
   const all = new Map();
   const end = (node) => {
@@ -37,19 +42,20 @@ export function sectionFields(box) {
       else if (x.placed) end(node);
   });
   watch.observe(box, { childList: true, subtree: true });
-  const field = (as, prop) => (props) => {
+  const field = (as, prop, event) => (props) => {
     const node = document.createElement('span'),
       root = createRoot(node);
     node.style.display = 'contents';
-    root.render(html`<${Own} as=${as} prop=${prop} ...${props} />`);
+    root.render(html`<${Own} as=${as} prop=${prop} event=${event} ...${props} />`);
     all.set(node, { root, placed: false });
     return node;
   };
   return {
     select: field(Select, 'value'),
     number: field(NumberField, 'value'),
-    date: field(DateField, 'value'),
     toggle: field(Switch, 'on'),
+    // A date is heard about once it is complete, not while it is typed.
+    date: field(DateField, 'value', 'commit'),
     stop() {
       watch.disconnect();
       [...all.keys()].forEach(end);

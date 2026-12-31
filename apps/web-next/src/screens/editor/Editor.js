@@ -4,8 +4,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import { writeField } from '../../api/actions.js';
-import { useExtSections } from '../../components/extSection.js';
 import { Badge, Btn, IconBtn, Seg, useKeydown, useNarrow } from '../../components/kit.js';
+import { DocumentSections } from '../../components/extSection.js';
 import { PaneSection } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
 import { StateBadge } from '../../components/ui.js';
@@ -28,7 +28,7 @@ import { nav } from '../../lib/router.js';
 import { usePersisted } from '../../lib/store.js';
 import { useApp } from '../../state/context.js';
 import { STAGES } from '../../state/fieldTypes.js';
-import { documentsPath, needsLook } from '../../state/model.js';
+import { can, documentsPath, mayEdit, needsLook } from '../../state/model.js';
 import { SCHEMAS } from '../../state/workspace.js';
 import { FieldList, LabelChips, LabelField, SchemaField } from './fields.js';
 import { Inspector } from './Inspector.js';
@@ -42,7 +42,7 @@ import { PageWait, useDocumentSource } from './documentSource.js';
 import { exportJson } from './exportJson.js';
 import { MarkCard, MarkGuide, MarkLayer, trackPointer, useWords } from './marking.js';
 import { tableEdits } from './tableEdits.js';
-import { TYPE_COLOR, TYPE_NAME } from './types.js';
+import { TYPE_COLOR, TYPE_NAME, stageOf } from './types.js';
 
 /* ---------- document editor ---------- */
 const PW = 600;
@@ -59,8 +59,9 @@ const placeOf = (o) => ({ ...boxOf(o), page: o.page });
 
 export function Editor({ docId, focusKey }) {
   const { S, A } = useApp();
-  const sections = useExtSections('documentSections');
   const doc = S.docs.find((d) => d.id === docId);
+  const editable = mayEdit(S, doc);
+  const mayPublish = mayEdit(S, doc, 'documents.publish');
   const [pg, setPg] = useState(1);
   const [dismissed, setDismissed] = useState([]); // recognized objects someone has deleted
   const source = useDocumentSource(doc, pg, dismissed);
@@ -183,7 +184,8 @@ export function Editor({ docId, focusKey }) {
   const [keptTab, setTab] = usePersisted('ed.tab', 'fields');
   const tab = TABS.some(([id]) => id === keptTab) ? keptTab : 'home';
   // Reading and confirming values needs no tools: every document opens without them.
-  const [expert, setExpert] = useState(false);
+  const [tools, setExpert] = useState(false);
+  const expert = tools && editable;
   const [ribbonOpen, setRibbonOpen] = usePersisted('ed.ribbon', true);
   const [leftOpen, setLeftOpen] = usePersisted('ed.outline', false);
   const [rightOpen, setRightOpen] = usePersisted('ed.right', true);
@@ -269,7 +271,7 @@ export function Editor({ docId, focusKey }) {
     labels,
     decide,
   } = useSuggestions(doc.id, doc.state, A.toast, () => A.reload(doc.id));
-  const rows = openRows(fields, proposed, (key) => labels[key] ?? key);
+  const rows = editable ? openRows(fields, proposed, (key) => labels[key] ?? key) : [];
   const openN = rows.length;
   const showSpot = (row) => {
     const o = row && !row.s && allObjs.find((x) => x.type === 'field' && x.key === row.f.key);
@@ -442,7 +444,14 @@ export function Editor({ docId, focusKey }) {
     else if (k === ']') setRightOpen((x) => !x);
     else if (k === '+' || k === '=') setZoom((z) => Math.min(300, z + 10));
     else if (k === '-') setZoom((z) => Math.max(40, z - 10));
-    else if (field && needsLook(field) && !field.bad && field.value !== null && k === 'enter') {
+    else if (
+      editable &&
+      field &&
+      needsLook(field) &&
+      !field.bad &&
+      field.value !== null &&
+      k === 'enter'
+    ) {
       if (e.target.closest('button,a')) return;
       A.decide(doc.id, field.key, 'confirm');
       e.preventDefault();
@@ -550,7 +559,7 @@ export function Editor({ docId, focusKey }) {
   // Moves a marking, or resizes it at a corner. A mouse can grab any marking at once; a finger first
   // selects it, so the page still scrolls.
   function startDrag(e, o, grab) {
-    if (e.button !== 0 || tool !== 'select') return;
+    if (e.button !== 0 || tool !== 'select' || !editable) return;
     if (e.pointerType !== 'mouse' && sel !== o.id) return;
     e.stopPropagation();
     const from = pt(e);
@@ -634,7 +643,7 @@ export function Editor({ docId, focusKey }) {
   }
 
   /* ---- ribbon content ---- */
-  const tools = html`<${Group} cap="Werkzeug"><${RibbonBtn} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${stopTool} /><${RibbonBtn} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => {
+  const toolGroup = html`<${Group} cap="Werkzeug"><${RibbonBtn} ic="mouse-pointer-2" l="Auswahl" k="V" on=${tool === 'select'} run=${stopTool} /><${RibbonBtn} ic="hand" l="Verschieben" k="H" on=${tool === 'pan'} run=${() => {
     stopTool();
     setTool('pan');
   }} /></${Group}>`;
@@ -651,12 +660,12 @@ export function Editor({ docId, focusKey }) {
   ])} /></${Group}>`;
   const fieldOpen = field && !['confirmed', 'corrected'].includes(field.st);
   const bands = {
-    home: html`${history}${tools}<${Group} cap="Einordnen"><div class="rcol" style=${{ gap: 'var(--dv-space-2xs)' }}>
+    home: html`${history}${toolGroup}<${Group} cap="Einordnen"><div class="rcol" style=${{ gap: 'var(--dv-space-2xs)' }}>
         <${SchemaField} doc=${doc} cls="rsel" prefix="Schema: " />
         <${LabelField} doc=${doc} cls="rsel" /></div>
         <div class="rchips">${doc.labels.length ? html`<${LabelChips} doc=${doc} />` : html`<span class="muted" style=${{ fontSize: 'var(--dv-font-size-xs)' }}>Keine Labels</span>`}</div></${Group}>
       <${Group} cap="Anzeigen"><${RibbonBtn} ic=${showAnn ? 'eye' : 'eye-off'} l="Markierungen" on=${showAnn} run=${() => setShowAnn(!showAnn)} /></${Group}>
-      <${Group} cap="Dokument"><${RibbonBtn} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RibbonBtn} ic="send" l="Veröffentlichen" dis=${doc.state !== 'ready' || !docSchema} why=${!docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Fassung.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RibbonBtn} ic="download" l="Exportieren" run=${() => exportJson(doc, docSchema, allObjs)} /></${Group}>`,
+      <${Group} cap="Dokument"><${RibbonBtn} ic="refresh-cw" l="Neu analysieren" dis=${busy} why="Eine Analyse läuft bereits. Sie wird nicht doppelt gestartet." run=${() => A.retry(doc.id)} /><${RibbonBtn} ic="send" l="Veröffentlichen" dis=${!mayPublish || doc.state !== 'ready' || !docSchema} why=${!mayPublish ? 'Dafür fehlt Ihnen das Recht.' : !docSchema ? 'Ordnen Sie zuerst ein Schema zu.' : doc.state === 'published' ? 'Bereits veröffentlicht; neue Korrekturen erzeugen eine neue Fassung.' : 'Erst alle Pflichtfelder bestätigen.'} run=${() => A.publish(doc.id)} /><${RibbonBtn} ic="download" l="Exportieren" dis=${!can(S, 'documents.export')} why="Dafür fehlt Ihnen das Recht." run=${() => exportJson(doc, docSchema, allObjs)} /></${Group}>`,
     fields: docSchema
       ? html`${history}<${Group} cls="wide" cap="Felder: Anklicken und im Dokument zeigen, oder gleich das Wort im Dokument anklicken"><${FieldStrip} fields=${fields} value=${field?.key} pick=${openField} /></${Group}>
       <${Group} cap=${field ? field.label : 'Gewähltes Feld'}><div class="rcol"><${RibbonSmall} ic="crosshair" l=${field && field.value == null ? 'Markieren' : 'Neu markieren'} on=${!!arm} dis=${!field} why="Wählen Sie zuerst ein Feld." run=${() => (arm ? stopTool() : armField(field.key))} /><${RibbonSmall} ic="check" l="Bestätigen" k="Enter" dis=${!fieldOpen || field.value == null || field.bad} why=${!field ? 'Wählen Sie zuerst ein Feld.' : field.value == null ? 'Das Feld hat noch keinen Wert.' : field.bad ? 'Der Wert passt nicht zum Feld.' : 'Wert ist bereits bestätigt.'} run=${() => A.decide(doc.id, field.key, 'confirm')} /></div><div class="rcol"><${RibbonSmall} ic="circle-off" l="Nicht vorhanden" dis=${!field || field.optional || field.notPresent} why=${field ? 'Das Feld hat keinen Wert und braucht auch keinen.' : 'Wählen Sie zuerst ein Feld.'} run=${() => {
@@ -672,7 +681,7 @@ export function Editor({ docId, focusKey }) {
         read=${recognizeInRegion}
         edit=${editTable}
       />`,
-    structure: html`${history}${tools}${drawAs}<${Group} cap="Gliederung"><${RibbonBtn} ic="list-tree" l="Gliederung" on=${leftShown && leftTab === 'outline'} run=${() => {
+    structure: html`${history}${toolGroup}${drawAs}<${Group} cap="Gliederung"><${RibbonBtn} ic="list-tree" l="Gliederung" on=${leftShown && leftTab === 'outline'} run=${() => {
       if (!leftShown) toggleLeft();
       setLeftTab('outline');
     }} /></${Group}>`,
@@ -694,23 +703,14 @@ export function Editor({ docId, focusKey }) {
     const zh = ((v.clientHeight - 48) / PH) * 100;
     setChosen(kind === 'width' ? null : Math.round(Math.max(20, Math.min(zw, zh))));
   }
-  const procIdx =
-    doc.state === 'queued' || doc.state === 'uploaded'
-      ? -1
-      : doc.state === 'processing'
-        ? (doc.stage ?? 2)
-        : doc.state === 'failed'
-          ? 1
-          : doc.state === 'partial'
-            ? 3
-            : 6;
+  const procIdx = stageOf(doc);
 
   return html`<${Fragment}>
   <div class="ed">
     <div class="edhead">
       <${IconBtn} n="menu" label="Menü öffnen" class="only-s" onClick=${() => A.setNavOpen(true)} />
       <a class="icon" href=${BASE + documentsPath(S.settings)} aria-label="Zurück zu den Dokumenten"><${Icon} n="arrow-left" /></a>
-      <h2 title=${doc.title}>${doc.title}</h2><${StateBadge} state=${doc.state} />
+      <h2 title=${doc.title}>${doc.title}</h2>${editable ? html`<${StateBadge} state=${doc.state} />` : html`<${Badge}>Nur ansehen</${Badge}>`}
       ${doc.state === 'published' && hist.past.length ? html`<${Badge} tone="warn" title="Neuere Korrekturen sind noch nicht veröffentlicht">Unveröffentlichte Änderungen</${Badge}>` : null}
       <span class="muted" style=${{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>${doc.from && doc.from !== '—' ? doc.from + ' · ' : ''}<button class="linkish" title="Schema und Labels rechts unter „Dokument“" onClick=${() => {
         setSel(null);
@@ -726,18 +726,30 @@ export function Editor({ docId, focusKey }) {
               }}>Werte prüfen</${Btn}>`
             : null
         }
-        ${doc.state === 'ready' && docSchema ? html`<${Btn} kind="sm primary" icon="send" onClick=${() => A.publish(doc.id)}>Veröffentlichen</${Btn}>` : null}
+        ${mayPublish && doc.state === 'ready' && docSchema ? html`<${Btn} kind="sm primary" icon="send" onClick=${() => A.publish(doc.id)}>Veröffentlichen</${Btn}>` : null}
         ${eInvoice ? html`<${Btn} kind="sm" icon="receipt-text" aria-pressed=${rep === 'invoice'} title="Was in der XML-Datei der E-Rechnung steht" onClick=${() => setRep(rep === 'invoice' ? 'original' : 'invoice')}>Rechnungsdaten</${Btn}>` : null}
-        <${Btn} kind="sm" icon=${expert ? 'check' : 'pencil-ruler'} aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
-          setExpert(!expert);
-          stopTool();
-          if (expert && selObj && selObj.type !== 'field') setSel(null);
-        }}>${expert ? 'Fertig' : 'Bearbeiten'}</${Btn}>
+        ${
+          editable
+            ? html`<${Btn} kind="sm" icon=${expert ? 'check' : 'pencil-ruler'} aria-pressed=${expert} title="Werkzeuge für Felder, Tabellen und Struktur" onClick=${() => {
+                setExpert(!expert);
+                stopTool();
+                if (expert && selObj && selObj.type !== 'field') setSel(null);
+              }}>${expert ? 'Fertig' : 'Bearbeiten'}</${Btn}>`
+            : null
+        }
         ${expert ? null : html`<${IconBtn} n="panel-right" label="Werte ein/aus" aria-pressed=${rightOpen} onClick=${() => setRightOpen(!rightOpen)} title="Werte ( ] )" />`}
         <a class="icon" href=${`/api/v1/documents/${doc.id}/content`} download=${doc.file} aria-label="Original herunterladen" title="Original herunterladen"><${Icon} n="download" s=${18} /></a>
-        <${IconBtn} n="trash-2" label="Dokument löschen" onClick=${() => {
-          A.askDeleteDocs([doc.id], () => nav(documentsPath(S.settings)));
-        }} />
+        ${
+          mayEdit(S, doc, 'documents.delete')
+            ? html`<${IconBtn}
+                n="trash-2"
+                label="Dokument löschen"
+                onClick=${() => {
+                  A.askDeleteDocs([doc.id], () => nav(documentsPath(S.settings)));
+                }}
+              />`
+            : null
+        }
       </span>
     </div>
     ${
@@ -800,9 +812,9 @@ export function Editor({ docId, focusKey }) {
             <span
               >${doc.state === 'failed' ? doc.note : doc.state === 'partial' ? doc.note || 'Text und Layout fertig; Felder nur teilweise.' : doc.state === 'processing' ? `Analyse läuft: ${STAGES[procIdx]}. Sie können weiterarbeiten; manuelle Bereiche bleiben erhalten.` : 'Wartet auf einen freien Analyse-Platz.'}</span
             >
-            ${doc.state === 'failed' ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => A.retry(doc.id)}>Erneut versuchen</${Btn}>` : null}
+            ${editable && doc.state === 'failed' ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => A.retry(doc.id)}>Erneut versuchen</${Btn}>` : null}
             ${
-              doc.state === 'partial'
+              editable && doc.state === 'partial'
                 ? html`<${Btn} kind="sm" style=${{ marginLeft: 'auto' }} onClick=${() => {
                     setExpert(true);
                     setTab('fields');
@@ -943,7 +955,7 @@ export function Editor({ docId, focusKey }) {
                             }}
                           />`
                         }
-                        ${sel === o.id && tool === 'select' ? CORNERS.map((c) => html`<span key=${c} class=${'h ' + c} data-corner=${c} onPointerDown=${(e) => startDrag(e, o, c)}></span>`) : null}
+                        ${editable && sel === o.id && tool === 'select' ? CORNERS.map((c) => html`<span key=${c} class=${'h ' + c} data-corner=${c} onPointerDown=${(e) => startDrag(e, o, c)}></span>`) : null}
                       </div>`;
                     })
                   }
@@ -980,12 +992,13 @@ export function Editor({ docId, focusKey }) {
                           Wählen Sie ein Objekt im Dokument, um seine Eigenschaften zu sehen.
                         </p>`
                 }<${Inspector}
-                  sections=${sections}
+                  sections=${html`<${DocumentSections} key=${doc.id} documentId=${doc.id} />`}
                   doc=${doc}
                   o=${selObj}
                   field=${field}
                   cell=${cell}
                   expert=${expert}
+                  editable=${editable}
                   about=${!expert || tab === 'home'}
                   onBack=${() => {
                     setSel(null);

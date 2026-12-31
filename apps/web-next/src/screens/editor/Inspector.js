@@ -4,16 +4,15 @@
 import { useEffect, useState } from 'react';
 
 import { DateField } from '../../components/dateField.js';
-import { ExtSection } from '../../components/extSection.js';
 import { Badge, Btn, IconBtn, Seg } from '../../components/kit.js';
 import { PaneSection, Props } from '../../components/parts.js';
 import { Select } from '../../components/select.js';
 import { FieldState, confTone, fmtVal } from '../../components/ui.js';
 import { pct } from '../../lib/format.js';
 import { BASE, html } from '../../lib/html.js';
-import { fieldText, parseDate, readValue } from '../../lib/values.js';
+import { fieldText, parseDate, readValue, showDate } from '../../lib/values.js';
 import { useApp } from '../../state/context.js';
-import { folderPath, folderTree, needsLook } from '../../state/model.js';
+import { folderPath, needsLook, targets } from '../../state/model.js';
 import { SCHEMAS } from '../../state/workspace.js';
 import { LabelChips, LabelField, SchemaField } from './fields.js';
 import { TYPE_COLOR, TYPE_NAME } from './types.js';
@@ -30,12 +29,13 @@ export function Inspector({
   field,
   cell,
   expert,
+  editable = true,
   about,
   onBack,
   onChange,
   onCell,
   onDelete,
-  sections = [],
+  sections,
 }) {
   const { S, A } = useApp();
   const [val, setVal] = useState('');
@@ -54,45 +54,48 @@ export function Inspector({
     return html`<${PaneSection} title="Dokument"><${Props} rows=${[
       [
         'Titel',
-        html`<input
-          key=${'t' + doc.title}
-          class="input"
-          aria-label="Titel"
-          defaultValue=${doc.title}
-          onBlur=${(e) => e.target.value.trim() && e.target.value !== doc.title && A.updateDoc(doc.id, { title: e.target.value.trim() })}
-        />`,
+        editable
+          ? html`<input
+              key=${'t' + doc.title}
+              class="input"
+              aria-label="Titel"
+              defaultValue=${doc.title}
+              onBlur=${(e) => e.target.value.trim() && e.target.value !== doc.title && A.updateDoc(doc.id, { title: e.target.value.trim() })}
+            />`
+          : doc.title,
       ],
       [
         'Datum',
-        html`<${DateField}
-          key=${doc.id}
-          label="Datum"
-          value=${doc.date}
-          commit=${(day) => A.updateDoc(doc.id, { documentDate: day || null })}
-        />`,
+        editable
+          ? html`<${DateField}
+              key=${doc.id}
+              label="Datum"
+              value=${doc.date}
+              commit=${(day) => A.updateDoc(doc.id, { documentDate: day || null })}
+            />`
+          : showDate(doc.date) || '—',
       ],
       [
         'Ordner',
-        html`<${Select}
-          aria-label="Ordner"
-          value=${doc.folder}
-          set=${(id) => A.moveDocs([doc.id], id)}
-          options=${[['all', 'Kein Ordner'], ...folderTree(S).map((f) => [f.id, folderPath(S, f.id)])]}
-        />`,
+        editable
+          ? html`<${Select}
+              aria-label="Ordner"
+              value=${doc.folder}
+              set=${(id) => A.moveDocs([doc.id], id)}
+              placeholder="Anderer Ordner"
+              options=${[['all', 'Kein Ordner'], ...targets(S).map((f) => [f.id, folderPath(S, f.id)])]}
+            />`
+          : folderPath(S, doc.folder) || '—',
       ],
       [
         'Labels',
-        html`<${LabelField}
-            doc=${doc}
-          />${doc.labels.length ? html`<div class="chips"><${LabelChips} doc=${doc} /></div>` : null}`,
+        html`${editable ? html`<${LabelField} doc=${doc} />` : null}${doc.labels.length ? html`<div class="chips"><${LabelChips} doc=${doc} fixed=${!editable} /></div>` : editable ? null : '—'}`,
       ],
     ]} /></${PaneSection}>
     <${PaneSection} title="Daten"><${Props} rows=${[
       [
         'Schema',
-        html`<${SchemaField}
-            doc=${doc}
-          />${schema ? html`<small>${schema.assign.labels.length ? `Über Label „${schema.assign.labels[0]}“. ` : ''}<a href=${BASE + 'schema/' + schema.id}>Schema öffnen</a></small>` : null}`,
+        html`${editable ? html`<${SchemaField} doc=${doc} />` : (schema?.name ?? 'Ohne Schema')}${schema ? html`<small>${schema.assign.labels.length ? `Über Label „${schema.assign.labels[0]}“. ` : ''}<a href=${BASE + 'schema/' + schema.id}>Schema öffnen</a></small>` : null}`,
       ],
       [
         'Fassungen',
@@ -101,7 +104,7 @@ export function Inspector({
           : html`<span class="muted">Erst mit einem Schema</span>`,
       ],
     ]} /></${PaneSection}>
-    ${sections.map((x) => html`<${PaneSection} key=${x.id + doc.id} title=${x.label}><${ExtSection} section=${x} about=${{ documentId: doc.id }} /></${PaneSection}>`)}`;
+    ${sections}`;
   /* The chosen object: its own section first, with the way back, then the place in the document. */
   const main = (children) => html`<${PaneSection}
     title=${html`<${IconBtn} n="arrow-left" s=${14} label="Zurück zu allen Werten" title="Alle Werte" onClick=${onBack} /><span class="state-dot" style=${{ background: TYPE_COLOR[o.type], borderRadius: 'var(--dv-radius-xs)' }}></span>${TYPE_NAME[o.type]}`}
@@ -137,12 +140,15 @@ export function Inspector({
         />`
       )}${geom}`;
     const done = ['confirmed', 'corrected'].includes(field.st);
-    return html`${main(html`<div class="pane-v">
-            <${FieldState} f=${field} /><b
-              >${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: field.notPresent ? 'Nicht vorhanden (bestätigt)' : field.optional ? 'Noch ohne Wert' : 'Nicht gefunden', extracted: field.bad ? 'Passt nicht zum Feld' : needsLook(field) ? 'Unsicher' : 'Erkannt' }[field.st]}</b
-            >${field.st === 'extracted' ? html`<${Badge} tone=${confTone(field.conf)}>${pct(field.conf)}</${Badge}>` : null}
+    return html`${main(
+      html`<div class="pane-v">
+          <${FieldState} f=${field} /><b
+            >${{ confirmed: 'Bestätigt', corrected: 'Manuell korrigiert', missing: field.notPresent ? 'Nicht vorhanden (bestätigt)' : field.optional ? 'Noch ohne Wert' : 'Nicht gefunden', extracted: field.bad ? 'Passt nicht zum Feld' : needsLook(field) ? 'Unsicher' : 'Erkannt' }[field.st]}</b
+          >${field.st === 'extracted' ? html`<${Badge} tone=${confTone(field.conf)}>${pct(field.conf)}</${Badge}>` : null}
         </div>
-        <form
+        ${
+          editable
+            ? html`<form
           onSubmit=${(e) => {
             e.preventDefault();
             const r = readValue(field.type, val, field.cur);
@@ -175,7 +181,10 @@ export function Inspector({
         <div class="btns">
           <${Btn} kind="primary sm" icon="check" disabled=${done || field.value == null || field.bad} onClick=${() => A.decide(doc.id, field.key, 'confirm')}>Bestätigen</${Btn}><${Btn} kind="sm" disabled=${field.optional || field.notPresent} onClick=${() => A.decide(doc.id, field.key, 'absent')}>
             Nicht vorhanden</${Btn}>${done ? html`<${Btn} kind="sm ghost" onClick=${() => A.decide(doc.id, field.key, 'reopen')}>Wieder öffnen</${Btn}>` : null}
-        </div>`)}
+        </div>`
+            : html`<${Props} rows=${[[field.label, fmtVal(field)]]} />`
+        }`
+    )}
       <${PaneSection} title="Beleg">
         <div class="crop">
           ${field.value == null ? html`<span style=${{ color: 'var(--dv-color-paper-muted)' }}>Keine Fundstelle. Sie können den Wert oben eintragen${expert ? ' oder die Stelle mit „Markieren“ zeigen' : ''}.</span>` : html`<mark>${field.raw ?? fmtVal(field)}</mark>`}

@@ -5,6 +5,7 @@
 import {
   DATE_FIELD_ROLES,
   SCHEMA_FIELD_ROLE_LABELS,
+  automationActionFields,
   automationActionValueType,
   automationApplies,
   automationFieldSubject,
@@ -132,7 +133,17 @@ export function describeAction(def, x, refs) {
   const target = type ? ': ' + valueText(def, type, x.value, refs) : '';
   const what = x.id === 'send' ? (x.payload === 'csv' ? ', Daten als CSV' : ', Originaldatei') : '';
   const field = x.id === 'confirm' && subjects(refs).find((s) => s.id === x.field);
-  return actionName(x.id, refs) + target + what + (field ? ': ' + field.name : '');
+  const chosen = automationActionFields(x.id, refs)
+    .map((f) => [f.name, f.options.find((o) => o.id === x.options?.[f.key])?.name])
+    .filter(([, name]) => name)
+    .map((pair) => pair.join(' '));
+  return (
+    actionName(x.id, refs) +
+    target +
+    what +
+    (field ? ': ' + field.name : '') +
+    (chosen.length ? ': ' + chosen.join(', ') : '')
+  );
 }
 
 /** The document as the shared rules see it. */

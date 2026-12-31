@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Api from '../api/actions.js';
 import { api } from '../api/client.js';
 import { signOut } from '../api/session.js';
-import { applySetup, record } from '../api/setup.js';
+import { applySetup, record, sortDocuments, undoSetup } from '../api/setup.js';
 import {
   changeMark,
   loadDocument,
@@ -15,6 +15,7 @@ import {
   loadWorkspace,
   mapSchema,
   markDuplicates,
+  rights as loadMyRights,
   toDraft,
 } from '../api/workspace.js';
 import { allFields } from '../editor/marks.js';
@@ -22,7 +23,7 @@ import { deletionNotice } from '../extensions.js';
 import { errorText } from '../i18n.js';
 import { DELETE_GRACE_MS, deleteDocumentNow, pendingDeletes } from '../lib/deletes.js';
 import { uid } from '../lib/format.js';
-import { freeName } from '../lib/values.js';
+import { freeName, plural } from '../lib/values.js';
 import { catalogFrom, loadMarketplace } from '../screens/marketplace.js';
 import { automationActions } from './automationActions.js';
 import { isBusy, tasks } from './model.js';
@@ -46,6 +47,7 @@ export function useWorkspace(workspace, onSignedOut) {
   const [docs, setDocs] = useState(workspace.docs);
   const [schemas, setSchemas] = useState(workspace.schemas);
   const [folders, setFolders] = useState(workspace.folders);
+  const [rights, setRights] = useState(workspace.rights);
   const [tags, setTags] = useState(workspace.tags);
   const [dupSets, setDupSets] = useState(workspace.dupSets);
   const [serverTasks, setServerTasks] = useState(workspace.serverTasks);
@@ -72,7 +74,11 @@ export function useWorkspace(workspace, onSignedOut) {
   }, [toast]);
   const [settings, setSettings] = useState(workspace.settings);
   const refreshTasks = async (locale = settings.locale) => setServerTasks(await loadTasks(locale));
-  const refreshFolders = async () => setFolders((await Api.listFolders()).items ?? []);
+  const refreshFolders = async () => {
+    const [list, mine] = await Promise.all([Api.listFolders(), loadMyRights()]);
+    setFolders(list.items ?? []);
+    setRights(mine);
+  };
   const refreshTags = async () => setTags((await Api.listTags()).items ?? []);
   /** After changes that touch many documents at once. */
   const refreshAll = async (isStale) => {
@@ -97,6 +103,7 @@ export function useWorkspace(workspace, onSignedOut) {
       ];
     });
     setFolders(w.folders);
+    setRights(w.rights);
     setTags(w.tags);
     setDupSets(w.dupSets);
     setServerTasks(w.serverTasks);
@@ -334,6 +341,20 @@ export function useWorkspace(workspace, onSignedOut) {
         await reload(id);
         showToast('Abgelegt, ohne Angaben zu lesen.');
       });
+    },
+    /** Many documents at once; `plan` comes from `sortPlan`. */
+    async sortDocs(plan, n) {
+      const made = record();
+      const ok = await guard(() => sortDocuments(plan, schemas, made));
+      // Part of it may have been done before a failure.
+      await refreshAll().catch(() => {});
+      if (!ok) return;
+      showToast(`${plural(n, 'Dokument', 'Dokumente')} zugeordnet.`, () =>
+        guard(async () => {
+          await undoSetup(made);
+          await refreshAll();
+        })
+      );
     },
     async setSchema(id, sid) {
       const sc = schemas.find((x) => x.id === sid);
@@ -646,6 +667,7 @@ export function useWorkspace(workspace, onSignedOut) {
     docs,
     schemas,
     folders,
+    rights,
     tags,
     dupSets,
     serverTasks,
@@ -654,6 +676,6 @@ export function useWorkspace(workspace, onSignedOut) {
     agents,
     settings,
   };
-  S.open = useMemo(() => tasks(S), [docs, schemas, serverTasks]);
+  S.open = useMemo(() => tasks(S), [docs, schemas, serverTasks, rights]);
   return { S, A, toast, setToast, question, setQuestion, reload };
 }

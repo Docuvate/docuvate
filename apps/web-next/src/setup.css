@@ -39,10 +39,23 @@
   font-size: var(--dv-font-size-compact);
   color: var(--dv-color-text-muted);
 }
-.gs-steps li {
+.gs-steps button {
   display: flex;
   align-items: center;
   gap: var(--dv-space-xs);
+  min-height: var(--dv-control-touch-target);
+  padding: 0 var(--dv-space-2xs);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.gs-steps button:enabled {
+  color: var(--dv-color-text);
+  cursor: pointer;
+}
+.gs-steps button:enabled:hover {
+  text-decoration: underline;
 }
 .gs-steps i {
   width: 10px;
@@ -201,7 +214,7 @@
 .gs-plan {
   padding: var(--dv-space-md) var(--dv-space-lg);
 }
-.gs-plan li label {
+.gs-plan li > label {
   display: flex;
   align-items: center;
   gap: var(--dv-space-md);
@@ -218,9 +231,12 @@
 .gs-plan > .gs-chips {
   margin-top: var(--dv-space-sm);
 }
-.gs-plan li label {
+.gs-plan li > label {
   padding-block: var(--dv-space-sm);
   cursor: pointer;
+}
+.gs-plan li .gs-chips {
+  padding-bottom: var(--dv-space-md);
 }
 .gs-plan li + li {
   border-top: var(--dv-border-width-hairline) solid var(--dv-color-border-subtle);
@@ -237,11 +253,45 @@
   font-weight: var(--dv-font-weight-regular);
   color: var(--dv-color-text-muted);
 }
-.gs-plan li input {
+.gs-plan li > label input {
   width: 22px;
   height: 22px;
   flex: none;
   accent-color: var(--dv-color-accent-fill);
+}
+.gs-plan > h2:not(:first-child) {
+  margin-top: var(--dv-space-md);
+}
+.gs-rows {
+  padding-bottom: var(--dv-space-sm);
+}
+.gs-rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 240px);
+  align-items: center;
+  gap: var(--dv-space-xs) var(--dv-space-md);
+  padding: var(--dv-space-xs);
+}
+.gs-rows .lnk {
+  min-height: var(--dv-control-height);
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: var(--dv-font-size-sm);
+}
+.gs-next {
+  display: grid;
+  justify-items: start;
+  gap: var(--dv-space-xs);
+  margin-bottom: var(--dv-space-md);
+}
+.gs-page {
+  max-height: 420px;
+  overflow: auto;
+  grid-column: 1 / -1;
+}
+.gs-said {
+  position: absolute;
+  clip-path: inset(50%);
 }
 .gs-found {
   display: flex;
@@ -446,6 +496,9 @@
     position: absolute;
     clip-path: inset(50%);
   }
+  .gs-rows > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .gs-masc {
     height: 180px;
   }
@@ -461,6 +514,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .gs-rows .new {
+    animation: gs-moved 1.6s var(--dv-motion-easing-standard);
+  }
   .gs-stage > * {
     animation: gs-in var(--dv-motion-duration-slow) var(--dv-motion-easing-enter) backwards;
   }
@@ -535,5 +591,10 @@
 @keyframes gs-pop {
   from {
     transform: scale(0);
+  }
+}
+@keyframes gs-moved {
+  from {
+    background: var(--dv-color-accent-soft);
   }
 }

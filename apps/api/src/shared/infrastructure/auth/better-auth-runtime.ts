@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { passkey } from '@better-auth/passkey';
 import { APIError, betterAuth } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import pg from 'pg';
 
@@ -13,17 +14,28 @@ import { createBetterAuthPasswordPolicyBeforeHook } from '../../../modules/auth/
 import { buildGenericOAuthPlugin } from '../../../modules/auth/infrastructure/build-generic-oauth-config.js';
 import { assignInstallationRoleAfterSignUp } from '../../../modules/auth/infrastructure/instance-user-bootstrap.js';
 import {
-  createEmailChangeMailer,
-  isEmailChangeMailAvailable,
-} from '../../../modules/auth/infrastructure/mail/email-change-mailer.factory.js';
+  existingAccountMail,
+  sendAccountMail,
+  verificationMail,
+} from '../../../modules/auth/infrastructure/mail/account-mails.js';
 import { createPasswordResetMailer } from '../../../modules/auth/infrastructure/mail/password-reset-mailer.factory.js';
 import { PgInstallationOidcProviderRepository } from '../../../modules/auth/infrastructure/pg-installation-oidc-provider.repository.js';
+import { recordConsent } from '../../../modules/auth/infrastructure/record-consent.js';
+import {
+  requiresConsent,
+  requiresEmailVerification,
+} from '../../../modules/auth/infrastructure/registration-settings.js';
+import {
+  loadSignInProtection,
+} from '../../../modules/auth/infrastructure/sign-in-protection.js';
+import { signInProtection } from '../../../modules/auth/infrastructure/sign-in-protection.plugin.js';
 import {
   isSignupPermitted,
   SIGNUP_DISABLED_ERROR_CODE,
 } from '../../../modules/auth/infrastructure/signup-policy.js';
 import { syncEnvOidcProviders } from '../../../modules/auth/infrastructure/sync-env-oidc-providers.js';
 import { recordAuditEvent } from '../audit/audit-log.js';
+import { adminOrigin } from './admin-origin.js';
 import { assertBetterAuthSecretForRuntime } from './better-auth-secret.js';
 
 const pool = new pg.Pool({
@@ -33,9 +45,9 @@ const pool = new pg.Pool({
 assertBetterAuthSecretForRuntime();
 
 const passwordResetMailer = createPasswordResetMailer();
-const emailChangeMailer = createEmailChangeMailer();
 
 const webOrigin = process.env['WEB_ORIGIN'] ?? 'http://localhost:5173';
+const separateAdminOrigin = adminOrigin();
 
 function passkeyRpId(): string {
   try {
@@ -64,18 +76,42 @@ async function buildAuthInstance() {
   const oidcRepo = new PgInstallationOidcProviderRepository(pool);
   const oidcRows = await oidcRepo.listAll();
   const genericOauth = buildGenericOAuthPlugin(oidcRows);
-  const emailChangeEnabled = isEmailChangeMailAvailable();
+  const verifyEmail = requiresEmailVerification();
+  const passwordPolicy = createBetterAuthPasswordPolicyBeforeHook(pool);
 
   return betterAuth({
     database: pool,
     hooks: {
-      before: createBetterAuthPasswordPolicyBeforeHook(pool),
+      before: createAuthMiddleware(async (ctx) => {
+        const body: unknown = ctx.body;
+        const accepted =
+          typeof body === 'object' && body !== null && 'acceptTerms' in body && body.acceptTerms;
+        if (ctx.path === '/sign-up/email' && requiresConsent() && accepted !== true) {
+          const refused = APIError.from('BAD_REQUEST', {
+            code: 'TERMS_NOT_ACCEPTED',
+            message: 'The terms must be accepted',
+          });
+          if (refused instanceof Error) throw refused;
+        }
+        await passwordPolicy(ctx);
+      }),
     },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: AUTH_MIN_PASSWORD_LENGTH,
       maxPasswordLength: AUTH_MAX_PASSWORD_LENGTH,
       revokeSessionsOnPasswordReset: true,
+      requireEmailVerification: verifyEmail,
+      // Whoever resets a password proved access to the mailbox. This also gives an address back to
+      // its owner when someone else registered with it and could never confirm it.
+      onPasswordReset: async ({ user }) => {
+        await pool.query(`UPDATE "user" SET "emailVerified" = true WHERE id = $1`, [user.id]);
+      },
+      // The sign-up answers the same for a taken address, so the owner learns about it by mail.
+      onExistingUserSignUp: ({ user }) => {
+        sendAccountMail(existingAccountMail(user.email, webOrigin));
+        return Promise.resolve();
+      },
       sendResetPassword: ({ user, url }) => {
         void passwordResetMailer.sendPasswordReset({
           to: user.email,
@@ -85,31 +121,22 @@ async function buildAuthInstance() {
         return Promise.resolve();
       },
     },
-    user: {
-      changeEmail: {
-        enabled: emailChangeEnabled,
-        sendChangeEmailConfirmation: async ({ user, url }) => {
-          await emailChangeMailer.sendPasswordReset({
-            to: user.email,
-            subject: 'Bestätigen Sie Ihre E-Mail-Änderung bei Docuvate',
-            resetUrl: url,
-          });
-        },
-      },
-    },
     emailVerification: {
-      sendVerificationEmail: async ({ user, url }) => {
-        await emailChangeMailer.sendPasswordReset({
-          to: user.email,
-          subject: 'Bestätigen Sie Ihre neue E-Mail bei Docuvate',
-          resetUrl: url,
-        });
+      sendOnSignUp: verifyEmail,
+      sendOnSignIn: verifyEmail,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: ({ user, url }) => {
+        sendAccountMail(verificationMail(user.email, url));
+        return Promise.resolve();
       },
     },
-    trustedOrigins: [webOrigin],
+    trustedOrigins: [webOrigin, ...(separateAdminOrigin ? [separateAdminOrigin] : [])],
     baseURL: process.env['BETTER_AUTH_URL'] ?? 'http://localhost:3001',
     secret: authSecret,
+    // Changing a way to sign in asks for the password instead (sign-in-protection.plugin.ts).
+    session: { freshAge: 0 },
     plugins: [
+      signInProtection(pool),
       twoFactor({
         issuer: 'Docuvate',
       }),
@@ -136,20 +163,32 @@ async function buildAuthInstance() {
               return false;
             }
           },
-          after: async (user) => {
+          after: async (user, context) => {
             await assignInstallationRoleAfterSignUp(pool, user.id);
+            if (context?.path === '/sign-up/email') await recordConsent(pool, user.id);
           },
         },
       },
       session: {
         create: {
-          before: async (session) => {
+          before: async (session, context) => {
             const userId = session.userId;
             if (!userId) {
               return false;
             }
             if (await isUserSuspended(userId)) {
               throw new Error('Account suspended');
+            }
+            // The password is right here. The two-factor plugin asks for its code afterwards.
+            if (context?.path === '/sign-in/email') {
+              const { twoFactor: hasCode, passkeys } = await loadSignInProtection(pool, userId);
+              if (!hasCode && passkeys > 0) {
+                const passkeyRequired = APIError.from('FORBIDDEN', {
+                  code: 'PASSKEY_REQUIRED',
+                  message: 'This account signs in with a passkey',
+                });
+                if (passkeyRequired instanceof Error) throw passkeyRequired;
+              }
             }
           },
           after: async (session) => {

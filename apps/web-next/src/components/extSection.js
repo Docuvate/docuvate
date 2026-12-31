@@ -10,9 +10,10 @@ import { html } from '../lib/html.js';
 import { nav } from '../lib/router.js';
 import { useApp } from '../state/context.js';
 import { Page } from './kit.js';
+import { PaneSection } from './parts.js';
 import { sectionFields } from './sectionFields.js';
 
-/** One section. `about` says what it is about, for example `{ documentId }`; it is part of `ctx`. */
+/** One section. `refresh()` in `ctx` asks for the open tasks again. `about` says what it is about, for example `{ documentId }`; it is part of `ctx`. */
 export function ExtSection({ section, about }) {
   const { S, A } = useApp();
   const box = useRef(null);
@@ -24,6 +25,7 @@ export function ExtSection({ section, about }) {
       api,
       toast: A.toast,
       ask: A.ask,
+      refresh: A.refreshTasks,
       user: S.user,
       errorText,
       nav,
@@ -41,13 +43,13 @@ export function ExtSection({ section, about }) {
 export const ExtPage = ({ page }) =>
   html`<${Page} crumbs=${[{ t: page.label }]}><${ExtSection} section=${page} /></${Page}>`;
 
-/** What an extension has for one place; `null` until that is known. */
-export function useExtension(place, user) {
+/** What an extension has for one place; `null` until that is known. `about` as above. */
+export function useExtension(place, user, about = {}) {
   const [sections, setSections] = useState(null);
   useEffect(() => {
     let alive = true;
     loadWebExtension()
-      .then((m) => availableSections(m?.[place] ?? [], { api, user }))
+      .then((m) => availableSections(m?.[place] ?? [], { ...about, api, user }))
       .then((found) => alive && setSections(found))
       .catch(() => alive && setSections([]));
     return () => {
@@ -57,5 +59,13 @@ export function useExtension(place, user) {
   return sections;
 }
 
-/** The sections an extension has for `documentSections` or `schemaSections`. */
-export const useExtSections = (place) => useExtension(place, useApp().S.user) ?? [];
+/** The sections an extension has for one place in a document, a schema or a folder. */
+export const useExtSections = (place, about) => useExtension(place, useApp().S.user, about) ?? [];
+
+/** What an extension has to say about a document, as sections of its panel. */
+export function DocumentSections({ documentId }) {
+  return useExtSections('documentSections', { documentId }).map(
+    (x) =>
+      html`<${PaneSection} key=${x.id} title=${x.label}><${ExtSection} section=${x} about=${{ documentId }} /></${PaneSection}>`
+  );
+}

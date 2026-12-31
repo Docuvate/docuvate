@@ -52,9 +52,9 @@ The Go service calls `/v1/sftp-ingress/service/*` with a service API key that in
 
 Audit events (login success, failure, lockout) are recorded as `sftp.login_ok`, `sftp.login_failed`, and `sftp.login_locked`.
 
-## Hosted, multi-tenant operation
+## Multi-tenant operation
 
-One `sftp-ingest` serves every tenant of a hosted installation (app.docuvate.de). What keeps tenants
+One `sftp-ingest` serves every tenant of an installation. What keeps tenants
 apart and keeps one tenant from degrading the service for the others:
 
 | Concern | Measure |

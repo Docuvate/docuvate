@@ -11,6 +11,7 @@ from itertools import islice
 
 from docuvate_worker.domain.e_invoice import EInvoice
 from docuvate_worker.infrastructure.e_invoice.parse import parse_e_invoice
+from docuvate_worker.infrastructure.e_invoice.validate import validate
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ def read_embedded_e_invoice(pdf: bytes) -> EInvoice | None:
                 continue
             xml = attachment.content
             if len(xml) <= _XML_MAX_BYTES and (invoice := parse_e_invoice(xml, "pdf")):
-                return invoice
+                return validate(invoice, xml)
     except Exception as exc:
         # Damaged or encrypted attachments must not cost the document its page text.
         logger.warning("e_invoice_attachment_unreadable type=%s", type(exc).__name__, exc_info=exc)

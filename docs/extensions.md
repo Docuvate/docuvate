@@ -67,18 +67,35 @@ module gets by injection and configures in `onModuleInit`:
   on someone else's data, or `null`. The auth guard then sets `session.user.id` to `scopeId`, so
   every owner-scoped query follows, and keeps the signed-in person in `session.user.actorId`
   (`actorIdOf(session)`). Use the actor for identity checks, the scope for data.
+  `owner: true` says that the person owns the scope although it does not carry their id: the export
+  of their own data then contains it.
+  An optional `database: { role, settings }` runs every query of the request with that PostgreSQL role
+  and those settings, so row-level security can narrow the data further; `app.writes` is `on` for
+  requests that change something. Outside a request use `runWithDatabaseSession(session, run)`.
+  Automations run as the person who last changed or switched them on.
+  Without `database`, a request runs with `app.tenant_id` set to the scope, and `documents`, `folders`,
+  `tags` and what belongs to a document show only that tenant's rows. Routes with `AdminGuard`, service
+  keys and background work see all of them. For the role `docuvate_rls_enforcer` an extension brings its
+  own policies for `documents` and `folders`; without them it sees none.
 - `addInvitationAcceptedHook(({ client, invitationId, userId }) => ...)` runs inside the
   transaction that creates the user from an invitation; throw to roll it back.
 
 `deliverUserInvitation`, `PgUserInvitationRepository` and `createUserInvitationMailer` are exported
 so an extension can create invitations and attach its own data to the invitation id.
 
+## Asking for the password again (API)
+
+Import `AccountModule` and inject `OwnerConfirmation`: `assert(session, { password })` refuses access
+tokens and service keys, limits the attempts and compares the password (people without one repeat
+their address as `email`). It returns the id of the person.
+
 ## Refusing a deletion (API)
 
 `DeletionExtensionHooks` (by injection, configured in `onModuleInit`) offers
 `addBeforeDeletionHook((target) => ...)`. The hook runs before the first change when documents or a
 schema are deleted through the app, the API or an automation; `target` is
-`{ kind: 'documents', userId, documentIds }` or `{ kind: 'schema', userId, schemaId }`. Throw an
+`{ kind: 'documents', userId, documentIds }`, `{ kind: 'schema', userId, schemaId }` or
+`{ kind: 'folder', userId, folderId }`. Throw an
 `HttpException` whose message is an error key to refuse. Deleting a schema removes its published
 revisions. `deleteUserAccount(pool, storage, userId, before?)` does not run these hooks; `before`
 runs first in its transaction and may throw.
@@ -86,14 +103,33 @@ runs first in its transaction and may throw.
 `withTenantPgClient` reads tables with row-level security. `objectStorageBucket()` returns the S3
 client and the bucket of the instance; in a bucket with versions the core deletes every version.
 
+## Refusing or pausing new documents (API)
+
+`IntakeExtensionHooks.register({ paused, reserve })` (by injection, in `onModuleInit`) covers every way a
+document gets in:
+
+- `reserve({ userId, connected })` runs before a document is stored. Throw an `HttpException` whose
+  message is an error key to refuse it; status 402 also reaches the web hook `refused`. The function it
+  returns runs when storing fails afterwards. `connected` is true for documents from mailboxes,
+  scanners, servers and imports.
+- `paused(userId)` returns an error key while connected sources have to wait, otherwise `null`. The
+  connection, its position and the files at the source stay, the app shows the text of the key at the
+  connection, and the source goes on by itself afterwards. A scanner that sends by SFTP is turned away
+  when it signs in, so it reports the problem. An import from Paperless-ngx ends and can be started again.
+
 ## Automations (API)
 
-`AutomationExtensionHooks.register({ events, actions, templates })` adds to the automations:
+`AutomationExtensionHooks.register({ events, actions, tasks, templates })` adds to the automations:
 
 - `events`: `{ id: 'x:…', name, dates(userId, documentIds) }`, a day per document on which it happens.
   A person can add a number of days. Only automations that wait for such events may delete without asking.
 - `actions`: `{ id: 'x:…', name, valueType, run({ userId, documentId, value, automationName }) }`;
   `run` returns one line for the history.
+  `fields(userId)` lists what a person also chooses for the action (`{ key, name, required, options }`);
+  `run` gets the chosen ids in `options`.
+- `tasks`: `{ list(userId, actorId, locale), answer({ userId, actorId, taskId, answer, note }) }`, the
+  extension's own tasks (`OpenTaskDto` with `kind: 'extension'`) among all others. An answer with
+  `note: true` asks for a reason.
 - `templates`: `AutomationTemplate` entries for the marketplace of the app. They are not on the public list.
 
 ## Web
@@ -102,21 +138,50 @@ client and the bucket of the instance; in a bucket with versions the core delete
 changes. The module exports `settingsSections` (`{ id, label, icon, scope: 'all' | 'admin',
 mount(container, ctx) -> cleanup, available?(ctx) -> Promise<boolean> }`; a section that is not
 available stays out of the menu) and optionally `versions(ctx) -> Promise<[{ label, version, revision }]>`
-(its lines under “Version” in the settings), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
+(its lines on the administration page “Version und Hardware”; the last one also stands in the corner of the settings), `workspaceLabel(ctx)`, `errorTexts` (`{ key: text }`
 for the error keys of its API) and `startPage(ctx) -> Promise<mount | null>`, a
 page in front of the app whose `mount` also gets `close()` and `signOut()`; `ctx` is
 `{ api, toast, ask, user, errorText, nav, select, number, date, toggle }`; `nav(path)` opens a page of the app; `select({ 'aria-label', value, set, options })`,
-`number({ label, value, set, min, max, unit, unlimited })`, `date({ label, value, set })` (days as
-`2026-12-31`) and `toggle({ label, on, set })` return an element
+`number({ label, value, set, min, max, unit, unlimited })`, `date({ label, value, commit })` (days as
+`2026-12-31`, reported once they are complete) and `toggle({ label, on, set })` return an element
 with the app's dropdown, number field, date field and switch, which shows the change itself and reports it to `set`. Sections draw into their own container, so the extension does not need the
 app's React.
 
+`refused(error, ctx)` is called when a request answers 402; `error.key` says why.
+`connectorNotice(ctx) -> Promise<{ text, action, open(), locked } | null>` puts a notice with a button on the
+page of the connectors. When it is `locked`, `open` also runs instead of the set-up of a new connection. The
+API still decides.
+
 `documentSections` and `schemaSections` have the same shape without `scope`. They appear as
 sections in the panel of a document, where a `<dl class="kv props">` lines up with the other rows, and as tabs of a schema, and their `ctx` also has `documentId` or
-`schemaId`. `pages` (`{ id, label, icon, words?, mount, available? }`) are pages of their own at
+`schemaId`; for a document `available` gets it too, so a section can stay out where it has nothing
+to say, and `refresh()` asks for the open tasks again. `pages` (`{ id, label, icon, words?, mount, available? }`) are pages of their own at
 `/<id>`, with an entry in the menu and in the search, which also finds them by `words`; an `id` the
 app uses itself has no effect. `beforeDelete(documentIds, { api }) -> Promise<string | null>` returns a sentence when the
 documents cannot be deleted; the app shows it instead of asking. The API still decides.
+
+`folderSections` (with an `icon`) become entries in the menu of a folder and open in a dialog; their
+`ctx` also has `folderId` and `close()`. `rights({ api })` says what this person may do:
+`{ folders: { [id]: { level, restricted } }, documents: { [id]: level }, may, top }` with 1 see, 2 edit,
+3 manage, or `null` for everything. `may` lists what the person may do at all, as `<area>.<action>`
+(`documents`, `folders`, `labels`, `schemas`, `automations`, `agents`, `connectors`, `keys`; `read`,
+`create`, `edit`, `delete`, for documents also `publish` and `export`); without it everything is
+possible. `top` is the level where no folder is; new folders there need 2. A page nobody may read leaves the menu, and
+the app works without data the API refuses with 403. The app then hides what would be refused, asks nothing about
+documents that are only seen, and marks restricted folders. The API still decides.
+
+### Administration at its own address
+
+`DOCUVATE_ADMIN_ORIGIN=https://admin.example.com` (API) moves the rights of administrators to that address.
+There a deployment serves an app of its own that passes `/api` on to the same API and keeps the `Host`
+header. At the address of the app administrators then count as members: the area disappears and its API
+routes answer 403. Sign-in, cookies and content policy of the two are separate. Passkeys belong to the
+address of the app and do not work at the other one; a password with a second factor does.
+Without the variable nothing changes, and the administration stays part of the app.
+
+Such an app imports what it needs from `apps/web-next/src/administration.js` and the style sheets from
+`apps/web-next/src/styles.js`; `ADMIN_PAGES` lists the pages of the core. Sections with `scope: 'admin'`
+are the ones an extension adds.
 
 ## Database migrations
 

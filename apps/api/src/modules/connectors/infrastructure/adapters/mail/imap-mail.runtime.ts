@@ -11,7 +11,7 @@ import type {
   ConnectorImportableItem,
   ConnectorImportedBlob,
 } from '../../../domain/connector-runtime.types.js';
-import { assertConnectorHostAllowed } from '../shared/connector-network-guard.js';
+import { assertConnectorHostAllowed, connectorLookup } from '../shared/connector-network-guard.js';
 import { type ImapSettings, parseImapSettings } from './imap-mail.config.js';
 
 const MAX_ATTACHMENT_BYTES = 26_214_400;
@@ -47,7 +47,8 @@ async function withImapMailbox<T>(
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,
     socketTimeout: 60_000,
-    tls: { servername: settings.host, minVersion: 'TLSv1.2' },
+    // imapflow hands these to net.connect as well, so the lookup also covers STARTTLS.
+    tls: { servername: settings.host, minVersion: 'TLSv1.2', ...{ lookup: connectorLookup } },
   });
   // A dropped socket after the work is done must not crash the process.
   client.on('error', () => undefined);

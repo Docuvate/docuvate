@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ForbiddenError, NotFoundError } from '../domain/errors.js';
 import { buildProblemDetails, problemDetailForCode } from './problem-details.builder.js';
+import { problemForException } from './problem-exception.filter.js';
 
 describe('ProblemDetailsExceptionFilter mappings', () => {
   it('builds RFC 9457 payload for NotFoundError codes', () => {
@@ -38,5 +39,18 @@ describe('ProblemDetailsExceptionFilter mappings', () => {
   it('derives rate limit code from HttpException status in builder', () => {
     const ex = new HttpException('Too many', HttpStatus.TOO_MANY_REQUESTS);
     expect(ex.getStatus()).toBe(429);
+  });
+
+  it('answers a refusal of the database with 403, but a missing privilege stays a server fault', () => {
+    const refused = (message: string) =>
+      problemForException(Object.assign(new Error(message), { code: '42501' }), 'r');
+    expect(refused('access.errors.readOnly')).toMatchObject({
+      status: 403,
+      detail: 'access.errors.readOnly',
+    });
+    expect(refused('new row violates row-level security policy for table "documents"').status).toBe(
+      403
+    );
+    expect(refused('permission denied for table documents').status).toBe(500);
   });
 });

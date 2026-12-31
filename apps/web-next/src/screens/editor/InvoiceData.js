@@ -4,7 +4,16 @@ import { useEffect, useState } from 'react';
 
 import { api } from '../../api/client.js';
 import { Badge, Btn, Empty } from '../../components/kit.js';
-import { invoiceRows, lineCells, partyLines, paymentRows, sumRows } from '../../editor/eInvoice.js';
+import { Note } from '../../components/parts.js';
+import {
+  checkResult,
+  invoiceRows,
+  lineCells,
+  officialResult,
+  partyLines,
+  paymentRows,
+  sumRows,
+} from '../../editor/eInvoice.js';
 import { html } from '../../lib/html.js';
 
 const Rows = ({ rows }) =>
@@ -23,6 +32,66 @@ function Party({ title, party }) {
   return html`<${Section} title=${title}>
     <address><b>${name}</b>${address.map((line, i) => html`<span key=${i}>${line}</span>`)}</address>
     ${details.length ? html`<${Rows} rows=${details} />` : null}
+  </${Section}>`;
+}
+
+const List = ({ items }) =>
+  html`<ul>
+    ${items.map((x, i) => html`<li key=${i}>${x}</li>`)}
+  </ul>`;
+
+function Check({ invoice }) {
+  const { format, errors, hints } = checkResult(invoice);
+  const incomplete = invoice.check.format === 'incomplete';
+  return html`<${Section} title="Prüfung">
+    ${format ? html`<${Note} tone="warn">${format}</${Note}>` : null}
+    ${errors.length ? html`<${Note} tone="err"><b>Pflichtangaben oder Beträge stimmen nicht</b><${List} items=${errors} /></${Note}>` : null}
+    ${hints.length ? html`<${Note}><b>Bitte ansehen</b><${List} items=${hints} /></${Note}>` : null}
+    ${
+      incomplete
+        ? null
+        : html`<p class="muted">
+            ${errors.length || hints.length ? '' : 'Pflichtangaben sind vorhanden, die Beträge passen zueinander. '}Ob
+            Preise und Leistung stimmen, prüft Docuvate nicht.
+          </p>`
+    }
+  </${Section}>`;
+}
+
+function OfficialRules({ invoice }) {
+  const result = officialResult(invoice);
+  if (!result) return null;
+  const { tone, title, findings, more, ruleSets } = result;
+  return html`<${Section} title="Amtliche Prüfregeln">
+    <${Note} tone=${tone === 'ok' ? undefined : tone} icon=${tone === 'ok' ? 'check' : undefined}>${title}</${Note}>
+    ${
+      findings.length
+        ? html`<details class="rules" open=${findings.length <= 3}>
+            <summary>Verstöße und Hinweise ansehen</summary>
+            <ul>
+              ${findings.map(
+                (f, i) =>
+                  html`<li key=${i}>
+                    <b>${f.head}</b>
+                    <span lang="en">${f.message}</span>
+                    ${f.location ? html`<small class="muted">${f.location}</small>` : null}
+                  </li>`
+              )}
+            </ul>
+            ${more > 0 ? html`<p class="muted">${more} weitere sind nicht aufgeführt.</p>` : null}
+          </details>`
+        : null
+    }
+    ${ruleSets.length ? html`<p class="muted">Geprüft mit ${ruleSets.join(', ')}.</p>` : null}
+    ${
+      // FeRD asks applications that use its publication to say so.
+      ruleSets.some((name) => name.startsWith('ZUGFeRD'))
+        ? html`<p class="muted">
+            Beruht auf der ZUGFeRD-Veröffentlichung des FeRD. Wiedergabe mit Erlaubnis von CEN und
+            DIN.
+          </p>`
+        : null
+    }
   </${Section}>`;
 }
 
@@ -56,6 +125,8 @@ export function InvoiceData({ docId, docState }) {
       <${Badge}>${d.profile ?? 'E-Rechnung'}</${Badge}>
       <p class="muted">${d.container === 'pdf' ? 'Gelesen aus der XML-Datei, die in der PDF-Datei steckt.' : 'Gelesen aus der XML-Datei. Die Seitenansicht hat Docuvate daraus erstellt.'}</p>
     </header>
+    <${Check} invoice=${d} />
+    <${OfficialRules} invoice=${d} />
     <div class="cols">
       <${Party} title="Rechnungssteller" party=${d.seller} />
       <${Party} title="Rechnungsempfänger" party=${d.buyer} />

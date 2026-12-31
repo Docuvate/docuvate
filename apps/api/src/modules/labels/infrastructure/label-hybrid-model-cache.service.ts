@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
 import { Injectable, Logger } from '@nestjs/common';
 
+import { databaseSessionCacheKey } from '../../../shared/infrastructure/database/request-database-session.js';
 import type { LabelHybridModel } from '../domain/label-hybrid-auto-match.js';
 import type { LabelHybridDocumentRow } from '../domain/label-hybrid-document-row.js';
 import {
@@ -96,8 +97,8 @@ export class LabelHybridModelCacheService {
     rows: readonly LabelHybridDocumentRow[]
   ): LabelHybridModel | null {
     const revision = computeLabelHybridTrainingRevision(rows);
-    const entry = this.entries.get(userId) ?? createCacheEntry();
-    this.entries.set(userId, entry);
+    const entry = this.entries.get(databaseSessionCacheKey(userId)) ?? createCacheEntry();
+    this.entries.set(databaseSessionCacheKey(userId), entry);
 
     if (entry.revision === revision) {
       return entry.model;
@@ -113,8 +114,8 @@ export class LabelHybridModelCacheService {
     rows: readonly LabelHybridDocumentRow[]
   ): Promise<LabelHybridModel | null> {
     const revision = computeLabelHybridTrainingRevision(rows);
-    const entry = this.entries.get(userId) ?? createCacheEntry();
-    this.entries.set(userId, entry);
+    const entry = this.entries.get(databaseSessionCacheKey(userId)) ?? createCacheEntry();
+    this.entries.set(databaseSessionCacheKey(userId), entry);
 
     if (entry.revision === revision) {
       return Promise.resolve(entry.model);
@@ -135,8 +136,8 @@ export class LabelHybridModelCacheService {
    */
   shouldReturnWarmingResponse(userId: string, rows: readonly LabelHybridDocumentRow[]): boolean {
     const revision = computeLabelHybridTrainingRevision(rows);
-    const entry = this.entries.get(userId) ?? createCacheEntry();
-    this.entries.set(userId, entry);
+    const entry = this.entries.get(databaseSessionCacheKey(userId)) ?? createCacheEntry();
+    this.entries.set(databaseSessionCacheKey(userId), entry);
 
     if (entry.revision === revision) {
       return false;

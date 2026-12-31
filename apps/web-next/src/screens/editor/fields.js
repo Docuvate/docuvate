@@ -53,14 +53,18 @@ export function LabelField({ doc, cls = '' }) {
   />`;
 }
 
-export function LabelChips({ doc }) {
+export function LabelChips({ doc, fixed }) {
   const { A } = useApp();
   return doc.labels.map(
     (l) =>
-      html`<${Tag} key=${l} removeLabel=${'Label entfernen: ' + l} remove=${() =>
-        A.setLabels(
-          doc.id,
-          doc.labels.filter((x) => x !== l)
-        )}>${l}</${Tag}>`
+      html`<${Tag} key=${l} removeLabel=${'Label entfernen: ' + l} remove=${
+        fixed
+          ? undefined
+          : () =>
+              A.setLabels(
+                doc.id,
+                doc.labels.filter((x) => x !== l)
+              )
+      }>${l}</${Tag}>`
   );
 }

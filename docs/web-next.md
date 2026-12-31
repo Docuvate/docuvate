@@ -2,15 +2,14 @@
 
 Decision (Thomas, 15.12.2026): rebuild the web app from scratch as the "Docuvate Next" prototype
 (claude.ai artifact YZaw7QA887W4aP2pYy4jpT), 1:1, with the Docuvate logo and mascots. Only the web
-app is rebuilt; API, worker/ML, database, auth and tenant isolation stay. app.docuvate.de switches
-when the prototype is implemented. The previous app (`apps/web`, `/classic/`) was removed on 23.12.2026.
+app is rebuilt; API, worker/ML, database, auth and tenant isolation stay. The previous app (`apps/web`, `/classic/`) was removed on 23.12.2026.
 
-## State (22.12.2026): second beta phase
+## State (22.12.2026)
 
 web-next owns `/` with path routes (`/documents`, `/doc/<id>`, `/settings/<area>`; old `#` links are
 converted on load, `/inbox`, `/review` and `/duplicates` lead to `/tasks`). Addresses of the
 previous app redirect here; nginx routing lives in `apps/web-next/nginx-routes.conf`, included by every server
-config (image, Helm, Kustomize, homelab ConfigMap).
+config (image, Helm, Kustomize).
 
 Two goals decide what the app shows first: a person's documents are represented correctly, and
 automations and agents take over recurring work.
@@ -28,6 +27,13 @@ automations and agents take over recurring work.
 Code: `state/model.js` derives everything shown (pure, tested), `state/useWorkspace.js` holds the
 workspace and its actions, `components/kit.js` has the shared building blocks, `ui.css` their styles.
 `styles.css` still serves the editor, the schema editor, connectors and settings.
+
+### Settings
+
+- What a person sets for themselves comes first; sections of an extension follow under „Arbeitsbereich“. What only operators need (version, hardware) is in the administration.
+- Switches and choices are saved at once. Text fields have a save button that is always visible. Changes to the sign-in ask for the password first.
+- The edition stands small at the bottom right: the last entry of the extension's `versions`, or the Community Edition without an extension.
+- Open: the interface has no English yet, so there is no choice of language. An owner with members cannot hand the workspace over; deleting the account asks to remove the members first.
 
 ### Structuring by hand
 
@@ -49,7 +55,7 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - Ready-made automations come from the marketplace API. A copy belongs to the workspace and remembers its
   template and version (`automations.catalog_id`); a newer version can be taken over, values stay.
   Publishing own ones in the marketplace needs an API.
-- Docuvate's own agents need a language model and therefore belong to the hosted edition, not here.
+- Docuvate's own agents need a language model and therefore do not belong here.
 - Recognition quality after this change was only tried with a stand-in for the embedding model;
   repeat the check on a machine that can download the real one.
 
@@ -67,14 +73,30 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 
 ## State (24.12.2026): e-invoices
 
-- Reading: `apps/worker/.../infrastructure/e_invoice` parses CII and UBL (EN 16931) by structure. An XML
+- Reading: `apps/worker/.../infrastructure/e_invoice` parses CII and UBL (EN 16931) by structure;
+  `zugferd1.py` first gives ZUGFeRD 1.0 the element names of today's CII. An XML
   file is analysed on a page view made with Typst; a PDF on its own page. The result is stored in
   `document_e_invoices` and served by `GET /documents/:id/e-invoice`.
 - Fields: `recognized-fields/domain/e-invoice-field-value.ts` maps the usual field names to the invoice's
   terms. Confirmed and corrected values stay; fields the invoice does not state are recognized as before.
 - Editor: "Rechnungsdaten" (`screens/editor/InvoiceData.js`) next to original and recognized text.
-- Open: ZUGFeRD 1.0 is treated as a normal PDF; files embedded in the XML are only named, not stored;
-  the data is not checked against the EN 16931 business rules; PDFs stored before need a new analysis.
+- Check: `documents/domain/e-invoice-check.ts` looks for required details and contradictory amounts and
+  tells MINIMUM, BASIC WL and ZUGFeRD 1.0 apart. It runs on reading, so nothing is stored.
+- Official rules: `infrastructure/e_invoice/validate.py` runs the XML schema and the compiled Schematron of
+  the guideline the invoice names (`rule_sets.py`) in a child process (SaxonC-HE), when the file is read; the
+  result is stored with the invoice. The rule files are not in the repository:
+  `scripts/ci/install-einvoice-rules.py` fetches them, pinned by checksum (image build and CI; locally set
+  `DOCUVATE_E_INVOICE_RULES`). Updating rules means new versions and checksums there and in `rule_sets.py`:
+  XRechnung follows the KoSIT release (with its CEN version), ZUGFeRD 2.6 applies to invoices dated from
+  04.01.2027, Peppol publishes twice a year. Not validated: ZUGFeRD 1.0, unknown extensions, and invoices
+  over 15 MB of XML or 5,000 lines.
+  Invoices stored without a result are checked when their data is first opened. Severities follow the
+  `customLevel` entries of KoSIT's validator configuration (`rule_sets.py`); compared on 30.12.2026 with
+  KoSIT Validator 1.6.3 and configuration 2026-08-31, both gave the same verdict and the same error rules
+  on 216 XRechnung files (KoSIT's test suite, public samples and broken variants of them). Repeat the
+  comparison when the XRechnung rules are updated.
+- Open: files embedded in the XML are only named, not stored; findings show only under "Rechnungsdaten"; PDFs stored before need a new analysis, also those with ZUGFeRD 1.0. The
+  website still says "from version 2" (`apps/site`); change it once the worker is rolled out.
 
 ## State (23.12.2026): editor and overview after the first feedback
 
@@ -97,10 +119,24 @@ workspace and its actions, `components/kit.js` has the shared building blocks, `
 - The guided set-up with the mascot (`screens/setup.js`, rules in `state/setup.js`, API module `setup`)
   opens once per person in front of the app (`user_preferences.setup_seen`), later from the mascot and
   the search. It reads documents, proposes schemas, labels and folders, and can be undone on its last
-  page. `GET /setup/offer` lets the mascot offer kinds of documents the archive has no schema for yet.
+  page. Documents that are in the inbox already can be used instead of new ones.
+  `GET /setup/offer` lets the mascot offer documents without a label: those in the inbox that fit an
+  adopted schema (they came in before it), and new kinds that came in at least twice. Nothing is
+  assigned before the person agrees, and each document can be moved to another kind, also to an own
+  schema, or left in the inbox. Own schemas are not suggested here, and what a person has sorted
+  differently is not offered again. The steps at the top lead back and forth without losing choices;
+  changes after the last step take back what was created first.
   The kinds are recognized by a small linear model on the stored document vectors
   (`setup/domain/kinds.model.json`); it fits only the encoder it was trained with.
-  Open: its recognition was measured on synthetic pages only.
+  Open: it learned from short synthetic pages only. A long offer whose terms speak of acceptance and
+  warranty is surely, but wrongly, taken for an „Abnahmeprotokoll“ (8 of 8 invented ones), because
+  the vector is the mean of all parts of a document. Mixing such terms into the training pages did
+  not help; the title and the beginning have to count more.
+- „Dokumente zuordnen“ (`/tasks/sort`, `screens/sort.js`, rules in `state/sorting.js`) lists every
+  document in the inbox without a label. `GET /setup/unsorted` suggests a schema for each: from the
+  documents a person has sorted already, which also works for own schemas, and from the model of the
+  set-up. Only sure suggestions are ticked; a guess, or a kind that needs a new schema, is not.
+  The limits in `setup/domain/sorting.ts` were measured on synthetic pages only.
 - Stored layouts from before this version still contain page backgrounds as tables until the document
   is analysed again.
 

@@ -12,9 +12,12 @@ import { Reflector } from '@nestjs/core';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyRequest } from 'fastify';
 
+import { INSTANCE_ROLE_MEMBER } from '../../../modules/auth/domain/instance-role.constants.js';
 import { InstallationMembershipService } from '../../../modules/auth/infrastructure/installation-membership.service.js';
 import type { AuthorizationSubject } from '../../domain/authorization.js';
 import { buildUserAuthorizationSubject } from '../../domain/user-authorization-subject.js';
+import type { DatabaseSession } from '../database/request-database-session.js';
+import { mayAdministerAt } from './admin-origin.js';
 import { AuthExtensionHooks, type SessionScope } from './auth-extension-hooks.js';
 import { getAuth } from './better-auth.config.js';
 import { isInProcessCall } from './in-process-call.js';
@@ -39,6 +42,7 @@ export interface AuthSession {
     role?: string | null;
     actorId?: string;
     scopeRole?: string;
+    ownsScope?: boolean;
   };
   session: { id: string; token: string };
 }
@@ -46,6 +50,10 @@ export interface AuthSession {
 export type AuthenticatedRequest = FastifyRequest & {
   authSession?: AuthSession;
   authSubject?: AuthorizationSubject;
+  /** How the database limits this person, if an extension does so. */
+  databaseSession?: DatabaseSession;
+  /** Set for administrators' routes and services: their queries are not limited to one tenant. */
+  instanceWide?: boolean;
   /** Set when the caller authenticated with a personal access token. */
   tokenScope?: PersonalAccessTokenScope;
   /** Set when that token is the key of an agent. */
@@ -63,7 +71,14 @@ export function actorIdOf(session: AuthSession): string {
 }
 
 function inScope(user: AuthSession['user'], scope: SessionScope | null): AuthSession['user'] {
-  return scope ? { ...user, id: scope.scopeId, actorId: user.id, scopeRole: scope.role } : user;
+  if (!scope) return user;
+  return {
+    ...user,
+    id: scope.scopeId,
+    actorId: user.id,
+    scopeRole: scope.role,
+    ...(scope.owner ? { ownsScope: true } : {}),
+  };
 }
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -118,10 +133,13 @@ export class AuthGuard implements CanActivate {
       if (membership.suspended) {
         throw new UnauthorizedException('Account suspended');
       }
+      const scope = await this.hooks.resolveScope(service.subject.tenantId);
+      req.databaseSession = scope?.database;
       req.authSession = {
-        user: inScope(service.sessionUser, await this.hooks.resolveScope(service.subject.tenantId)),
+        user: inScope(service.sessionUser, scope),
         session: { id: `service:${service.subject.id}`, token: 'service' },
       };
+      req.instanceWide = true;
       req.authSubject = { ...service.subject, dataOwnerId: req.authSession.user.id };
       return true;
     }
@@ -143,8 +161,10 @@ export class AuthGuard implements CanActivate {
       if (membership.suspended) {
         throw new UnauthorizedException('Account suspended');
       }
+      const scope = await this.hooks.resolveScope(token.user.id);
+      req.databaseSession = scope?.database;
       req.authSession = {
-        user: inScope(token.user, await this.hooks.resolveScope(token.user.id)),
+        user: inScope(token.user, scope),
         session: { id: `pat:${token.id}`, token: 'personal-access-token' },
       };
       req.authSubject = buildUserAuthorizationSubject({
@@ -166,14 +186,21 @@ export class AuthGuard implements CanActivate {
     if (membership.suspended) {
       throw new UnauthorizedException('Account suspended');
     }
+    if (membership.secondFactorMissing) {
+      throw new ForbiddenException('auth.errors.secondFactorRequired');
+    }
+    const scope = await this.hooks.resolveScope(session.user.id);
+    req.databaseSession = scope?.database;
     req.authSession = {
       ...session,
-      user: inScope(session.user, await this.hooks.resolveScope(session.user.id)),
+      user: inScope(session.user, scope),
     };
     req.authSubject = buildUserAuthorizationSubject({
       id: session.user.id,
       dataOwnerId: req.authSession.user.id,
-      installationRole: this.installationMembership.instanceRoleFor(membership),
+      installationRole: mayAdministerAt(req.headers.host)
+        ? this.installationMembership.instanceRoleFor(membership)
+        : INSTANCE_ROLE_MEMBER,
     });
     return true;
   }

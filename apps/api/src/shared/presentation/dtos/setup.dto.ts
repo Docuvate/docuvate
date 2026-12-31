@@ -8,6 +8,8 @@ import type {
   SetupProposalDto,
   SetupProposalRequest,
   SetupProposalSchemaDto,
+  SetupUnsortedDto,
+  SetupUnsortedItemDto,
 } from '@docuvate/contracts';
 import { Type } from 'class-transformer';
 import {
@@ -76,4 +78,20 @@ class SetupLabelResponseDto {
 
 export class SetupLabelsResponseDto implements SetupLabelsResultDto {
   items!: SetupLabelResponseDto[];
+}
+
+class SetupUnsortedKindResponseDto {
+  id!: string;
+  name!: string;
+}
+
+class SetupUnsortedItemResponseDto implements SetupUnsortedItemDto {
+  documentId!: string;
+  schemaId!: string | null;
+  kind!: SetupUnsortedKindResponseDto | null;
+  sure!: boolean;
+}
+
+export class SetupUnsortedResponseDto implements SetupUnsortedDto {
+  items!: SetupUnsortedItemResponseDto[];
 }
