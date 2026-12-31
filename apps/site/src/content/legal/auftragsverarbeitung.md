@@ -208,6 +208,5 @@ d) Nach Beendigung des Vertrags löscht der Auftragsverarbeiter nach Wahl des Ve
 ## Anhang IV: Unterauftragsverarbeiter
 
 - Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen: Server, Speicher und Sicherungen in Deutschland, für die Dauer des Vertrags.
-- E-Mail-Dienstleister (Name und Anschrift noch eintragen): Versand von E-Mails. Erinnerungen und Einladungen können Namen und Bezeichnungen aus Dokumenten enthalten.
 
 Stripe ist kein Unterauftragsverarbeiter: Dokumente gehen nicht dorthin, Zahlungen verarbeitet Stripe in eigener Verantwortung.

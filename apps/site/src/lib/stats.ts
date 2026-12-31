@@ -4,7 +4,7 @@
  * Page views and steps of docuvate.de with our self-hosted Swetrix: no cookies, nothing kept in the
  * browser. The privacy page describes it. Nothing is loaded or sent until the project id is filled in.
  */
-const PROJECT_ID = '';
+const PROJECT_ID = '2QlBq2dPaKkt';
 /** Where our Swetrix takes the views, ending in `/log`. */
 const API_URL = 'https://analytics.docuvate.de/backend/log';
 
