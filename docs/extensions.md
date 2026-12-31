@@ -148,6 +148,9 @@ with the app's dropdown, number field, date field and switch, which shows the ch
 app's React.
 
 `refused(error, ctx)` is called when a request answers 402; `error.key` says why.
+`step(name)` is called when the sign-up form is shown (`signup_view`) and when it was sent
+(`signup_done`), so an extension can count them. The module is therefore loaded before sign-in too.
+
 `connectorNotice(ctx) -> Promise<{ text, action, open(), locked } | null>` puts a notice with a button on the
 page of the connectors. When it is `locked`, `open` also runs instead of the set-up of a new connection. The
 API still decides.

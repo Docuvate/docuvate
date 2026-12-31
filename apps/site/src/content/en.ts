@@ -42,16 +42,19 @@ export const enContent: SiteContent = {
         'This marketing site is a static website served via GitHub Pages (GitHub, Inc., USA). When you visit, technical data such as IP addresses may be processed in server logs. See https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement',
         'Legal basis for operating this information site is Art. 6(1)(f) GDPR (legitimate interest in an accessible product and documentation presence).',
         'Retention: log data at the hosting provider follows their policies; we do not store visitor profiles on this site.',
-        'Waitlist: if you join the waitlist on docuvate.de, we process your email address and your optional details (name, company, personal or business use, approximate document volume, free text about your documents), the language, the referring website and the times of your consent and confirmation. The purpose is to invite you to the closed beta and to gauge demand. The legal basis is your consent (Art. 6(1)(a) GDPR), which you give through the confirmation link (double opt-in) and can withdraw at any time through the link in the email or by writing to us. We delete unconfirmed sign-ups after 30 days and confirmed ones when you leave the list, at the latest 12 months after the closed beta ends. The data is stored on the Docuvate Cloud servers (see below); we do not share it with third parties and do not send you advertising.',
-        'Docuvate Cloud (app.docuvate.de): to provide the service we process your account data (name, email address, password as a hash, sign-in sessions, role in the workspace), the documents you upload or import together with the content recognized from them and your corrections, and the credentials of connected services, which are stored encrypted. The legal basis is the performance of a contract (Art. 6(1)(b) GDPR). If you process personal data of third parties in Docuvate for your company, we conclude a data processing agreement (Art. 28 GDPR) on request.',
-        'Hosting: Docuvate Cloud runs in data centers in Germany operated by Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Germany. Document recognition runs entirely on these servers; documents are not sent to external AI services. We keep database backups for 14 days.',
-        'Emails: invitations, confirmations and password reset emails are sent through the mail server of our email provider.',
+        'Waitlist: if you join the waitlist on docuvate.de, we process your email address and your optional details (name, company, personal or business use, approximate document volume, free text about your documents), the language, the referring website and the times of your consent and confirmation. The purpose is to tell you when paid plans can be booked and to gauge demand. The legal basis is your consent (Art. 6(1)(a) GDPR), which you give through the confirmation link (double opt-in) and can withdraw at any time through the link in the email or by writing to us. We delete unconfirmed sign-ups after 30 days and confirmed ones when you leave the list, at the latest 12 months after paid plans start. The data is stored on the Docuvate Cloud servers (see below). We copy the name, email address, company and rough number of documents of confirmed entries to our customer management system (Twenty), which we run ourselves on a server in Frankfurt am Main. We do not send you advertising.',
+        'Docuvate Cloud, account: for your account we process your name, email address, password (only as a hash), passkeys or second factor, your role in the workspace and your sign-in sessions with IP address and browser. The legal basis is the contract with you (Art. 6(1)(b) GDPR). We record when you agreed to which terms so that we can prove it (Art. 6(1)(f) GDPR).',
+        'Docuvate Cloud, documents: we store your documents, the text and values read from them, your corrections and the credentials of connected services, the latter encrypted. Recognition runs on our servers. Documents are not sent to external AI services unless you connect an AI assistant to Docuvate yourself. The legal basis is the contract. If you process other people’s data for your company, you are the controller and we process it on your behalf (https://docuvate.de/en/auftragsverarbeitung).',
+        'Hosting and email: Docuvate Cloud runs in data centres in Germany at Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen. Emails such as confirmations, invitations and reminders are sent through a mail server (mailcow) that we run ourselves. We have a data processing agreement with Hetzner.',
+        'Logs in the cloud: we keep a log of security-relevant actions (who, what, when, IP address) for 400 days to detect and clear up misuse (Art. 6(1)(f) GDPR). Technical server logs are overwritten continuously.',
+        'Retention in the cloud: your data stays until you delete it or your account. It disappears from the encrypted backups after 45 days at the latest. We keep invoices for as long as tax law requires.',
+        'Cookies in the app: app.docuvate.de only sets strictly necessary cookies for signing in (Section 25(2) TDDDG). How often which pages of the app are opened is counted without cookies, see “Statistics”.',
+        'You can ask for access, rectification, erasure, restriction and transfer of your data, and object to processing based on legitimate interest. You can download a copy of your data in the settings yourself and delete your account there. You can also complain to a supervisory authority; ours is the Hessian Commissioner for Data Protection and Freedom of Information.',
         'Connected services: if you connect a mailbox (Gmail, Microsoft Outlook, IMAP) or a storage service, Docuvate only fetches attachments and files on your behalf and changes nothing there. Signing in with Google or Microsoft is additionally subject to their privacy policies. You can disconnect at any time.',
-        'Cookies in the app: app.docuvate.de only sets a strictly necessary session cookie for sign-in (Section 25(2) TDDDG); there is no tracking.',
-        'You have rights under Art. 15 to 21 GDPR (access, rectification, erasure, restriction, objection, data portability) and may lodge a complaint with a supervisory authority.',
         'Marketplace: the marketplace pages load the current entries from app.docuvate.de, our server in Germany. For technical reasons this transmits your IP address; no cookies are set.',
         'Local storage: we only store your language (`docuvate-site-locale`) and theme (`docuvate-site-theme`) choices in localStorage so settings persist on your next visit.',
-        'We do not set our own cookies and do not use Docuvate-operated tracking or analytics.',
+        'Requests and feedback: when you write to us by email or through “Help & feedback” on docuvate.de, we process your details to answer you in our ticket system (Zammad), which we run ourselves on a server in Frankfurt am Main. The legal basis is our contract with you or our legitimate interest in answering requests (Art. 6(1)(b) and (f) GDPR). We delete them at the latest three years after the end of the year in which the request was closed.',
+        'Statistics: on docuvate.de and in Docuvate Cloud we count page views and single steps, for example whether someone opens the waitlist or creates an account, with Swetrix, which we run ourselves, without cookies and without storing anything in your browser. Recorded are the page and the referring page, campaign details in the address, browser, operating system, device type, language, approximate location (down to the city) and load times. From the app we only record which kind of page is opened, never names, identifiers or contents of your documents, nor which account opens it. Your IP address is only processed briefly to group views into a visit and is not stored. The data is held on our server in Frankfurt am Main. The legal basis is our legitimate interest in improving the offer (Art. 6(1)(f) GDPR). The server in Frankfurt that runs the statistics, the ticket system and the customer management is provided by (provider to be added). If your browser sends “Do Not Track”, nothing is recorded. This website sets no cookies.',
       ],
     },
     license: {
@@ -93,16 +96,16 @@ export const enContent: SiteContent = {
     meta: {
       title: 'Docuvate: contracts, invoices and deadlines in view',
       description:
-        'Document management that reads your contracts and invoices, asks when it is unsure and shows what is due when. Servers in Germany, currently in closed beta.',
+        'Document management that reads your contracts and invoices, asks when it is unsure and shows what is due when. Servers in Germany, free to start.',
     },
     hero: {
-      badge: 'Closed beta',
+      badge: 'Free to start',
       titleLine1: 'Notice period?',
       titleAccent: 'Already found.',
       lead: 'Give Docuvate your contracts and invoices. It picks out what matters, asks when in doubt and shows you what is coming up and when.',
-      primaryCta: 'Join the waitlist',
+      primaryCta: 'Start for free',
       secondaryCta: 'How it works',
-      signIn: 'Already invited? Sign in',
+      signIn: 'Already registered? Sign in',
       facts: ['Servers in Germany', 'Separate from other customers', 'You have the last word'],
     },
     demo: {
@@ -189,7 +192,7 @@ export const enContent: SiteContent = {
     compare: {
       kicker: 'For small firms',
       heading: 'Is DocuWare too big for you?',
-      lead: 'Docuvate reads invoices and contracts and shows what is due when. It does not have approvals in several steps or DATEV yet. The comparison shows both sides.',
+      lead: 'Docuvate reads invoices and contracts and shows what is due when. It does not have approvals in several steps yet, and DATEV is planned for Pro. The comparison shows both sides.',
       cta: 'See the comparison',
     },
     principles: {
@@ -291,13 +294,14 @@ export const enContent: SiteContent = {
       trustCta: 'How we run and secure Docuvate Cloud',
       beta: {
         title: 'Docuvate Cloud',
-        tag: 'Closed beta',
+        tag: 'Free to start',
         points: [
           'Nothing to install, nothing to maintain',
           'Updates and daily backups included',
           'Your documents are separate from everyone else’s',
         ],
-        cta: 'Join the waitlist',
+        cta: 'Start for free',
+        secondary: 'Waitlist for larger plans',
       },
       community: {
         title: 'Community Edition',
@@ -315,9 +319,9 @@ export const enContent: SiteContent = {
       heading: 'Good to know',
       items: [
         {
-          question: 'What does closed beta mean?',
+          question: 'What does Docuvate Cloud cost?',
           answer:
-            'Docuvate is not open to everyone yet. We invite people gradually so that we can take every piece of feedback seriously. As soon as there is a place for you, you get an email.',
+            'Starting is free, with no end date: 15 new documents a month, upload in the browser, no connectors. Plus (200 documents, €19 a month) and Pro (1,000 documents, €79 a month) are planned. You can join the waitlist for them now.',
         },
         {
           question: 'Where are my documents kept?',
@@ -341,10 +345,10 @@ export const enContent: SiteContent = {
       ],
     },
     beta: {
-      heading: 'What is in your folder?',
-      body: 'Sign up and tell us briefly which documents you want to get under control. As soon as a place is free, your invitation arrives by email.',
-      signInPrompt: 'Already invited?',
-      signIn: 'Sign in to Docuvate',
+      heading: 'More than 15 documents a month?',
+      body: 'Larger plans with connectors cannot be booked yet. Join the list and we will write to you when they can. You can start for free right away.',
+      signInPrompt: 'No account yet?',
+      signIn: 'Start for free',
       form: {
         email: 'Email',
         name: 'Name (optional)',
@@ -362,7 +366,7 @@ export const enContent: SiteContent = {
         ],
         useCase: 'Which documents? (optional)',
         useCasePlaceholder: 'For example supplier invoices, utility bills, contracts',
-        consentBefore: 'I want to join the waitlist and receive an invitation by email. See the ',
+        consentBefore: 'I want an email when larger plans can be booked. See the ',
         consentLink: 'privacy policy',
         consentAfter: '. You can leave at any time through the link in the email.',
         submit: 'Join the waitlist',
@@ -371,7 +375,7 @@ export const enContent: SiteContent = {
         error: 'That did not work. Please try again later or write to hello@docuvate.de.',
         tooMany: 'Too many sign-ups from your connection. Please try again later.',
         confirmed:
-          'Thank you, your sign-up is confirmed. We will get in touch as soon as a seat is free.',
+          'Thank you, your sign-up is confirmed. We will get in touch when the plans can be booked.',
         removed: 'Your details have been deleted.',
         invalid: 'This link is invalid or has already been used.',
       },
@@ -390,17 +394,17 @@ export const enContent: SiteContent = {
     paths: [
       {
         kind: 'start',
-        title: 'Already invited?',
+        title: 'Have an account?',
         body: 'Set up your account, adopt a schema and review your first documents.',
         cta: 'First steps',
         href: '/docs/getting-started',
       },
       {
         kind: 'waitlist',
-        title: 'No access yet?',
-        body: 'Docuvate Cloud is in closed beta. We hand out new places through the waitlist.',
-        cta: 'Join the waitlist',
-        href: '/#beta',
+        title: 'No account yet?',
+        body: 'Docuvate Cloud is free to use, with 15 new documents a month.',
+        cta: 'Start for free',
+        href: 'https://app.docuvate.de/',
       },
     ],
     flow: {

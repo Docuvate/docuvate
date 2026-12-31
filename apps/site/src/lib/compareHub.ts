@@ -110,8 +110,8 @@ export const HUB_COMMERCIAL: HubTable = {
       cells: [
         c(
           undefined,
-          'Closed Beta, Preis steht noch nicht fest',
-          'Closed beta, price not decided yet',
+          'Kostenlos mit 15 Dokumenten im Monat, geplant 19 € und 79 € im Monat',
+          'Free with 15 documents a month, planned plans at €19 and €79 a month',
           1
         ),
         c(
@@ -349,7 +349,7 @@ export const HUB_OPEN_SOURCE: HubTable = {
     {
       topic: { de: 'Cloud vom Hersteller', en: 'Vendor cloud' },
       cells: [
-        c('p', 'Closed Beta, auf Einladung', 'Closed beta, by invitation', 1),
+        c('p', 'Neu, zum Start kostenlos', 'New, free to start', 1),
         c('u', 'Nicht belegt', 'Not verified', 16),
         c(
           'y',

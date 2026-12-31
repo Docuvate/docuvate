@@ -599,10 +599,10 @@ export const docsExtendedEn: DocsExtendedContent = {
     methodologyTitle: 'Rubric and methodology',
     allLink: 'Rubric and methodology',
     selfHostCta: 'Self-host',
-    waitlistCta: 'Join the waitlist',
+    waitlistCta: 'Start for free',
     waitlistHeading: 'Try it with your own invoices',
     waitlistBody:
-      'Docuvate Cloud is in closed beta. Sign up and we will invite you as places open.',
+      'Docuvate Cloud is free to start, with 15 new documents a month.',
     testCtaHeading: 'Try Docuvate in 10 minutes',
     testCtaBody: 'Start the stack with Docker Compose on your machine.',
     correctionNote: 'Something outdated? Email hello@docuvate.de and we will update the tables.',

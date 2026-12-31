@@ -86,23 +86,21 @@ test.describe('docs areas', () => {
     }
   });
 
-  for (const [path, menu, title, cta, beta] of [
+  for (const [path, menu, title, cta] of [
     [
       '/docs/vergleiche/docuware',
       'Dokumentation',
       /^DocuWare-Alternative/,
-      'Auf die Warteliste',
-      '/#beta',
+      'Kostenlos starten',
     ],
     [
       '/en/docs/comparisons/docuware',
       'Documentation',
       /^DocuWare alternative/,
-      'Join the waitlist',
-      '/en#beta',
+      'Start for free',
     ],
   ] as const) {
-    test(`${path} counts as documentation, is in one language and leads to the waitlist`, async ({
+    test(`${path} counts as documentation, is in one language and leads to the free start`, async ({
       page,
     }) => {
       await page.goto(path);
@@ -114,9 +112,10 @@ test.describe('docs areas', () => {
         for (const text of await page.locator('main table, main li, main p').allInnerTexts())
           expect(text).not.toMatch(german);
       }
-      await page.locator('.docs-compare-actions a').first().click();
-      await expect(page).toHaveURL(new RegExp(`${beta}$`));
-      await expect(page.locator('#beta')).toBeInViewport();
+      await expect(page.locator('.docs-compare-actions a').first()).toHaveAttribute(
+        'href',
+        'https://app.docuvate.de/'
+      );
     });
   }
 

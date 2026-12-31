@@ -3,6 +3,7 @@
 import { Select } from '@docuvate/web-next/src/components/select.js';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { track } from '../lib/stats';
 import type { LandingContent } from '../content/types';
 
 /** Docuvate Cloud (EE) stores sign-ups and sends the double opt-in mail. */
@@ -32,6 +33,7 @@ export function WaitlistForm({
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get('waitlist');
     if (v === 'confirmed' || v === 'removed' || v === 'invalid') setNotice(v);
+    if (v === 'confirmed') track('waitlist_confirmed');
   }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -56,6 +58,7 @@ export function WaitlistForm({
           website: text('website'),
         }),
       });
+      if (res.status === 202) track('waitlist_sent');
       setStatus(res.status === 202 ? 'done' : res.status === 429 ? 'tooMany' : 'error');
     } catch {
       setStatus('error');
@@ -71,7 +74,7 @@ export function WaitlistForm({
   }
 
   return (
-    <form className="lp-wl" data-docuvate-theme="dark" onSubmit={submit} noValidate={false}>
+    <form className="lp-wl" data-docuvate-theme="dark" onSubmit={submit} onChange={() => track('waitlist_start')} noValidate={false}>
       {notice ? (
         <p
           className={`lp-wl-msg${notice === 'invalid' ? ' lp-wl-err' : ' lp-wl-ok'}`}

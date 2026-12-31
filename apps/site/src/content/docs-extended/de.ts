@@ -603,10 +603,10 @@ export const docsExtendedDe: DocsExtendedContent = {
     methodologyTitle: 'Rubrik und Methodik',
     allLink: 'Rubrik und Methodik',
     selfHostCta: 'Selbst hosten',
-    waitlistCta: 'Auf die Warteliste',
+    waitlistCta: 'Kostenlos starten',
     waitlistHeading: 'Mit eigenen Rechnungen ausprobieren',
     waitlistBody:
-      'Docuvate Cloud ist in der Closed Beta. Tragen Sie sich ein, wir laden nach und nach ein.',
+      'Docuvate Cloud ist zum Start kostenlos, mit 15 neuen Dokumenten im Monat.',
     testCtaHeading: 'Docuvate in 10 Minuten testen',
     testCtaBody: 'Starten Sie den Stack mit Docker Compose auf Ihrer Maschine.',
     correctionNote:

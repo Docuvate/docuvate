@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 
 import { Btn } from '../components/kit.js';
+import { extensionStep } from '../extensions.js';
 import {
   authClient,
   getSession,
@@ -108,6 +109,9 @@ function SignUp({ status, onCreated, onSignIn }) {
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    extensionStep('signup_view');
+  }, []);
   async function submit(e) {
     e.preventDefault();
     setError(null);
@@ -124,8 +128,12 @@ function SignUp({ status, onCreated, onSignIn }) {
         acceptTerms: accepted,
         callbackURL: location.origin + BASE,
       });
-      if (failed) setError(signUpErrorText(failed, await getSignUpStatus()));
-      else if (status.emailVerification) setSent(true);
+      if (failed) {
+        setError(signUpErrorText(failed, await getSignUpStatus()));
+        return;
+      }
+      extensionStep('signup_done');
+      if (status.emailVerification) setSent(true);
       else await onCreated();
     } catch {
       setError(signUpErrorText({}, null));
@@ -156,7 +164,7 @@ function SignUp({ status, onCreated, onSignIn }) {
  * `passkeys`: off where the app runs at another address than the one passkeys belong to.
  * `registration`: whether accounts can be created here; the administration only signs in.
  */
-export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', passkeys = true, registration = false }) {
+export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', passkeys = true, registration = false, register = false }) {
   // null (loading) | password | code | passkey | recovery | forgot | sent | register
   const [mode, setMode] = useState(registration ? null : 'password');
   const [signUpStatus, setSignUpStatus] = useState(null);
@@ -164,7 +172,7 @@ export function SignIn({ onSignedIn, lead = 'Melden Sie sich bei Docuvate an.', 
     if (!registration) return;
     getSignUpStatus().then((status) => {
       setSignUpStatus(status);
-      setMode(startMode(status));
+      setMode(register && status?.selfRegistration ? 'register' : startMode(status));
     });
   }, []);
   const [email, setEmail] = useState('');

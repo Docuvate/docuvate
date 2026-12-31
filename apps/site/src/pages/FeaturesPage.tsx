@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { APP_URL } from '../lib/appUrl';
 import {
   ArrowRight,
   Check,
@@ -65,7 +66,7 @@ const COPY: Record<'de' | 'en', Copy> = {
     kicker: 'Funktionen',
     title: 'Was Docuvate Ihnen abnimmt',
     lead: 'Rechnungen und Verträge lesen, Fristen im Blick behalten, alles wiederfinden. Die Bilder zeigen die App mit den Unterlagen eines erfundenen Malerbetriebs.',
-    cta: 'Auf die Warteliste',
+    cta: 'Kostenlos starten',
     docsCta: 'Zur Dokumentation',
     features: [
       {
@@ -182,7 +183,7 @@ const COPY: Record<'de' | 'en', Copy> = {
     kicker: 'Features',
     title: 'What Docuvate takes off your hands',
     lead: 'Reading invoices and contracts, keeping an eye on deadlines, finding everything again. The pictures show the app with the paperwork of an invented painting firm. The app is in German for now.',
-    cta: 'Join the waitlist',
+    cta: 'Start for free',
     docsCta: 'Read the documentation',
     features: [
       {
@@ -300,11 +301,11 @@ const COPY: Record<'de' | 'en', Copy> = {
 export function FeaturesPage() {
   const { locale, localizePath } = useLocale();
   const c = COPY[locale === 'de' ? 'de' : 'en'];
-  const waitlist = (
-    <Link className="btn primary lg" to={localizePath('/#beta')}>
+  const start = (
+    <a className="btn primary lg" href={APP_URL}>
       {c.cta}
       <ArrowRight size={18} aria-hidden="true" />
-    </Link>
+    </a>
   );
   return (
     <div className="site-container schemas-page trust-page features-page">
@@ -313,7 +314,7 @@ export function FeaturesPage() {
         <h1>{c.title}</h1>
         <p className="schemas-lead">{c.lead}</p>
         <div className="schemas-actions">
-          {waitlist}
+          {start}
           <Link className="btn lg" to={localizePath('/docs')}>
             {c.docsCta}
           </Link>
@@ -366,7 +367,7 @@ export function FeaturesPage() {
           ))}
         </ul>
         <div className="schemas-actions">
-          {waitlist}
+          {start}
           <Link className="btn lg" to={comparisonsDetailPath(locale, 'docuware')}>
             {c.compareCta}
           </Link>

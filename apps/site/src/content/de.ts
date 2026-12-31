@@ -42,16 +42,19 @@ export const deContent: SiteContent = {
         'Diese Marketing-Website ist eine statische Seite, die über GitHub Pages (GitHub, Inc., USA) ausgeliefert wird. Beim Aufruf können technische Daten wie IP-Adressen in Server-Logfiles verarbeitet werden. Details: https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement',
         'Rechtsgrundlage für den Betrieb dieser Informationsseite ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer erreichbaren Produkt- und Dokumentationspräsenz).',
         'Speicherdauer: Logdaten beim Hosting-Anbieter richten sich nach dessen Richtlinien; wir speichern auf dieser Site keine Besucherprofile.',
-        'Warteliste: Wenn Sie sich auf docuvate.de in die Warteliste eintragen, verarbeiten wir Ihre E-Mail-Adresse und Ihre freiwilligen Angaben (Name, Unternehmen, privat oder geschäftlich, ungefähre Dokumentmenge, Freitext zu Ihren Dokumenten), die Sprache, die verweisende Website sowie die Zeitpunkte Ihrer Einwilligung und Bestätigung. Zweck ist, Sie zur Closed Beta einzuladen und den Bedarf einzuschätzen. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Sie per Bestätigungslink erteilen (Double-Opt-in) und jederzeit über den Link in der Mail oder per Mail an uns widerrufen können. Unbestätigte Anmeldungen löschen wir nach 30 Tagen, bestätigte, sobald Sie sich austragen, spätestens 12 Monate nach Ende der Closed Beta. Die Daten werden auf den Servern von Docuvate Cloud gespeichert (siehe unten); wir geben sie nicht an Dritte weiter und schicken Ihnen keine Werbung.',
-        'Docuvate Cloud (app.docuvate.de): Für die Nutzung verarbeiten wir Ihre Kontodaten (Name, E-Mail-Adresse, Passwort als Hash, Anmeldesitzungen, Rolle im Arbeitsbereich), die von Ihnen hochgeladenen oder importierten Dokumente samt der daraus erkannten Inhalte und Ihrer Korrekturen sowie die Zugangsdaten verbundener Dienste, die verschlüsselt gespeichert werden. Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO). Verarbeiten Sie in Docuvate personenbezogene Daten Dritter für Ihr Unternehmen, schließen wir auf Anfrage einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO).',
-        'Hosting: Docuvate Cloud wird in Rechenzentren in Deutschland bei der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, betrieben. Die Dokumentenerkennung läuft vollständig auf diesen Servern; Dokumente werden nicht an externe KI-Dienste übermittelt. Sicherungen der Datenbank bewahren wir 14 Tage auf.',
-        'E-Mails: Einladungen, Bestätigungen und Mails zum Zurücksetzen des Passworts versenden wir über den Mailserver unseres E-Mail-Dienstleisters.',
+        'Warteliste: Wenn Sie sich auf docuvate.de in die Warteliste eintragen, verarbeiten wir Ihre E-Mail-Adresse und Ihre freiwilligen Angaben (Name, Unternehmen, privat oder geschäftlich, ungefähre Dokumentmenge, Freitext zu Ihren Dokumenten), die Sprache, die verweisende Website sowie die Zeitpunkte Ihrer Einwilligung und Bestätigung. Zweck ist, Sie zu benachrichtigen, sobald bezahlte Pläne buchbar sind, und den Bedarf einzuschätzen. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Sie per Bestätigungslink erteilen (Double-Opt-in) und jederzeit über den Link in der Mail oder per Mail an uns widerrufen können. Unbestätigte Anmeldungen löschen wir nach 30 Tagen, bestätigte, sobald Sie sich austragen, spätestens 12 Monate nach dem Start der bezahlten Pläne. Die Daten werden auf den Servern von Docuvate Cloud gespeichert (siehe unten). Name, E-Mail-Adresse, Unternehmen und die ungefähre Dokumentmenge bestätigter Einträge übernehmen wir in unsere Kundenverwaltung (Twenty), die wir selbst auf einem Server in Frankfurt am Main betreiben. Wir schicken Ihnen keine Werbung.',
+        'Docuvate Cloud, Konto: Für Ihr Konto verarbeiten wir Name, E-Mail-Adresse, Passwort (nur als Hash), Passkeys oder den zweiten Faktor, Ihre Rolle im Arbeitsbereich und Ihre Anmeldesitzungen mit IP-Adresse und Browserkennung. Rechtsgrundlage ist der Vertrag mit Ihnen (Art. 6 Abs. 1 lit. b DSGVO). Wann Sie welchen Bedingungen zugestimmt haben, halten wir fest, um es nachweisen zu können (Art. 6 Abs. 1 lit. f DSGVO).',
+        'Docuvate Cloud, Dokumente: Wir speichern Ihre Dokumente, die daraus gelesenen Texte und Werte, Ihre Korrekturen und die Zugangsdaten verbundener Dienste, letztere verschlüsselt. Die Erkennung läuft auf unseren Servern. Dokumente gehen nicht an externe KI-Dienste, es sei denn, Sie verbinden selbst einen KI-Assistenten mit Docuvate. Rechtsgrundlage ist der Vertrag. Verarbeiten Sie Daten anderer für Ihr Unternehmen, sind Sie verantwortlich und wir verarbeiten sie in Ihrem Auftrag (https://docuvate.de/auftragsverarbeitung).',
+        'Hosting und E-Mail: Docuvate Cloud läuft in Rechenzentren in Deutschland bei der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen. E-Mails wie Bestätigungen, Einladungen und Erinnerungen verschicken wir über einen Mailserver (mailcow), den wir selbst betreiben. Mit Hetzner besteht ein Vertrag zur Auftragsverarbeitung.',
+        'Protokolle in der Cloud: Ein Protokoll sicherheitsrelevanter Vorgänge (wer, was, wann, IP-Adresse) bewahren wir 400 Tage auf, um Missbrauch zu erkennen und aufzuklären (Art. 6 Abs. 1 lit. f DSGVO). Technische Protokolle der Server werden laufend überschrieben.',
+        'Speicherdauer in der Cloud: Ihre Daten bleiben gespeichert, bis Sie sie oder Ihr Konto löschen. Aus den verschlüsselten Sicherungen verschwinden sie spätestens nach 45 Tagen. Rechnungen bewahren wir so lange auf, wie das Steuerrecht es verlangt.',
+        'Cookies in der App: app.docuvate.de setzt nur technisch notwendige Cookies für die Anmeldung (§ 25 Abs. 2 TDDDG). Wie oft welche Seiten der App geöffnet werden, zählen wir ohne Cookies, siehe „Statistik“.',
+        'Sie können Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung Ihrer Daten verlangen und der Verarbeitung aus berechtigtem Interesse widersprechen. Eine Kopie Ihrer Daten laden Sie in den Einstellungen selbst herunter, dort löschen Sie auch Ihr Konto. Außerdem können Sie sich bei einer Aufsichtsbehörde beschweren, zuständig für uns ist der Hessische Beauftragte für Datenschutz und Informationsfreiheit.',
         'Verbundene Dienste: Verbinden Sie ein Postfach (Gmail, Microsoft Outlook, IMAP) oder einen Speicher, ruft Docuvate in Ihrem Auftrag nur Anhänge und Dateien ab und verändert dort nichts. Für die Anmeldung bei Google oder Microsoft gelten zusätzlich deren Datenschutzbestimmungen. Sie können eine Verbindung jederzeit trennen.',
-        'Cookies in der App: app.docuvate.de setzt nur ein technisch notwendiges Sitzungscookie für die Anmeldung (§ 25 Abs. 2 TDDDG); es gibt kein Tracking.',
-        'Sie haben Rechte nach Art. 15 bis 21 DSGVO (Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch, Datenübertragbarkeit) sowie das Recht, sich bei einer Aufsichtsbehörde zu beschweren.',
         'Marktplatz: Die Seiten des Marktplatzes laden die aktuellen Einträge von app.docuvate.de, unserem Server in Deutschland. Dabei wird technisch bedingt Ihre IP-Adresse übertragen, Cookies werden nicht gesetzt.',
         'Lokale Speicherung: Im Browser speichern wir nur Ihre Wahl für Sprache (`docuvate-site-locale`) und Farbschema (`docuvate-site-theme`) in localStorage, damit Einstellungen beim nächsten Besuch erhalten bleiben.',
-        'Wir setzen keine eigenen Cookies ein und nutzen kein Tracking oder Analytics durch Docuvate.',
+        'Anfragen und Rückmeldungen: Schreiben Sie uns per E-Mail oder über „Hilfe & Feedback“ auf docuvate.de, verarbeiten wir Ihre Angaben, um zu antworten, in unserem Ticketsystem (Zammad), das wir selbst auf einem Server in Frankfurt am Main betreiben. Rechtsgrundlage ist der Vertrag mit Ihnen oder unser berechtigtes Interesse, Anfragen zu beantworten (Art. 6 Abs. 1 lit. b und f DSGVO). Wir löschen sie spätestens drei Jahre nach Ende des Jahres, in dem die Anfrage erledigt ist.',
+        'Statistik: Auf docuvate.de und in Docuvate Cloud zählen wir Seitenaufrufe und einzelne Schritte, zum Beispiel ob jemand die Warteliste öffnet oder ein Konto anlegt, mit Swetrix, das wir selbst betreiben, ohne Cookies und ohne etwas in Ihrem Browser zu speichern. Erfasst werden die aufgerufene und die verweisende Seite, Kampagnenangaben in der Adresse, Browser, Betriebssystem, Geräteart, Sprache, ungefährer Ort (bis zur Stadt) und Ladezeiten. Aus der App erfassen wir nur, welche Art von Seite geöffnet wird, nie Namen, Kennungen oder Inhalte Ihrer Dokumente und nicht, welches Konto sie öffnet. Ihre IP-Adresse wird nur kurz verarbeitet, um Aufrufe zu einer Sitzung zusammenzufassen, und nicht gespeichert. Die Daten liegen auf unserem Server in Frankfurt am Main. Rechtsgrundlage ist unser berechtigtes Interesse, das Angebot zu verbessern (Art. 6 Abs. 1 lit. f DSGVO). Den Server in Frankfurt, auf dem Statistik, Ticketsystem und Kundenverwaltung laufen, stellt (Anbieter noch eintragen). Sendet Ihr Browser „Do Not Track“, wird nichts erfasst. Cookies setzen wir auf dieser Website nicht.',
       ],
     },
     license: {
@@ -93,16 +96,16 @@ export const deContent: SiteContent = {
     meta: {
       title: 'Docuvate: Verträge, Rechnungen und Fristen im Blick',
       description:
-        'Dokumentenverwaltung, die Verträge und Rechnungen liest, bei Unsicherheit nachfragt und zeigt, was wann fällig ist. Server in Deutschland, derzeit in der Closed Beta.',
+        'Dokumentenverwaltung, die Verträge und Rechnungen liest, bei Unsicherheit nachfragt und zeigt, was wann fällig ist. Server in Deutschland, kostenlos starten.',
     },
     hero: {
-      badge: 'Closed Beta',
+      badge: 'Kostenlos starten',
       titleLine1: 'Kündigungsfrist?',
       titleAccent: 'Schon gefunden.',
       lead: 'Geben Sie Docuvate Ihre Verträge und Rechnungen. Es liest heraus, was wichtig ist, fragt bei Zweifeln nach und zeigt Ihnen, was wann ansteht.',
-      primaryCta: 'Auf die Warteliste',
+      primaryCta: 'Kostenlos starten',
       secondaryCta: 'So funktioniert es',
-      signIn: 'Schon eingeladen? Anmelden',
+      signIn: 'Schon registriert? Anmelden',
       facts: ['Server in Deutschland', 'Von anderen Kunden getrennt', 'Sie haben das letzte Wort'],
     },
     demo: {
@@ -189,7 +192,7 @@ export const deContent: SiteContent = {
     compare: {
       kicker: 'Für kleine Betriebe',
       heading: 'DocuWare ist Ihnen zu groß?',
-      lead: 'Docuvate liest Rechnungen und Verträge und zeigt, was wann fällig ist. Mehrstufige Freigaben und DATEV gibt es in Docuvate noch nicht. Der Vergleich zeigt beides.',
+      lead: 'Docuvate liest Rechnungen und Verträge und zeigt, was wann fällig ist. Mehrstufige Freigaben gibt es in Docuvate noch nicht, DATEV ist für Pro geplant. Der Vergleich zeigt beides.',
       cta: 'Zum Vergleich',
     },
     principles: {
@@ -291,13 +294,14 @@ export const deContent: SiteContent = {
       trustCta: 'Wie wir Docuvate Cloud betreiben und absichern',
       beta: {
         title: 'Docuvate Cloud',
-        tag: 'Closed Beta',
+        tag: 'Kostenlos starten',
         points: [
           'Nichts zu installieren, nichts zu warten',
           'Updates und tägliche Sicherungen inklusive',
           'Ihre Dokumente sind von allen anderen getrennt',
         ],
-        cta: 'Auf die Warteliste',
+        cta: 'Kostenlos starten',
+        secondary: 'Warteliste für größere Pläne',
       },
       community: {
         title: 'Community Edition',
@@ -315,9 +319,9 @@ export const deContent: SiteContent = {
       heading: 'Gut zu wissen',
       items: [
         {
-          question: 'Was bedeutet Closed Beta?',
+          question: 'Was kostet Docuvate Cloud?',
           answer:
-            'Docuvate ist noch nicht für alle offen. Wir laden nach und nach Menschen ein, damit wir jede Rückmeldung ernst nehmen können. Sobald ein Platz für Sie frei ist, bekommen Sie eine E-Mail.',
+            'Der Start ist kostenlos und ohne Ablaufdatum: 15 neue Dokumente im Monat, Hochladen im Browser, ohne Konnektoren. Plus (200 Dokumente, 19 € im Monat) und Pro (1.000 Dokumente, 79 € im Monat) sind geplant. Auf die Warteliste dafür können Sie sich schon jetzt setzen.',
         },
         {
           question: 'Wo liegen meine Dokumente?',
@@ -342,10 +346,10 @@ export const deContent: SiteContent = {
       ],
     },
     beta: {
-      heading: 'Was liegt in Ihrem Ordner?',
-      body: 'Tragen Sie sich ein und erzählen Sie uns kurz, um welche Dokumente es geht. Sobald ein Platz frei ist, kommt Ihre Einladung per E-Mail.',
-      signInPrompt: 'Schon eingeladen?',
-      signIn: 'Bei Docuvate anmelden',
+      heading: 'Mehr als 15 Dokumente im Monat?',
+      body: 'Größere Pläne mit Konnektoren sind noch nicht buchbar. Tragen Sie sich ein, dann schreiben wir Ihnen, sobald es so weit ist. Kostenlos starten können Sie sofort.',
+      signInPrompt: 'Noch kein Konto?',
+      signIn: 'Kostenlos starten',
       form: {
         email: 'E-Mail',
         name: 'Name (optional)',
@@ -364,7 +368,7 @@ export const deContent: SiteContent = {
         useCase: 'Welche Dokumente? (optional)',
         useCasePlaceholder: 'Zum Beispiel Eingangsrechnungen, Nebenkostenabrechnungen, Verträge',
         consentBefore:
-          'Ich möchte auf die Warteliste und eine Einladung per E-Mail erhalten. Hinweise in der ',
+          'Ich möchte eine E-Mail, sobald größere Pläne buchbar sind. Hinweise in der ',
         consentLink: 'Datenschutzerklärung',
         consentAfter: '. Austragen geht jederzeit über den Link in der Mail.',
         submit: 'Auf die Warteliste',
@@ -375,7 +379,7 @@ export const deContent: SiteContent = {
         tooMany:
           'Zu viele Anmeldungen von Ihrem Anschluss. Bitte versuchen Sie es später noch einmal.',
         confirmed:
-          'Danke, Ihre Anmeldung ist bestätigt. Wir melden uns, sobald ein Platz frei ist.',
+          'Danke, Ihre Anmeldung ist bestätigt. Wir melden uns, sobald die Pläne buchbar sind.',
         removed: 'Ihre Angaben wurden gelöscht.',
         invalid: 'Dieser Link ist ungültig oder wurde schon verwendet.',
       },
@@ -394,17 +398,17 @@ export const deContent: SiteContent = {
     paths: [
       {
         kind: 'start',
-        title: 'Schon eingeladen?',
+        title: 'Schon ein Konto?',
         body: 'Konto einrichten, ein Schema übernehmen und die ersten Dokumente prüfen.',
         cta: 'Erste Schritte',
         href: '/docs/erste-schritte',
       },
       {
         kind: 'waitlist',
-        title: 'Noch kein Zugang?',
-        body: 'Docuvate Cloud ist in der Closed Beta. Neue Plätze vergeben wir über die Warteliste.',
-        cta: 'Auf die Warteliste',
-        href: '/#beta',
+        title: 'Noch kein Konto?',
+        body: 'Docuvate Cloud können Sie kostenlos nutzen, mit 15 neuen Dokumenten im Monat.',
+        cta: 'Kostenlos starten',
+        href: 'https://app.docuvate.de/',
       },
     ],
     flow: {

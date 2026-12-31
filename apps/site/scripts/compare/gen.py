@@ -94,9 +94,9 @@ TOOLS = {
 "docuvate": dict(name="Docuvate", short="Docuvate", rows={
  "K1":("i","Selbstständige, kleine Betriebe und Haushalte in der Cloud; Teams und Entwickler, die selbst hosten","W1"),
  "K2":("i","Community Edition: Sustainable Use License 1.0 (source-available/fair-code), kostenlos für privates und internes Self-Hosting. Cloud: eigenes kommerzielles Produkt auf dieser Basis","W1,R1"),
- "K3":("i","Docuvate Cloud auf Servern in Deutschland (Closed Beta, auf Einladung) oder selbst betrieben mit Docker Compose oder Kubernetes","W1,W2,R1"),
- "K4":("i","Community Edition kostenlos. Cloud in der Closed Beta, Preise sind noch nicht veröffentlicht","W1,R1"),
- "K5":("i","Jung: Version 0.1.0, öffentliches Repo seit 08.10.2026, Cloud in der Closed Beta","R1,W3"),
+ "K3":("i","Docuvate Cloud auf Servern in Deutschland (zum Start kostenlos) oder selbst betrieben mit Docker Compose oder Kubernetes","W1,W2,R1"),
+ "K4":("i","Community Edition kostenlos. Cloud zum Start kostenlos, größere Pläne geplant für 19 € und 79 € im Monat","W1,R1"),
+ "K5":("i","Jung: Version 0.1.0, öffentliches Repo seit 08.10.2026, Cloud neu","R1,W3"),
  "K6":("y","PP-OCRv5 mobile (lateinische Schrift inkl. Deutsch) lokal; Text-Layer-PDFs ohne OCR; PaddleOCR, Tesseract oder Docling optional","R2,R11"),
  "K7":("y","PDF, Bilder, Office (Word, Excel, PowerPoint, OpenDocument), Text, E-Mail-Dateien (EML, MSG) und XRechnung als XML","R3,R9"),
  "K8":("y","Matching-Regeln (any/all/exact/regex) und Label-Vorschläge per Embeddings; Vorschläge werden bestätigt, nicht erzwungen","W1,R2"),
@@ -315,7 +315,7 @@ PROSE = {
  audience="Docuvate passt zu Betrieben mit einer Handvoll Leuten, die ablegen, wiederfinden und Fristen einhalten wollen, ohne ein Einführungsprojekt. DocuWare passt zu Unternehmen, die mehrstufige Freigaben, feine Rechte, DATEV oder SAP brauchen.",
  # (Thema, Docuvate, Quellen, DocuWare, Quellen)
  highlights=[
-  ("Preis", "Community Edition für interne Nutzung kostenlos, ohne Gebühr pro Nutzer. Cloud in der Closed Beta, Preise stehen noch nicht fest", "W1", "Pro Nutzer: Hersteller nennt 30 bis 125+ US-$ im Monat. Ein deutscher Partner nennt ab 215 € netto im Monat für 4 Nutzer, Einführung ab 2.990 € netto", "X2,X9"),
+  ("Preis", "Community Edition für interne Nutzung kostenlos, ohne Gebühr pro Nutzer. Cloud zum Start kostenlos, größere Pläne geplant für 19 € und 79 € im Monat", "W1", "Pro Nutzer: Hersteller nennt 30 bis 125+ US-$ im Monat. Ein deutscher Partner nennt ab 215 € netto im Monat für 4 Nutzer, Einführung ab 2.990 € netto", "X2,X9"),
   ("Einstieg", "Cloud auf Einladung oder auf dem eigenen Server mit Docker Compose", "W1", "Cloud-Pakete ab 4 Nutzern oder auf eigenen Servern", "X1,X2"),
   ("Eingangsrechnungen", "Liest ZUGFeRD (ab Version 2), Factur-X und XRechnung aus den eingebetteten Daten, PDFs und Scans per Erkennung. Stellt keine E-Rechnungen aus", "W7", "Liest XRechnung, ZUGFeRD und Formate anderer Länder", "X8"),
   ("Freigaben", "Automationen fragen nach, etwa ab einem Betrag, den Sie festlegen. Eine Freigabe bestimmten Personen zuweisen geht noch nicht", "W5", "Mehrstufige Freigaben mit Vertretung und Fristen", "X7"),
@@ -328,18 +328,18 @@ PROSE = {
   "Aufbewahrung: Versionen, automatisches Löschen und eine laut Hersteller GoBD-konforme Archivierung. Docuvate gibt dazu keine Zusage.",
   "Rechte: Wer darf was sehen, ändern oder löschen? In Docuvate sehen alle Mitglieder eines Arbeitsbereichs alle seine Dokumente.",
   "Anbindungen: DATEV, SAP (Add-on), elektronische Signatur (Add-on) und eine mobile App.",
-  "Erfahrung: ein etablierter Hersteller mit Partnern und Verträgen. Docuvate ist in der Beta.",
+  "Erfahrung: ein etablierter Hersteller mit Partnern und Verträgen. Docuvate ist jung.",
  ],
  ours=[
   "Keine Gebühr pro Nutzer in der Community Edition: Kollegen kosten nichts extra.",
-  "Ausprobieren ohne Vertriebsgespräch: selbst installieren oder für die Cloud auf die Warteliste.",
+  "Ausprobieren ohne Vertriebsgespräch: selbst installieren oder die Cloud kostenlos nutzen.",
   "Nachfragen statt raten: Unklare Werte werden zur Aufgabe, und was Sie bestätigen oder korrigieren, bleibt, auch wenn ein Dokument neu gelesen wird.",
   "Fristen aus Verträgen und Rechnungen, ohne vorher einen Workflow zu bauen, mit Kalender und Erinnerung.",
   "Die Erkennung läuft auf Servern in Deutschland oder auf Ihrem eigenen, ohne Grafikkarte.",
   "Offen: Der Quellcode ist einsehbar, die Schnittstelle mit OpenAPI dokumentiert.",
  ],
  choose_them="Sie brauchen heute Freigaben durch bestimmte Personen, Rechte je Bereich, Personalakten, DATEV oder SAP, oder eine Zusage zur GoBD-konformen Archivierung.",
- choose_us="Sie sind ein kleines Team, wollen Rechnungen, Verträge und Fristen im Griff haben, nicht pro Kopf zahlen und können mit einer Beta leben.",
+ choose_us="Sie sind ein kleines Team, wollen Rechnungen, Verträge und Fristen im Griff haben, nicht pro Kopf zahlen und können mit einem jungen Produkt leben.",
  migration="Einen fertigen Umzug aus DocuWare gibt es nicht. Dateien, die Sie dort exportieren, können Sie in Docuvate hochladen; Indexdaten kommen nicht von selbst mit, Docuvate liest die Dokumente neu. Testen Sie vor der Entscheidung beides nebeneinander mit ein paar echten Rechnungen und Verträgen.",
 ),
 }

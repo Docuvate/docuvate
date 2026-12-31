@@ -1,0 +1,161 @@
+/* SPDX-FileCopyrightText: 2026 Thomas Faust */
+/* SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0 */
+
+/* The help button at the bottom right of every page, and its panel. */
+.help {
+  position: fixed;
+  right: var(--dv-space-lg);
+  bottom: var(--dv-space-lg);
+  z-index: var(--dv-z-popover);
+  display: grid;
+  justify-items: end;
+  gap: var(--dv-space-sm);
+  pointer-events: none;
+}
+
+.help > * {
+  pointer-events: auto;
+}
+
+/* The mascot with a question mark; its words show when pointed at or focused. */
+.help-button {
+  position: relative;
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.help-button img {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 30%));
+}
+
+.help-mark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-radius: var(--dv-radius-chip);
+  background: var(--dv-color-accent-fill);
+  color: var(--dv-color-on-accent);
+}
+
+.help-bubble {
+  position: absolute;
+  right: calc(100% + var(--dv-space-xs));
+  bottom: var(--dv-space-sm);
+  padding: var(--dv-space-2xs) var(--dv-space-sm);
+  border: 1px solid var(--dv-color-border-strong);
+  border-radius: var(--dv-radius-md);
+  background: var(--dv-color-bg-overlay);
+  color: var(--dv-color-text);
+  font: var(--dv-font-weight-semibold) var(--dv-font-size-sm) var(--dv-font-family-sans);
+  white-space: nowrap;
+  box-shadow: var(--dv-elevation-2);
+  visibility: hidden;
+}
+
+.help-button:is(:hover, :focus-visible)[aria-expanded='false'] .help-bubble {
+  visibility: visible;
+}
+
+.help-panel {
+  width: min(24rem, calc(100vw - 2 * var(--dv-space-md)));
+  max-height: calc(100dvh - 7rem);
+  overflow: auto;
+  padding: var(--dv-space-md);
+  border: 1px solid var(--dv-color-border-strong);
+  border-radius: var(--dv-radius-lg);
+  background: var(--dv-color-bg-overlay);
+  color: var(--dv-color-text);
+  box-shadow: var(--dv-elevation-3);
+}
+
+.help-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.help-panel h2 {
+  margin: 0;
+  font-size: var(--dv-font-size-lg);
+  outline: none;
+}
+
+.help-panel p {
+  margin: 0;
+}
+
+.help-panel form {
+  display: grid;
+  gap: var(--dv-space-md);
+}
+
+.help-panel fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dv-space-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.help-panel form > label,
+.help-panel legend {
+  display: grid;
+  gap: var(--dv-space-2xs);
+  font-size: var(--dv-font-size-sm);
+  font-weight: var(--dv-font-weight-medium);
+}
+
+.help-panel legend {
+  margin-bottom: var(--dv-space-2xs);
+}
+
+/* As large as body text, so that phones do not zoom in on a field. */
+.help-panel .input {
+  font-size: var(--dv-font-size-md);
+  font-weight: var(--dv-font-weight-regular);
+}
+
+.help-panel fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dv-space-xs);
+  min-height: var(--dv-control-height-md);
+  padding: 0 var(--dv-space-sm);
+  border: 1px solid var(--dv-color-border);
+  border-radius: var(--dv-radius-md);
+  font-size: var(--dv-font-size-sm);
+  accent-color: var(--dv-color-accent-fill);
+  cursor: pointer;
+}
+
+.help-panel fieldset label.is-on {
+  border-color: var(--dv-color-accent-text);
+  background: var(--dv-color-accent-soft);
+}
+
+.help-panel small {
+  color: var(--dv-color-text-muted);
+}
+
+.help-panel .help-error {
+  color: var(--dv-color-error-text);
+}
+
+@media (max-width: 700px) {
+  .help {
+    right: var(--dv-space-xs);
+    bottom: var(--dv-space-xs);
+  }
+
+  .help-button {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+}

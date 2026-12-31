@@ -95,13 +95,13 @@ export function MobileNav({ onLanding = false, ctaTo, ctaLabel }: MobileNavProps
                   </Link>
                 ))}
               </div>
-              <Link
+              <a
                 className="btn primary lg mobile-nav-cta"
-                to={ctaTo}
+                href={ctaTo}
                 onClick={() => setOpen(false)}
               >
                 {ctaLabel}
-              </Link>
+              </a>
             </nav>
           </div>,
           document.body

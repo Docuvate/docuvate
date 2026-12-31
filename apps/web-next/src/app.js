@@ -45,16 +45,22 @@ export function Root() {
   const [session, setSession] = useState(undefined);
   const signedOut = () => setSession(null);
   useEffect(() => {
+    // An extension may want to know which page shows, also before anyone has signed in.
+    loadWebExtension();
     getSession()
       .then(setSession)
       .catch(signedOut);
     return onUnauthorized(signedOut);
   }, []);
   const first = useRoute()[0];
+  // /register is the address of the form for a new account; whoever is signed in belongs in the app.
+  useEffect(() => {
+    if (session && first === 'register') nav('', { replace: true });
+  }, [session, first]);
   if (first === 'reset-password') return html`<${ResetPassword} />`;
   if (first === 'invite') return html`<${Invite} />`;
   if (session === undefined) return html`<div class="boot">Docuvate wird geladen …</div>`;
-  if (!session) return html`<${SignIn} onSignedIn=${setSession} registration=${true} />`;
+  if (!session) return html`<${SignIn} onSignedIn=${setSession} registration=${true} register=${first === 'register'} />`;
   return html`<${SecureSignIn} key=${session.user.id} onSignedOut=${signedOut}><${Workspace} user=${session.user} onSignedOut=${signedOut} onRenamed=${(name) => setSession({ ...session, user: { ...session.user, name } })} /></${SecureSignIn}>`;
 }
 

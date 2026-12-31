@@ -27,18 +27,18 @@ test.describe('site marketing anchors', () => {
     await initDeLight(page);
   });
 
-  test('beta CTAs target the beta section, with the waitlist form and a sign-in link', async ({
+  test('the main buttons open the app, and the paid waitlist has its form', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
-    await expect(page.locator('.lp-hero-copy .btn.primary')).toHaveAttribute('href', '/#beta');
-    await expect(page.locator('.header-cta')).toHaveAttribute('href', '/#beta');
+    await expect(page.locator('.lp-hero-copy .btn.primary')).toHaveAttribute('href', 'https://app.docuvate.de/register');
+    await expect(page.locator('.header-cta')).toHaveAttribute('href', 'https://app.docuvate.de/register');
     await expect(page.locator('#beta form input[type="email"]')).toBeVisible();
     await expect(page.locator('#beta form input[name="consent"]')).toHaveAttribute('required', '');
-    await expect(page.locator('#beta a[href="https://app.docuvate.de/"]')).toBeVisible();
+    await expect(page.locator('#beta a[href="https://app.docuvate.de/register"]')).toBeVisible();
     await page.goto('/docs/api');
-    await expect(page.locator('.header-cta')).toHaveAttribute('href', '/#beta');
+    await expect(page.locator('.header-cta')).toHaveAttribute('href', 'https://app.docuvate.de/register');
   });
 
   test('landing in-page anchor clicks clear sticky header', async ({ page }) => {

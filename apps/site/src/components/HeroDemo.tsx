@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { APP_URL } from '../lib/appUrl';
 import { ArrowRight, BellRing, Check, FileText, RotateCcw, Tag } from 'lucide-react';
 import {
   useEffect,
@@ -9,7 +10,6 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router-dom';
 import type { LandingContent } from '../content/types';
 
 /** Date in the sample contract. */
@@ -77,12 +77,10 @@ function Found({ field, time, children }: { field: string; time: number; childre
 export function HeroDemo({
   demo,
   locale,
-  betaPath,
   children,
 }: {
   demo: LandingContent['demo'];
   locale: 'de' | 'en';
-  betaPath: string;
   children: ReactNode;
 }) {
   const [step, setStep] = useState<Step>('ask');
@@ -197,10 +195,10 @@ export function HeroDemo({
             </p>
             {value !== SAMPLE ? <p>{demo.corrected}</p> : null}
             <div className="lp-ask-actions">
-              <Link className="btn primary" to={betaPath}>
+              <a className="btn primary" href={APP_URL}>
                 {demo.cta}
                 <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              </a>
               <button
                 type="button"
                 className="lp-ask-again"

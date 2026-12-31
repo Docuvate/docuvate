@@ -4,6 +4,7 @@
 @import '@docuvate/web-next/src/components/select.css';
 @import './components.css';
 @import './pages.css';
+@import './help.css';
 @import '@docuvate/web-next/src/components/codeBlock.css';
 @import './code-blocks.css';
 @import './docs-toc.css';

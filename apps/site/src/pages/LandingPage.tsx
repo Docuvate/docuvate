@@ -1,5 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { APP_URL, SIGN_UP_URL } from '../lib/appUrl';
+import { track } from '../lib/stats';
+import { useEffect } from 'react';
 import {
   ArrowRight,
   BellRing,
@@ -24,13 +27,14 @@ import { FaqItem } from '../components/FaqItem';
 import { AppShot } from '../components/AppShot';
 import { HeroDemo, Month } from '../components/HeroDemo';
 import { WaitlistForm } from '../components/WaitlistForm';
+import { PriceCards } from '../components/PriceCards';
+import { cloudOffer } from '../content/cloudOffer';
 import { useLocale } from '../context/LocaleContext';
 import type { LandingContent, LandingIcon } from '../content/types';
 import { comparisonsDetailPath } from '../lib/compareData';
 import '../styles/landing.css';
 
 const GITHUB_URL = 'https://github.com/Docuvate/docuvate';
-const APP_URL = 'https://app.docuvate.de/';
 
 type FlowExample = LandingContent['flow']['example'];
 
@@ -170,7 +174,21 @@ function StepStage({
 export function LandingPage() {
   const { content, locale, localizePath } = useLocale();
   const l = content.landing;
-  const betaAnchor = localizePath('/#beta');
+  const offer = cloudOffer[locale].prices;
+
+  // Whoever scrolls to „So funktioniert es“ has looked at the product.
+  useEffect(() => {
+    const how = document.getElementById('how');
+    if (!how) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) track('product_view');
+      },
+      { rootMargin: '0px 0px -40% 0px' }
+    );
+    observer.observe(how);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="landing-page lp">
@@ -186,10 +204,10 @@ export function LandingPage() {
             </h1>
             <p className="lp-lead">{l.hero.lead}</p>
             <div className="lp-actions">
-              <Link className="btn primary lg" to={betaAnchor}>
+              <a className="btn primary lg" href={SIGN_UP_URL} onClick={() => track('signup_click')}>
                 {l.hero.primaryCta}
                 <ArrowRight size={18} aria-hidden="true" />
-              </Link>
+              </a>
               <Link className="btn lg" to={localizePath('/#how')}>
                 {l.hero.secondaryCta}
               </Link>
@@ -207,7 +225,7 @@ export function LandingPage() {
               ))}
             </ul>
           </div>
-          <HeroDemo demo={l.demo} locale={locale === 'en' ? 'en' : 'de'} betaPath={betaAnchor}>
+          <HeroDemo demo={l.demo} locale={locale === 'en' ? 'en' : 'de'}>
             <Mascot className="lp-mascot-hero" eager />
           </HeroDemo>
         </div>
@@ -369,9 +387,14 @@ export function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <Link className="btn primary lg" to={betaAnchor}>
-                {l.editions.beta.cta}
-              </Link>
+              <div className="lp-edition-actions">
+                <a className="btn primary lg" href={SIGN_UP_URL} onClick={() => track('signup_click')}>
+                  {l.editions.beta.cta}
+                </a>
+                <Link className="lp-textlink" to={localizePath('/#beta')}>
+                  {l.editions.beta.secondary}
+                </Link>
+              </div>
             </article>
             <article className="lp-edition">
               <p className="badge acc">{l.editions.community.tag}</p>
@@ -400,7 +423,19 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="lp-section" aria-labelledby="faq-heading">
+      <section id="prices" className="lp-section" aria-labelledby="prices-heading">
+        <div className="lp-container">
+          <header className="lp-section-head">
+            <p className="lp-kicker">{offer.kicker}</p>
+            <h2 id="prices-heading">{offer.title}</h2>
+            <p>{offer.lead}</p>
+          </header>
+          <PriceCards heading="h3" />
+          <p className="schemas-note">{offer.tax}</p>
+        </div>
+      </section>
+
+      <section className="lp-section lp-tint" aria-labelledby="faq-heading">
         <div className="lp-container lp-narrow">
           <h2 id="faq-heading" className="lp-faq-heading">
             {l.faq.heading}
@@ -425,7 +460,7 @@ export function LandingPage() {
               privacyPath={localizePath('/datenschutz')}
             />
             <p className="lp-beta-signin">
-              {l.beta.signInPrompt} <a href={APP_URL}>{l.beta.signIn}</a>
+              {l.beta.signInPrompt} <a href={SIGN_UP_URL}>{l.beta.signIn}</a>
             </p>
           </div>
         </div>

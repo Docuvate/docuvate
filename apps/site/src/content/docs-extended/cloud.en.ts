@@ -7,17 +7,17 @@ export const cloudGuidesEn: CloudGuides = {
   gettingStarted: {
     meta: {
       title: 'First steps | Docuvate documentation',
-      description: 'From the invitation to your first reviewed values in Docuvate Cloud.',
+      description: 'From your account to your first reviewed values in Docuvate Cloud.',
     },
     title: 'First steps',
-    lead: 'From the invitation to your first reviewed values. All you need is a browser and a few documents.',
+    lead: 'From your account to your first reviewed values. All you need is a browser and a few documents.',
     sections: [
       {
         id: 'access',
         heading: 'Get access',
         paragraphs: [
-          'Docuvate Cloud is in closed beta. Join the [waitlist](/#beta). When a place is free, you get an invitation by email.',
-          'The link in the invitation opens the account setup. Choose a password and sign in at app.docuvate.de.',
+          'Create a free account at app.docuvate.de. You get an email and confirm your address with the link in it.',
+          'Then sign in with your password. If you were invited to a team, follow the link in the invitation.',
         ],
       },
       {

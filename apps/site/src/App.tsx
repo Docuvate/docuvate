@@ -19,6 +19,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { PrismPage } from './pages/PrismPage';
 import { DESIGN_PAGES } from './lib/designPages';
 import { DOCS_GUIDES } from './lib/docsGuides';
+import { track } from './lib/stats';
 import { pageMetaForPath } from './lib/pageMeta';
 import { localeFromPathname } from './lib/routes';
 import {
@@ -27,6 +28,7 @@ import {
   MarketplacePage,
   SchemaDetailPage,
 } from './pages/MarketplacePage';
+import { LegalTextPage, PricesPage } from './pages/CloudOfferPages';
 import { FeaturesPage } from './pages/FeaturesPage';
 import { TrustPage } from './pages/TrustPage';
 
@@ -37,6 +39,8 @@ function SiteRoutes() {
   // The first page brings its title in the HTML; this covers moving on inside the site.
   useEffect(() => {
     document.title = pageMetaForPath(location.pathname).title;
+    track('site_start');
+    if (/^(\/en)?\/(funktionen|preise|docs)(\/|$)/.test(location.pathname)) track('product_view');
   }, [location.pathname]);
 
   return (
@@ -76,6 +80,9 @@ function SiteRoutes() {
           <Route path="/impressum" element={<ImprintPage />} />
           <Route path="/datenschutz" element={<PrivacyPage />} />
           <Route path="/lizenz" element={<LicensePage />} />
+          <Route path="/preise" element={<PricesPage />} />
+          <Route path="/agb" element={<LegalTextPage text="terms" />} />
+          <Route path="/auftragsverarbeitung" element={<LegalTextPage text="dataProcessing" />} />
 
           <Route path="/en" element={<LandingPage />} />
           <Route path="/en/docs" element={<DocsPage />} />
@@ -113,6 +120,12 @@ function SiteRoutes() {
           <Route path="/en/impressum" element={<ImprintPage />} />
           <Route path="/en/datenschutz" element={<PrivacyPage />} />
           <Route path="/en/license" element={<LicensePage />} />
+          <Route path="/en/preise" element={<PricesPage />} />
+          <Route path="/en/agb" element={<LegalTextPage text="terms" />} />
+          <Route
+            path="/en/auftragsverarbeitung"
+            element={<LegalTextPage text="dataProcessing" />}
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </SiteShell>

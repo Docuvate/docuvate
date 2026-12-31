@@ -31,7 +31,7 @@ const COPY = {
     lead: 'Ihre Dokumente enthalten Verträge, Rechnungen und Personaldaten. Hier steht, wo sie liegen, wer sie sehen kann, wie wir sie sichern und was wir tun, wenn etwas schiefgeht. Ohne Siegel, dafür nachprüfbar.',
     statusCta: 'Aktueller Status',
     privacyCta: 'Datenschutzerklärung',
-    beta: 'Docuvate ist in der Closed Beta. Was hier noch fehlt, steht ausdrücklich dabei.',
+    beta: 'Docuvate Cloud ist neu. Was hier noch fehlt, steht ausdrücklich dabei.',
     items: [
       {
         id: 'standort',
@@ -49,7 +49,7 @@ const COPY = {
         title: 'Getrennte Arbeitsbereiche',
         points: [
           'Jeder Arbeitsbereich ist in der Datenbank durch Row-Level-Security getrennt. Die Datenbank selbst erzwingt das für jede Abfrage, nicht nur die Anwendung.',
-          'Wer im selben Arbeitsbereich ist, sieht und bearbeitet alle seine Dokumente. Mitglieder verwalten nur Inhaber und Administratoren.',
+          'Innerhalb eines Arbeitsbereichs legen Sie fest, wer welche Ordner sehen und bearbeiten darf. Mitglieder verwalten nur Inhaber und Administratoren.',
         ],
       },
       {
@@ -67,9 +67,9 @@ const COPY = {
         icon: DatabaseBackup,
         title: 'Backups und Wiederherstellung',
         points: [
-          'Jede Nacht sichern wir die Datenbank und alle Dateien und bewahren die Sicherung 14 Tage auf.',
+          'Jede Nacht sichern wir die Datenbank und alle Dateien, verschlüsselt und an einem zweiten Standort in Deutschland.',
           'Jede Woche spielt ein automatischer Test die neueste Sicherung in eine leere Datenbank ein und prüft, ob alle Dokumente vollständig sind. Schlägt das fehl, werden wir alarmiert.',
-          'Noch offen: eine zusätzliche verschlüsselte Kopie an einem zweiten Standort.',
+          'Sicherungen bewahren wir 30 Tage auf. In den ersten 14 Tagen kann sie niemand löschen, auch wir nicht.',
         ],
       },
       {
@@ -89,7 +89,7 @@ const COPY = {
         points: [
           'Ihre Werte laden Sie jederzeit als Tabelle (CSV) herunter. Die Originaldateien bekommen Sie über die API oder auf Anfrage.',
           'Docuvate gibt es auch zum Selbstbetrieb. Sie können also jederzeit auf eigene Server wechseln.',
-          'Einen Vertrag zur Auftragsverarbeitung (AVV) erhalten Sie auf Anfrage.',
+          'Der Vertrag zur Auftragsverarbeitung (AVV) steht unter docuvate.de/auftragsverarbeitung.',
         ],
       },
       {
@@ -110,7 +110,7 @@ const COPY = {
     lead: 'Your documents hold contracts, invoices and personnel data. This page says where they are stored, who can see them, how we back them up and what we do when something goes wrong. No badges, but things you can check.',
     statusCta: 'Current status',
     privacyCta: 'Privacy policy',
-    beta: 'Docuvate is in closed beta. Anything still missing is stated as such.',
+    beta: 'Docuvate Cloud is new. What is still missing is stated here.',
     items: [
       {
         id: 'location',
@@ -128,7 +128,7 @@ const COPY = {
         title: 'Separate workspaces',
         points: [
           'Workspaces are separated by row level security in the database. The database itself enforces this on every query, not just the application.',
-          'Everyone in a workspace can see and edit all its documents. Only owners and administrators manage members.',
+          'Within a workspace you decide who may see and edit which folders. Only owners and administrators manage members.',
         ],
       },
       {
@@ -146,9 +146,9 @@ const COPY = {
         icon: DatabaseBackup,
         title: 'Backups and restore',
         points: [
-          'Every night we back up the database and all files and keep each backup for 14 days.',
+          'Every night we back up the database and all files, encrypted and at a second site in Germany.',
           'Every week an automated test restores the newest backup into an empty database and checks that every document is complete. If it fails, we are alerted.',
-          'Still to come: an additional encrypted copy at a second site.',
+          'We keep backups for 30 days. For the first 14 days nobody can delete them, not even us.',
         ],
       },
       {
@@ -168,7 +168,7 @@ const COPY = {
         points: [
           'You can download your values as a table (CSV) at any time. You get the original files through the API or on request.',
           'Docuvate can also be self-hosted, so you can move to your own servers whenever you like.',
-          'A data processing agreement (DPA) is available on request.',
+          'The data processing agreement (DPA) is at docuvate.de/en/auftragsverarbeitung.',
         ],
       },
       {
