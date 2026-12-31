@@ -41,7 +41,7 @@ export const docIcon = (d) =>
 export function docMenu(d, S, A, then) {
   return [
     { t: 'Öffnen', icon: 'file-text', run: () => nav('doc/' + d.id) },
-    ...(mayEdit(S, d) ? editItems(d, S, A, then) : []),
+    ...editItems(d, S, A, then),
   ];
 }
 
@@ -50,19 +50,25 @@ function editItems(d, S, A, then) {
     (t) => t.doc?.id === d.id && !['automation', 'agent', 'extension'].includes(t.kind)
   );
   return [
-    isRead(d) &&
+    mayEdit(S, d, 'documents.publish') &&
+      isRead(d) &&
       d.schema && {
         t: 'Veröffentlichen',
         icon: 'send',
         off: open ? 'Zuerst die Aufgaben erledigen' : '',
         run: () => A.publish(d.id),
       },
-    {
+    mayEdit(S, d) && {
       t: 'Neu lesen',
       icon: 'refresh-cw',
       off: isBusy(d) ? 'Wird gerade gelesen' : '',
       run: () => A.retry(d.id),
     },
-    { t: 'Löschen …', icon: 'trash-2', red: true, run: () => A.askDeleteDocs([d.id], then) },
+    mayEdit(S, d, 'documents.delete') && {
+      t: 'Löschen …',
+      icon: 'trash-2',
+      red: true,
+      run: () => A.askDeleteDocs([d.id], then),
+    },
   ];
 }

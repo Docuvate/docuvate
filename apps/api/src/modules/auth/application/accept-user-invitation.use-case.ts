@@ -14,9 +14,12 @@ import {
 } from '../domain/installation.constants.js';
 import { dbRoleToInstanceRole } from '../domain/installation-authorization.js';
 import { INSTANCE_ROLE_ADMIN } from '../domain/instance-role.constants.js';
+import { recordConsent } from '../infrastructure/record-consent.js';
+import { requiresConsent } from '../infrastructure/registration-settings.js';
 import { enforcePasswordPolicy } from './enforce-password-policy.js';
 import { PasswordPolicyService } from './password-policy.service.js';
 import { provisionInvitedUser } from './provision-invited-user.js';
+import { releaseUnconfirmedAccount } from './release-unconfirmed-account.js';
 
 @Injectable()
 export class AcceptUserInvitationUseCase {
@@ -26,7 +29,10 @@ export class AcceptUserInvitationUseCase {
     private readonly hooks: AuthExtensionHooks
   ) {}
 
-  async execute(input: { token: string; password: string }): Promise<void> {
+  async execute(input: { token: string; password: string; acceptTerms?: boolean }): Promise<void> {
+    if (requiresConsent() && !input.acceptTerms) {
+      throw new ValidationError('auth.termsNotAccepted');
+    }
     const policy = await this.passwordPolicy.getPolicy();
     await enforcePasswordPolicy(policy, input.password);
     const tokenHash = hashInvitationToken(input.token.trim());
@@ -79,6 +85,7 @@ export class AcceptUserInvitationUseCase {
       if (assignedRole === INSTANCE_ROLE_ADMIN && inviterRole !== INSTALLATION_DB_ROLE_ADMIN) {
         throw new ValidationError('admin.errors.invitationInvalid');
       }
+      await releaseUnconfirmedAccount(client, row.email);
       const existing = await client.query<{ id: string }>(
         `SELECT id FROM "user" WHERE lower(email) = $1 LIMIT 1`,
         [row.email.trim().toLowerCase()]
@@ -104,6 +111,7 @@ export class AcceptUserInvitationUseCase {
         password: input.password,
       });
       await this.hooks.invitationAccepted({ client, invitationId: row.id, userId });
+      await recordConsent(client, userId);
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK');

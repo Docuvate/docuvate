@@ -8,12 +8,12 @@ import {
   mockDnsLookupAll,
   mockDnsLookupByHost,
 } from '../../../../../test-support/dns-lookup.spec-util.js';
+import { guardedConnectorFetch } from './connector-http.js';
 import {
   assertConnectorHostAllowed,
   assertConnectorUrlAllowed,
   classifyConnectorAddress,
   ConnectorTargetBlockedError,
-  guardedConnectorFetch,
 } from './connector-network-guard.js';
 
 vi.mock('node:dns/promises', () => ({

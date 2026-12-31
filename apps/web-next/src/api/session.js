@@ -18,6 +18,7 @@ export const authClient = createAuthClient({
 
 function message(error, fallback) {
   if (!error) return null;
+  if (error.code === 'EMAIL_NOT_VERIFIED') return 'Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse. Wir haben Ihnen dazu gerade einen Link geschickt.';
   if (error.status === 401 || error.status === 400 || error.code === 'INVALID_EMAIL_OR_PASSWORD') return 'E-Mail oder Passwort stimmt nicht.';
   if (error.status === 429) return 'Zu viele Versuche. Bitte kurz warten.';
   return fallback;
@@ -36,6 +37,22 @@ export async function signIn(email, password) {
   if (error) return message(error, 'Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen.');
   if (pendingTwoFactor || data?.twoFactorRedirect) return 'two-factor';
   return null;
+}
+
+/** Whether an account can be created here, and whether it would be the first; null when unknown. */
+export async function getSignUpStatus() {
+  try {
+    const res = await fetch('/api/v1/auth/sign-up-status', { signal: AbortSignal.timeout(5000) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Creates the account. null on success, else the error with `status` and `code`. */
+export async function signUp({ name, email, password, acceptTerms, callbackURL }) {
+  const { error } = await authClient.signUp.email({ name, email, password, acceptTerms, callbackURL });
+  return error ?? null;
 }
 
 export async function verifySecondFactor(code, { backup = false, trustDevice = false } = {}) {
