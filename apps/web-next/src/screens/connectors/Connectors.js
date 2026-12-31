@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useState } from 'react';
 
 import { Btn, Head, InlineName, Menu, Page } from '../../components/kit.js';
-import { Filter, ListBar, NoHits, Note } from '../../components/parts.js';
+import { Card, Filter, ListBar, NoHits, Note } from '../../components/parts.js';
 import { api } from '../../api/client.js';
 import { connectorNotice } from '../../extensions.js';
 import { errorText, t } from '../../i18n.js';
@@ -166,13 +166,9 @@ export function Connectors() {
     }</${Btn}>`,
   });
   const card = (x) =>
-    html`<div key=${x.key} class="box schc">
-      <span class="tc-h"
-        ><span class="ic"><${Icon} n=${x.icon} s=${18} /></span
-        ><span class="tc-n">${x.name}${x.small ? html`<small>${x.small}</small>` : null}</span
-        >${x.menu}</span
-      >${x.text ? html`<span>${x.text}</span>` : null}${x.action ? html`<div>${x.action}</div>` : null}
-    </div>`;
+    html`<${Card} key=${x.key} icon=${x.icon} title=${x.name} sub=${x.small} side=${x.menu}>
+      ${x.text ? html`<span>${x.text}</span>` : null}${x.action ? html`<div>${x.action}</div>` : null}
+    </${Card}>`;
   const row = (x) =>
     html`<div key=${x.key} class="row">
       <span class="ic"><${Icon} n=${x.icon} s=${18} /></span>

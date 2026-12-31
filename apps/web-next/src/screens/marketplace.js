@@ -6,7 +6,7 @@ import { Fragment, useEffect, useState } from 'react';
 
 import * as Api from '../api/actions.js';
 import { Badge, Btn, Dialog, Empty, Field, Head, Page, Seg } from '../components/kit.js';
-import { Filter, Note, Search, Tabs, Tag } from '../components/parts.js';
+import { Card, Filter, Note, Search, Tabs, Tag } from '../components/parts.js';
 import { Select } from '../components/select.js';
 import { fmtNum } from '../lib/format.js';
 import { BASE, Icon, Swatch, html } from '../lib/html.js';
@@ -463,15 +463,11 @@ export function Marketplace({ tab = 'schemas' }) {
       .filter(Boolean)
       .join(' · ');
   const entry = (c) =>
-    html`<button type="button" key=${c.id} class="box schc" onClick=${() => show(c)}>
-      <span class="tc-h"
-        ><span class="ic"><${Icon} n=${c.icon} s=${18} /></span
-        ><span class="tc-n"><b>${c.name}</b><small>${info(c)}</small></span
-        >${badge(c)}</span
-      ><span>${c.description ?? c.desc}</span>
+    html`<${Card} key=${c.id} icon=${c.icon} title=${html`<b>${c.name}</b>`} sub=${info(c)} side=${badge(c)} onClick=${() => show(c)}>
+      <span>${c.description ?? c.desc}</span>
       ${c.labels ? html`<span class="chips">${c.labels.slice(0, 6).map((l) => html`<${Tag} key=${l.name} c=${l.color}>${l.name}</${Tag}>`)}${c.labels.length > 6 ? html`<span class="soft">+${c.labels.length - 6}</span>` : null}</span>` : null}
       ${c.tags?.length || c.adoptions ? html`<span class="chips">${(c.tags ?? []).map((t) => html`<${Badge} key=${t}>${t}</${Badge}>`)}${c.adoptions ? html`<span class="soft num">in ${usesLabel(c.adoptions)}</span>` : null}</span>` : null}
-    </button>`;
+    </${Card}>`;
   return html`<${Page} crumbs=${[{ t: 'Marktplatz' }]}><${Head} title="Marktplatz" text="Fertige Schemas, Label-Sets und Automationen. Übernehmen, anpassen, fertig. Alles landet als Kopie bei Ihnen; neue Versionen bietet Docuvate Ihnen an.">${can(S, 'schemas.edit') || can(S, 'labels.edit') ? html`<${Btn} icon="share-2" disabled=${!market} onClick=${() => setSubmit({})}>Eigenes einreichen</${Btn}>` : null}</${Head}>
     <${Tabs} label="Teile des Marktplatzes" value=${tab} items=${[
       ['schemas', 'Schemas', ''],
