@@ -36,7 +36,11 @@ export function DocsPage() {
 
       <div className="docs-paths">
         {docs.paths.map((p) => (
-          <Link key={p.kind} to={localizePath(p.href)} className={`docs-path docs-path-${p.kind}`}>
+          <Link
+            key={p.kind}
+            to={p.href.startsWith('https://') ? p.href : localizePath(p.href)}
+            className={`docs-path docs-path-${p.kind}`}
+          >
             <span className="docs-path-icon" aria-hidden="true">
               {p.kind === 'start' ? <Rocket size={20} /> : <Mail size={20} />}
             </span>

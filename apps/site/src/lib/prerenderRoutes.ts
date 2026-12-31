@@ -42,6 +42,11 @@ export const prerenderRoutes = [
   '/en/impressum',
   '/en/datenschutz',
   '/en/license',
+  ...[
+    '/preise',
+    '/agb',
+    '/auftragsverarbeitung',
+  ].flatMap((p) => [p, `/en${p}`]),
   '/prism',
   '/en/prism',
   '/funktionen',

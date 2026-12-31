@@ -1272,3 +1272,70 @@ html[data-docuvate-theme='dark'] .landing-integration-card .integration-logo {
 .compare-hub th[scope='row'] {
   min-width: 9rem;
 }
+
+/* Withdrawing and cancelling without signing in: the form of the waitlist on the page's own colours. */
+.declaration-form {
+  --stage-fg: var(--dv-color-text);
+  --stage-border: var(--landing-card-border);
+  --stage-accent: var(--landing-vivid);
+}
+
+.declaration-form small,
+.declaration-note {
+  margin: 0;
+  color: var(--dv-color-text-muted);
+  font-size: var(--dv-font-size-compact);
+  font-weight: var(--dv-font-weight-regular);
+}
+
+.declaration-error {
+  border: 1px solid var(--dv-color-danger);
+  color: var(--dv-color-danger);
+}
+
+.declaration-done {
+  display: grid;
+  justify-items: start;
+  gap: var(--dv-space-md);
+  margin-top: var(--dv-space-lg);
+}
+
+.declaration-done :is(p, ul) {
+  margin: 0;
+}
+
+.legal-text > .btn {
+  margin-top: var(--dv-space-lg);
+}
+
+.price-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--dv-space-md);
+  margin-block: var(--dv-space-lg);
+}
+
+.price-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dv-space-sm);
+}
+
+.price-card h2 {
+  margin: 0;
+}
+
+.price-amount strong {
+  font-size: var(--dv-font-size-2xl);
+}
+
+.price-card .btn {
+  margin-top: auto;
+}
+
+.price-faq {
+  display: grid;
+  gap: var(--dv-space-sm);
+  max-width: 46rem;
+  margin-top: var(--dv-space-2xl);
+}

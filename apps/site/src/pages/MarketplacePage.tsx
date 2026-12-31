@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { APP_URL } from '../lib/appUrl';
 import {
   type AutomationTemplate,
   type LabelSetEntry,
@@ -346,9 +347,9 @@ export function AutomationDetailPage() {
         <a className="btn primary lg" href={`${APP_MARKETPLACE}/automations`}>
           {de ? 'Im Marktplatz der App öffnen' : 'Open in the app marketplace'}
         </a>
-        <Link className="btn lg" to={localizePath('/#beta')}>
-          {de ? 'Noch kein Konto? Zur Beta' : 'No account yet? Join the beta'}
-        </Link>
+        <a className="btn lg" href={APP_URL}>
+          {de ? 'Noch kein Konto? Kostenlos starten' : 'No account yet? Start for free'}
+        </a>
       </div>
 
       {flow ? (
@@ -444,9 +445,9 @@ export function LabelSetDetailPage() {
         <a className="btn primary lg" href={adoptLabelsUrl(entry)}>
           {de ? 'In Docuvate übernehmen' : 'Adopt in Docuvate'}
         </a>
-        <Link className="btn lg" to={localizePath('/#beta')}>
-          {de ? 'Noch kein Konto? Zur Beta' : 'No account yet? Join the beta'}
-        </Link>
+        <a className="btn lg" href={APP_URL}>
+          {de ? 'Noch kein Konto? Kostenlos starten' : 'No account yet? Start for free'}
+        </a>
       </div>
 
       <h2>Labels</h2>
@@ -548,9 +549,9 @@ export function SchemaDetailPage() {
         <a className="btn primary lg" href={adoptUrl(entry)}>
           {de ? 'In Docuvate übernehmen' : 'Adopt in Docuvate'}
         </a>
-        <Link className="btn lg" to={localizePath('/#beta')}>
-          {de ? 'Noch kein Konto? Zur Beta' : 'No account yet? Join the beta'}
-        </Link>
+        <a className="btn lg" href={APP_URL}>
+          {de ? 'Noch kein Konto? Kostenlos starten' : 'No account yet? Start for free'}
+        </a>
       </div>
 
       <h2>{de ? 'Felder' : 'Fields'}</h2>

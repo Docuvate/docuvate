@@ -10,6 +10,7 @@ import {
 } from '@docuvate/contracts';
 
 import { getContent } from '../content';
+import { cloudOffer, DECLARATION_PATHS, LEGAL_TEXTS } from '../content/cloudOffer';
 import { getDocsExtended } from '../content/docsExtended';
 import { prismDe } from '../content/prism/de';
 import { prismEn } from '../content/prism/en';
@@ -228,7 +229,23 @@ function pageTextForPath(pathname: string): PageText {
     };
   }
 
+  const offer = cloudOffer[locale];
+  for (const text of ['terms', 'withdrawal', 'dataProcessing'] as const) {
+    if (path === LEGAL_TEXTS[text].path) {
+      const { title, summary } = offer.legal[text];
+      return { ...base, title: `${title} | Docuvate`, description: summary };
+    }
+  }
+  for (const kind of ['withdrawal', 'cancellation'] as const) {
+    if (path === DECLARATION_PATHS[kind]) {
+      const { title, lead } = offer.form[kind];
+      return { ...base, title: `${title} | Docuvate`, description: lead };
+    }
+  }
+
   switch (path) {
+    case '/preise':
+      return { ...base, title: `${offer.pricesNav} | Docuvate`, description: offer.prices.lead };
     case '/':
       return {
         ...base,

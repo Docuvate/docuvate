@@ -10,14 +10,14 @@ export const cloudGuidesDe: CloudGuides = {
       description: 'Von der Einladung bis zu den ersten geprüften Werten in Docuvate Cloud.',
     },
     title: 'Erste Schritte',
-    lead: 'Von der Einladung bis zu den ersten geprüften Werten. Sie brauchen nur einen Browser und ein paar Dokumente.',
+    lead: 'Vom Konto bis zu den ersten geprüften Werten. Sie brauchen nur einen Browser und ein paar Dokumente.',
     sections: [
       {
         id: 'zugang',
         heading: 'Zugang erhalten',
         paragraphs: [
-          'Docuvate Cloud ist in der Closed Beta. Tragen Sie sich in die [Warteliste](/#beta) ein. Wenn ein Platz frei ist, bekommen Sie eine Einladung per E-Mail.',
-          'Der Link in der Einladung führt zur Kontoeinrichtung. Legen Sie ein Passwort fest und melden Sie sich unter app.docuvate.de an.',
+          'Ein Konto legen Sie kostenlos unter app.docuvate.de an. Sie bekommen eine E-Mail und bestätigen Ihre Adresse über den Link darin.',
+          'Danach melden Sie sich mit Ihrem Passwort an. Wer in ein Team eingeladen ist, folgt dem Link in der Einladung.',
         ],
       },
       {

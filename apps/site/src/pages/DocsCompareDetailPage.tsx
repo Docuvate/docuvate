@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
+import { APP_URL } from '../lib/appUrl';
 import { Link } from 'react-router-dom';
 import { CompareCriteriaTable } from '../components/CompareCriteriaTable';
 import { CompareSalesPage } from '../components/CompareSalesPage';
@@ -33,12 +34,13 @@ export function DocsCompareDetailPage({ slug }: DocsCompareDetailPageProps) {
   }
 
   const cloudFirst = page.cta === 'waitlist';
-  const primaryCta = (
-    <Link
-      className="btn primary lg"
-      to={localizePath(cloudFirst ? '/#beta' : '/docs/self-hosting#quickstart')}
-    >
-      {cloudFirst ? ui.waitlistCta : ui.selfHostCta}
+  const primaryCta = cloudFirst ? (
+    <a className="btn primary lg" href={APP_URL}>
+      {ui.waitlistCta}
+    </a>
+  ) : (
+    <Link className="btn primary lg" to={localizePath('/docs/self-hosting#quickstart')}>
+      {ui.selfHostCta}
     </Link>
   );
 

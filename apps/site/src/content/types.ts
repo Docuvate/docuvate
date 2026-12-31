@@ -101,7 +101,7 @@ export type LandingContent = {
     kicker: string;
     heading: string;
     lead: string;
-    beta: { title: string; tag: string; points: string[]; cta: string };
+    beta: { title: string; tag: string; points: string[]; cta: string; secondary: string };
     trustCta: string;
     community: { title: string; tag: string; points: string[]; cta: string; secondary: string };
   };

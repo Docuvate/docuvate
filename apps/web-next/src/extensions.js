@@ -20,6 +20,8 @@
  *   versions?: (ctx) => Promise<[{ label, version, revision }]>: its line at the edge of the settings and in the administration
  *   workspaceLabel?: (ctx) => Promise<string | null>
  *   errorTexts?: { key: text } for the error keys of its API
+ *   step?: (name) => void: a step on the way to an account, 'signup_view' (the form shows) and 'signup_done';
+ *     the module loads before anyone has signed in, for this
  *   startPage?: (ctx) => Promise<mount | null>: a page in front of the app; its mount also gets
  *     `close()` to go on to the app and `signOut()`
  * `ctx` is { api, toast, user, errorText }; sections also get `ask`, `nav(path)`, `refresh()` for the open tasks and the app's fields
@@ -44,6 +46,12 @@ async function load() {
     return null;
   }
 }
+
+/** Tells the extension, if there is one, that a step on the way to an account was taken. */
+export const extensionStep = (name) =>
+  loadWebExtension()
+    .then((m) => m?.step?.(name))
+    .catch(() => {});
 
 /** Version and commit of this server, then those of the extension. What does not answer is left out. */
 export async function loadVersions(ctx, extension = loadWebExtension()) {

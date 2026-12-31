@@ -79,8 +79,8 @@ test.describe('site header nav active state', () => {
   }
 
   for (const [path, label, cta] of [
-    ['/funktionen', 'Funktionen', 'Auf die Warteliste'],
-    ['/en/funktionen', 'Features', 'Join the waitlist'],
+    ['/funktionen', 'Funktionen', 'Kostenlos starten'],
+    ['/en/funktionen', 'Features', 'Start for free'],
   ] as const) {
     test(`${path} is marked in the menu and all its links and pictures work`, async ({ page }) => {
       await initLocale(page, path.startsWith('/en') ? 'en' : 'de');

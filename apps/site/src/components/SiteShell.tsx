@@ -5,11 +5,15 @@ import { Moon, Sun } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { observeSiteHeaderHeight } from '../lib/siteHeaderHeight';
 import { isScalarApiHash } from '../lib/apiPageScroll';
+import { cloudOffer } from '../content/cloudOffer';
+import { SIGN_UP_URL } from '../lib/appUrl';
+import { track } from '../lib/stats';
 import { useLocale } from '../context/LocaleContext';
 import { switchLocalePath, type SiteLocale } from '../lib/routes';
 import { comparisonsDetailPath } from '../lib/compareData';
 import { primaryNavLinks, resolvePrimaryNavKey } from '../lib/sitePrimaryNav';
 import { useDocuvateTheme } from '../lib/useDocuvateTheme';
+import { HelpButton } from './HelpButton';
 import { MobileNav } from './MobileNav';
 import { SiteLogo } from './SiteLogo';
 
@@ -60,16 +64,18 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const path = location.pathname.replace(/^\/en/, '') || '/';
   const onLanding = path === '/';
   const onLegal =
-    path === '/impressum' || path === '/datenschutz' || path === '/lizenz' || path === '/license';
+    /^\/(impressum|datenschutz|lizenz|license|agb|widerruf|auftragsverarbeitung|vertrag-widerrufen|kuendigen)\/?$/.test(
+      path
+    );
+  const offerLinks = cloudOffer[locale].links;
   const licensePath = locale === 'de' ? '/lizenz' : '/license';
   const activeNavKey = resolvePrimaryNavKey(path);
 
-  const betaPath = localizePath('/#beta');
   const headerCtaLabel = content.landing.hero.primaryCta;
   const headerCta = (
-    <Link className="btn primary header-cta" to={betaPath}>
+    <a className="btn primary header-cta" href={SIGN_UP_URL} onClick={() => track('signup_click')}>
       {headerCtaLabel}
-    </Link>
+    </a>
   );
 
   return (
@@ -94,7 +100,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <ThemeToggle />
             <LocaleSwitcher locale={locale} />
             {headerCta}
-            <MobileNav onLanding={onLanding} ctaTo={betaPath} ctaLabel={headerCtaLabel} />
+            <MobileNav onLanding={onLanding} ctaTo={SIGN_UP_URL} ctaLabel={headerCtaLabel} />
           </div>
         </div>
       </header>
@@ -116,6 +122,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <nav aria-labelledby="footer-product">
             <strong id="footer-product">{content.footer.product}</strong>
             <Link to={localizePath('/funktionen')}>{content.nav.features}</Link>
+            <Link to={localizePath('/preise')}>{cloudOffer[locale].pricesNav}</Link>
             <Link to={localizePath('/docs')}>{content.nav.docs}</Link>
             <Link to={comparisonsDetailPath(locale, 'docuware')}>{content.nav.compare}</Link>
             <Link to={localizePath('/marktplatz')}>{content.nav.marketplace}</Link>
@@ -150,6 +157,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <strong id="footer-legal">{content.footer.legal}</strong>
             <Link to={localizePath('/impressum')}>{content.footer.imprint}</Link>
             <Link to={localizePath('/datenschutz')}>{content.footer.privacy}</Link>
+            <Link to={localizePath('/agb')}>{offerLinks.terms}</Link>
+            <Link to={localizePath('/auftragsverarbeitung')}>{offerLinks.dataProcessing}</Link>
             <Link to={localizePath(licensePath)}>{content.footer.license}</Link>
             <a href={`mailto:${content.footer.contactEmail}`}>{content.footer.contactEmail}</a>
           </nav>
@@ -165,6 +174,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </footer>
+      <HelpButton />
     </div>
   );
 }

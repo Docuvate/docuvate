@@ -70,6 +70,6 @@ test.describe('mobile menu sheet', () => {
     await openMobileMenu(page);
     const cta = page.locator('.mobile-nav-sheet .mobile-nav-cta');
     await expect(cta).toBeVisible();
-    await expect(cta).toContainText('Auf die Warteliste');
+    await expect(cta).toContainText('Kostenlos starten');
   });
 });

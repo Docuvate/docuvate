@@ -18,9 +18,9 @@ Docspell ist ein ausgereifter Dokumenten-Organizer mit klassischem Machine Learn
 |---|---|---|---|
 | K1 | Zielgruppe | Selbstständige, kleine Betriebe und Haushalte in der Cloud; Teams und Entwickler, die selbst hosten [W1] | Persönlicher Dokumenten-Organizer für Haushalte, Familien und kleine Gruppen/Firmen [D1] |
 | K2 | Lizenz | Community Edition: Sustainable Use License 1.0 (source-available/fair-code), kostenlos für privates und internes Self-Hosting. Cloud: eigenes kommerzielles Produkt auf dieser Basis [W1] [R1] | AGPL-3.0 [D1] [D3] |
-| K3 | Betrieb | Docuvate Cloud auf Servern in Deutschland (Closed Beta, auf Einladung) oder selbst betrieben mit Docker Compose oder Kubernetes [W1] [W2] [R1] | Self-hosted (Docker Compose, weitere Pakete) [D2] |
-| K4 | Kosten | Community Edition kostenlos. Cloud in der Closed Beta, Preise sind noch nicht veröffentlicht [W1] [R1] | Kostenlos [D1] |
-| K5 | Reife & Pflege | Jung: Version 0.1.0, öffentliches Repo seit 08.10.2026, Cloud in der Closed Beta [R1] [W3] | Letztes Release v0.43.0 vom 15.03.2025; Nightly-Builds und Commits weiterhin (Oktober 2026) [D3] |
+| K3 | Betrieb | Docuvate Cloud auf Servern in Deutschland (zum Start kostenlos) oder selbst betrieben mit Docker Compose oder Kubernetes [W1] [W2] [R1] | Self-hosted (Docker Compose, weitere Pakete) [D2] |
+| K4 | Kosten | Community Edition kostenlos. Cloud zum Start kostenlos, größere Pläne geplant für 19 € und 79 € im Monat [W1] [R1] | Kostenlos [D1] |
+| K5 | Reife & Pflege | Jung: Version 0.1.0, öffentliches Repo seit 08.10.2026, Cloud neu [R1] [W3] | Letztes Release v0.43.0 vom 15.03.2025; Nightly-Builds und Commits weiterhin (Oktober 2026) [D3] |
 | K6 | OCR | ✅ PP-OCRv5 mobile (lateinische Schrift inkl. Deutsch) lokal; Text-Layer-PDFs ohne OCR; PaddleOCR, Tesseract oder Docling optional [R2] [R11] | ✅ Tesseract, lokal; durchsuchbares PDF aus Bildscans [D2] [D4] |
 | K7 | Dateiformate | ✅ PDF, Bilder, Office (Word, Excel, PowerPoint, OpenDocument), Text, E-Mail-Dateien (EML, MSG) und XRechnung als XML [R3] [R9] | ✅ Viele Formate; ZIP und EML werden entpackt; Konvertierung nach PDF, Original bleibt erhalten [D2] |
 | K8 | Auto-Zuordnung ohne LLM | ✅ Matching-Regeln (any/all/exact/regex) und Label-Vorschläge per Embeddings; Vorschläge werden bestätigt, nicht erzwungen [W1] [R2] | ✅ ML/NLP (Stanford CoreNLP) schlägt Korrespondenten, Tags, Datum vor; lernt aus bestehenden Dokumenten [D1] |
