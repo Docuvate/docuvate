@@ -110,7 +110,7 @@ Each row names where to look.
   with `Retry-After`. It fails open when Valkey is unreachable. The client address comes from
   `X-Forwarded-For` only when `DOCUVATE_TRUST_PROXY` says how many proxies to trust.
 - **Audit log.** Every change through an administrator route, every denied attempt on one, access-token
-  creation and revocation, and every sign-in is written to the append-only `audit_events` table (a
+  creation and revocation, every sign-in and every deleted document is written to the append-only `audit_events` table (a
   trigger rejects updates and deletes; only the retention job, default 400 days, may delete). Rows hold
   actor, scope, action, target id, outcome and client address, never request bodies. Only
   administrators can read it.

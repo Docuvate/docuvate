@@ -196,7 +196,7 @@ export class AutomationActionsService {
         return `„${field.label}“ bestätigt`;
       }
       case 'delete':
-        await this.remove.execute(document.id, owner);
+        await this.remove.execute(document.id, owner, { actorId: null, actorKind: 'system' });
         return 'Dokument gelöscht';
       case 'off':
         await this.automations.update(owner, automation.id, { enabled: false });

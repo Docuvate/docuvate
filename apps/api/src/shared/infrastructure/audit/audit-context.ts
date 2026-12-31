@@ -3,7 +3,7 @@
 import type { ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 
-import type { AuthenticatedRequest } from '../auth/auth.guard.js';
+import { actorIdOf, type AuthenticatedRequest, type AuthSession } from '../auth/auth.guard.js';
 import type { AuditActorKind, AuditEventInput, AuditOutcome } from './audit-log.js';
 import { AUDITED_ACTION_KEY, type AuditedOptions } from './audited.decorator.js';
 
@@ -28,6 +28,14 @@ export function auditedOptions(
   ]);
 }
 
+/** The person behind a session, for use cases that write their own audit rows. */
+export function auditActor(
+  session: AuthSession,
+  clientAddress: string
+): { actorId: string; actorKind: AuditActorKind; clientAddress: string } {
+  return { actorId: actorIdOf(session), actorKind: actorKind(session.session.id), clientAddress };
+}
+
 /** Builds the audit row for the current request. Never includes bodies or query strings. */
 export function auditEventFor(
   context: ExecutionContext,
@@ -44,7 +52,7 @@ export function auditEventFor(
     actorKind: actorKind(req.authSession?.session.id),
     scopeId: user?.actorId ? user.id : null,
     action: options?.action ?? `${req.method} ${route}`,
-    targetType: options?.targetType ?? (targetKey ?? null),
+    targetType: options?.targetType ?? targetKey ?? null,
     targetId: targetKey ? (params[targetKey] ?? null) : null,
     outcome,
     clientAddress: req.ip,

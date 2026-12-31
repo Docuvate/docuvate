@@ -7,6 +7,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  Ip,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -20,6 +21,7 @@ import { ApiBody, ApiConsumes, ApiOkResponse } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { AuthorizationSubject } from '../../../shared/domain/authorization.js';
+import { auditActor } from '../../../shared/infrastructure/audit/audit-context.js';
 import {
   AuthGuard,
   type AuthSession,
@@ -189,7 +191,6 @@ export class DocumentsController {
     };
   }
 
-
   @Get('export')
   @ApiDocuvateRoute({
     operationId: 'exportDocumentFieldValues',
@@ -259,8 +260,16 @@ export class DocumentsController {
 
   @Post('bulk')
   @ApiDocuvateRoute({ operationId: 'bulk', summary: 'bulk' })
-  async bulk(@Session() session: AuthSession, @Body() body: DocumentBulkRequestDto) {
-    return this.bulkDocuments.execute(session.user.id, toDocumentBulkRequest(body));
+  async bulk(
+    @Session() session: AuthSession,
+    @Body() body: DocumentBulkRequestDto,
+    @Ip() ip: string
+  ) {
+    return this.bulkDocuments.execute(
+      session.user.id,
+      toDocumentBulkRequest(body),
+      auditActor(session, ip)
+    );
   }
 
   @Post('move')
@@ -427,7 +436,10 @@ export class DocumentsController {
       session.user.id,
       subject
     );
-    void reply.header('Content-Type', 'image/png').header('Cache-Control', 'private, max-age=3600').send(buffer);
+    void reply
+      .header('Content-Type', 'image/png')
+      .header('Cache-Control', 'private, max-age=3600')
+      .send(buffer);
   }
 
   @Get(':id/preview')
@@ -464,9 +476,7 @@ export class DocumentsController {
       subject
     );
     void reply
-      .headers(
-        originalFileHeaders(mimeType, filename, download === '1' || download === 'true')
-      )
+      .headers(originalFileHeaders(mimeType, filename, download === '1' || download === 'true'))
       .send(buffer);
   }
 
@@ -640,8 +650,8 @@ export class DocumentsController {
 
   @Delete(':id')
   @ApiDocuvateRoute({ operationId: 'deleteDocument', summary: 'Delete document' })
-  async remove(@Session() session: AuthSession, @Param('id') id: string) {
-    await this.deleteDocument.execute(id, session.user.id);
+  async remove(@Session() session: AuthSession, @Param('id') id: string, @Ip() ip: string) {
+    await this.deleteDocument.execute(id, session.user.id, auditActor(session, ip));
     return { ok: true };
   }
 
