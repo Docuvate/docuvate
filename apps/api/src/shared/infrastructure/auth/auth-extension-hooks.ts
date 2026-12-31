@@ -11,6 +11,8 @@ export interface SessionScope {
   scopeId: string;
   /** Free-form role of the person within that scope; the core never interprets it. */
   role: string;
+  /** The person owns the scope although it does not carry their id: its data counts as theirs. */
+  owner?: boolean;
   /** Set when the database itself limits what this person reaches within the scope. */
   database?: DatabaseSession;
 }

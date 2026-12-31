@@ -42,6 +42,7 @@ export interface AuthSession {
     role?: string | null;
     actorId?: string;
     scopeRole?: string;
+    ownsScope?: boolean;
   };
   session: { id: string; token: string };
 }
@@ -70,7 +71,14 @@ export function actorIdOf(session: AuthSession): string {
 }
 
 function inScope(user: AuthSession['user'], scope: SessionScope | null): AuthSession['user'] {
-  return scope ? { ...user, id: scope.scopeId, actorId: user.id, scopeRole: scope.role } : user;
+  if (!scope) return user;
+  return {
+    ...user,
+    id: scope.scopeId,
+    actorId: user.id,
+    scopeRole: scope.role,
+    ...(scope.owner ? { ownsScope: true } : {}),
+  };
 }
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);

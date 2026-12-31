@@ -34,19 +34,22 @@ export class ExportOwnDataUseCase {
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage
   ) {}
 
-  /** `ownWorkspace` is false for members of someone else's: its documents are not theirs. */
-  async execute(userId: string, ownWorkspace: boolean): Promise<Readable> {
+  /** `workspaceId` is null for members of someone else's: its documents are not theirs. */
+  async execute(userId: string, workspaceId: string | null): Promise<Readable> {
     const data: Record<string, unknown[]> = {};
-    const queries = ownWorkspace ? { ...ACCOUNT_QUERIES, ...WORKSPACE_QUERIES } : ACCOUNT_QUERIES;
-    for (const [name, sql] of Object.entries(queries)) {
-      data[name] = (await this.pool.query<{ row: unknown }>(sql, [userId])).rows.map((r) => r.row);
-    }
+    const read = async (queries: Record<string, string>, id: string) => {
+      for (const [name, sql] of Object.entries(queries)) {
+        data[name] = (await this.pool.query<{ row: unknown }>(sql, [id])).rows.map((r) => r.row);
+      }
+    };
+    await read(ACCOUNT_QUERIES, userId);
+    if (workspaceId !== null) await read(WORKSPACE_QUERIES, workspaceId);
     const zip = new yazl.ZipFile();
     zip.addBuffer(Buffer.from(JSON.stringify(data, null, 2)), 'daten.json');
-    if (ownWorkspace) {
+    if (workspaceId !== null) {
       const documents = await this.pool.query<StoredDocument>(
         `SELECT id, filename, storage_key FROM documents WHERE user_id = $1 ORDER BY created_at`,
-        [userId]
+        [workspaceId]
       );
       for (const document of documents.rows) this.addFile(zip, document);
     }
