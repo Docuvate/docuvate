@@ -91,9 +91,9 @@ Each row names where to look.
 - **better-auth** provides password login, TOTP two-factor, passkeys and optional OIDC
   (`shared/infrastructure/auth/better-auth-runtime.ts`). Installation-level password policy is enforced by
   middleware (`better-auth-password-policy.middleware.ts`).
-- **A password alone is not enough.** Browser sessions of accounts that have neither a passkey nor TOTP get 403
-  until one is set up, and a password never signs in to an account that has only a passkey
-  (`sign-in-protection.ts`, `auth.guard.ts`; off with `DOCUVATE_REQUIRE_SECOND_FACTOR=false`). Adding or
+- **Second step.** A passkey or TOTP is voluntary. Once an account has one, the password alone no longer signs in
+  (`sign-in-protection.ts`). With `DOCUVATE_REQUIRE_SECOND_FACTOR=true` browser sessions of accounts that have
+  neither get 403 until one is set up (`auth.guard.ts`). Adding or
   removing a passkey needs a password confirmation, valid once and for five minutes. Recovery codes are stored
   as keyed hashes, work once and are written to the audit log; one code signs in on its own, so whoever holds
   the list holds the account.

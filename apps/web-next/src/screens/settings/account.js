@@ -24,6 +24,7 @@ const dayOf = (at) =>
   new Date(at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const momentOf = (at) =>
   new Date(at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+/** Only where the operator requires one of the two, the last one stays. */
 const BOTH = 'Zur Anmeldung gehört immer ein Passkey oder die Zwei-Faktor-Anmeldung. ';
 
 const Item = ({ icon, n, d, children }) =>
@@ -184,7 +185,7 @@ export function Account() {
     else setForm(form === f ? null : f);
   };
   if (!state) return html`<p class="muted">Wird geladen …</p>`;
-  const { twoFactor, hasPassword, recoveryCodes } = state;
+  const { twoFactor, hasPassword, recoveryCodes, required } = state;
   const owner = { byEmail: !hasPassword, cancel: shut };
   const renew = async (proof, at) => {
     setCodes({ at, list: await newRecoveryCodes(proof) });
@@ -240,7 +241,7 @@ export function Account() {
     ${
       hasPassword &&
       html`<${Fragment}>
-      <p class="muted">Sie melden sich entweder mit einem Passkey an oder mit Passwort und Code aus der App. Eins von beiden ist immer eingerichtet.</p>
+      <p class="muted">${required ? 'Sie melden sich entweder mit einem Passkey an oder mit Passwort und Code aus der App. Eins von beiden ist immer eingerichtet.' : 'Ein Passkey oder ein Code aus der App schützt Ihr Konto zusätzlich. Sobald eins davon eingerichtet ist, reicht das Passwort allein nicht mehr.'}</p>
       <${Group} n="Passwort" d="Nach dem Ändern sind Ihre anderen Sitzungen abgemeldet." act=${html`<${Btn} kind="sm" aria-expanded=${form === 'password'} onClick=${flip('password')}>Ändern</${Btn}>`}>
         ${
           form === 'password' &&
@@ -259,7 +260,9 @@ export function Account() {
               ? html`<${OwnerForm} ...${owner} text="Mit Passwort bestätigen, dann die App verbinden." cta="Weiter" go=${connect} />`
               : keys.length
                 ? html`<${OwnerForm} ...${owner} text="Zum Ausschalten Passwort eingeben. Danach melden Sie sich nur noch mit Passkey an." cta="Ausschalten" danger go=${switchOff} />`
-                : html`<${FirstDo} text=${BOTH + 'Fügen Sie zuerst einen Passkey hinzu, dann können Sie sie ausschalten.'} cta="Passkey hinzufügen" go=${flip('add')} cancel=${shut} />`
+                : required
+                  ? html`<${FirstDo} text=${BOTH + 'Fügen Sie zuerst einen Passkey hinzu, dann können Sie sie ausschalten.'} cta="Passkey hinzufügen" go=${flip('add')} cancel=${shut} />`
+                  : html`<${OwnerForm} ...${owner} text="Zum Ausschalten Passwort eingeben. Danach reicht zum Anmelden das Passwort." cta="Ausschalten" danger go=${switchOff} />`
         }
         ${twoFactor && html`<${Item} icon="smartphone" n="Authenticator-App" d="Zeigt alle 30 Sekunden einen neuen Code."><${Btn} kind="sm" aria-expanded=${form === 'renew-app'} onClick=${flip('renew-app')}>Neu verbinden</${Btn}></${Item}>`}
         ${form === 'renew-app' && html`<${OwnerForm} ...${owner} text="Für ein neues Telefon. Die bisherige App gilt danach nicht mehr." cta="Weiter" go=${connect} />`}
@@ -276,9 +279,9 @@ export function Account() {
           ${
             form !== k.id
               ? null
-              : hasPassword && !twoFactor && keys.length === 1
+              : required && hasPassword && !twoFactor && keys.length === 1
                 ? html`<${FirstDo} text=${BOTH + 'Das ist Ihr letzter Passkey. Richten Sie zuerst die Zwei-Faktor-Anmeldung ein oder fügen Sie einen anderen Passkey hinzu.'} cta="Zwei-Faktor einrichten" go=${flip('app')} cancel=${shut} />`
-                : html`<${OwnerForm} ...${owner} text=${`Passkey „${k.name || 'Passkey'}“ entfernen? Mit ihm können Sie sich danach nicht mehr anmelden.`} cta="Entfernen" danger go=${removeKey(k)} />`
+                : html`<${OwnerForm} ...${owner} text=${`Passkey „${k.name || 'Passkey'}“ entfernen? Mit ihm können Sie sich danach nicht mehr anmelden.${hasPassword && !twoFactor && keys.length === 1 ? ' Zum Anmelden reicht dann das Passwort.' : ''}`} cta="Entfernen" danger go=${removeKey(k)} />`
           }
         </${Fragment}>`
       )}

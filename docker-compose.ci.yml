@@ -14,8 +14,6 @@ services:
       WORKER_SECRET: ${WORKER_SECRET:-docuvate-ci-compose-worker-shared-key-2026}
       DOCUVATE_CONNECTOR_SECRETS_KEY: ${DOCUVATE_CONNECTOR_SECRETS_KEY:-docuvate-ci-compose-connector-key-2026}
       DV_ALLOW_SIGNUP: 'true'
-      # The scripts sign in with a password only.
-      DOCUVATE_REQUIRE_SECOND_FACTOR: 'false'
       WORKER_DEPENDENCY_TIMEOUT_MS: '2500'
       # Smoke profile may exercise layout compare UI (tenant resolves via env default).
       DOCUVATE_FEATURE_LAYOUT_RECONSTRUCTION_COMPARE: 'true'

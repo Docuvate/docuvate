@@ -8,9 +8,6 @@ services:
     environment: {}
 
   api:
-    environment:
-      # The scripts sign in with a password only.
-      DOCUVATE_REQUIRE_SECOND_FACTOR: 'false'
     depends_on: !override
       postgres:
         condition: service_healthy

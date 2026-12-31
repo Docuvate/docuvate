@@ -8,13 +8,15 @@ interface SignInProtection {
   twoFactor: boolean;
   passkeys: number;
   recoveryCodes: number;
+  /** The operator requires a passkey or a second factor from everybody. */
+  required: boolean;
   /** A password alone is not enough: this person has to add a passkey or a second factor first. */
   setupRequired: boolean;
 }
 
-/** On unless the operator switches it off, for example for automated tests. */
+/** Off unless the operator makes a passkey or a second factor mandatory. */
 export function requiresSecondFactor(env: NodeJS.ProcessEnv = process.env): boolean {
-  return !['false', '0', 'no'].includes(
+  return ['true', '1', 'yes'].includes(
     env['DOCUVATE_REQUIRE_SECOND_FACTOR']?.trim().toLowerCase() ?? ''
   );
 }
@@ -51,6 +53,7 @@ export async function loadSignInProtection(
     twoFactor: row?.two_factor ?? false,
     passkeys: row?.passkeys ?? 0,
     recoveryCodes: row?.recovery_codes ?? 0,
+    required: requiresSecondFactor(),
     setupRequired: requiresSecondFactor() && (row?.password_only ?? false),
   };
 }

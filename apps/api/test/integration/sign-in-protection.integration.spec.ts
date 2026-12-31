@@ -48,13 +48,17 @@ describe('ways to sign in (integration)', () => {
     userId = (await pool.query<{ id: string }>(`SELECT id FROM "user"`)).rows[0]?.id ?? '';
   });
 
-  it('does not accept a password alone, unless the operator allows it', async () => {
-    expect(await missing()).toBe(true);
-    process.env.DOCUVATE_REQUIRE_SECOND_FACTOR = 'false';
+  it('accepts a password alone, unless the operator requires more', async () => {
     expect(await missing()).toBe(false);
-    delete process.env.DOCUVATE_REQUIRE_SECOND_FACTOR;
+    process.env.DOCUVATE_REQUIRE_SECOND_FACTOR = 'true';
+    expect(await missing()).toBe(true);
+    expect((await http.get('/sign-in-protection/state', cookie)).body).toMatchObject({
+      required: true,
+      setupRequired: true,
+    });
     await addPasskey();
     expect(await missing()).toBe(false);
+    delete process.env.DOCUVATE_REQUIRE_SECOND_FACTOR;
   });
 
   it('refuses the password of an account with only a passkey, without a session', async () => {
@@ -111,7 +115,8 @@ describe('ways to sign in (integration)', () => {
     );
     expect((await http.get('/sign-in-protection/state', signedIn.cookie)).body).toMatchObject({
       recoveryCodes: 9,
-      setupRequired: true,
+      required: false,
+      setupRequired: false,
     });
   });
 

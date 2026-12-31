@@ -27,7 +27,6 @@ import {
 } from '../../../modules/auth/infrastructure/registration-settings.js';
 import {
   loadSignInProtection,
-  requiresSecondFactor,
 } from '../../../modules/auth/infrastructure/sign-in-protection.js';
 import { signInProtection } from '../../../modules/auth/infrastructure/sign-in-protection.plugin.js';
 import {
@@ -181,7 +180,7 @@ async function buildAuthInstance() {
               throw new Error('Account suspended');
             }
             // The password is right here. The two-factor plugin asks for its code afterwards.
-            if (context?.path === '/sign-in/email' && requiresSecondFactor()) {
+            if (context?.path === '/sign-in/email') {
               const { twoFactor: hasCode, passkeys } = await loadSignInProtection(pool, userId);
               if (!hasCode && passkeys > 0) {
                 const passkeyRequired = APIError.from('FORBIDDEN', {

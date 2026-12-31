@@ -130,9 +130,9 @@ With **`DV_REQUIRE_EMAIL_VERIFICATION=true`** a new account has to confirm its a
 
 ## Signing in
 
-People sign in with a passkey, or with a password and a code from an authenticator app. Whoever has neither sets one up right after the first sign-in; until then the API answers browser sessions with 403 `auth.errors.secondFactorRequired`. Accounts from single sign-on and access tokens are not affected. **`DOCUVATE_REQUIRE_SECOND_FACTOR=false`** allows a password alone, for example for a test stack whose scripts sign in.
+People sign in with a password, with a passkey, or with a password and a code from an authenticator app. A passkey and the app are voluntary and set up under „Konto und Sicherheit“; once one of them is there, the password alone no longer signs in. **`DOCUVATE_REQUIRE_SECOND_FACTOR=true`** makes one of the two mandatory: whoever has neither sets one up right after signing in, and until then the API answers browser sessions with 403 `auth.errors.secondFactorRequired`. Accounts from single sign-on and access tokens are not affected.
 
-Recovery codes, shown once after the set-up, each sign a person in one time when the password, the phone or the passkey is missing. An administrator without codes gets back in with `auth:reset-password` (see [Password reset](password-reset.md)).
+Recovery codes, shown once, each sign a person in one time when the password, the phone or the passkey is missing. `auth:reset-password` (see [Password reset](password-reset.md)) sets a new password but removes neither a passkey nor the app, so keep the codes.
 
 Passkeys belong to the address in `BETTER_AUTH_URL` and need HTTPS or `localhost`. Set the final address before people create passkeys.
 

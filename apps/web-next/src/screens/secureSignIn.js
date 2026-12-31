@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Faust
 // SPDX-License-Identifier: LicenseRef-Docuvate-SUL-1.0
-/* A password alone does not open an account: whoever has neither a passkey nor a second factor sets
- * one up here before going on. The API refuses such an account as well. */
+/* Where the operator requires a passkey or a second factor, whoever has neither sets one up here
+ * before going on. The API refuses such an account as well. */
 import { useEffect, useState } from 'react';
 
 import {

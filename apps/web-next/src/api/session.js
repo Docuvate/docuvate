@@ -75,7 +75,7 @@ export const ownerError = (error) =>
       ? 'Das Passwort stimmt nicht.'
       : 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.';
 
-/** { hasPassword, twoFactor, passkeys, recoveryCodes, setupRequired } */
+/** { hasPassword, twoFactor, passkeys, recoveryCodes, required, setupRequired } */
 export const signInProtection = () => protection('state', { method: 'GET' });
 /** `proof`: { password }, or { email } for accounts without one. */
 export const newRecoveryCodes = async (proof) =>
